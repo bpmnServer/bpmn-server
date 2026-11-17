@@ -645,6 +645,11 @@ and here
   re-read) logged it each time, though it was scheduled only once.
 - `SecureUser.qualifyModels` gives the query back when the security rules are off, as the other `qualify*` do (it gave
   `true`).
+- **A query for a field that is `undefined` matches a document without it, on SQLite too** (`DocumentQuery`): `undefined`
+  is `null`, as MongoDB's driver sends it. A document read back from JSON has no key where one kept in memory had
+  `undefined`, so on SQLite the models' start events (`findEvents({ 'events.subType': undefined })`) were not found.
+- **A connector written out from the database (before 3.7) keeps only the key fields it had**: no `setBy: undefined`,
+  which one store kept, another dropped and MongoDB would make `null`.
 
 ### Removed
 - **`IUserService`**: the engine never used it (who acts is the `IUserInfo` each call carries; a task's assignee and
