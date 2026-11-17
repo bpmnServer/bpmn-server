@@ -735,6 +735,12 @@ and here
 - **The Test tab's Run is offered for a scenario with no steps** (a start, then what is expected checked: a process that
   runs to its end by itself, or stops at its first wait); it was greyed out until steps were recorded.
 
+### Fixed
+- **A sequence flow with no condition shows its Condition group as empty again** in the editor's panel: the Language
+  (JavaScript, the default) counted as a value; it counts only when it is not the default (FEEL).
+- **The editor's History tab: a version's row wider than its list scrolls in it** (`.history-list`), no longer under
+  the comparison beside it, where its buttons (Delete, Restore, View) could not be clicked. Seen with Linux's wider fonts.
+
 ### Removed
 - **`/user`, a second copy of the workflow pages** (`routes/endUser.ts`, the `user/` views): nothing linked to it. Its
   addresses go to the same page of the one set (`/user/tasks` to `/tasks`, a form posted to `/user/invokeItem` sent on
