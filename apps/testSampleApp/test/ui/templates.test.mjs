@@ -8,15 +8,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
+import { openGroup as openPanelGroup } from '../support/panel.mjs';
 
 // element templates are a preview in 3.7.1, off unless ELEMENT_TEMPLATES=on (docs/design/roadmap.md)
 
 /** Open a properties group, unless the editor has (it opens the groups that have values). */
 async function openGroup(page, label) {
-    const header = page.locator('.bio-properties-panel-group-header', { hasText: label }).first();
-    await page.waitForTimeout(100);      // the panel settles: groups with values open
-    if (!/\bopen\b/.test(await header.getAttribute('class')))
-        await header.click();
+    return openPanelGroup(page, label);
 }
 
 let web, browser;
