@@ -96,7 +96,7 @@ a task's form or a start form only. If the application wants the diagram, say th
 for each to the prompt they give you. Build those from API v3 too, after the required ones, and say so in your report.
 
 **Done means** the required screens work for an ordinary person, not an administrator: sign in to the application, see the To do
-list, open a task and complete it (its own form or OWF's), start a process from the start list, and see the case move on. Say which
+list, open a task and complete it (its own form or OWF's), start a process from the start list, and see the case move on. Prove it with the browser test below, and say which
 recommended screens you built and which you left.
 
 ## Where the API is described, and examples
@@ -198,6 +198,28 @@ handoff); see the case move on. Then the OWF host's **Settings, the application'
 
 Say what you changed in each folder, which keys and `.env` lines a person has to set, what you did not do and why, and how to run
 and test it. Do not say it works unless you ran it.
+
+## Prove it with a browser test
+
+Write one end-to-end browser test of the application (Playwright; add it as a dev dependency, in `e2e/` beside the application's
+tests) and run it. It starts both servers itself, on free ports, with throwaway keys and an in-memory database, signs in as an
+**ordinary person, not an administrator**, and drives the real pages. It must cover, and your report says which passed:
+
+1. **To do and Start:** the person sees To do, and Start lists only the models the contract chose.
+2. **A refused form:** start a model from Start, submit invalid data (a required field empty, a value over a limit): the field's error
+   is shown on that field, and nothing started. Correct it: the case starts, and its first task appears in To do.
+3. **A task completed:** open the task, complete it through the form renderer, and see the case move on (To do changes, the case's
+   data is what was entered). Do the same for a task whose form is the application's own page.
+4. **OWF calls the application:** one model whose connector reads or writes the application: the case's data holds what the
+   application answered.
+5. **Nothing secret in the browser:** the service key and any OWF token do not appear in a page, a response or a request the browser
+   makes.
+6. **The other side down:** with the application stopped, OWF starts and stays up; with OWF stopped, the application's pages show a
+   message and do not crash.
+7. **Sign-out** ends the person's OWF tokens.
+
+Choose the model for 2 to 4 that has an approval, a connector call and a notification, if the models have one. Do not weaken a
+check to make it pass: say what failed. A scenario you could not run is reported as not run.
 
 ## Where the example has each piece
 
