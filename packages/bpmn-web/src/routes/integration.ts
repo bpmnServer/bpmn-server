@@ -400,7 +400,7 @@ export function agentPrompt({ name, origin, connection, apis, models, roles }: {
         '',
         `OWF's API is ${connection.api}. The service key stays in the application's back end, never in a browser.`,
         'Rules: side by side, not embedded; the application owns every screen, its sign-in and its notifications; OWF is called as the person, with a per-user token.',
-        'Build the required screens first (To do, with a Start button; a task), then my cases and a case. List everything dynamically from OWF's API, filtered to the models chosen. Do not change the models unless told.',
+        'Build the required screens first (To do, with a Start button; a task), then my cases and a case. List everything dynamically from the OWF API, filtered to the models chosen. Do not change the models unless told.',
         'When done, say which screens you built and which you left, what you checked, and what you could not.',
     ];
     return lines.filter(l => l !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim();
