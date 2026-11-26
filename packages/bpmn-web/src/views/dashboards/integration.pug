@@ -99,6 +99,8 @@ mixin contract(info)
                       li= 'Missing: ' + g
         if isAdmin
           button.btn.btn-primary.btn-sm(type='submit') Save the models
+    else if !info.models
+      p.dash-muted This server is still running code from before this page changed: restart it.
     else
       p.dash-muted This server has no models yet.
     h3 Roles to integrate
