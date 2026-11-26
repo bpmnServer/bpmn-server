@@ -40,6 +40,30 @@ model may mix them: a simple request by OWF's form, an approval by the applicati
 model's `formKey`, not of the process. An application that wants every form its own keeps a page for each task and start event,
 and its models list no fields.
 
+## The screens the application needs
+
+The application draws every screen a person works in, **fed by OWF's API v3** as that person (`Authorization: Bearer <token>`,
+through the application's back end). OWF applies the person's rights: show what the call returns, and do not decide again who may
+see what.
+
+| Screen | | Fed by | Notes |
+|---|---|---|---|
+| **To do** | required | `GET /api/v3/tasks` (waiting tasks the person is assigned or offered; `?status=completed` for what they did) | Claim an offered task: `POST /tasks/{id}/claim`. Each task has `form.formKey` when the model names the application's own page |
+| **A task** | required | `GET /api/v3/tasks/{id}` (the task, its case's data as the person may read it, its form); `POST /tasks/{id}/complete` | The application's own form, or OWF's by [handoff](handoffs.md) (`handoffs.task`). A field's choices: `POST /tasks/{id}/choices/{field}` |
+| **What I may start**, and its form | required | `GET /api/v3/processes/startable`; `POST /processes/{name}/start` | The application's own start form, or OWF's by handoff (`handoffs.start`); a start event may have its own address |
+| **My cases** | recommended | `GET /api/v3/instances` (newest first, a page at a time: follow `next`) | A line for each: what it is, its status, when. Filter by label where the models have labels |
+| **A case** | recommended | `GET /api/v3/instances/{id}` (status, data as the person may read it, items), `/access` (who was given the tasks, who may do what), `/rationale` (the steps and why it went the way it did), `/notifications` (what the policies notified) | A case's page is how a person sees where their request is and who has it |
+| **A process explained** | optional | `GET /api/v3/processes/{name}/guide` (its steps, who does each, examples) | Text and the examples of its tests |
+| **Notifications** | the application's | its own inbox, fed by its `notify` | OWF decides who is told and what; the application delivers and shows it |
+
+**Not in the application, and not available to it yet:** a case's **diagram and replay**, and the model editor, the Settings and
+the administration pages. They are OWF's own pages for designers and administrators, who sign in to OWF directly; a handoff opens
+a task's form or a start form only. If the application wants the diagram, say that it is not there, and do not draw one.
+
+**Done means** the required screens work for an ordinary person, not an administrator: sign in to the application, see the To do
+list, open a task and complete it (its own form or OWF's), start a process from the start list, and see the case move on. Say which
+recommended screens you built and which you left.
+
 ## What OWF may need from the application
 
 OWF knows nothing of the application's business: its people, its records, its rules. A model gets them by **asking the
