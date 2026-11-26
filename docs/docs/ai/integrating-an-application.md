@@ -21,6 +21,9 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
 5. **Do not change `bpmn-server` or `bpmn-web`.** They are packages you use. Your changes are in the two folders.
 6. **Reach the two servers by different host names** on one machine (`localhost` and `127.0.0.1`): a browser shares cookies by
    host, not port, and both keep a session.
+7. **This is the side-by-side way, not the embedded one.** [Integration, step by step](../integration/integration-guide.md)
+   also describes an *embedded* way (its section A: OWF inside the application's own server, as the older `apps/hrdemo` does).
+   Do not follow section A here: nothing of OWF goes inside the application. This page is the method.
 
 ## Who draws the workflow forms
 
@@ -49,7 +52,7 @@ see what.
 | Screen | | Fed by | Notes |
 |---|---|---|---|
 | **To do** | required | `GET /api/v3/tasks` (waiting tasks the person is assigned or offered; `?status=completed` for what they did) | Claim an offered task: `POST /tasks/{id}/claim`. Each task has `form.formKey` when the model names the application's own page |
-| **A task** | required | `GET /api/v3/tasks/{id}` (the task, its case's data as the person may read it, its form); `POST /tasks/{id}/complete` | The application's own form, or OWF's by [handoff](handoffs.md) (`handoffs.task`). A field's choices: `POST /tasks/{id}/choices/{field}` |
+| **A task** | required | `GET /api/v3/tasks/{id}` (the task, its case's data as the person may read it, its form); `POST /tasks/{id}/complete` | The application's own form, or OWF's by [handoff](../handoffs.md) (`handoffs.task`). A field's choices: `POST /tasks/{id}/choices/{field}` |
 | **What I may start**, and its form | required | `GET /api/v3/processes/startable`; `POST /processes/{name}/start` | The application's own start form, or OWF's by handoff (`handoffs.start`); a start event may have its own address |
 | **My cases** | recommended | `GET /api/v3/instances` (newest first, a page at a time: follow `next`) | A line for each: what it is, its status, when. Filter by label where the models have labels |
 | **A case** | recommended | `GET /api/v3/instances/{id}` (status, data as the person may read it, items), `/access` (who was given the tasks, who may do what), `/rationale` (the steps and why it went the way it did), `/notifications` (what the policies notified) | A case's page is how a person sees where their request is and who has it |
