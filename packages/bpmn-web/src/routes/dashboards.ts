@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractRoles, saveContractModels, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
+import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractRoles, saveContractModels, modelNeeds, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -502,6 +502,26 @@ export class Dashboards extends Common {
             const saved = saveContractModels(file, models);
             back(`Saved to ${APP_CONTRACT_FILE}: ${saved.length ? saved.map(m => m.name).join(', ') : 'no models'}.`);
         }));
+        /**
+         * The roles the application integrates (the contract card): the ticked ones are the contract's roles. A role that was
+         * given permissions is kept whatever is sent (so nobody loses what they may do here); new ones are added by name.
+         */
+        router.post('/settings/contract/roles', this.isAdmin, handler(async (req, res) => {
+            const back = (message: string) => res.redirect('/dashboard/settings/contract?message=' + encodeURIComponent(message));
+            const file = server.configuration?.appContract ?? path.resolve(APP_CONTRACT_FILE);
+            const described: any = (server.appDelegate as any)?.describe?.();
+            const existing: any[] = readAppContract(file).contract?.roles ?? [];
+            if (described && !readAppContract(file).contract)
+                return back("The contract comes from the delegate's describe(), which this page can not change.");
+            const body = req.body ?? {};
+            const ticked = new Set(Object.keys(body).filter(k => k.startsWith('role:') && body[k]).map(k => k.slice(5)));
+            const kept = existing.filter(r => ticked.has(r.name) || r.permissions?.length);
+            const added = [...ticked].filter(name => !existing.some(r => r.name === name)).map(name => ({ name }));
+            const bad = added.map(r => roleNameProblem(r.name)).find(Boolean);
+            if (bad) return back('Nothing saved. ' + bad + '.');
+            const saved = saveContractRoles(file, [...kept, ...added]);
+            back(`Saved to ${APP_CONTRACT_FILE}: ${saved.length ? saved.join(', ') : 'no roles'}.`);
+        }));
         router.post('/admin/roles/delete', this.isAdmin, handler(async (req, res) => {
             const name = String(req.body.name ?? '').trim();
             let store: ReturnType<typeof rolesStore>;
@@ -782,10 +802,16 @@ export class Dashboards extends Common {
             // the application's contract, and how it stands here (routes/integration.ts: contractCard)
             let contract = null;
             try { contract = server.appDelegate?.describe?.() ?? null; } catch { contract = null; }
+            // what each model needs (its source, read as text): the card shows it and checks it against the contract
+            const modelNames: string[] = (await server.definitions.getList({})).map((m: any) => m.name);
+            const needs: Record<string, any> = {};
+            if (contract) for (const name of modelNames) {
+                try { needs[name] = modelNeeds(await server.definitions.getSource(name)); } catch { /* no source: no needs shown */ }
+            }
             const connectorList = (await server.connectors.list()).map(c => ({ ...c, models: used.get(c.id) ?? [] }));
             const info: Record<string, any> = {
                 contract: contractCard(contract, contract ? contractProblems(contract) : [], connectorList,
-                    { hostUsers: !own, origin: `${req.protocol}://${req.get('host')}`, modelNames: (await server.definitions.getList({})).map((m: any) => m.name) }),
+                    { hostUsers: !own, origin: `${req.protocol}://${req.get('host')}`, modelNames, needs }),
                 application: {
                     delegate: facts.delegate?.name ?? null, methods, services, servicesError,
                     hostUsers: !own, hostSettings: appHostSettings(),

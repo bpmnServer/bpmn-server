@@ -171,7 +171,7 @@ test("Make connector on the card: the contract's API is read from its address an
 test('the card lists the models, says which the application implements and who draws their forms, and writes the prompt for an AI agent', () => {
   const contract = { ...CONTRACT, models: [{ name: 'Leave Application' }, { name: 'Assign Employee', forms: 'owf' }, { name: 'Gone' }] };
   const card = contractCard(contract, [], [], { env: ENV, origin: 'http://owf', modelNames: ['Assign Employee', 'Hello', 'Leave Application'] });
-  assert.deepEqual(card.models, [
+  assert.deepEqual(card.models.map(({ name, selected, forms }) => ({ name, selected, forms })), [
     { name: 'Assign Employee', selected: true, forms: 'owf' },
     { name: 'Gone', selected: true, forms: 'application' },
     { name: 'Hello', selected: false, forms: 'application' },
@@ -211,6 +211,59 @@ test('ticking models on the card writes them to the contract with who draws thei
     const problems = (await admin.get('/dashboard/settings/contract')).text;
     assert.match(problems, /models\[0\]: forms is application or owf/);
     assert.match(problems, /models\[1\]: name is required/);
+  }
+  finally { fs.rmSync(file, { force: true }); }
+});
+
+const BPMN = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn"><bpmn:process id="p">
+  <bpmn:laneSet><bpmn:lane id="l1" name="Employee"/><bpmn:lane id="l2" name="HR Clerk"/></bpmn:laneSet>
+  <bpmn:userTask id="a" camunda:candidateGroups="Manager, \${boss}" camunda:formKey="app:assignment"/>
+  <bpmn:userTask id="b" camunda:formKey="app:missing"/>
+  <bpmn:serviceTask id="c"><bpmn:extensionElements><camunda:connector><camunda:connectorId>hr/getEmployee</camunda:connectorId></camunda:connector></bpmn:extensionElements></bpmn:serviceTask>
+  <bpmn:serviceTask id="d"><bpmn:extensionElements><camunda:connector><camunda:connectorId>erp/post</camunda:connectorId></camunda:connector></bpmn:extensionElements></bpmn:serviceTask>
+  <bpmn:serviceTask id="e" camunda:delegateExpression="\${greet}"/>
+  <bpmn:scriptTask id="f"><bpmn:script>data.x = appServices.add(1, 2)</bpmn:script></bpmn:scriptTask>
+</bpmn:process></bpmn:definitions>`;
+
+test('what a model needs is read from its source, and the card says what the contract lacks for a model chosen', async () => {
+  const { modelNeeds } = await import('bpmn-server');
+  const needs = modelNeeds(BPMN);
+  assert.deepEqual(needs.connectors, [{ id: 'erp', operations: ['erp/post'] }, { id: 'hr', operations: ['hr/getEmployee'] }]);
+  assert.deepEqual(needs.groups, ['Employee', 'HR Clerk', 'Manager'], 'lanes and candidate groups; an expression is not a group');
+  assert.deepEqual(needs.formKeys, ['app:assignment', 'app:missing']);
+  assert.deepEqual(needs.services, ['add', 'greet']);
+
+  const contract = { ...CONTRACT, models: [{ name: 'Leave' }] };
+  const card = contractCard(contract, [], [], { env: ENV, origin: 'http://owf', modelNames: ['Leave', 'Other'], needs: { Leave: needs, Other: needs } });
+  const leave = card.models.find(m => m.name === 'Leave'), other = card.models.find(m => m.name === 'Other');
+  assert.deepEqual(leave.gaps, [
+    "calls erp/post: the contract declares no API 'erp'",
+    "gives work to 'HR Clerk', which is not an integrated role: tick it under Roles, or its people work in OWF's own pages",
+    "names the form 'app:missing': the contract declares no page 'missing'",
+  ], 'hr is declared, Employee and Manager are roles, assignment is a page');
+  assert.deepEqual(other.gaps, [], 'a model not chosen is not checked');
+  assert.deepEqual(card.roleChoices, [
+    { name: 'Employee', integrated: true, usedBy: ['Leave'] },
+    { name: 'HR Clerk', integrated: false, usedBy: ['Leave'] },
+    { name: 'Manager', integrated: true, usedBy: ['Leave'] },
+  ], 'the contract roles and the groups of the models chosen, ticked when they are roles');
+  assert.ok(card.prompt.includes('Leave needs: connector operations erp/post, hr/getEmployee; groups Employee, HR Clerk, Manager'));
+  assert.ok(card.prompt.includes("Missing for Leave: it calls erp/post: the contract declares no API 'erp'."));
+  assert.equal(card.prompt.includes('Other needs'), false);
+});
+
+test('ticking roles on the card writes them to the contract; a role with permissions stays, the rest of the contract is kept', async () => {
+  const file = path.join(web.definitionsPath, 'app-contract.json');
+  fs.writeFileSync(file, JSON.stringify({ ...CONTRACT, roles: [{ name: 'Employee' }, { name: 'Boss', permissions: ['administrator'] }, { name: 'Old' }] }));
+  try {
+    const page = (await admin.get('/dashboard/settings/contract')).text;
+    assert.ok(page.includes('Roles to integrate') && page.includes('name="role:Employee"'));
+    const saved = await admin.post('/dashboard/settings/contract/roles', { 'role:Employee': '1', 'role:HR Clerk': '1' });
+    assert.equal(saved.status, 302, why(saved));
+    const written = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(written.roles, [{ name: 'Employee' }, { name: 'Boss', permissions: ['administrator'] }, { name: 'HR Clerk' }], 'Old is unticked and gone; Boss has permissions and stays; HR Clerk is added');
+    assert.deepEqual(written.apis, CONTRACT.apis, 'the rest is kept');
+    assert.equal((await designer.post('/dashboard/settings/contract/roles', { 'role:X': '1' })).status, 403);
   }
   finally { fs.rmSync(file, { force: true }); }
 });

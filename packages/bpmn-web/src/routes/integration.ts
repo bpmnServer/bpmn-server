@@ -14,6 +14,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { parseEnv, renderEnv, settingProblem } from 'bpmn-server';
+import type { IModelNeeds } from 'bpmn-server';
 import { settingsSchema } from './api/settings.js';
 
 export type Editor = 'admin' | 'designer';
@@ -282,7 +283,9 @@ export interface ContractCard {
     pages: { id: string; url: string; title?: string }[];
     roles: string[];
     /** every model this server has, and whether the application implements it (the contract's `models`), and who draws its forms */
-    models: { name: string; selected: boolean; forms: 'application' | 'owf' }[];
+    models: { name: string; selected: boolean; forms: 'application' | 'owf'; /** what it needs, when this server read its source */ needs?: IModelNeeds; /** what the contract lacks for it (only for a model chosen) */ gaps: string[] }[];
+    /** the roles the application integrates (the contract's `roles`) and the groups the models chosen give work to: a tick for each */
+    roleChoices: { name: string; integrated: boolean; usedBy: string[] }[];
     /** what to hand an AI agent to integrate the application: made from this contract and this server's address */
     prompt: string;
     functions: number;
@@ -297,14 +300,14 @@ export interface ContractCard {
  * wrong with the file, and how the application and this server reach each other (the API it calls, and the address the
  * links this server sends, a handoff's among them, begin with). No contract: found is false, and the card says so.
  */
-export function contractCard(contract: any, problems: string[], connectors: any[], { hostUsers = false, origin = '', env = process.env, modelNames = [] }: { hostUsers?: boolean; origin?: string; env?: Record<string, string | undefined>; modelNames?: string[] } = {}): ContractCard {
+export function contractCard(contract: any, problems: string[], connectors: any[], { hostUsers = false, origin = '', env = process.env, modelNames = [], needs = {} }: { hostUsers?: boolean; origin?: string; env?: Record<string, string | undefined>; modelNames?: string[]; needs?: Record<string, IModelNeeds> } = {}): ContractCard {
     const connection = {
         api: `${origin}/api/v3`,
         serviceKey: !!String(env.API_KEY ?? '').trim(),
         siteAddress: String(env.SITE_URL ?? '').trim() || 'not set: links begin with the address a request came to',
         signIn: hostUsers ? 'the application signs its people in (its user manager)' : "this server's own users",
     };
-    if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], prompt: '', functions: 0, problems: [], connection };
+    if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], roleChoices: [], prompt: '', functions: 0, problems: [], connection };
     const apis: ContractApi[] = (Array.isArray(contract.apis) ? contract.apis : []).map(a => {
         const connector = connectors.find(c => c.id === a.id);
         const test = connector?.test;
@@ -323,16 +326,43 @@ export function contractCard(contract: any, problems: string[], connectors: any[
         .filter(m => typeof m?.name === 'string').map(m => [m.name, m.forms === 'owf' ? 'owf' : 'application'] as [string, 'application' | 'owf']));
     // a model the contract names that this server does not have is still listed: the agent is told of it, and so is the person
     const models = [...new Set([...modelNames, ...chosen.keys()])].sort((a, b) => a.localeCompare(b))
-        .map(name => ({ name, selected: chosen.has(name), forms: chosen.get(name) ?? 'application' }));
+        .map(name => ({ name, selected: chosen.has(name), forms: chosen.get(name) ?? 'application', needs: needs[name], gaps: [] as string[] }));
     const roles = (Array.isArray(contract.roles) ? contract.roles : []).map(r => r.name);
+    // what a model chosen needs that the contract does not give: an API for each connector it calls, a role for each group it
+    // names (the server's own groups need none), a page for each `app:<page>` form key
+    const known = {
+        apis: new Set((Array.isArray(contract.apis) ? contract.apis : []).map(a => a.id)),
+        roles: new Set([...roles, ...SERVER_ROLES, 'ADMIN', 'DESIGNER'].map(r => String(r).toLowerCase())),
+        pages: new Set((Array.isArray(contract.pages) ? contract.pages : []).map(p => p.id)),
+    };
+    for (const m of models) {
+        if (!m.selected) continue;
+        if (!m.needs) { m.gaps.push('this server has no source for it'); continue; }
+        for (const c of m.needs.connectors) if (!known.apis.has(c.id)) m.gaps.push(`calls ${c.operations.join(', ')}: the contract declares no API '${c.id}'`);
+        for (const g of m.needs.groups) if (!known.roles.has(g.toLowerCase())) m.gaps.push(`gives work to '${g}', which is not an integrated role: tick it under Roles, or its people work in OWF's own pages`);
+        for (const k of m.needs.formKeys) {
+            const page = /^app:(.+)$/.exec(k)?.[1];
+            if (page && !known.pages.has(page)) m.gaps.push(`names the form 'app:${page}': the contract declares no page '${page}'`);
+        }
+    }
     return {
         found: true, name: contract.name, description: contract.description, apis,
-        models, prompt: agentPrompt({ name: contract.name, origin, connection, apis, models, roles }),
+        models, roleChoices: roleChoicesOf(roles, models),
+        prompt: agentPrompt({ name: contract.name, origin, connection, apis, models, roles }),
         pages: (Array.isArray(contract.pages) ? contract.pages : []).map(p => ({ id: p.id, url: p.url, ...(p.title ? { title: p.title } : {}) })),
         roles,
         functions: (Array.isArray(contract.expressions) ? contract.expressions : []).filter(e => e.kind === 'function').length,
         problems, connection,
     };
+}
+
+/** The roles to tick: the contract's own, and the groups the models chosen give work to (the server's own groups need none). */
+function roleChoicesOf(roles: string[], models: ContractCard['models']): ContractCard['roleChoices'] {
+    const own = new Set([...SERVER_ROLES, 'ADMIN', 'DESIGNER'].map(r => r.toLowerCase()));
+    const usedBy = new Map<string, string[]>();
+    for (const m of models) if (m.selected) for (const g of m.needs?.groups ?? []) if (!own.has(g.toLowerCase())) usedBy.set(g, [...(usedBy.get(g) ?? []), m.name]);
+    return [...new Set([...roles, ...usedBy.keys()])].sort((a, b) => a.localeCompare(b))
+        .map(name => ({ name, integrated: roles.includes(name), usedBy: usedBy.get(name) ?? [] }));
 }
 
 /**
@@ -357,12 +387,23 @@ export function agentPrompt({ name, origin, connection, apis, models, roles }: {
         roles.length ? `The application's roles: ${roles.join(', ')}. Map each to the groups the models' lanes name.` : "The contract declares no roles: ask, or take them from the models' lanes.",
         apis.length ? `The application's APIs, for the models to call: ${apis.map(a => `${a.id} (${a.openapi})`).join(', ')}.` : undefined,
         '',
+        ...chosen.flatMap(m => !m.needs ? [] : [
+            '',
+            `${m.name} needs: ${[
+                m.needs.connectors.length ? `connector operations ${m.needs.connectors.flatMap(c => c.operations).join(', ')}` : '',
+                m.needs.groups.length ? `groups ${m.needs.groups.join(', ')}` : '',
+                m.needs.formKeys.length ? `the application's own forms ${m.needs.formKeys.join(', ')}` : '',
+                m.needs.services.length ? `services ${m.needs.services.join(', ')}` : '',
+            ].filter(Boolean).join('; ') || 'nothing from the application'}.`,
+            ...m.gaps.map(g => `Missing for ${m.name}: it ${g}.`),
+        ]),
+        '',
         `OWF's API is ${connection.api}. The service key stays in the application's back end, never in a browser.`,
         'Rules: side by side, not embedded; the application owns every screen, its sign-in and its notifications; OWF is called as the person, with a per-user token.',
         'Build the required screens first (To do, a task, what to start), then my cases and a case. Do not change the models unless told.',
         'When done, say which screens you built and which you left, what you checked, and what you could not.',
     ];
-    return lines.filter(l => l !== undefined).join('\n').trim();
+    return lines.filter(l => l !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /**

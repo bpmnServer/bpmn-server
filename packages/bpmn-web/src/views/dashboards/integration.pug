@@ -80,6 +80,7 @@ mixin contract(info)
             th Implement
             th Model
             th Forms drawn by
+            th Needs
           each m in info.models
             tr
               td: input(type='checkbox', name=`model:${m.name}`, value='1', checked=m.selected, disabled=!isAdmin)
@@ -88,10 +89,37 @@ mixin contract(info)
                 select(name=`forms:${m.name}`, disabled=!isAdmin)
                   option(value='application', selected=m.forms === 'application') the application
                   option(value='owf', selected=m.forms === 'owf') OWF (a stopgap)
+              td
+                if m.needs
+                  - const bits = [m.needs.connectors.length ? 'connector ' + m.needs.connectors.map(c => c.operations.join(', ')).join(', ') : '', m.needs.groups.length ? 'groups ' + m.needs.groups.join(', ') : '', m.needs.formKeys.length ? 'forms ' + m.needs.formKeys.join(', ') : '', m.needs.services.length ? 'services ' + m.needs.services.join(', ') : ''].filter(Boolean)
+                  span.dash-muted= bits.join('; ') || 'nothing from the application'
+                if m.gaps && m.gaps.length
+                  ul.integration-attention
+                    each g in m.gaps
+                      li= 'Missing: ' + g
         if isAdmin
           button.btn.btn-primary.btn-sm(type='submit') Save the models
     else
       p.dash-muted This server has no models yet.
+    h3 Roles to integrate
+    if info.roleChoices && info.roleChoices.length
+      p.dash-muted The roles whose people work through the application: the contract's roles, and the groups the models chosen give work to. Work given to a role not ticked is not seen in the application (its people use OWF's own pages).
+      form(method='post', action='/dashboard/settings/contract/roles')
+        input(type='hidden', name='_csrf', value=_csrf)
+        table
+          tr
+            th Integrate
+            th Role
+            th Given work by
+          each r in info.roleChoices
+            tr
+              td: input(type='checkbox', name=`role:${r.name}`, value='1', checked=r.integrated, disabled=!isAdmin)
+              td= r.name
+              td.dash-muted= r.usedBy.join(', ')
+        if isAdmin
+          button.btn.btn-primary.btn-sm(type='submit') Save the roles
+    else
+      p.dash-muted No roles yet: choose models above, and the groups they give work to are offered here.
     h3 Prompt for your AI agent
     p.dash-muted Copy this to the AI agent (Codex, Claude Code, ...) working in the application's folder. It is made from this contract and this server's address, so save the models first.
     textarea#agent-prompt(readonly, rows='14', style='width:100%; font-family:monospace')= info.prompt
