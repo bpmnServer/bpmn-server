@@ -239,6 +239,15 @@ not invent flows: the scenarios are the ones to prove. The `@stub` lines belong 
 browser the real services answer. Do not weaken a
 check to make it pass: say what failed. A scenario you could not run is reported as not run.
 
+**Evidence, saved and not only stated.** The test writes `e2e/evidence/`, and your report lists what is in it:
+
+- `run.log`: each scenario with its result (passed, failed, not run), its time, and the assertion that failed.
+- `<scenario>/`: a full-page screenshot after each step that matters (To do, the form with its error, the corrected form, the task
+  completed, the case's result), numbered in order.
+- `servers.log`: both servers' output for the run, with the keys and tokens removed.
+
+A scenario with no log line and no screenshots is reported as not run, whatever the test says.
+
 ## Where the example has each piece
 
 | | |
