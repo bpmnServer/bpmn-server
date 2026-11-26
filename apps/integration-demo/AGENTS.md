@@ -25,6 +25,13 @@ The integration in these two folders **already works** and is the reference: `hr
 processes through OWF, and `sampleApp2`'s connector `hr` calls `hrdemo2`'s API. If you are asked to integrate a *different*
 application, use this pair as the example and the guide as the method; do not copy the HR code into it.
 
+## Who draws the workflow forms
+
+The model says, form by form. No `camunda:formKey`: **OWF draws it** from the model's fields and checks it on completion; the
+person is sent there by a handoff. A `camunda:formKey`: **the application draws it** (its own page) and checks its own data.
+The task list, the list of what a person may start and the navigation are always the application's. Choose OWF's form unless the
+form needs the application's own look or logic.
+
 ## Rules that matter most
 
 - A key is put in `.env` by a person. Write `.env.example` lines; never invent, print or commit a real key.

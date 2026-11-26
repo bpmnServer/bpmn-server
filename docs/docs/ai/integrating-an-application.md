@@ -22,6 +22,24 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
 6. **Reach the two servers by different host names** on one machine (`localhost` and `127.0.0.1`): a browser shares cookies by
    host, not port, and both keep a session.
 
+## Who draws the workflow forms
+
+Each form of a task or a start event is drawn by **one of two**, and **the model says which**, form by form:
+
+| The model | Who draws it | Who checks it | When to choose it |
+|---|---|---|---|
+| **No `camunda:formKey`**: it lists the fields (`camunda:formData`) | **OWF** draws it from the fields: types, lists, lookups (`<owf:list>`, `<owf:lookup>`), defaults. The person is sent to it by a [handoff](../handoffs.md) | **OWF**, when the task is completed: the field rules (`required`, `min`, `max`, a list's choices, a `validate` script), refused with the field's name | The default. Nothing to build in the application, the rules live in the model, and a lookup is one line |
+| **`camunda:formKey="/forms/assignment"`**: the application's own page | **The application** draws it, with its own look, pickers and checks, opens at that address with identifiers only (`?instance=&item=`), reads the task and its case through API v3 as the person, and completes it | **The application**: OWF accepts any data on completion, and has no field rules to check when the model lists none | A form that must look and behave as the application's own, or needs what OWF's drawn forms do not have |
+
+What is always the **application's**, whichever way: the person's **task list and "my work"** (`GET /api/v3/tasks`), the list of
+**what they may start** (`GET /api/v3/processes/startable`), the navigation, and what happens after a form is done (`returnTo`).
+What is always **OWF's**: the model, the assignment, the case's data and security, and the completion itself.
+
+Choose **OWF's form** unless you have a reason: build the application's own page only for a form that needs it, and say why. A
+model may mix them: a simple request by OWF's form, an approval by the application's page. Changing one later is a change of the
+model's `formKey`, not of the process. An application that wants every form its own keeps a page for each task and start event,
+and its models list no fields.
+
 ## What OWF may need from the application
 
 OWF knows nothing of the application's business: its people, its records, its rules. A model gets them by **asking the
@@ -85,7 +103,7 @@ application's own and those OWF may draw.
   `hrdemo2/server/owf.js` (a proxy of what the pages need: `/api/v3` on the application's own address) and, for another
   language or framework, `bpmn-client`'s `BPMNClient3` (`service.as(user, groups)`).
 - **Its task list and its start list** are `GET /api/v3/tasks` and `GET /api/v3/processes/startable`.
-- **A task or a start form** is one of two things, decided by the model:
+- **A task or a start form** is one of two things, decided by the model ([who draws the forms](#who-draws-the-workflow-forms)):
   - the model names the application's own page (`camunda:formKey="/forms/assignment"`): open that page with the identifiers
     only (`?instance=&item=`), and let it read and complete the task through API v3, as the person;
   - the model names none: OWF draws the form. Send the person there by a **handoff**: the application's back end asks
