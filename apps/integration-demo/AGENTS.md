@@ -14,7 +14,9 @@ Look at **both** folders and integrate them, following the guide:
 - `../../docs/docs/ai/integrating-an-application.md` (in the repository), or
   `sampleApp2/node_modules/bpmn-web/ai/integrating-an-application.md` (shipped in the package).
 
-Read the guide before you change anything. Then work in both folders: the application calls OWF (tokens, its task list, its start
+Read the guide before you change anything, in particular **what OWF may need from the application**: roles, user queries
+(who is the manager, who is in a role, find a person), services (the business operations a process reads and writes), delivery
+(`notify`) and the application's own pages. Find which the application lacks and add them. Then work in both folders: the application calls OWF (tokens, its task list, its start
 list, forms by handoff) and OWF calls the application (a connector made from its OpenAPI document).
 
 ## Where things stand

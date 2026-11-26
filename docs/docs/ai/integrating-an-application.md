@@ -22,6 +22,36 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
 6. **Reach the two servers by different host names** on one machine (`localhost` and `127.0.0.1`): a browser shares cookies by
    host, not port, and both keep a session.
 
+## What OWF may need from the application
+
+OWF knows nothing of the application's business: its people, its records, its rules. A model gets them by **asking the
+application**. Before you write anything, find out what the models ask for, and check that the application can answer. For each
+model (the ones that exist, and the ones you are asked to build), list what it needs from this table:
+
+| OWF needs | Why | The application provides it as | OWF side |
+|---|---|---|---|
+| **Roles**: the names of the roles (groups) people have | A lane or a candidate group in a model is a role; who may start and who is offered each task follows | The list of its roles, and each person's roles when it asks for their token (`groups`) | `roles` in `app-contract.json` (a lane that is not one is a model check's warning) |
+| **User queries**: who a person is, who is their manager, who is in a role or a department, find a person by what is typed | To give a task to someone in business terms (the requester's manager, anyone in HR), to fill a form's choice with people, to show who | Read operations: get a user by `userName`; search users (text, role, department); the manager of a user; the users of a role | A connector operation (`hr/getEmployee`, `hr/searchEmployees`), called by a service task, a form's `<owf:lookup source="connector:hr/searchEmployees">`, or a function of the delegate (`appServices.managerOf(userName)`) that calls it |
+| **Services**: the application's business operations a process performs | Read what a decision or a task needs (departments, balances); do what the process decides (record the leave, create the assignment, close the order) | Operations with a stable `operationId` and, in the contract, whether each only **reads** or **writes** | A service task naming `<connector>/<operationId>`; `expressions` in the contract with `"effect": "read"` or `"write"` (a decision table may only read) |
+| **Delivery**: telling people (email, a message, its own inbox) | OWF decides who is told and what; sending is the application's | One write operation that takes who, a subject and a message (`notifyUsers`) | The delegate's `notify` calls it; OWF does not send email |
+| **Pages**: the forms the application draws itself | A task or start form that is the application's own | Its pages, by address, that take identifiers only (`?instance=&item=`) and read and complete the task through API v3 | `pages` in the contract; `camunda:formKey` in the model |
+| **The sign-in of a person**: a stable user name, and their roles | OWF acts as that person, and assigns to them by name | Its own session; its back end asks OWF for a token for them | Nothing: OWF takes the user name and groups the application gives |
+
+Look at the example: its contract in `apps/hrdemo` declares `managerOf`, `departments`, `employees` (read), `recordLeave` (write)
+and `notifyUsers`; the application in `hrdemo2` publishes `listEmployees`, `getEmployee`, `listAssignments` and `createAssignment`.
+For *Leave Application* to run end to end the application would also need a way to ask a user's manager, the list of departments, a
+write that records an approved leave, and a delivery. **Say which of these the application lacks, and add them** (each as an
+operation with an `operationId` in its OpenAPI document, read or write said), rather than putting the application's rules in the
+models or a model's script.
+
+Rules for what you add to the application:
+
+- **Operations, not tables.** Each takes the few inputs it needs and answers what a model needs. Do not give OWF the database.
+- **A read never changes anything**; a write names what it changes. A model checks the contract: a decision may call only reads.
+- **The application decides what a person may see**: a call from OWF carries the OWF host's key, not a person. Return only what a
+  model should have, and take the person's name as an input where the answer depends on who is asking.
+- **Stable names.** A model names an operation by its `operationId`; renaming one breaks the models that call it.
+
 ## What to do
 
 ### 1. Read both folders
@@ -31,7 +61,8 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
 - **The OWF host:** `processes/` (the models), `connectors/`, `app-contract.json`, `.env.example`, `settings/config.ts`,
   `delegates/`; run `npm run verify` and read what it says.
 
-Write down, before changing anything: the roles; the application's operations a model should call; the forms that should be the
+Write down, before changing anything, what the models need from the application (the table above): its roles, the user queries
+and services each model asks for and which of them the application already offers, the delivery, and the forms that should be the
 application's own and those OWF may draw.
 
 ### 2. OWF calls the application: a connector
@@ -66,6 +97,8 @@ application's own and those OWF may draw.
 
 - A model **calls the application** with a service task naming `<connector>/<operationId>` (inputs by parameter name).
 - A lane or a candidate group is a **role of the application**; list them in `app-contract.json` `roles`.
+- Say what a model asks of the application in `app-contract.json` too: `expressions` with each function's `effect` (`read` or
+  `write`) and its parameters, so a check can find a model that calls one that is not there.
 - Write a scenario (`<Model>.feature`) for each model, with the connector's answers stubbed, and run `npm test` in the OWF host.
 - `npm run verify` must report no errors.
 
