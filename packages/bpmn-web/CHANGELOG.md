@@ -53,6 +53,11 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **`bpmn-web-e2e`: the browser test of an integrated application** (docs/docs/e2e.md): replays the models' `.feature` scenarios in a
+  real browser through the application's own pages, as ordinary people, and writes its evidence (a log, a screenshot after each step,
+  the servers' log). Everything about the application is in `e2e.config.json`. A scenario that stubs services is not called a failure
+  when the real ones answer differently, and a step with no browser mapping is not run. Tests: `test/unit/e2e-feature.test.mjs`,
+  `test/ui/e2e-runner.test.mjs`.
 - **The contract card chooses the models to implement and gives the prompt for an AI agent** (docs/docs/app-contract.md): the
   contract's new `models` (`{ name, forms }`, `forms` being `application` or `owf`), ticked on the Settings contract card by an
   administrator (`POST /dashboard/settings/contract/models`), and a prompt to copy to the agent integrating the application,

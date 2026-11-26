@@ -713,6 +713,13 @@ features:
     docs: [docs/docs/handoffs.md, docs/docs/api-v3.md, docs/design/roadmap-3.8.md]
     code: [packages/bpmn-web/src/routes/api/handoffs.ts, packages/bpmn-web/src/routes/embed.ts, packages/bpmn-web/src/routes/api/v3.ts, packages/bpmn-web/src/routes/api/pageClient.ts, packages/bpmn-web/src/views/invokeItem.pug, packages/bpmn-web/src/views/embedStart.pug, packages/bpmn-web/src/views/layout.pug]
     tests: [apps/testSampleApp/test/web/embed-handoff.test.mjs, apps/testSampleApp/test/web/embed-start.test.mjs]
+  - id: e2e-runner
+    area: cli
+    name: "The browser test of an integrated application"
+    what: "bpmn-web-e2e replays the models' .feature scenarios in a real browser, through the application's own pages, as ordinary people, and writes evidence. It starts the servers (free ports, throwaway keys), signs in (a user for each role the scenario names), starts models from the application's start page, finds each task in the application's To do, fills the form by field id, and checks the case through the application's proxy to API v3 (status, data, passed items). A refused form must show OWF's field errors. A scenario that stubs services is not called a failure when the real ones answer differently (not run, with what differed); a step with no browser mapping and a model the config does not list are not run. Evidence: run.log (each scenario passed, failed or not run), a screenshot after each step, servers.log with the keys removed. Exit 1 on a failure."
+    docs: [docs/docs/e2e.md, docs/docs/ai/integrating-an-application.md]
+    code: [packages/bpmn-web/src/e2e/feature.ts, packages/bpmn-web/src/e2e/run.ts, packages/bpmn-web/src/e2e/cli.ts]
+    tests: [apps/testSampleApp/test/unit/e2e-feature.test.mjs, apps/testSampleApp/test/ui/e2e-runner.test.mjs]
   - id: export-import
     area: modeling
     name: "Export and import of models, in a package"

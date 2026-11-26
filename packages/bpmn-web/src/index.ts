@@ -29,3 +29,5 @@ export { runScenario, checkScenarios, type Scenario, type ScenarioStep, type Che
 // what an application's engine adds to its calls (startEngineService's `calls`): tests run in there
 export { engineTests } from './testing/engineTests.js';
 export { runFeature } from './testing/gherkin.js';
+export { runE2E, type E2EConfig, type E2EOptions, type ScenarioResult } from './e2e/run.js';
+export { parseFeature, interpret, evaluate } from './e2e/feature.js';

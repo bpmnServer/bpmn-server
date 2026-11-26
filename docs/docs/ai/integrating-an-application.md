@@ -96,7 +96,7 @@ a task's form or a start form only. If the application wants the diagram, say th
 for each to the prompt they give you. Build those from API v3 too, after the required ones, and say so in your report.
 
 **Done means** the required screens work for an ordinary person, not an administrator: sign in to the application, see the To do
-list, open a task and complete it (its own form or OWF's), start a process from the start list, and see the case move on. Prove it with the browser test below, and say which
+list, open a task and complete it (its own form or OWF's), start a process from the start list, and see the case move on. Run the browser test below, and say which
 recommended screens you built and which you left.
 
 ## Where the API is described, and examples
@@ -199,54 +199,34 @@ handoff); see the case move on. Then the OWF host's **Settings, the application'
 Say what you changed in each folder, which keys and `.env` lines a person has to set, what you did not do and why, and how to run
 and test it. Do not say it works unless you ran it.
 
-## Prove it with a browser test
+## An address is never written in the contract
 
-Write one end-to-end browser test of the application (Playwright; add it as a dev dependency, in `e2e/` beside the application's
-tests) and run it. It starts both servers itself, on free ports, with throwaway keys and an in-memory database, signs in as an
-**ordinary person, not an administrator**, and drives the real pages. It must cover, and your report says which passed:
+`apis` and `pages` hold paths (`/api/hr/openapi.json`, `/hr/forms/assignment`); the host is in `.env` as `<ID>_URL` (`HR_URL=http://localhost:3300`
+for the API `hr`), which you add to `.env.example`. The agent starts servers on free ports, so a port is never fixed in a file that is committed.
 
-1. **To do and Start:** the person sees To do, and Start lists only the models the contract chose.
-2. **A refused form:** start a model from Start, submit invalid data (a required field empty, a value over a limit): the field's error
-   is shown on that field, and nothing started. Correct it: the case starts, and its first task appears in To do.
-3. **A task completed:** open the task, complete it through the form renderer, and see the case move on (To do changes, the case's
-   data is what was entered). Do the same for a task whose form is the application's own page.
-4. **OWF calls the application:** one model whose connector reads or writes the application: the case's data holds what the
-   application answered.
-5. **Nothing secret in the browser:** the service key and any OWF token do not appear in a page, a response or a request the browser
-   makes.
-6. **The other side down:** with the application stopped, OWF starts and stays up; with OWF stopped, the application's pages show a
-   message and do not crash.
-7. **Sign-out** ends the person's OWF tokens.
+## Prove it with the browser test
 
-**Take the flows from the models' `.feature` files** (`processes/<model>.feature`, the tests `npm test` already runs): each scenario is a
-path through the model with its users, its data and its expected results. Replay them in the browser, with the same values:
+Do **not** write a browser test. OWF has one: `bpmn-web-e2e` replays the models' `.feature` flows (the tests `npm test` already runs)
+through **your pages**, as ordinary people, and writes the evidence. You write its config and make your pages testable. Its
+reference is `e2e.md`, beside this guide (and in `node_modules/bpmn-web/ai/`): read it before you write the config.
 
-| In the `.feature` file | In the browser |
-|---|---|
-| `user:user1 @login with role of "Employee"` | sign in as an ordinary person with that role |
-| `@start process:"Leave Application" as :leave` | Start, then that model |
-| `@invoke element:Request in :leave` and its table | open that task and complete it through its form with those values |
-| `@invoke ... is refused` | the form shows the field's error, and the task still waits |
-| `@check :leave data.days is 5`, `status is "end"` | the case's data and status afterwards |
+1. **Install:** `npm install --save-dev playwright && npx playwright install chromium`, in the folder that holds `e2e/`.
+2. **Configure:** write `e2e/e2e.config.json`: the servers to start (`command`, `cwd`, `env` with `{port:name}` and `{secret:name}` for free
+   ports and throwaway keys, and the address that shows each is `ready`), your `baseUrl`, the login page's selectors, `users` (one
+   HR user for each role a scenario names: `Employee`, `Manager`, ...), `defaultUser`, the addresses of your start page
+   (`/hr/forms/workflow?process={process}`) and task page (`...?item={task}`), your `todo` page, `apiBase` (your proxy), and `contract`
+   (the path to `app-contract.json`: it gives the chosen models and the flows to replay).
+3. **Make your pages testable:** every form control carries its field's id as its `id` (the examples do); To do shows each waiting task
+   by its label or name; a refused form shows each message OWF gave (`error.details[].message`) on the page.
+4. **Run it:** `npx bpmn-web-e2e --config e2e/e2e.config.json`, and fix your pages until the scenarios in the contract's `tests` pass.
+   Do not edit the `.feature` files or loosen the config to make one pass.
+5. **Also check three things it does not:** the service key and any OWF token appear nowhere in a page, response or request the browser
+   sees; with the application stopped OWF stays up, and with OWF stopped your pages show a message and do not crash; signing out
+   ends the person's OWF tokens. Say how you checked each, or that you did not.
 
-**An address is never written in the contract.** `apis` and `pages` hold paths (`/api/hr/openapi.json`, `/hr/forms/assignment`); the
-host is in `.env` as `<ID>_URL` (`HR_URL=http://localhost:3300` for the API `hr`), which you add to `.env.example`. The agent starts servers
-on free ports, so a port is never fixed in a file that is committed.
-
-**Replay the scenarios the contract lists** (`tests`, each `{ model, scenario }`, chosen on the contract card). If it lists none, replay
-at least *Leave Application*'s approved path and its refused-dates path (it has an approval, a connector call and a notification). Do
-not invent flows: the scenarios are the ones to prove. The `@stub` lines belong to the engine test; in the
-browser the real services answer. Do not weaken a
-check to make it pass: say what failed. A scenario you could not run is reported as not run.
-
-**Evidence, saved and not only stated.** The test writes `e2e/evidence/`, and your report lists what is in it:
-
-- `run.log`: each scenario with its result (passed, failed, not run), its time, and the assertion that failed.
-- `<scenario>/`: a full-page screenshot after each step that matters (To do, the form with its error, the corrected form, the task
-  completed, the case's result), numbered in order.
-- `servers.log`: both servers' output for the run, with the keys and tokens removed.
-
-A scenario with no log line and no screenshots is reported as not run, whatever the test says.
+**Report** the run's last line (`N passed, N failed, N not run`), each NOT RUN scenario with the reason it gives, and the files of
+`e2e/evidence/` (the runner writes `run.log`, a screenshot after each step and `servers.log`). A scenario with no line in `run.log`
+was not run, whatever else is said. A NOT RUN because a scenario stubs services is expected; any other NOT RUN is a gap to say.
 
 ## Where the example has each piece
 
