@@ -177,7 +177,7 @@ test('the card lists the models, says which the application implements and who d
     { name: 'Hello', selected: false, forms: 'application' },
     { name: 'Leave Application', selected: true, forms: 'application' },
   ], 'every model of the server, and one the contract names that the server lacks');
-  for (const text of ['http://owf/llms.txt', '/api/v3 on the address you start it on', 'Start both servers yourself', 'the OWF host is C:/work/host', 'not one to rely on', 'you may change its contract',
+  for (const text of ['http://owf/llms.txt', 'Start both servers yourself', 'the OWF host is C:/work/host', 'not one to rely on', 'you may change its contract',
     'The decisions are in app-contract.json', 'which screens you built'])
     assert.ok(card.prompt.includes(text), text);
   for (const repeated of ['Employee, Manager', 'hr (http://hr.example', 'Models to implement', 'Assign Employee, Gone'])

@@ -123,7 +123,7 @@ mixin contract(info)
     else
       p.dash-muted No roles yet: choose models above, and the groups they give work to are offered here.
     h3 Prompt for your AI agent
-    p.dash-muted Copy this to the AI agent (Codex, Claude Code, ...) working in the application's folder. It is made from this contract and this server's address, so save the models first.
+    p.dash-muted Copy this to the AI agent (Codex, Claude Code, ...) working in the application's folder. It is made from this contract and this server's address, so save the models and roles first. The guide says which screens to build; to ask for more (a dashboard, a directory, a page of your own), add a line for each at the end of the prompt.
     textarea#agent-prompt(readonly, rows='14', style='width:100%; font-family:monospace')= info.prompt
     button.btn.btn-default.btn-sm(type='button', onclick="navigator.clipboard.writeText(document.getElementById('agent-prompt').value).then(function(){this.textContent='Copied'}.bind(this))") Copy the prompt
     h3 Roles and functions

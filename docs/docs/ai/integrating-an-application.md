@@ -92,6 +92,9 @@ see what.
 the administration pages. They are OWF's own pages for designers and administrators, who sign in to OWF directly; a handoff opens
 a task's form or a start form only. If the application wants the diagram, say that it is not there, and do not draw one.
 
+**More screens.** The person who asks may want screens beyond these (a dashboard, a directory, a page of the application's own): they add a line
+for each to the prompt they give you. Build those from API v3 too, after the required ones, and say so in your report.
+
 **Done means** the required screens work for an ordinary person, not an administrator: sign in to the application, see the To do
 list, open a task and complete it (its own form or OWF's), start a process from the start list, and see the case move on. Say which
 recommended screens you built and which you left.
