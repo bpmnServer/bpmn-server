@@ -99,6 +99,15 @@ for each to the prompt they give you. Build those from API v3 too, after the req
 list, open a task and complete it (its own form or OWF's), start a process from the start list, and see the case move on. Say which
 recommended screens you built and which you left.
 
+## Where the API is described, and examples
+
+- **The shapes** (paths, bodies, answers): the OpenAPI document, `GET <OWF address>/api/v3/openapi.json` while OWF runs (always the
+  version you are running), and a copy in this folder's `openapi-v3.json` if it has one. It is large: query it (`jq '.paths | keys'`,
+  then one path), do not read it whole. `api-v3.md`, beside it, is the same in prose; search it by heading.
+- **Example code** for the application's side (the token proxy, one reusable form renderer, To do with Start, a task) is in this
+  folder's `examples/` if it has one. Start from it, adapt it to the application's framework, and read its `README.md` first.
+- The published docs site shows the last release, which may be older than the OWF you run: prefer the two above.
+
 ## What OWF may need from the application
 
 OWF knows nothing of the application's business: its people, its records, its rules. A model gets them by **asking the
