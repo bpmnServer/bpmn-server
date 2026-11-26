@@ -67,8 +67,8 @@ and here
   `{ type: 'start', process, startNodeId }`, and `returnTo` gets `?instance=`), through a short session that opens that page, its
   choices and its submit and nothing else. The task is completed, or the process started, as that person through API v3's
   operations, then they go to `returnTo`. The
-  groups SYSTEM, ADMIN and DESIGNER are refused, as for a token. `apps/hrdemo2` (the HR application on its own) and
-  `apps/sampleApp2` (OWF beside it) are the working example. Tests: `apps/testSampleApp/test/web/embed-handoff.test.mjs`, `embed-start.test.mjs`.
+  groups SYSTEM, ADMIN and DESIGNER are refused, as for a token. `apps/integration-demo/hrdemo2` (the HR application on its own) and
+  `apps/integration-demo/sampleApp2` (OWF beside it) are the working example. Tests: `apps/testSampleApp/test/web/embed-handoff.test.mjs`, `embed-start.test.mjs`.
 - **Export and import of several models at once** (docs/docs/export-import.md): tick processes, decisions and policies on the
   export page, review what each needs (the models it calls, its decisions and policies, notification templates, the
   connectors it names, its tests and diagram, and the cases its tests made (`test-cases/`, which the model guide's

@@ -37,7 +37,7 @@
     "clean": "tsc --build --clean",
     "lint:models": "node modeler/lint-models.mjs",
     "test": "npm --prefix ../../apps/testSampleApp test",
-    "build:guide": "node -e \"const fs=require('fs');fs.mkdirSync('ai',{recursive:true});fs.copyFileSync('../../docs/docs/ai/building-workflows.md','ai/building-workflows.md')\""
+    "build:guide": "node -e \"const fs=require('fs');fs.mkdirSync('ai',{recursive:true});fs.copyFileSync('../../docs/docs/ai/building-workflows.md','ai/building-workflows.md');fs.copyFileSync('../../docs/docs/ai/integrating-an-application.md','ai/integrating-an-application.md')\""
   },
   "dependencies": {
     "@cucumber/gherkin": "^42.0.1",

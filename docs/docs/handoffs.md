@@ -72,4 +72,4 @@ cookies that cross sites), and pages other than a task's and a start form (a cas
 application and OWF run on one machine, reach them by different host names (`localhost` and `127.0.0.1`) or their sessions
 will share one cookie name.
 
-The working example is `apps/hrdemo2` (`server/owf.js`) beside `apps/sampleApp2`.
+The working example is `apps/integration-demo/hrdemo2` (`server/owf.js`) beside `apps/integration-demo/sampleApp2`.

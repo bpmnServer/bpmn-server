@@ -29,7 +29,7 @@ engine's isolation from the host is done in 3.7 ([engine-isolation.md](engine-is
 
 ## The working prototype: two servers, side by side
 
-`apps/hrdemo2` (the business application, on its own) and `apps/sampleApp2` (OWF beside it) establish the communication
+`apps/integration-demo/hrdemo2` (the business application, on its own) and `apps/integration-demo/sampleApp2` (OWF beside it) establish the communication
 first, in both directions:
 
 - **Application to OWF:** hrdemo2 asks OWF for a token for the person signed in (with OWF's service key, which stays on

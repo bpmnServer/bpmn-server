@@ -2,7 +2,7 @@
 
 OWF (bpmn-web) running as a server of its own, with the sample models, and a connector `hr` to the business application
 beside it, [hrdemo2](../hrdemo2). Nothing of the application is inside this process: the two are side by side
-([the target architecture](../../docs/design/target-architecture.md), [3.8](../../docs/design/roadmap-3.8.md)).
+([the target architecture](../../../docs/design/target-architecture.md), [3.8](../../../docs/design/roadmap-3.8.md)).
 
 ```
 hrdemo2 (the HR application)                    sampleApp2 (OWF)
