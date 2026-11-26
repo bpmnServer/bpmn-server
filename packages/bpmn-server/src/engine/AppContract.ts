@@ -40,6 +40,12 @@ export interface IAppContract {
     roles?: { name: string; title?: string; description?: string; permissions?: ('designer' | 'administrator')[] }[];
     apis?: { id: string; openapi: string }[];
     pages?: { id: string; url: string; title?: string }[];
+    /**
+     * The models the application implements (3.8): the ones its people work in through the application. `forms` says who
+     * draws that model's forms: 'application' (the default) or 'owf' (OWF's own pages, by a handoff: a stopgap). It is
+     * what the AI agent integrating the application is told to build; a model not listed here is not integrated.
+     */
+    models?: { name: string; forms?: 'application' | 'owf' }[];
 }
 
 const NAME = /^[A-Za-z_$][\w$]*$/;
@@ -73,6 +79,10 @@ export function contractProblems(contract: any): string[] {
     });
     list('apis').forEach((a, i) => { if (typeof a?.id !== 'string' || typeof a?.openapi !== 'string') problems.push(`apis[${i}]: id and openapi are required`); });
     list('pages').forEach((p, i) => { if (typeof p?.id !== 'string' || typeof p?.url !== 'string') problems.push(`pages[${i}]: id and url are required`); });
+    list('models').forEach((m, i) => {
+        if (typeof m?.name !== 'string' || !m.name.trim()) problems.push(`models[${i}]: name is required`);
+        if (m?.forms !== undefined && !['application', 'owf'].includes(m.forms)) problems.push(`models[${i}]: forms is application or owf`);
+    });
     if (contract.types !== undefined && (typeof contract.types !== 'object' || Array.isArray(contract.types))) problems.push('types is an object of JSON Schemas by name');
     return problems;
 }
@@ -118,6 +128,22 @@ export function saveContractRoles(file: string, roles: { name: string; title?: s
     fs.writeFileSync(file, JSON.stringify(contract, null, 2) + '\n');
     cache.delete(file);
     return contract.roles.map(r => r.name);
+}
+
+/**
+ * The models the application implements, written back to its `app-contract.json`: each with who draws its forms
+ * (`application` unless it says `owf`). The order given is kept; a name twice is kept once. Returns what was written.
+ */
+export function saveContractModels(file: string, models: { name: string; forms?: 'application' | 'owf' }[]): { name: string; forms: 'application' | 'owf' }[] {
+    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}';
+    const contract = JSON.parse(text);
+    const seen = new Set<string>();
+    contract.models = models
+        .map(m => ({ name: String(m.name).trim(), forms: m.forms === 'owf' ? 'owf' : 'application' }))
+        .filter(m => m.name && !seen.has(m.name) && seen.add(m.name));
+    fs.writeFileSync(file, JSON.stringify(contract, null, 2) + '\n');
+    cache.delete(file);
+    return contract.models;
 }
 
 /** What a role may be allowed to do beyond its own tasks (docs/design/security-profiles.md). */

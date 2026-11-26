@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractRoles, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
+import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractRoles, saveContractModels, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -484,6 +484,24 @@ export class Dashboards extends Common {
             SecureUser.granted = new Map(roles.map((r: any) => [r.name, r.permissions]));
             back('Saved to ' + store.where + '. What each role is allowed to do applies now.');
         }));
+        /**
+         * The models the application implements (the contract card of the Settings): the ticked ones, each with who draws its
+         * forms, written to the application's contract (app-contract.json). Fields: `model:<name>` ticked, `forms:<name>`
+         * application or owf.
+         */
+        router.post('/settings/contract/models', this.isAdmin, handler(async (req, res) => {
+            const back = (message: string) => res.redirect('/dashboard/settings/contract?message=' + encodeURIComponent(message));
+            const file = server.configuration?.appContract ?? path.resolve(APP_CONTRACT_FILE);
+            const described: any = (server.appDelegate as any)?.describe?.();
+            if (described && !readAppContract(file).contract)
+                return back("The contract comes from the delegate's describe(), which this page can not change.");
+            const body = req.body ?? {};
+            const models = Object.keys(body).filter(k => k.startsWith('model:') && body[k])
+                .map(k => k.slice(6))
+                .map(name => ({ name, forms: body['forms:' + name] === 'owf' ? 'owf' as const : 'application' as const }));
+            const saved = saveContractModels(file, models);
+            back(`Saved to ${APP_CONTRACT_FILE}: ${saved.length ? saved.map(m => m.name).join(', ') : 'no models'}.`);
+        }));
         router.post('/admin/roles/delete', this.isAdmin, handler(async (req, res) => {
             const name = String(req.body.name ?? '').trim();
             let store: ReturnType<typeof rolesStore>;
@@ -767,7 +785,7 @@ export class Dashboards extends Common {
             const connectorList = (await server.connectors.list()).map(c => ({ ...c, models: used.get(c.id) ?? [] }));
             const info: Record<string, any> = {
                 contract: contractCard(contract, contract ? contractProblems(contract) : [], connectorList,
-                    { hostUsers: !own, origin: `${req.protocol}://${req.get('host')}` }),
+                    { hostUsers: !own, origin: `${req.protocol}://${req.get('host')}`, modelNames: (await server.definitions.getList({})).map((m: any) => m.name) }),
                 application: {
                     delegate: facts.delegate?.name ?? null, methods, services, servicesError,
                     hostUsers: !own, hostSettings: appHostSettings(),

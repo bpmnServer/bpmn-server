@@ -70,6 +70,32 @@ mixin contract(info)
             td: code= p.url
     else
       p.dash-muted The contract declares no pages (the application's own forms a model can name, #[code camunda:formKey="app:&lt;page&gt;"]).
+    h3 Models to implement
+    if info.models.length
+      p.dash-muted The models the application implements: its people work in them through the application, which draws their forms (OWF's own form pages are a stopgap, by handoff). The AI agent below is told these.
+      form(method='post', action='/dashboard/settings/contract/models')
+        input(type='hidden', name='_csrf', value=_csrf)
+        table
+          tr
+            th Implement
+            th Model
+            th Forms drawn by
+          each m in info.models
+            tr
+              td: input(type='checkbox', name=`model:${m.name}`, value='1', checked=m.selected, disabled=!isAdmin)
+              td= m.name
+              td
+                select(name=`forms:${m.name}`, disabled=!isAdmin)
+                  option(value='application', selected=m.forms === 'application') the application
+                  option(value='owf', selected=m.forms === 'owf') OWF (a stopgap)
+        if isAdmin
+          button.btn.btn-primary.btn-sm(type='submit') Save the models
+    else
+      p.dash-muted This server has no models yet.
+    h3 Prompt for your AI agent
+    p.dash-muted Copy this to the AI agent (Codex, Claude Code, ...) working in the application's folder. It is made from this contract and this server's address, so save the models first.
+    textarea#agent-prompt(readonly, rows='14', style='width:100%; font-family:monospace')= info.prompt
+    button.btn.btn-default.btn-sm(type='button', onclick="navigator.clipboard.writeText(document.getElementById('agent-prompt').value).then(function(){this.textContent='Copied'}.bind(this))") Copy the prompt
     h3 Roles and functions
     dl
       dt Roles

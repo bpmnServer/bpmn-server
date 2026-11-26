@@ -167,3 +167,50 @@ test("Make connector on the card: the contract's API is read from its address an
     fs.rmSync(path.join(web.definitionsPath, 'app-contract.json'), { force: true });
   }
 });
+
+test('the card lists the models, says which the application implements and who draws their forms, and writes the prompt for an AI agent', () => {
+  const contract = { ...CONTRACT, models: [{ name: 'Leave Application' }, { name: 'Assign Employee', forms: 'owf' }, { name: 'Gone' }] };
+  const card = contractCard(contract, [], [], { env: ENV, origin: 'http://owf', modelNames: ['Assign Employee', 'Hello', 'Leave Application'] });
+  assert.deepEqual(card.models, [
+    { name: 'Assign Employee', selected: true, forms: 'owf' },
+    { name: 'Gone', selected: true, forms: 'application' },
+    { name: 'Hello', selected: false, forms: 'application' },
+    { name: 'Leave Application', selected: true, forms: 'application' },
+  ], 'every model of the server, and one the contract names that the server lacks');
+  for (const text of ['http://owf/llms.txt', 'http://owf/api/v3', 'Models to implement: Assign Employee, Gone, Leave Application.',
+    'The application draws their forms and screens: Gone, Leave Application.', "OWF's own form pages, by handoff, for now: Assign Employee",
+    'Employee, Manager', 'hr (http://hr.example/api/hr/openapi.json)', 'which screens you built'])
+    assert.ok(card.prompt.includes(text), text);
+  assert.equal(card.prompt.includes('Hello'), false, 'a model not chosen is not in it');
+  assert.match(contractCard(CONTRACT, [], [], { env: ENV, origin: 'http://owf' }).prompt, /none are chosen yet/);
+});
+
+test('ticking models on the card writes them to the contract with who draws their forms; the card then shows them and the prompt', async () => {
+  const file = path.join(web.definitionsPath, 'app-contract.json');
+  fs.writeFileSync(file, JSON.stringify(CONTRACT));
+  try {
+    const names = (await web.bpmnServer.definitions.getList({})).map(m => m.name);
+    assert.ok(names.length >= 2, 'the test server has models');
+    const [first, second] = names;
+    const page = (await admin.get('/dashboard/settings/contract')).text;
+    assert.ok(page.includes('Models to implement') && page.includes('Prompt for your AI agent'));
+    assert.ok(page.includes(`name="model:${first}"`), 'a tick box for each model');
+
+    const saved = await admin.post('/dashboard/settings/contract/models', { [`model:${first}`]: '1', [`forms:${first}`]: 'application', [`model:${second}`]: '1', [`forms:${second}`]: 'owf' });
+    assert.equal(saved.status, 302, why(saved));
+    assert.match(decodeURIComponent(saved.location), /^\/dashboard\/settings\/contract\?message=Saved to app-contract\.json/);
+    const written = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(written.models, [{ name: first, forms: 'application' }, { name: second, forms: 'owf' }]);
+    assert.deepEqual(written.roles, CONTRACT.roles, 'the rest of the contract is kept');
+
+    const after = (await admin.get('/dashboard/settings/contract')).text;
+    assert.ok(after.includes(`Models to implement: ${[first, second].sort((a, b) => a.localeCompare(b)).join(', ')}.`), 'the prompt says them');
+    assert.equal((await designer.post('/dashboard/settings/contract/models', { [`model:${first}`]: '1' })).status, 403, 'an administrator\'s change');
+
+    fs.writeFileSync(file, JSON.stringify({ ...CONTRACT, models: [{ name: 'A', forms: 'both' }, {}] }));
+    const problems = (await admin.get('/dashboard/settings/contract')).text;
+    assert.match(problems, /models\[0\]: forms is application or owf/);
+    assert.match(problems, /models\[1\]: name is required/);
+  }
+  finally { fs.rmSync(file, { force: true }); }
+});

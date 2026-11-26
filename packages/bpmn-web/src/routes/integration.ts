@@ -281,6 +281,10 @@ export interface ContractCard {
     apis: ContractApi[];
     pages: { id: string; url: string; title?: string }[];
     roles: string[];
+    /** every model this server has, and whether the application implements it (the contract's `models`), and who draws its forms */
+    models: { name: string; selected: boolean; forms: 'application' | 'owf' }[];
+    /** what to hand an AI agent to integrate the application: made from this contract and this server's address */
+    prompt: string;
     functions: number;
     problems: string[];
     /** how the application and this server reach each other */
@@ -293,14 +297,14 @@ export interface ContractCard {
  * wrong with the file, and how the application and this server reach each other (the API it calls, and the address the
  * links this server sends, a handoff's among them, begin with). No contract: found is false, and the card says so.
  */
-export function contractCard(contract: any, problems: string[], connectors: any[], { hostUsers = false, origin = '', env = process.env }: { hostUsers?: boolean; origin?: string; env?: Record<string, string | undefined> } = {}): ContractCard {
+export function contractCard(contract: any, problems: string[], connectors: any[], { hostUsers = false, origin = '', env = process.env, modelNames = [] }: { hostUsers?: boolean; origin?: string; env?: Record<string, string | undefined>; modelNames?: string[] } = {}): ContractCard {
     const connection = {
         api: `${origin}/api/v3`,
         serviceKey: !!String(env.API_KEY ?? '').trim(),
         siteAddress: String(env.SITE_URL ?? '').trim() || 'not set: links begin with the address a request came to',
         signIn: hostUsers ? 'the application signs its people in (its user manager)' : "this server's own users",
     };
-    if (!contract) return { found: false, apis: [], pages: [], roles: [], functions: 0, problems: [], connection };
+    if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], prompt: '', functions: 0, problems: [], connection };
     const apis: ContractApi[] = (Array.isArray(contract.apis) ? contract.apis : []).map(a => {
         const connector = connectors.find(c => c.id === a.id);
         const test = connector?.test;
@@ -315,13 +319,50 @@ export function contractCard(contract: any, problems: string[], connectors: any[
         const baseUrl = /^https?:\/\/.+\/openapi\.json$/i.test(String(a.openapi)) ? String(a.openapi).replace(/\/openapi\.json$/i, '') : undefined;
         return { id: a.id, openapi: a.openapi, ...(baseUrl ? { baseUrl } : {}), connector: !!connector, enabled: connector?.enabled, keyed, tested, state };
     });
+    const chosen = new Map<string, 'application' | 'owf'>((Array.isArray(contract.models) ? contract.models : [])
+        .filter(m => typeof m?.name === 'string').map(m => [m.name, m.forms === 'owf' ? 'owf' : 'application'] as [string, 'application' | 'owf']));
+    // a model the contract names that this server does not have is still listed: the agent is told of it, and so is the person
+    const models = [...new Set([...modelNames, ...chosen.keys()])].sort((a, b) => a.localeCompare(b))
+        .map(name => ({ name, selected: chosen.has(name), forms: chosen.get(name) ?? 'application' }));
+    const roles = (Array.isArray(contract.roles) ? contract.roles : []).map(r => r.name);
     return {
         found: true, name: contract.name, description: contract.description, apis,
+        models, prompt: agentPrompt({ name: contract.name, origin, connection, apis, models, roles }),
         pages: (Array.isArray(contract.pages) ? contract.pages : []).map(p => ({ id: p.id, url: p.url, ...(p.title ? { title: p.title } : {}) })),
-        roles: (Array.isArray(contract.roles) ? contract.roles : []).map(r => r.name),
+        roles,
         functions: (Array.isArray(contract.expressions) ? contract.expressions : []).filter(e => e.kind === 'function').length,
         problems, connection,
     };
+}
+
+/**
+ * The prompt to copy to an AI agent that integrates the application with this server: where OWF is and how to read about it,
+ * the models to implement and who draws their forms, the roles and APIs, the rules that matter, and what to report.
+ * It points to the guide rather than repeating it, so it stays short and the guide stays the one place the method is.
+ */
+export function agentPrompt({ name, origin, connection, apis, models, roles }: {
+    name?: string; origin: string; connection: ContractCard['connection']; apis: ContractApi[]; models: ContractCard['models']; roles: string[];
+}): string {
+    const chosen = models.filter(m => m.selected);
+    const own = chosen.filter(m => m.forms === 'application').map(m => m.name);
+    const owf = chosen.filter(m => m.forms === 'owf').map(m => m.name);
+    const lines: (string | undefined)[] = [
+        `Integrate the application${name ? ` "${name}"` : ''} in this folder with OmniWorkflow (OWF), which runs beside it at ${origin || '<the OWF address>'}.`,
+        '',
+        `Start with ${origin || '<the OWF address>'}/llms.txt, then read the guide "Integrating an application with OWF" it points to, and follow it. The application's app-contract.json holds the decisions made so far.`,
+        '',
+        chosen.length ? `Models to implement: ${chosen.map(m => m.name).join(', ')}.` : 'Models to implement: none are chosen yet: ask which, or choose them in the contract card (Settings, Contract).',
+        own.length ? `The application draws their forms and screens: ${own.join(', ')}.` : undefined,
+        owf.length ? `OWF's own form pages, by handoff, for now: ${owf.join(', ')} (migrate them later).` : undefined,
+        roles.length ? `The application's roles: ${roles.join(', ')}. Map each to the groups the models' lanes name.` : "The contract declares no roles: ask, or take them from the models' lanes.",
+        apis.length ? `The application's APIs, for the models to call: ${apis.map(a => `${a.id} (${a.openapi})`).join(', ')}.` : undefined,
+        '',
+        `OWF's API is ${connection.api}. The service key stays in the application's back end, never in a browser.`,
+        'Rules: side by side, not embedded; the application owns every screen, its sign-in and its notifications; OWF is called as the person, with a per-user token.',
+        'Build the required screens first (To do, a task, what to start), then my cases and a case. Do not change the models unless told.',
+        'When done, say which screens you built and which you left, what you checked, and what you could not.',
+    ];
+    return lines.filter(l => l !== undefined).join('\n').trim();
 }
 
 /**
