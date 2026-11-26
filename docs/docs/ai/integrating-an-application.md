@@ -3,7 +3,7 @@
 You are given two folders and asked to make them work together: the **application** (a business application: its users, its
 data, its pages, its API) and the **OWF host** (a bpmn-web server: models, connectors, the application's contract). They run
 **side by side**, as two servers. Nothing of one is inside the other. This page is how to do it. The working example is
-`apps/integration-demo` in the repository: `hrdemo2/` is the application and `sampleApp2/` the OWF host. Read it first.
+the `owf-integration-demo` repository, kept beside this one: `hrdemo2/` is the application and `sampleApp2/` the OWF host. Read it first.
 
 Read [Building workflows with an AI agent](building-workflows.md) for the models themselves; this page is only the integration.
 
