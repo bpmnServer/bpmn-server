@@ -178,11 +178,14 @@ test('the card lists the models, says which the application implements and who d
     { name: 'Leave Application', selected: true, forms: 'application' },
   ], 'every model of the server, and one the contract names that the server lacks');
   assert.equal(card.prompt.split('\n').length, 3, 'three lines: the guide, the contract, the folders');
-  for (const text of ['Read host/guide/integrating-an-application.md and follow it.', 'The decisions are in host/app-contract.json.', 'The folders: host'])
+  for (const text of ['Read host/guide/integrating-an-application.md and follow Part 1 (the services).', 'The decisions are in host/app-contract.json.', 'The folders: host'])
     assert.ok(card.prompt.includes(text), text);
   for (const repeated of ['Employee, Manager', 'hr (http://hr.example', 'Models to implement', 'http://owf'])
     assert.equal(card.prompt.includes(repeated), false, `the contract has it, the prompt does not repeat it: ${repeated}`);
     assert.equal(card.prompt.includes('Hello'), false, 'a model not chosen is not in it');
+  assert.match(card.prompt, /follow Part 1 [(]the services[)]/);
+  assert.match(card.screensPrompt, /follow Part 2 [(]the screens[)]/);
+  assert.equal(card.screensPrompt.split('\n').length, 3, 'three lines for the screens too');
   assert.equal(card.startFolder, 'C:/work', 'the agent is started in the folder that holds the OWF host and the application');
   assert.match(contractCard(CONTRACT, [], [], { env: ENV, origin: 'http://owf' }).prompt, /no models are chosen/);
 });

@@ -63,7 +63,7 @@ and here
   administrator (`POST /dashboard/settings/contract/models`), and a prompt to copy to the agent integrating the application,
   made from the contract and this server's address. The card shows what each model needs (connector operations, groups, own
   forms, services) and what the contract lacks for the ones chosen, and ticks the roles to integrate
-  (`POST /dashboard/settings/contract/roles`) and the flows to replay in a browser: the scenarios of the chosen models'
+  (`POST /dashboard/settings/contract/roles`) two prompts for the agent (Part 1, the services; Part 2, the screens: the guide is now in those two parts), and the flows to replay in a browser: the scenarios of the chosen models'
   `.feature` files, ticked and saved as the contract's `tests` (`POST /dashboard/settings/contract/tests`). A path in the contract's `apis` is joined to the host `.env` gives
   (`<ID>_URL`), so no address or port is written in the contract; the card says `set HR_URL in .env` until it is set. Tests: `integration-contract.test.mjs`.
 - **The application's contract on the Settings page** (`/dashboard/settings/contract`, the first card): who the application is

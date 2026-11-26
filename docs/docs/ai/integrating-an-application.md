@@ -2,8 +2,15 @@
 
 You are given two folders and asked to make them work together: the **application** (a business application: its users, its
 data, its pages, its API) and the **OWF host** (a bpmn-web server: models, connectors, the application's contract). They run
-**side by side**, as two servers. Nothing of one is inside the other. This page is how to do it. The working example is
-the `owf-integration-demo` repository, kept beside this one: `hrdemo2/` is the application and `sampleApp2/` the OWF host. Read it first.
+**side by side**, as two servers. Nothing of one is inside the other. This page is how to do it.
+
+The work is in **two parts**, done in this order; each is useful on its own. Do the part you are asked for; if you are asked for
+neither, do Part 1.
+
+| Part | What | Done when |
+|---|---|---|
+| **1. The services** | OWF calls the application: the operations the models need (people, managers, records, delivery), as connectors to the application's API | `npm test` passes with the stubs of those services removed, and a case of each chosen model runs from start to end in OWF's own pages. People can already work the cases there |
+| **2. The screens** | The application calls OWF: its To do, Start and task pages and forms, in its own look | The browser test passes |
 
 Read [Building workflows with an AI agent](building-workflows.md) for the models themselves; this page is only the integration.
 
@@ -22,8 +29,106 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
 6. **Reach the two servers by different host names** on one machine (`localhost` and `127.0.0.1`): a browser shares cookies by
    host, not port, and both keep a session.
 7. **This is the side-by-side way, not the embedded one.** [Integration, step by step](../integration/integration-guide.md)
-   also describes an *embedded* way (its section A: OWF inside the application's own server, as the older `apps/hrdemo` does).
-   Do not follow section A here: nothing of OWF goes inside the application. This page is the method.
+   also describes an *embedded* way (its section A: OWF inside the application's own server). Do not follow section A here:
+   nothing of OWF goes inside the application. This page is the method.
+
+# Part 1: the services (OWF calls the application)
+
+No screens here. People work the cases in OWF's own pages (its Start list and its task list) while the application's own are not built.
+
+## What OWF may need from the application
+
+OWF knows nothing of the application's business: its people, its records, its rules. A model gets them by **asking the
+application**. Before you write anything, find out what the models ask for, and check that the application can answer. For each
+model (the ones that exist, and the ones you are asked to build), list what it needs from this table:
+
+| OWF needs | Why | The application provides it as | OWF side |
+|---|---|---|---|
+| **Roles**: the names of the roles (groups) people have | A lane or a candidate group in a model is a role; who may start and who is offered each task follows | The list of its roles, and each person's roles when it asks for their token (`groups`) | `roles` in `app-contract.json` (a lane that is not one is a model check's warning) |
+| **User queries**: who a person is, who is their manager, who is in a role or a department, find a person by what is typed | To give a task to someone in business terms (the requester's manager, anyone in HR), to fill a form's choice with people, to show who | Read operations: get a user by `userName`; search users (text, role, department); the manager of a user; the users of a role | A connector operation (`hr/getEmployee`, `hr/searchEmployees`), called by a service task, a form's `<owf:lookup source="connector:hr/searchEmployees">`, or a function of the delegate (`appServices.managerOf(userName)`) that calls it |
+| **Services**: the application's business operations a process performs | Read what a decision or a task needs (departments, balances); do what the process decides (record the leave, create the assignment, close the order) | Operations with a stable `operationId` and, in the contract, whether each only **reads** or **writes** | A service task naming `<connector>/<operationId>`; `expressions` in the contract with `"effect": "read"` or `"write"` (a decision table may only read) |
+| **Delivery**: telling people (email, a message, its own inbox) | OWF decides who is told and what; sending is the application's | One write operation that takes who, a subject and a message (`notifyUsers`) | The delegate's `notify` calls it; OWF does not send email |
+| **Pages**: the forms the application draws itself | A task or start form that is the application's own | Its pages, by address, that take identifiers only (`?instance=&item=`) and read and complete the task through API v3 | `pages` in the contract; `camunda:formKey` in the model |
+| **The sign-in of a person**: a stable user name, and their roles | OWF acts as that person, and assigns to them by name | Its own session; its back end asks OWF for a token for them | Nothing: OWF takes the user name and groups the application gives |
+
+For a model such as *Leave Application* to run end to end the application needs a way to ask a user's manager, the list of departments
+and employees, a write that records an approved leave, and a delivery. **Say which of these the application lacks, and add them**
+(each as an operation with an `operationId` in its OpenAPI document, read or write said), rather than putting the application's rules
+in the models or a model's script.
+
+Rules for what you add to the application:
+
+- **Operations, not tables.** Each takes the few inputs it needs and answers what a model needs. Do not give OWF the database.
+- **A read never changes anything**; a write names what it changes. A model checks the contract: a decision may call only reads.
+- **The application decides what a person may see**: a call from OWF carries the OWF host's key, not a person. Return only what a
+  model should have, and take the person's name as an input where the answer depends on who is asking.
+- **Stable names.** A model names an operation by its `operationId`; renaming one breaks the models that call it.
+
+## What to do
+
+### 1. Read both folders
+
+- **The application:** how people sign in and what *groups or roles* they have; its API (is there an OpenAPI document? does
+  every operation have an `operationId`?); what it notifies and how.
+- **The OWF host:** `processes/` (the models and their `.feature` files), `connectors/`, `app-contract.json`, `.env.example`,
+  `settings/config.ts`, `delegates/`; run `npm run verify` and read what it says.
+
+Write down, before changing anything, what the models need from the application (the table above): its roles, the user queries
+and services each model asks for and which of them the application already offers, and the delivery.
+
+### 2. OWF calls the application: a connector
+
+- Make sure the application **publishes an OpenAPI document** (usually `/api/<name>/openapi.json`) with an `operationId` on each
+  operation a model will call. If it does not, add one: a model names an operation as `<connector>/<operationId>`.
+- Declare it in the OWF host's `app-contract.json`: `"apis": [{ "id": "hr", "openapi": "/api/hr/openapi.json" }]` (a path: the host
+  is in `.env`, see [An address is never written in the contract](#an-address-is-never-written-in-the-contract)).
+- Make the connector from that document: the Settings page's **contract card** has *Make connector* and *Test* buttons; in the OWF
+  host's console (`npm run cli`) `coa` adds one and `cot` tests it; or write the start-up code that reads the document from the
+  application's own address and makes the connector once (`sampleApp2/integration/hrConnector.ts` if the host has it). If the
+  application is down at start-up, warn and go on: the host must not crash.
+- The application must **accept the connector's key** (for example header `x-hr-key`, `HR_SERVICE_KEY`) on its API, from the OWF host
+  only. Tell the person which `.env` lines to set in both folders.
+
+### 3. The models and the contract
+
+- A model **calls the application** with a service task naming `<connector>/<operationId>` (inputs by parameter name).
+- A lane or a candidate group is a **role of the application**; list them in `app-contract.json` `roles`.
+- Say what a model asks of the application in `app-contract.json` too: `expressions` with each function's `effect` (`read` or
+  `write`) and its parameters, so a check can find a model that calls one that is not there.
+- Do not change a model unless you are told to.
+
+### 4. Make the services real, one at a time
+
+A service is **pending** while a model names it and nothing answers; **stubbed** while only a scenario answers it (`@stub service:<name>`);
+**implemented** when a connector operation or the host's delegate does. Take them in turn:
+
+1. write the operation in the application (and in its OpenAPI document);
+2. point the model's service task at `<connector>/<operationId>`;
+3. remove that service's `@stub` from the scenarios that stubbed it only for convenience, and run `npm test` in the OWF host: the scenario
+   must now pass **on the real service**.
+
+Keep a stub where the scenario exists to simulate something the real service will not do on demand (HR refuses the record): that is its
+point. A service you could not implement stays stubbed or pending: say so.
+
+### 5. Check it works
+
+`npm run verify` reports no errors and `npm test` passes. Then start both servers (the application first: the connector is made from its
+document) and, in OWF's own pages, run one case of each chosen model from start to end: it ends with the data its scenario expects. The
+contract card shows each API *connected*.
+
+### 6. Report
+
+Say what you changed in each folder, which services are implemented, stubbed or pending, which keys and `.env` lines a person has to
+set, what you did not do and why, and how to run and test it. Do not say it works unless you ran it.
+
+## An address is never written in the contract
+
+`apis` and `pages` hold paths (`/api/hr/openapi.json`, `/hr/forms/assignment`); the host is in `.env` as `<ID>_URL` (`HR_URL=http://localhost:3300`
+for the API `hr`), which you add to `.env.example`. The agent starts servers on free ports, so a port is never fixed in a file that is committed.
+
+# Part 2: the screens (the application calls OWF)
+
+Only when you are asked for the screens, and after Part 1 works. The application draws every screen.
 
 ## Who draws the workflow forms
 
@@ -108,101 +213,32 @@ recommended screens you built and which you left.
   folder's `examples/` if it has one. Start from it, adapt it to the application's framework, and read its `README.md` first.
 - The published docs site shows the last release, which may be older than the OWF you run: prefer the two above.
 
-## What OWF may need from the application
-
-OWF knows nothing of the application's business: its people, its records, its rules. A model gets them by **asking the
-application**. Before you write anything, find out what the models ask for, and check that the application can answer. For each
-model (the ones that exist, and the ones you are asked to build), list what it needs from this table:
-
-| OWF needs | Why | The application provides it as | OWF side |
-|---|---|---|---|
-| **Roles**: the names of the roles (groups) people have | A lane or a candidate group in a model is a role; who may start and who is offered each task follows | The list of its roles, and each person's roles when it asks for their token (`groups`) | `roles` in `app-contract.json` (a lane that is not one is a model check's warning) |
-| **User queries**: who a person is, who is their manager, who is in a role or a department, find a person by what is typed | To give a task to someone in business terms (the requester's manager, anyone in HR), to fill a form's choice with people, to show who | Read operations: get a user by `userName`; search users (text, role, department); the manager of a user; the users of a role | A connector operation (`hr/getEmployee`, `hr/searchEmployees`), called by a service task, a form's `<owf:lookup source="connector:hr/searchEmployees">`, or a function of the delegate (`appServices.managerOf(userName)`) that calls it |
-| **Services**: the application's business operations a process performs | Read what a decision or a task needs (departments, balances); do what the process decides (record the leave, create the assignment, close the order) | Operations with a stable `operationId` and, in the contract, whether each only **reads** or **writes** | A service task naming `<connector>/<operationId>`; `expressions` in the contract with `"effect": "read"` or `"write"` (a decision table may only read) |
-| **Delivery**: telling people (email, a message, its own inbox) | OWF decides who is told and what; sending is the application's | One write operation that takes who, a subject and a message (`notifyUsers`) | The delegate's `notify` calls it; OWF does not send email |
-| **Pages**: the forms the application draws itself | A task or start form that is the application's own | Its pages, by address, that take identifiers only (`?instance=&item=`) and read and complete the task through API v3 | `pages` in the contract; `camunda:formKey` in the model |
-| **The sign-in of a person**: a stable user name, and their roles | OWF acts as that person, and assigns to them by name | Its own session; its back end asks OWF for a token for them | Nothing: OWF takes the user name and groups the application gives |
-
-Look at the example: its contract in `apps/hrdemo` declares `managerOf`, `departments`, `employees` (read), `recordLeave` (write)
-and `notifyUsers`; the application in `hrdemo2` publishes `listEmployees`, `getEmployee`, `listAssignments` and `createAssignment`.
-For *Leave Application* to run end to end the application would also need a way to ask a user's manager, the list of departments, a
-write that records an approved leave, and a delivery. **Say which of these the application lacks, and add them** (each as an
-operation with an `operationId` in its OpenAPI document, read or write said), rather than putting the application's rules in the
-models or a model's script.
-
-Rules for what you add to the application:
-
-- **Operations, not tables.** Each takes the few inputs it needs and answers what a model needs. Do not give OWF the database.
-- **A read never changes anything**; a write names what it changes. A model checks the contract: a decision may call only reads.
-- **The application decides what a person may see**: a call from OWF carries the OWF host's key, not a person. Return only what a
-  model should have, and take the person's name as an input where the answer depends on who is asking.
-- **Stable names.** A model names an operation by its `operationId`; renaming one breaks the models that call it.
-
 ## What to do
 
-### 1. Read both folders
+### 1. The application calls OWF: a token for the person
 
-- **The application:** how people sign in and what *groups or roles* they have; its API (is there an OpenAPI document? does
-  every operation have an `operationId`?); its pages and forms; what it notifies and how.
-- **The OWF host:** `processes/` (the models), `connectors/`, `app-contract.json`, `.env.example`, `settings/config.ts`,
-  `delegates/`; run `npm run verify` and read what it says.
+In the application's back end, **ask OWF for a token for the person signed in** (`POST /api/v3/tokens` with the service key,
+`{ userName, groups }`), and call API v3 with `Authorization: Bearer <token>`: it acts as that person, under the models' rules. The
+groups are the person's roles in the application; OWF refuses `SYSTEM`, `ADMIN`, `DESIGNER`. The pattern is `examples/owf-proxy.js` (a
+proxy of what the pages need, on the application's own address) and, for another language or framework, `bpmn-client`'s `BPMNClient3`
+(`service.as(user, groups)`). The browser never holds the key or the token.
 
-Write down, before changing anything, what the models need from the application (the table above): its roles, the user queries
-and services each model asks for and which of them the application already offers, the delivery, and the forms that should be the
-application's own and those OWF may draw.
+### 2. Build the screens
 
-### 2. OWF calls the application: a connector
+In this order, each working before the next: **To do with its Start button**, **a task**, then **my cases** and **a case**. Every form is
+drawn by one reusable renderer from the task's or start event's `form.fields` (`examples/FormRenderer.jsx`); a task whose model names the
+application's own page (`camunda:formKey="/forms/assignment"`) is that page, opened with identifiers only (`?instance=&item=`), which reads
+and completes the task through API v3 as the person. Validation is OWF's: send the data and show the refusal it returns, on the field it
+names. Do not copy the rules. A [handoff](../handoffs.md) to OWF's own form is a stopgap for a form you have not built yet; say which.
 
-- Make sure the application **publishes an OpenAPI document** (usually `/api/<name>/openapi.json`) with an `operationId` on each
-  operation a model will call. If it does not, add one: a model names an operation as `<connector>/<operationId>`.
-- Declare it in the OWF host's `app-contract.json`: `"apis": [{ "id": "hr", "openapi": "http://localhost:3200/api/hr/openapi.json" }]`.
-- Make the connector from that document: in the OWF host's console (`npm run cli`) `coa` adds one, `cot` tests it; or write
-  the start-up code the example has (`sampleApp2/integration/hrConnector.ts`: it reads the document from the application's own
-  address and makes the connector once). The Settings page's **contract card** shows the same and has *Make connector* and
-  *Test* buttons.
-- The application must **accept the connector's key** (the example: header `x-hr-key`, `HR_SERVICE_KEY`) on its API, from the
-  OWF host only. Tell the person which `.env` lines to set in both folders.
+### 3. Prove it
 
-### 3. The application calls OWF: tokens, then pages
+Run the browser test below.
 
-- In the application's back end, **ask OWF for a token for the person signed in** (`POST /api/v3/tokens` with the service key,
-  `{ userName, groups }`), and call API v3 with `Authorization: Bearer <token>`: it acts as that person, under the models'
-  rules. The groups are the person's roles in the application; OWF refuses `SYSTEM`, `ADMIN`, `DESIGNER`. The example is
-  `hrdemo2/server/owf.js` (a proxy of what the pages need: `/api/v3` on the application's own address) and, for another
-  language or framework, `bpmn-client`'s `BPMNClient3` (`service.as(user, groups)`).
-- **Its task list and its start list** are `GET /api/v3/tasks` and `GET /api/v3/processes/startable`.
-- **A task or a start form** is one of two things, decided by the model ([who draws the forms](#who-draws-the-workflow-forms)):
-  - the model names the application's own page (`camunda:formKey="/forms/assignment"`): open that page with the identifiers
-    only (`?instance=&item=`), and let it read and complete the task through API v3, as the person;
-  - the model names none: OWF draws the form. Send the person there by a **handoff**: the application's back end asks
-    `POST /api/v3/handoffs` (`BPMNClient3.handoffs.task(...)` or `.start(...)`) and redirects the browser to the link. OWF shows
-    the form with no menu and returns the person to `returnTo`. See [Handoffs](../handoffs.md).
-- Validation is OWF's: send the form's data and show the refusal it returns. Do not copy the rules.
+### 4. Report
 
-### 4. The models
-
-- A model **calls the application** with a service task naming `<connector>/<operationId>` (inputs by parameter name).
-- A lane or a candidate group is a **role of the application**; list them in `app-contract.json` `roles`.
-- Say what a model asks of the application in `app-contract.json` too: `expressions` with each function's `effect` (`read` or
-  `write`) and its parameters, so a check can find a model that calls one that is not there.
-- Write a scenario (`<Model>.feature`) for each model, with the connector's answers stubbed, and run `npm test` in the OWF host.
-- `npm run verify` must report no errors.
-
-### 5. Check it works
-
-Start both (the application first: the connector is made from its document). Then, as an ordinary person, not an administrator:
-sign in to the application; start a process from its page; see the task in its list; complete it (its own form, or OWF's by
-handoff); see the case move on. Then the OWF host's **Settings, the application's contract** card: the API is *connected*.
-
-### 6. Report
-
-Say what you changed in each folder, which keys and `.env` lines a person has to set, what you did not do and why, and how to run
-and test it. Do not say it works unless you ran it.
-
-## An address is never written in the contract
-
-`apis` and `pages` hold paths (`/api/hr/openapi.json`, `/hr/forms/assignment`); the host is in `.env` as `<ID>_URL` (`HR_URL=http://localhost:3300`
-for the API `hr`), which you add to `.env.example`. The agent starts servers on free ports, so a port is never fixed in a file that is committed.
+Say which screens you built and which you left, the browser test's result and evidence, which keys and `.env` lines a person has to set,
+and what you did not do and why. Do not say it works unless you ran it.
 
 ## Prove it with the browser test
 

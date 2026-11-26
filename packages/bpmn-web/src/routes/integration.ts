@@ -288,8 +288,10 @@ export interface ContractCard {
     roleChoices: { name: string; integrated: boolean; usedBy: string[] }[];
     /** the folder to start the AI agent in: the one that holds the OWF host's folder and the application's */
     startFolder: string;
-    /** what to hand an AI agent to integrate the application: made from this contract and this server's address */
+    /** what to hand an AI agent to integrate the application, Part 1 of the guide (the services): three lines */
     prompt: string;
+    /** the same for Part 2 (the screens), to give once the services work */
+    screensPrompt: string;
     functions: number;
     problems: string[];
     /** how the application and this server reach each other */
@@ -309,7 +311,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
         siteAddress: String(env.SITE_URL ?? '').trim() || 'not set: links begin with the address a request came to',
         signIn: hostUsers ? 'the application signs its people in (its user manager)' : "this server's own users",
     };
-    if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], roleChoices: [], startFolder: '', prompt: '', functions: 0, problems: [], connection };
+    if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], roleChoices: [], startFolder: '', prompt: '', screensPrompt: '', functions: 0, problems: [], connection };
     const apis: ContractApi[] = (Array.isArray(contract.apis) ? contract.apis : []).map(a => {
         const connector = connectors.find(c => c.id === a.id);
         // an address is environment, not contract: a path in the contract is joined to the host `.env` gives (HR_URL for the API `hr`)
@@ -358,6 +360,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
         found: true, name: contract.name, description: contract.description, apis,
         models, roleChoices: roleChoicesOf(roles, models),
         startFolder: folder ? path.dirname(folder) : '',
+        screensPrompt: agentPrompt({ name: contract.name, origin, folder, connection, apis, models, roles }, 2),
         prompt: agentPrompt({ name: contract.name, origin, folder, connection, apis, models, roles }),
         pages: (Array.isArray(contract.pages) ? contract.pages : []).map(p => ({ id: p.id, url: p.url, ...(p.title ? { title: p.title } : {}) })),
         roles,
@@ -382,11 +385,11 @@ function roleChoicesOf(roles: string[], models: ContractCard['models']): Contrac
  */
 export function agentPrompt({ name, folder, models }: {
     name?: string; origin?: string; folder?: string; connection?: ContractCard['connection']; apis?: ContractApi[]; models: ContractCard['models']; roles?: string[];
-}): string {
+}, part: 1 | 2 = 1): string {
     const chosen = models.filter(m => m.selected);
     const host = folder ? path.basename(folder) : 'the OWF host';
     const lines: (string | undefined)[] = [
-        `Read ${host}/guide/integrating-an-application.md and follow it.`,
+        `Read ${host}/guide/integrating-an-application.md and follow ${part === 1 ? 'Part 1 (the services)' : 'Part 2 (the screens)'}.`,
         chosen.length ? `The decisions are in ${host}/app-contract.json.` : `The decisions are in ${host}/app-contract.json, but no models are chosen yet: ask which, or choose them in the contract card (Settings, Contract).`,
         `The folders: ${host} (the OWF host, not the OWF packages) and the application's own. Change nothing else.`,
     ];

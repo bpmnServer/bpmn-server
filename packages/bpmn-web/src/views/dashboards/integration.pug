@@ -145,8 +145,14 @@ mixin contract(info)
       li Start your AI agent there (#[code codex] or #[code claude]).
       li Paste this prompt as its first message. To ask for more screens (a dashboard, a directory, a page of your own), add a line for each.
     p.dash-muted It points to the guide and this contract, so save the models and roles first.
+    h4 Part 1: the services
+    p.dash-muted OWF calls the application. No screens: people work the cases in OWF's own pages. Give this first.
     textarea#agent-prompt(readonly, rows='4', style='width:100%; font-family:monospace')= info.prompt
-    button.btn.btn-default.btn-sm(type='button', onclick="navigator.clipboard.writeText(document.getElementById('agent-prompt').value).then(function(){this.textContent='Copied'}.bind(this))") Copy the prompt
+    button.btn.btn-default.btn-sm(type='button', onclick="navigator.clipboard.writeText(document.getElementById('agent-prompt').value).then(function(){this.textContent='Copied'}.bind(this))") Copy the services prompt
+    h4 Part 2: the screens
+    p.dash-muted The application's own To do, Start and task pages. Give this when Part 1 works.
+    textarea#agent-prompt-screens(readonly, rows='4', style='width:100%; font-family:monospace')= info.screensPrompt
+    button.btn.btn-default.btn-sm(type='button', onclick="navigator.clipboard.writeText(document.getElementById('agent-prompt-screens').value).then(function(){this.textContent='Copied'}.bind(this))") Copy the screens prompt
     h3 Roles and functions
     dl
       dt Roles
