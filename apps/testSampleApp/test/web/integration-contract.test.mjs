@@ -311,3 +311,18 @@ test('ticking flows on the card writes them to the contract as tests; the rest o
     if (had) fs.writeFileSync(feature, had); else fs.rmSync(feature, { force: true });
   }
 });
+
+test('an address is environment: a path in the contract is joined to the host .env gives (<ID>_URL)', () => {
+  const contract = { apis: [{ id: 'hr', openapi: '/api/hr/openapi.json' }, { id: 'pay-roll', openapi: 'http://pay.example/api/openapi.json' }] };
+  const set = contractCard(contract, [], [], { env: { HR_URL: 'http://localhost:3300/' } });
+  assert.equal(set.apis[0].resolved, 'http://localhost:3300/api/hr/openapi.json', 'joined; the trailing slash does not double');
+  assert.equal(set.apis[0].baseUrl, 'http://localhost:3300/api/hr');
+  assert.equal(set.apis[0].envName, 'HR_URL');
+  assert.equal(set.apis[0].state, 'no connector made');
+  assert.equal(set.apis[1].resolved, 'http://pay.example/api/openapi.json', 'a full address is used as it is');
+  assert.equal(set.apis[1].envName, undefined);
+  const unset = contractCard(contract, [], [], { env: {} });
+  assert.equal(unset.apis[0].resolved, '');
+  assert.equal(unset.apis[0].state, 'set HR_URL in .env', 'it says what to set');
+  assert.equal(contractCard({ apis: [{ id: 'pay-roll', openapi: '/x' }] }, [], [], { env: {} }).apis[0].state, 'set PAY_ROLL_URL in .env');
+});

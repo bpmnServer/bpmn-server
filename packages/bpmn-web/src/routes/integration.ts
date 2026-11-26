@@ -274,7 +274,7 @@ export function rolePermissions(appRoles: string[] = [], granted: Map<string, re
 }
 
 /** One of the contract's APIs, as this server has it: the connector made from it, and how that connector stands. */
-export interface ContractApi { id: string; openapi: string; /** where its calls go, taken from its document's address (`.../openapi.json`): for making the connector */ baseUrl?: string; connector: boolean; enabled?: boolean; keyed?: boolean; tested?: { ok: boolean; at: string; message?: string }; state: string }
+export interface ContractApi { id: string; openapi: string; /** the address of its document: `openapi` when that is a full address, else the contract's path joined to the host in `.env` (`<ID>_URL`); empty until that is set */ resolved: string; /** the `.env` name the host is read from, for a path */ envName?: string; /** where its calls go, taken from its document's address (`.../openapi.json`): for making the connector */ baseUrl?: string; connector: boolean; enabled?: boolean; keyed?: boolean; tested?: { ok: boolean; at: string; message?: string }; state: string }
 export interface ContractCard {
     found: boolean;
     name?: string;
@@ -312,17 +312,22 @@ export function contractCard(contract: any, problems: string[], connectors: any[
     if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], roleChoices: [], startFolder: '', prompt: '', functions: 0, problems: [], connection };
     const apis: ContractApi[] = (Array.isArray(contract.apis) ? contract.apis : []).map(a => {
         const connector = connectors.find(c => c.id === a.id);
+        // an address is environment, not contract: a path in the contract is joined to the host `.env` gives (HR_URL for the API `hr`)
+        const given = String(a.openapi);
+        const envName = `${String(a.id).toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_URL`;
+        const host = String(env[envName] ?? '').trim().replace(/\/+$/, '');
+        const resolved = given.startsWith('/') ? (host ? host + given : '') : given;
         const test = connector?.test;
         const keyed = !!connector?.auth?.last4;
         const tested = test ? { ok: !!test.ok, at: test.at, message: test.message } : undefined;
-        const state = !connector ? 'no connector made'
+        const state = !connector ? (resolved ? 'no connector made' : `set ${envName} in .env`)
             : connector.enabled === false ? 'off'
             : !keyed && connector.auth ? 'no key'
             : tested ? (tested.ok ? 'connected' : 'last test failed')
             : 'not tested';
         // the document is at `<the API>/openapi.json` by convention: the API's address is what is before it
-        const baseUrl = /^https?:\/\/.+\/openapi\.json$/i.test(String(a.openapi)) ? String(a.openapi).replace(/\/openapi\.json$/i, '') : undefined;
-        return { id: a.id, openapi: a.openapi, ...(baseUrl ? { baseUrl } : {}), connector: !!connector, enabled: connector?.enabled, keyed, tested, state };
+        const baseUrl = /^https?:\/\/.+\/openapi\.json$/i.test(resolved) ? resolved.replace(/\/openapi\.json$/i, '') : undefined;
+        return { id: a.id, openapi: a.openapi, resolved, ...(given.startsWith('/') ? { envName } : {}), ...(baseUrl ? { baseUrl } : {}), connector: !!connector, enabled: connector?.enabled, keyed, tested, state };
     });
     const chosen = new Map<string, 'application' | 'owf'>((Array.isArray(contract.models) ? contract.models : [])
         .filter(m => typeof m?.name === 'string').map(m => [m.name, m.forms === 'owf' ? 'owf' : 'application'] as [string, 'application' | 'owf']));
