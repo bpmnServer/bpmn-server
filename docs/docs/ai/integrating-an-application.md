@@ -218,7 +218,20 @@ tests) and run it. It starts both servers itself, on free ports, with throwaway 
    message and do not crash.
 7. **Sign-out** ends the person's OWF tokens.
 
-Choose the model for 2 to 4 that has an approval, a connector call and a notification, if the models have one. Do not weaken a
+**Take the flows from the models' `.feature` files** (`processes/<model>.feature`, the tests `npm test` already runs): each scenario is a
+path through the model with its users, its data and its expected results. Replay them in the browser, with the same values:
+
+| In the `.feature` file | In the browser |
+|---|---|
+| `user:user1 @login with role of "Employee"` | sign in as an ordinary person with that role |
+| `@start process:"Leave Application" as :leave` | Start, then that model |
+| `@invoke element:Request in :leave` and its table | open that task and complete it through its form with those values |
+| `@invoke ... is refused` | the form shows the field's error, and the task still waits |
+| `@check :leave data.days is 5`, `status is "end"` | the case's data and status afterwards |
+
+Replay at least *Leave Application*'s approved path and its refused-dates path (it has an approval, a connector call and a
+notification), and do not invent flows: the scenarios are the ones to prove. The `@stub` lines belong to the engine test; in the
+browser the real services answer. Do not weaken a
 check to make it pass: say what failed. A scenario you could not run is reported as not run.
 
 ## Where the example has each piece
