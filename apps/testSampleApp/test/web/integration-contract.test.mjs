@@ -268,3 +268,46 @@ test('ticking roles on the card writes them to the contract; a role with permiss
   }
   finally { fs.rmSync(file, { force: true }); }
 });
+
+const FEATURE = `Feature: Leave
+  Scenario: An approved request is recorded
+    When user:user1 @login with role of "Employee"
+  Scenario Outline: A long leave goes to HR
+    When x
+`;
+
+test('the scenarios of a .feature file are read, and the card shows which the contract says to replay', async () => {
+  const { featureScenarios } = await import('bpmn-server');
+  assert.deepEqual(featureScenarios(FEATURE), ['An approved request is recorded', 'A long leave goes to HR']);
+  assert.deepEqual(featureScenarios(''), []);
+  const contract = { ...CONTRACT, models: [{ name: 'Leave' }], tests: [{ model: 'Leave', scenario: 'A long leave goes to HR' }, { model: 'Leave' }] };
+  const card = contractCard(contract, [], [], { env: ENV, modelNames: ['Leave'], scenarios: { Leave: featureScenarios(FEATURE) } });
+  assert.deepEqual(card.models[0].scenarios, [{ name: 'An approved request is recorded', selected: false }, { name: 'A long leave goes to HR', selected: true }]);
+  assert.match(contractCard({ ...contract, tests: [{ model: 'x' }] }, ['tests[0]: model and scenario are required'], [], { env: ENV }).problems[0], /tests/);
+});
+
+test('ticking flows on the card writes them to the contract as tests; the rest of the contract is kept', async () => {
+  const file = path.join(web.definitionsPath, 'app-contract.json');
+  const names = (await web.bpmnServer.definitions.getList({})).map(m => m.name);
+  const model = names[0];
+  const feature = path.join(web.definitionsPath, model + '.feature');
+  const had = fs.existsSync(feature) ? fs.readFileSync(feature) : null;
+  fs.writeFileSync(file, JSON.stringify({ ...CONTRACT, models: [{ name: model }] }));
+  fs.writeFileSync(feature, FEATURE);
+  try {
+    const page = (await admin.get('/dashboard/settings/contract')).text;
+    assert.ok(page.includes('Flows to prove in a browser') && page.includes('An approved request is recorded') && page.includes('A long leave goes to HR'), 'the scenarios, listed');
+    const one = JSON.stringify({ model, scenario: 'A long leave goes to HR' });
+    const saved = await admin.request('POST', '/dashboard/settings/contract/tests', { json: { test: [one, one] } });
+    assert.equal(saved.status, 302, why(saved));
+    const written = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(written.tests, [{ model, scenario: 'A long leave goes to HR' }], 'a pair twice is kept once');
+    assert.deepEqual(written.models, [{ name: model }], 'the rest is kept');
+    assert.match((await admin.get('/dashboard/settings/contract')).text.replace(/&quot;/g, '"'), new RegExp(JSON.stringify({ model, scenario: 'A long leave goes to HR' }).replace(/[.*+?^${}()|[" + b + "]" + b + b + "]/g, '" + b + b + "$&') + '[^>]*checked'), 'shown ticked');
+    assert.equal((await designer.request('POST', '/dashboard/settings/contract/tests', { json: { test: [one] } })).status, 403);
+  }
+  finally {
+    fs.rmSync(file, { force: true });
+    if (had) fs.writeFileSync(feature, had); else fs.rmSync(feature, { force: true });
+  }
+});

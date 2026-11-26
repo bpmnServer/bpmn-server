@@ -46,6 +46,11 @@ export interface IAppContract {
      * what the AI agent integrating the application is told to build; a model not listed here is not integrated.
      */
     models?: { name: string; forms?: 'application' | 'owf' }[];
+    /**
+     * The flows the integrating agent must replay in a browser (3.8): scenarios of the models' `.feature` files, each
+     * `{ model, scenario }`. The browser test takes its users, data and expected results from them.
+     */
+    tests?: { model: string; scenario: string }[];
 }
 
 const NAME = /^[A-Za-z_$][\w$]*$/;
@@ -82,6 +87,9 @@ export function contractProblems(contract: any): string[] {
     list('models').forEach((m, i) => {
         if (typeof m?.name !== 'string' || !m.name.trim()) problems.push(`models[${i}]: name is required`);
         if (m?.forms !== undefined && !['application', 'owf'].includes(m.forms)) problems.push(`models[${i}]: forms is application or owf`);
+    });
+    list('tests').forEach((x, i) => {
+        if (typeof x?.model !== 'string' || !x.model.trim() || typeof x?.scenario !== 'string' || !x.scenario.trim()) problems.push(`tests[${i}]: model and scenario are required`);
     });
     if (contract.types !== undefined && (typeof contract.types !== 'object' || Array.isArray(contract.types))) problems.push('types is an object of JSON Schemas by name');
     return problems;
@@ -144,6 +152,19 @@ export function saveContractModels(file: string, models: { name: string; forms?:
     fs.writeFileSync(file, JSON.stringify(contract, null, 2) + '\n');
     cache.delete(file);
     return contract.models;
+}
+
+/** The flows to replay in a browser, written back to `app-contract.json`; a pair twice is kept once. Returns what was written. */
+export function saveContractTests(file: string, tests: { model: string; scenario: string }[]): { model: string; scenario: string }[] {
+    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}';
+    const contract = JSON.parse(text);
+    const seen = new Set<string>();
+    contract.tests = tests
+        .map(x => ({ model: String(x.model).trim(), scenario: String(x.scenario).trim() }))
+        .filter(x => x.model && x.scenario && !seen.has(x.model + '\u001f' + x.scenario) && seen.add(x.model + '\u001f' + x.scenario));
+    fs.writeFileSync(file, JSON.stringify(contract, null, 2) + '\n');
+    cache.delete(file);
+    return contract.tests;
 }
 
 /** What a role may be allowed to do beyond its own tasks (docs/design/security-profiles.md). */

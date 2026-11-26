@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractRoles, saveContractModels, modelNeeds, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
+import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -522,6 +522,22 @@ export class Dashboards extends Common {
             const saved = saveContractRoles(file, [...kept, ...added]);
             back(`Saved to ${APP_CONTRACT_FILE}: ${saved.length ? saved.join(', ') : 'no roles'}.`);
         }));
+        /**
+         * The flows the browser test must replay (the contract card): the ticked scenarios of the models' `.feature` files, written
+         * to the application's contract as `tests`. Each ticked box is the field `test`, its value the JSON { model, scenario }.
+         */
+        router.post('/settings/contract/tests', this.isAdmin, handler(async (req, res) => {
+            const back = (message: string) => res.redirect('/dashboard/settings/contract?message=' + encodeURIComponent(message));
+            const file = server.configuration?.appContract ?? path.resolve(APP_CONTRACT_FILE);
+            const described: any = (server.appDelegate as any)?.describe?.();
+            if (described && !readAppContract(file).contract)
+                return back("The contract comes from the delegate's describe(), which this page can not change.");
+            const sent = [].concat(req.body?.test ?? []);
+            const tests = sent.map(v => { try { return JSON.parse(String(v)); } catch { return null; } })
+                .filter(x => x && typeof x.model === 'string' && typeof x.scenario === 'string');
+            const saved = saveContractTests(file, tests);
+            back(`Saved to ${APP_CONTRACT_FILE}: ${saved.length} flow${saved.length === 1 ? '' : 's'} to replay in the browser.`);
+        }));
         router.post('/admin/roles/delete', this.isAdmin, handler(async (req, res) => {
             const name = String(req.body.name ?? '').trim();
             let store: ReturnType<typeof rolesStore>;
@@ -805,13 +821,15 @@ export class Dashboards extends Common {
             // what each model needs (its source, read as text): the card shows it and checks it against the contract
             const modelNames: string[] = (await server.definitions.getList({})).map((m: any) => m.name);
             const needs: Record<string, any> = {};
+            const scenarios: Record<string, string[]> = {};
             if (contract) for (const name of modelNames) {
                 try { needs[name] = modelNeeds(await server.definitions.getSource(name)); } catch { /* no source: no needs shown */ }
+                try { scenarios[name] = featureScenarios(FS.readFileSync(path.join(server.configuration.definitionsPath, name + '.feature'), 'utf8')); } catch { /* no .feature file: none to replay */ }
             }
             const connectorList = (await server.connectors.list()).map(c => ({ ...c, models: used.get(c.id) ?? [] }));
             const info: Record<string, any> = {
                 contract: contractCard(contract, contract ? contractProblems(contract) : [], connectorList,
-                    { hostUsers: !own, origin: `${req.protocol}://${req.get('host')}`, modelNames, needs, folder: process.cwd() }),
+                    { hostUsers: !own, origin: `${req.protocol}://${req.get('host')}`, modelNames, needs, scenarios, folder: process.cwd() }),
                 application: {
                     delegate: facts.delegate?.name ?? null, methods, services, servicesError,
                     hostUsers: !own, hostSettings: appHostSettings(),

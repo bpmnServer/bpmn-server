@@ -103,6 +103,23 @@ mixin contract(info)
       p.dash-muted This server is still running code from before this page changed: restart it.
     else
       p.dash-muted This server has no models yet.
+    h3 Flows to prove in a browser
+    - const withFlows = (info.models || []).filter(m => m.selected && m.scenarios && m.scenarios.length)
+    if withFlows.length
+      p.dash-muted The scenarios of the chosen models' #[code .feature] files. The agent replays the ticked ones in a browser, with the same users, data and expected results, and reports each as passed, failed or not run.
+      form(method='post', action='/dashboard/settings/contract/tests')
+        input(type='hidden', name='_csrf', value=_csrf)
+        each m in withFlows
+          h4= m.name
+          each s in m.scenarios
+            div
+              label
+                input(type='checkbox', name='test', value=JSON.stringify({ model: m.name, scenario: s.name }), checked=s.selected, disabled=!isAdmin)
+                |  #{s.name}
+        if isAdmin
+          button.btn.btn-primary.btn-sm(type='submit') Save the flows
+    else
+      p.dash-muted The chosen models have no #[code .feature] file with scenarios, or no models are chosen yet.
     h3 Roles to integrate
     if info.roleChoices && info.roleChoices.length
       p.dash-muted The roles whose people work through the application: the contract's roles, and the groups the models chosen give work to. Work given to a role not ticked is not seen in the application (its people use OWF's own pages).

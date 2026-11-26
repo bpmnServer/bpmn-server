@@ -58,7 +58,8 @@ and here
   administrator (`POST /dashboard/settings/contract/models`), and a prompt to copy to the agent integrating the application,
   made from the contract and this server's address. The card shows what each model needs (connector operations, groups, own
   forms, services) and what the contract lacks for the ones chosen, and ticks the roles to integrate
-  (`POST /dashboard/settings/contract/roles`). Tests: `integration-contract.test.mjs`.
+  (`POST /dashboard/settings/contract/roles`) and the flows to replay in a browser: the scenarios of the chosen models'
+  `.feature` files, ticked and saved as the contract's `tests` (`POST /dashboard/settings/contract/tests`). Tests: `integration-contract.test.mjs`.
 - **The application's contract on the Settings page** (`/dashboard/settings/contract`, the first card): who the application is
   and what it publishes in `app-contract.json`: its APIs, each with the connector made from it and how that stands (no
   connector made, no key, not tested, connected, last test failed, off), its pages, roles and functions, what is wrong with the

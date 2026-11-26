@@ -283,7 +283,7 @@ export interface ContractCard {
     pages: { id: string; url: string; title?: string }[];
     roles: string[];
     /** every model this server has, and whether the application implements it (the contract's `models`), and who draws its forms */
-    models: { name: string; selected: boolean; forms: 'application' | 'owf'; /** what it needs, when this server read its source */ needs?: IModelNeeds; /** what the contract lacks for it (only for a model chosen) */ gaps: string[] }[];
+    models: { name: string; selected: boolean; forms: 'application' | 'owf'; /** what it needs, when this server read its source */ needs?: IModelNeeds; /** what the contract lacks for it (only for a model chosen) */ gaps: string[]; /** the scenarios of its `.feature` file, and which the browser test must replay (the contract's `tests`) */ scenarios: { name: string; selected: boolean }[] }[];
     /** the roles the application integrates (the contract's `roles`) and the groups the models chosen give work to: a tick for each */
     roleChoices: { name: string; integrated: boolean; usedBy: string[] }[];
     /** the folder to start the AI agent in: the one that holds the OWF host's folder and the application's */
@@ -302,7 +302,7 @@ export interface ContractCard {
  * wrong with the file, and how the application and this server reach each other (the API it calls, and the address the
  * links this server sends, a handoff's among them, begin with). No contract: found is false, and the card says so.
  */
-export function contractCard(contract: any, problems: string[], connectors: any[], { hostUsers = false, origin = '', env = process.env, modelNames = [], needs = {}, folder = '' }: { folder?: string; hostUsers?: boolean; origin?: string; env?: Record<string, string | undefined>; modelNames?: string[]; needs?: Record<string, IModelNeeds> } = {}): ContractCard {
+export function contractCard(contract: any, problems: string[], connectors: any[], { hostUsers = false, origin = '', env = process.env, modelNames = [], needs = {}, scenarios = {}, folder = '' }: { scenarios?: Record<string, string[]>; folder?: string; hostUsers?: boolean; origin?: string; env?: Record<string, string | undefined>; modelNames?: string[]; needs?: Record<string, IModelNeeds> } = {}): ContractCard {
     const connection = {
         api: `${origin}/api/v3`,
         serviceKey: !!String(env.API_KEY ?? '').trim(),
@@ -326,9 +326,11 @@ export function contractCard(contract: any, problems: string[], connectors: any[
     });
     const chosen = new Map<string, 'application' | 'owf'>((Array.isArray(contract.models) ? contract.models : [])
         .filter(m => typeof m?.name === 'string').map(m => [m.name, m.forms === 'owf' ? 'owf' : 'application'] as [string, 'application' | 'owf']));
+    const tested = new Set<string>((Array.isArray(contract.tests) ? contract.tests : []).filter(x => typeof x?.model === 'string' && typeof x?.scenario === 'string').map(x => x.model + '\u001f' + x.scenario));
     // a model the contract names that this server does not have is still listed: the agent is told of it, and so is the person
     const models = [...new Set([...modelNames, ...chosen.keys()])].sort((a, b) => a.localeCompare(b))
-        .map(name => ({ name, selected: chosen.has(name), forms: chosen.get(name) ?? 'application', needs: needs[name], gaps: [] as string[] }));
+        .map(name => ({ name, selected: chosen.has(name), forms: chosen.get(name) ?? 'application', needs: needs[name], gaps: [] as string[],
+            scenarios: (scenarios[name] ?? []).map(s => ({ name: s, selected: tested.has(name + '\u001f' + s) })) }));
     const roles = (Array.isArray(contract.roles) ? contract.roles : []).map(r => r.name);
     // what a model chosen needs that the contract does not give: an API for each connector it calls, a role for each group it
     // names (the server's own groups need none), a page for each `app:<page>` form key

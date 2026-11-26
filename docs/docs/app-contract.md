@@ -29,6 +29,7 @@ contract lets the editor offer names, and the checks find a wrong one before it 
 | `roles` | The roles lanes and tasks are given to. Where roles belong since 3.7.5; a `roles.json` beside the models is read only when this declares none. A role may be given `permissions`: `user` (start the workflows it may, work its own tasks), `designer` (design models) or `administrator` (manage users, roles, credentials and the settings), ticked on **Dashboard ▸ Settings ▸ Security**. A role the contract does not mention keeps the server's default for its name (`ADMIN`, `SYSTEM`, `DESIGNER`); one it mentions decides for itself, either way. |
 | `apis` | The application's APIs: each a connector, from its OpenAPI document. |
 | `pages` | The application's forms, by id: a task's form key `app:<id>`. |
+| `tests` | The flows the integrating agent must replay in a browser, `{ "model", "scenario" }`: scenarios of the models' `.feature` files, ticked on the Settings contract card. The browser test takes its users, data and expected results from them. |
 | `models` | The models the application implements, `{ "name", "forms" }`: `forms` is who draws the model's forms, `application` (the default: the application draws every screen) or `owf` (OWF's own form pages, by handoff: a stopgap). Ticked on the Settings contract card, which also gives the prompt to copy to the AI agent that integrates the application. A model not listed is not integrated. |
 
 ## What checks it

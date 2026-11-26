@@ -18,6 +18,11 @@ export interface IModelNeeds {
 const unique = (list: string[]) => [...new Set(list)].sort((a, b) => a.localeCompare(b));
 const decode = (text: string) => text.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
+/** The scenarios of a model's `.feature` file (Gherkin): the names after `Scenario:` or `Scenario Outline:`, in order. */
+export function featureScenarios(source: string): string[] {
+    return [...String(source ?? '').matchAll(/^[ \t]*Scenario(?: Outline)?:[ \t]*(.+?)[ \t]*$/gm)].map(m => m[1]);
+}
+
 export function modelNeeds(source: string): IModelNeeds {
     const text = String(source ?? '');
     const all = (pattern: RegExp) => [...text.matchAll(pattern)].map(m => decode(m[1]).trim()).filter(Boolean);

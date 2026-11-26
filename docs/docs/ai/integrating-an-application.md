@@ -229,8 +229,9 @@ path through the model with its users, its data and its expected results. Replay
 | `@invoke ... is refused` | the form shows the field's error, and the task still waits |
 | `@check :leave data.days is 5`, `status is "end"` | the case's data and status afterwards |
 
-Replay at least *Leave Application*'s approved path and its refused-dates path (it has an approval, a connector call and a
-notification), and do not invent flows: the scenarios are the ones to prove. The `@stub` lines belong to the engine test; in the
+**Replay the scenarios the contract lists** (`tests`, each `{ model, scenario }`, chosen on the contract card). If it lists none, replay
+at least *Leave Application*'s approved path and its refused-dates path (it has an approval, a connector call and a notification). Do
+not invent flows: the scenarios are the ones to prove. The `@stub` lines belong to the engine test; in the
 browser the real services answer. Do not weaken a
 check to make it pass: say what failed. A scenario you could not run is reported as not run.
 
