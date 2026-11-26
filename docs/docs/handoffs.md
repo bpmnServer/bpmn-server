@@ -32,7 +32,7 @@ or, for a process's start form:
   "returnTo": "https://hr.example.com/hr/start" }
 ```
 
-Answer `201`: `{ "handoff": "bph_…", "url": "https://owf.example.com/embed/task/4d89d791-…?handoff=bph_…", "expiresAt": "…" }`.
+Answer `201`: `{ "handoff": "bph_…", "url": "https://owf.example.com/owf/task/4d89d791-…?handoff=bph_…", "expiresAt": "…" }`.
 Send the person's browser to `url`.
 
 - **Who it is for:** `userName` and `groups`, as for a [token](api-v3.md#post-tokens): the groups the application gives
@@ -56,7 +56,7 @@ response.redirect(url);
 
 ## What the link opens
 
-`/embed/task/<id>` is a task's form and `/embed/start/<process>` a process's start form, with no menu, for that person, as the
+`/owf/task/<id>` is a task's form and `/owf/start/<process>` a process's start form, with no menu, for that person, as the
 pages draw them, with their choices (`<owf:list>`, `<owf:lookup>`). Opening the link gives the browser a short session (15
 minutes) that holds the person, that one page and `returnTo`; it opens that page, its choices and its submit, and **nothing
 else** of OWF: the dashboards, the editor, the API and every other page ask for a sign-in or refuse. Submitting ends the session.

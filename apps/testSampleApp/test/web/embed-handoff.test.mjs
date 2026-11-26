@@ -56,7 +56,7 @@ test('a handoff is asked for with the service key, for one person and one task',
   const res = await handoffFor('ann', task.id);
   assert.equal(res.status, 201, why(res));
   assert.match(res.body.handoff, /^bph_/);
-  assert.match(res.body.url, new RegExp(`^${web.base}/embed/task/${task.id}\\?handoff=bph_`), 'a link to this server, for that task');
+  assert.match(res.body.url, new RegExp(`^${web.base}/owf/task/${task.id}\\?handoff=bph_`), 'a link to this server, for that task');
   assert.ok(Date.parse(res.body.expiresAt) > Date.now() && Date.parse(res.body.expiresAt) < Date.now() + 90_000, 'about a minute');
   assert.deepEqual(res.body.page, { type: 'task', id: task.id });
 });
@@ -83,12 +83,12 @@ test('the person opens the link: no sign-in, the task\'s form with no menu, and 
   const browser = new WebClient(web.base);          // nobody is signed in to this site
   const arrived = await browser.get(path(url));
   assert.equal(arrived.status, 302, why(arrived));
-  assert.equal(arrived.location, `/embed/task/${task.id}`, 'the handoff is not left in the address');
+  assert.equal(arrived.location, `/owf/task/${task.id}`, 'the handoff is not left in the address');
   const page = await browser.get(arrived.location);
   assert.equal(page.status, 200, why(page));
   assert.match(page.text, /name="days"/, 'the form\'s fields');
   assert.match(page.text, /name="reason"/);
-  assert.match(page.text, new RegExp(`action="/embed/task/${task.id}"`), 'it is completed here');
+  assert.match(page.text, new RegExp(`action="/owf/task/${task.id}"`), 'it is completed here');
   assert.doesNotMatch(page.text, /Workbench|Sign out/, 'this server\'s menu is not in the way');
   // a page of the site is not opened by it
   for (const other of ['/dashboard', '/dashboard/admin', '/model/list', '/api/v3/me']) {
@@ -114,7 +114,7 @@ test('a handoff is spent by its first visit, and lapses', async () => {
   const other = await startFor('dan');
   const wrong = await handoffFor('dan', task.id);
   assert.equal((await new WebClient(web.base).get(path(wrong.body.url).replace(task.id, other.task.id))).status, 403, 'the link is for one page');
-  assert.equal((await new WebClient(web.base).get('/embed/task/not-a-handoff?handoff=bph_nonsense')).status, 403);
+  assert.equal((await new WebClient(web.base).get('/owf/task/not-a-handoff?handoff=bph_nonsense')).status, 403);
 });
 
 test('the form is completed as that person: its rules apply, and then they go where the application said', async () => {
@@ -122,22 +122,22 @@ test('the form is completed as that person: its rules apply, and then they go wh
   const { body: { url } } = await handoffFor('eve', task.id);
   const browser = new WebClient(web.base);
   await browser.get(path(url));
-  await browser.get(`/embed/task/${task.id}`);                                       // the page, for its CSRF token
+  await browser.get(`/owf/task/${task.id}`);                                       // the page, for its CSRF token
   // a rule broken: refused, and the task still waits
-  const refused = await browser.post(`/embed/task/${task.id}`, { days: '90', reason: 'too long' });
+  const refused = await browser.post(`/owf/task/${task.id}`, { days: '90', reason: 'too long' });
   assert.ok(refused.status >= 400 && refused.status < 500, `refused: ${why(refused)}`);
   const waiting = await asUser(token, 'GET', `/tasks/${task.id}`);
   assert.equal(waiting.status, 200);
   assert.equal(waiting.body.status, 'wait', 'still waiting');
   // right: done, and sent back to the application
-  const done = await browser.post(`/embed/task/${task.id}`, { days: '3', reason: 'family' });
+  const done = await browser.post(`/owf/task/${task.id}`, { days: '3', reason: 'family' });
   assert.equal(done.status, 302, why(done));
   assert.equal(done.location, 'http://app.example/hr/');
   const instance = await asUser(token, 'GET', `/instances/${instanceId}`);
   assert.equal(instance.body.instance?.status ?? instance.body.status, 'end', 'the case went on');
   assert.equal(instance.body.instance?.data?.days ?? instance.body.data?.days, '3', 'with what was entered');
   // the session was for that task: it is over
-  assert.equal((await browser.get(`/embed/task/${task.id}`)).status, 401);
+  assert.equal((await browser.get(`/owf/task/${task.id}`)).status, 401);
 });
 
 test('another person\'s task is not opened by a handoff for someone else; and without a handoff nothing opens', async () => {
@@ -146,13 +146,13 @@ test('another person\'s task is not opened by a handoff for someone else; and wi
   const { body: { url } } = await handoffFor('fay', theirs.task.id);
   const browser = new WebClient(web.base);
   await browser.get(path(url));
-  const page = await browser.get(`/embed/task/${theirs.task.id}`);
+  const page = await browser.get(`/owf/task/${theirs.task.id}`);
   assert.equal(page.status, 403, 'gus\'s task, as fay: refused by the case\'s own rules');
-  assert.equal((await browser.get(`/embed/task/${mine.task.id}`)).status, 401, 'a task the session is not for');
-  assert.equal((await new WebClient(web.base).get(`/embed/task/${mine.task.id}`)).status, 401, 'no handoff, no session');
+  assert.equal((await browser.get(`/owf/task/${mine.task.id}`)).status, 401, 'a task the session is not for');
+  assert.equal((await new WebClient(web.base).get(`/owf/task/${mine.task.id}`)).status, 401, 'no handoff, no session');
   // a change with no session at all is turned away before it is read (the CSRF check), or by the page's own session check
-  assert.ok([401, 403].includes((await new WebClient(web.base).post(`/embed/task/${mine.task.id}`, { days: '1' })).status));
-  assert.ok([401, 403].includes((await new WebClient(web.base).request('POST', `/embed/choices/task/${mine.task.id}/days`, { json: {} })).status), 'nor its choices');
+  assert.ok([401, 403].includes((await new WebClient(web.base).post(`/owf/task/${mine.task.id}`, { days: '1' })).status));
+  assert.ok([401, 403].includes((await new WebClient(web.base).request('POST', `/owf/choices/task/${mine.task.id}/days`, { json: {} })).status), 'nor its choices');
   assert.equal((await asUser(mine.token, 'GET', `/tasks/${mine.task.id}`)).body.status, 'wait', 'and the task is as it was');
 });
 
@@ -166,5 +166,5 @@ test('a task that has a form of the application\'s own is the application\'s to 
   const { body: { url } } = await handoffFor('hal', task.id);
   const browser = new WebClient(web.base);
   await browser.get(path(url));
-  assert.equal((await browser.get(`/embed/task/${task.id}`)).status, 409);
+  assert.equal((await browser.get(`/owf/task/${task.id}`)).status, 409);
 });

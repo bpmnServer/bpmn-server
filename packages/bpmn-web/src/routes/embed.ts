@@ -65,7 +65,7 @@ export function embedRouter() {
                 (req.session as any).embed = {
                     userName: taken.userName, groups: taken.groups, page: taken.page, returnTo: taken.returnTo, expiresAt: Date.now() + SESSION_MINUTES * 60_000,
                 } as EmbedSession;
-                return req.session.save(error => error ? next(error) : res.redirect(`/embed/${type}/${encodeURIComponent(name)}`));
+                return req.session.save(error => error ? next(error) : res.redirect(`/owf/${type}/${encodeURIComponent(name)}`));
             }
             const kept = held(req, type, name);
             if (!kept) return answerMessage(req, res, 401, 'Open this page from the application');
@@ -99,7 +99,7 @@ export function embedRouter() {
         res.render('invokeItem', {
             node, id, fields: fields ?? [], lookups, attrs, instance, vars: ViewHelper.formatData(instance.data || {}),
             processName: page.task.processName ?? instance.name, elementId: page.task.elementId, returnTo: undefined,
-            embed: true, formAction: `/embed/task/${encodeURIComponent(id)}`, choicesBase: '/embed/choices/task',
+            embed: true, formAction: `/owf/task/${encodeURIComponent(id)}`, choicesBase: '/owf/choices/task',
         });
     }));
 
@@ -135,7 +135,7 @@ export function embedRouter() {
         res.render('embedStart', {
             title: start.name || processName, processName,
             start: { processName, startNodeId: start.startNodeId, name: start.name, fields: start.form?.fields ?? [] },
-            embed: true, formAction: `/embed/start/${encodeURIComponent(processName)}`, choicesBase: '/embed/choices/start',
+            embed: true, formAction: `/owf/start/${encodeURIComponent(processName)}`, choicesBase: '/owf/choices/start',
         });
     }));
 

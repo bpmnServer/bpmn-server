@@ -81,7 +81,7 @@ export class Handoffs {
             issuedBy, issuedAt: nowIso(now), expiresAt,
         }]);
         const where = stored.type === 'task' ? `task/${encodeURIComponent(stored.id)}` : `start/${encodeURIComponent(stored.process)}`;
-        const url = `${site.replace(/\/+$/, '')}/embed/${where}?handoff=${handoff}`;
+        const url = `${site.replace(/\/+$/, '')}/owf/${where}?handoff=${handoff}`;
         return { handoff, url, expiresAt, userName: userName.trim(), page: stored };
     }
 

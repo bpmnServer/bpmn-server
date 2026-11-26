@@ -404,7 +404,7 @@ export class WebApp {
 		this.app.use('/', router);
 
 		// the pages an application hands a person to, by a handoff: their own session, not the pages' sign-in (routes/embed.ts)
-		this.app.use('/embed', embedRouter());
+		this.app.use('/owf', embedRouter());
 		this.app.use('/dashboard', (new Dashboards(this)).config());
 		// /user was a second copy of the workflow pages (routes/endUser.ts, gone in 3.7: the Fable Review, M2): its
 		// addresses go to the one set; a form posted there is sent on as it was (307)

@@ -160,10 +160,10 @@ test('a credential is required, and as() needs the service key', () => {
 });
 
 test('handoffs: the service key asks for a one-visit link for a person and a page, and says where to go when done', async () => {
-  reply = r => r.path.endsWith('/handoffs') ? { status: 201, body: { handoff: 'bph_x', url: 'http://owf/embed/task/7?handoff=bph_x', expiresAt: 'soon', userName: 'ann', page: { type: 'task', id: '7' } } } : { body: {} };
+  reply = r => r.path.endsWith('/handoffs') ? { status: 201, body: { handoff: 'bph_x', url: 'http://owf/owf/task/7?handoff=bph_x', expiresAt: 'soon', userName: 'ann', page: { type: 'task', id: '7' } } } : { body: {} };
   const c = new BPMNClient3({ url: base, apiKey: 'k' });
   const made = await c.handoffs.task('ann', ['Employee'], '7', { returnTo: 'https://hr.example.com/hr/', minutes: 2 });
-  assert.equal(made.url, 'http://owf/embed/task/7?handoff=bph_x');
+  assert.equal(made.url, 'http://owf/owf/task/7?handoff=bph_x');
   assert.equal(requests.length, 1, 'one call, no token asked for: the service key asks');
   assert.deepEqual(requests[0], { method: 'POST', path: '/api/v3/handoffs', query: {}, key: 'k', auth: undefined,
     body: { userName: 'ann', groups: ['Employee'], page: { type: 'task', id: '7' }, returnTo: 'https://hr.example.com/hr/', minutes: 2 } });
@@ -178,7 +178,7 @@ test('handoffs: a refusal comes back as the API error', async () => {
 });
 
 test('handoffs: a start form, for a process and, when it says, its start event', async () => {
-  reply = r => r.path.endsWith('/handoffs') ? { status: 201, body: { handoff: 'bph_y', url: 'http://owf/embed/start/leave?handoff=bph_y', expiresAt: 'soon', userName: 'ann', page: r.body.page } } : { body: {} };
+  reply = r => r.path.endsWith('/handoffs') ? { status: 201, body: { handoff: 'bph_y', url: 'http://owf/owf/start/leave?handoff=bph_y', expiresAt: 'soon', userName: 'ann', page: r.body.page } } : { body: {} };
   const c = new BPMNClient3({ url: base, apiKey: 'k' });
   await c.handoffs.start('ann', ['Employee'], 'leave', { returnTo: '/hr/' });
   assert.deepEqual(requests[0].body, { userName: 'ann', groups: ['Employee'], page: { type: 'start', process: 'leave' }, returnTo: '/hr/' });

@@ -27,21 +27,47 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
 
 ## Who draws the workflow forms
 
-Each form of a task or a start event is drawn by **one of two**, and **the model says which**, form by form:
+**The application draws every screen, the forms of tasks and start events included.** OWF draws a form itself only as a
+**stopgap**, until the application has built its own. So build the application's own form for each task and start event, and use
+OWF's pages only where you say, form by form, that you have not yet.
 
-| The model | Who draws it | Who checks it | When to choose it |
-|---|---|---|---|
-| **No `camunda:formKey`**: it lists the fields (`camunda:formData`) | **OWF** draws it from the fields: types, lists, lookups (`<owf:list>`, `<owf:lookup>`), defaults. The person is sent to it by a [handoff](../handoffs.md) | **OWF**, when the task is completed: the field rules (`required`, `min`, `max`, a list's choices, a `validate` script), refused with the field's name | The default. Nothing to build in the application, the rules live in the model, and a lookup is one line |
-| **`camunda:formKey="/forms/assignment"`**: the application's own page | **The application** draws it, with its own look, pickers and checks, opens at that address with identifiers only (`?instance=&item=`), reads the task and its case through API v3 as the person, and completes it | **The application**: OWF accepts any data on completion, and has no field rules to check when the model lists none | A form that must look and behave as the application's own, or needs what OWF's drawn forms do not have |
+A form's fields come from API v3, as that person: a task's `form.fields` (`GET /api/v3/tasks/{id}`) and a start event's
+(`GET /api/v3/processes/startable`): each has an id, a label, a type, a default, `required`, and a list's or lookup's choices
+(`POST /tasks/{id}/choices/{field}`). Build **one reusable form renderer** in the application from them (text, number, date,
+boolean, list, lookup), not one page per form: then a model's new form needs no new code. The page completes the task with
+`POST /tasks/{id}/complete`, or starts with `POST /processes/{name}/start`, and shows the field errors OWF answers with (a 400
+names the field and the rule).
+
+| The model | Who draws it | Who checks it |
+|---|---|---|
+| **No `camunda:formKey`**: it lists the fields (`camunda:formData`) | **The application**, with the renderer above. Stopgap: OWF draws it from the fields and the person is sent to it by a [handoff](../handoffs.md) | **OWF**, when the task is completed: the field rules (`required`, `min`, `max`, a list's choices, a `validate` script), refused with the field's name |
+| **`camunda:formKey="/forms/assignment"`**: the application's own page | **The application**, with its own look and pickers: it opens at that address with identifiers only (`?instance=&item=`), reads the task and its case through API v3 as the person, and completes it | **The application**: OWF accepts any data on completion, and has no field rules to check when the model lists none |
 
 What is always the **application's**, whichever way: the person's **task list and "my work"** (`GET /api/v3/tasks`), the list of
-**what they may start** (`GET /api/v3/processes/startable`), the navigation, and what happens after a form is done (`returnTo`).
-What is always **OWF's**: the model, the assignment, the case's data and security, and the completion itself.
+**what they may start** (`GET /api/v3/processes/startable`), the navigation, and what happens after a form is done. What is always
+**OWF's**: the model, the assignment, the case's data and security, the field rules, and the completion itself.
 
-Choose **OWF's form** unless you have a reason: build the application's own page only for a form that needs it, and say why. A
-model may mix them: a simple request by OWF's form, an approval by the application's page. Changing one later is a change of the
-model's `formKey`, not of the process. An application that wants every form its own keeps a page for each task and start event,
-and its models list no fields.
+### Pages to migrate
+
+Every page OWF draws for a person is a page the application replaces. OWF's address, what it shows, and what feeds the application's
+own:
+
+| OWF page | The application's screen | Fed by |
+|---|---|---|
+| `/owf/task/<id>`: a task's form (by handoff) | **a task** | `GET /tasks/{id}`, `POST /tasks/{id}/complete` |
+| `/owf/start/<process>`: a start form (by handoff) | **a start form** | `startable`, `POST /processes/{name}/start` |
+| `/owf/choices/...`: a field's choices for those forms | the renderer's list and lookup fields | `POST /tasks/{id}/choices/{field}` |
+| `/tasks`, the task list in OWF | **To do** | `GET /tasks` |
+| `/dashboard/start/<process>`, OWF's own start page | **What I may start** | `GET /processes/startable` |
+| `/instanceDetails`, a case's page (data, items, who has it) | **a case** | `GET /instances/{id}`, `/access`, `/rationale`, `/notifications` |
+| `/guide/<process>`, a process's guide | **a process explained** (optional) | `GET /processes/{name}/guide` |
+
+**Not migrated, and not available to the application:** the case's diagram and replay, the model editor, the Settings and the
+administration pages: they are OWF's, for designers and administrators who sign in to OWF directly.
+
+**Migrate in this order**, a screen at a time, each working before the next: To do, a task (with the renderer), what to start (with
+its start form), then my cases and a case. Until a form is migrated, a handoff to OWF's page is the way; say in the application which
+forms still are.
 
 ## The screens the application needs
 

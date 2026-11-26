@@ -40,7 +40,7 @@ test.before(async () => {
 test('a handoff to a start form: a link for the process, and what a page may be', async () => {
   const res = await handoff('ann', { type: 'start', process: MODEL });
   assert.equal(res.status, 201, why(res));
-  assert.match(res.body.url, new RegExp(`^${web.base}/embed/start/${MODEL}\\?handoff=bph_`));
+  assert.match(res.body.url, new RegExp(`^${web.base}/owf/start/${MODEL}\\?handoff=bph_`));
   assert.deepEqual(res.body.page, { type: 'start', process: MODEL });
   const at = await handoff('ann', { type: 'start', process: MODEL, startNodeId: 'Begin' });
   assert.deepEqual(at.body.page, { type: 'start', process: MODEL, startNodeId: 'Begin' });
@@ -56,23 +56,23 @@ test('the person opens the link and fills in the start form: no sign-in, no menu
   const browser = new WebClient(web.base);
   const arrived = await browser.get(path(url));
   assert.equal(arrived.status, 302, why(arrived));
-  assert.equal(arrived.location, `/embed/start/${MODEL}`, 'the handoff is not left in the address');
+  assert.equal(arrived.location, `/owf/start/${MODEL}`, 'the handoff is not left in the address');
   const page = await browser.get(arrived.location);
   assert.equal(page.status, 200, why(page));
   for (const name of ['field.days', 'field.kind', 'field.reason'])
     assert.match(page.text, new RegExp(`name="${name.replace('.', '\\.')}"`), name);
-  assert.match(page.text, new RegExp(`action="/embed/start/${MODEL}"`), 'it is started here');
+  assert.match(page.text, new RegExp(`action="/owf/start/${MODEL}"`), 'it is started here');
   assert.doesNotMatch(page.text, /Workbench|Sign out/, 'no menu');
   assert.ok([302, 401, 403].includes((await browser.get('/dashboard')).status), 'nothing else is opened');
-  assert.equal((await browser.get('/embed/start/other-process')).status, 401, 'a session is for its one process');
+  assert.equal((await browser.get('/owf/start/other-process')).status, 401, 'a session is for its one process');
 });
 
 test('submitting starts the process as that person, and sends them back with the instance\'s id', async () => {
   const { body: { url } } = await handoff('bea', { type: 'start', process: MODEL }, { returnTo: 'http://app.example/hr/work?from=start' });
   const browser = new WebClient(web.base);
   await browser.get(path(url));
-  await browser.get(`/embed/start/${MODEL}`);                                  // for the CSRF token
-  const sent = await browser.post(`/embed/start/${MODEL}`, { processName: MODEL, startNodeId: 'Begin', 'field.days': '3', 'field.kind': 'Sick', 'field.reason': 'flu', 'field.ignored': '' });
+  await browser.get(`/owf/start/${MODEL}`);                                  // for the CSRF token
+  const sent = await browser.post(`/owf/start/${MODEL}`, { processName: MODEL, startNodeId: 'Begin', 'field.days': '3', 'field.kind': 'Sick', 'field.reason': 'flu', 'field.ignored': '' });
   assert.equal(sent.status, 302, why(sent));
   const back = new URL(sent.location);
   assert.equal(`${back.origin}${back.pathname}`, 'http://app.example/hr/work');
@@ -86,7 +86,7 @@ test('submitting starts the process as that person, and sends them back with the
   assert.deepEqual([data.days, data.kind, data.reason], ['3', 'Sick', 'flu'], 'with what was entered');
   assert.ok(!('ignored' in data), 'an empty field is not sent');
   // the session was for that start: it is over
-  assert.equal((await browser.get(`/embed/start/${MODEL}`)).status, 401);
+  assert.equal((await browser.get(`/owf/start/${MODEL}`)).status, 401);
 });
 
 test('who may start it is the process\'s own rule, and a link is for its one process and one use', async () => {
@@ -94,17 +94,17 @@ test('who may start it is the process\'s own rule, and a link is for its one pro
   const { body: { url } } = await service('POST', '/handoffs', { userName: 'out', groups: ['visitors'], page: { type: 'start', process: MODEL } });
   const browser = new WebClient(web.base);
   await browser.get(path(url));
-  assert.equal((await browser.get(`/embed/start/${MODEL}`)).status, 403, 'refused by the process\'s own lane');
+  assert.equal((await browser.get(`/owf/start/${MODEL}`)).status, 403, 'refused by the process\'s own lane');
   // spent by its first visit
   const spent = (await handoff('ann', { type: 'start', process: MODEL })).body.url;
   assert.equal((await new WebClient(web.base).get(path(spent))).status, 302);
   assert.equal((await new WebClient(web.base).get(path(spent))).status, 403);
   // a task link does not open a start form, nor a start link a task
   const task = (await handoff('ann', { type: 'task', id: 'x' })).body.url;
-  assert.equal((await new WebClient(web.base).get(path(task).replace('/embed/task/x', `/embed/start/${MODEL}`))).status, 403);
+  assert.equal((await new WebClient(web.base).get(path(task).replace('/owf/task/x', `/owf/start/${MODEL}`))).status, 403);
   const start = (await handoff('ann', { type: 'start', process: MODEL })).body.url;
-  assert.equal((await new WebClient(web.base).get(path(start).replace(`/embed/start/${MODEL}`, '/embed/task/x'))).status, 403);
+  assert.equal((await new WebClient(web.base).get(path(start).replace(`/owf/start/${MODEL}`, '/owf/task/x'))).status, 403);
   // nothing without a session
-  assert.equal((await new WebClient(web.base).get(`/embed/start/${MODEL}`)).status, 401);
-  assert.ok([401, 403].includes((await new WebClient(web.base).post(`/embed/start/${MODEL}`, { 'field.days': '1' })).status));
+  assert.equal((await new WebClient(web.base).get(`/owf/start/${MODEL}`)).status, 401);
+  assert.ok([401, 403].includes((await new WebClient(web.base).post(`/owf/start/${MODEL}`, { 'field.days': '1' })).status));
 });
