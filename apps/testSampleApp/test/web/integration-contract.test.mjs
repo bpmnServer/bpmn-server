@@ -177,12 +177,13 @@ test('the card lists the models, says which the application implements and who d
     { name: 'Hello', selected: false, forms: 'application' },
     { name: 'Leave Application', selected: true, forms: 'application' },
   ], 'every model of the server, and one the contract names that the server lacks');
-  for (const text of ['http://owf/llms.txt', '/api/v3 on the address you start it on', 'Start both servers yourself', 'the OWF host is C:/work/host', 'not one to rely on', 'you may change its contract', 'Models to implement: Assign Employee, Gone, Leave Application.',
-    'The application draws their forms and screens: Gone, Leave Application.', "OWF's own form pages, by handoff, for now: Assign Employee",
-    'Employee, Manager', 'hr (http://hr.example/api/hr/openapi.json)', 'which screens you built'])
+  for (const text of ['http://owf/llms.txt', '/api/v3 on the address you start it on', 'Start both servers yourself', 'the OWF host is C:/work/host', 'not one to rely on', 'you may change its contract',
+    'The decisions are in app-contract.json', 'which screens you built'])
     assert.ok(card.prompt.includes(text), text);
+  for (const repeated of ['Employee, Manager', 'hr (http://hr.example', 'Models to implement', 'Assign Employee, Gone'])
+    assert.equal(card.prompt.includes(repeated), false, `the contract has it, the prompt does not repeat it: ${repeated}`);
   assert.equal(card.prompt.includes('Hello'), false, 'a model not chosen is not in it');
-  assert.match(contractCard(CONTRACT, [], [], { env: ENV, origin: 'http://owf' }).prompt, /none are chosen yet/);
+  assert.match(contractCard(CONTRACT, [], [], { env: ENV, origin: 'http://owf' }).prompt, /No models are chosen/);
 });
 
 test('ticking models on the card writes them to the contract with who draws their forms; the card then shows them and the prompt', async () => {
@@ -204,7 +205,8 @@ test('ticking models on the card writes them to the contract with who draws thei
     assert.deepEqual(written.roles, CONTRACT.roles, 'the rest of the contract is kept');
 
     const after = (await admin.get('/dashboard/settings/contract')).text;
-    assert.ok(after.includes(`Models to implement: ${[first, second].sort((a, b) => a.localeCompare(b)).join(', ')}.`), 'the prompt says them');
+    assert.ok(after.includes('The decisions are in app-contract.json'), 'the prompt points to the contract, which now has them');
+    assert.ok(after.includes(`name="model:${first}" value="1" checked`), 'the card shows the model ticked');
     assert.equal((await designer.post('/dashboard/settings/contract/models', { [`model:${first}`]: '1' })).status, 403, 'an administrator\'s change');
 
     fs.writeFileSync(file, JSON.stringify({ ...CONTRACT, models: [{ name: 'A', forms: 'both' }, {}] }));

@@ -374,8 +374,6 @@ export function agentPrompt({ name, origin, folder, connection, apis, models, ro
     name?: string; origin: string; folder?: string; connection: ContractCard['connection']; apis: ContractApi[]; models: ContractCard['models']; roles: string[];
 }): string {
     const chosen = models.filter(m => m.selected);
-    const own = chosen.filter(m => m.forms === 'application').map(m => m.name);
-    const owf = chosen.filter(m => m.forms === 'owf').map(m => m.name);
     const lines: (string | undefined)[] = [
         `Integrate the application${name ? ` "${name}"` : ''} in this folder with OmniWorkflow (OWF), which runs beside it at ${origin || '<the OWF address>'}.`,
         '',
@@ -384,15 +382,13 @@ export function agentPrompt({ name, origin, folder, connection, apis, models, ro
         `Folders: the OWF host is ${folder || 'the folder with app-contract.json'}: you may change its contract, connectors, models' stubs and tests, not the OWF packages. The application is the other folder of this workspace: its code is yours to write. Write nowhere else.`,
         `Start both servers yourself, on free ports, with throwaway keys and an in-memory database, and stop them when you finish: do not assume one is running. The address ${origin || '<the OWF address>'} is where OWF ran when this prompt was copied, not one to rely on: use the address you start it on.`,
         '',
-        chosen.length ? `Models to implement: ${chosen.map(m => m.name).join(', ')}.` : 'Models to implement: none are chosen yet: ask which, or choose them in the contract card (Settings, Contract).',
-        own.length ? `The application draws their forms and screens: ${own.join(', ')}.` : undefined,
-        owf.length ? `OWF's own form pages, by handoff, for now: ${owf.join(', ')} (migrate them later).` : undefined,
-        roles.length ? `The application's roles: ${roles.join(', ')}. Map each to the groups the models' lanes name.` : "The contract declares no roles: ask, or take them from the models' lanes.",
-        apis.length ? `The application's APIs, for the models to call: ${apis.map(a => `${a.id} (${a.openapi})`).join(', ')}.` : undefined,
+        chosen.length
+            ? "The decisions are in app-contract.json: `models` (what to implement, and who draws each one's forms), `roles`, `apis` and `pages`. Do not ask again what it says."
+            : 'No models are chosen in app-contract.json yet: ask which, or choose them in the contract card (Settings, Contract).',
         '',
         ...chosen.flatMap(m => !m.needs ? [] : [
             '',
-            `${m.name} needs: ${[
+            `Read from its source, ${m.name} needs: ${[
                 m.needs.connectors.length ? `connector operations ${m.needs.connectors.flatMap(c => c.operations).join(', ')}` : '',
                 m.needs.groups.length ? `groups ${m.needs.groups.join(', ')}` : '',
                 m.needs.formKeys.length ? `the application's own forms ${m.needs.formKeys.join(', ')}` : '',
