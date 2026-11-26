@@ -58,28 +58,31 @@ own:
 | `/owf/start/<process>`: a start form (by handoff) | **a start form** | `startable`, `POST /processes/{name}/start` |
 | `/owf/choices/...`: a field's choices for those forms | the renderer's list and lookup fields | `POST /tasks/{id}/choices/{field}` |
 | `/tasks`, the task list in OWF | **To do** | `GET /tasks` |
-| `/dashboard/start/<process>`, OWF's own start page | **What I may start** | `GET /processes/startable` |
+| `/dashboard/start/<process>`, OWF's own start page | **Start**, a button on To do | `GET /processes/startable` |
 | `/instanceDetails`, a case's page (data, items, who has it) | **a case** | `GET /instances/{id}`, `/access`, `/rationale`, `/notifications` |
 | `/guide/<process>`, a process's guide | **a process explained** (optional) | `GET /processes/{name}/guide` |
 
 **Not migrated, and not available to the application:** the case's diagram and replay, the model editor, the Settings and the
 administration pages: they are OWF's, for designers and administrators who sign in to OWF directly.
 
-**Migrate in this order**, a screen at a time, each working before the next: To do, a task (with the renderer), what to start (with
-its start form), then my cases and a case. Until a form is migrated, a handoff to OWF's page is the way; say in the application which
+**Migrate in this order**, a screen at a time, each working before the next: To do, a task (with the renderer), Start (a button on
+To do, with its start form), then my cases and a case. Until a form is migrated, a handoff to OWF's page is the way; say in the application which
 forms still are.
 
 ## The screens the application needs
 
 The application draws every screen a person works in, **fed by OWF's API v3** as that person (`Authorization: Bearer <token>`,
-through the application's back end). OWF applies the person's rights: show what the call returns, and do not decide again who may
+through the application's back end), **listed dynamically**: what is in To do, what the person may start, and each form's fields
+are read from OWF each time, never written into the application, so a new model or field needs no new code. The application
+shows only the models the contract chose (`GET /api/v3/application` answers the contract, its `models` included): filter the
+start list and the tasks to them. OWF applies the person's rights: show what the call returns, and do not decide again who may
 see what.
 
 | Screen | | Fed by | Notes |
 |---|---|---|---|
 | **To do** | required | `GET /api/v3/tasks` (waiting tasks the person is assigned or offered; `?status=completed` for what they did) | Claim an offered task: `POST /tasks/{id}/claim`. Each task has `form.formKey` when the model names the application's own page |
 | **A task** | required | `GET /api/v3/tasks/{id}` (the task, its case's data as the person may read it, its form); `POST /tasks/{id}/complete` | The application's own form, or OWF's by [handoff](../handoffs.md) (`handoffs.task`). A field's choices: `POST /tasks/{id}/choices/{field}` |
-| **What I may start**, and its form | required | `GET /api/v3/processes/startable`; `POST /processes/{name}/start` | The application's own start form, or OWF's by handoff (`handoffs.start`); a start event may have its own address |
+| **Start**, and its form: an action on the To do screen (a **Start** button listing what the person may start) | required | `GET /api/v3/processes/startable`; `POST /processes/{name}/start` | The application's own start form, or OWF's by handoff (`handoffs.start`); a start event may have its own address |
 | **My cases** | recommended | `GET /api/v3/instances` (newest first, a page at a time: follow `next`) | A line for each: what it is, its status, when. Filter by label where the models have labels |
 | **A case** | recommended | `GET /api/v3/instances/{id}` (status, data as the person may read it, items), `/access` (who was given the tasks, who may do what), `/rationale` (the steps and why it went the way it did), `/notifications` (what the policies notified) | A case's page is how a person sees where their request is and who has it |
 | **A process explained** | optional | `GET /api/v3/processes/{name}/guide` (its steps, who does each, examples) | Text and the examples of its tests |
