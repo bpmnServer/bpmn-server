@@ -286,6 +286,8 @@ export interface ContractCard {
     models: { name: string; selected: boolean; forms: 'application' | 'owf'; /** what it needs, when this server read its source */ needs?: IModelNeeds; /** what the contract lacks for it (only for a model chosen) */ gaps: string[] }[];
     /** the roles the application integrates (the contract's `roles`) and the groups the models chosen give work to: a tick for each */
     roleChoices: { name: string; integrated: boolean; usedBy: string[] }[];
+    /** the folder to start the AI agent in: the one that holds the OWF host's folder and the application's */
+    startFolder: string;
     /** what to hand an AI agent to integrate the application: made from this contract and this server's address */
     prompt: string;
     functions: number;
@@ -307,7 +309,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
         siteAddress: String(env.SITE_URL ?? '').trim() || 'not set: links begin with the address a request came to',
         signIn: hostUsers ? 'the application signs its people in (its user manager)' : "this server's own users",
     };
-    if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], roleChoices: [], prompt: '', functions: 0, problems: [], connection };
+    if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], roleChoices: [], startFolder: '', prompt: '', functions: 0, problems: [], connection };
     const apis: ContractApi[] = (Array.isArray(contract.apis) ? contract.apis : []).map(a => {
         const connector = connectors.find(c => c.id === a.id);
         const test = connector?.test;
@@ -337,7 +339,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
     };
     for (const m of models) {
         if (!m.selected) continue;
-        if (!m.needs) { m.gaps.push('this server has no source for it'); continue; }
+        if (!m.needs) { m.gaps.push('has no source on this server'); continue; }
         for (const c of m.needs.connectors) if (!known.apis.has(c.id)) m.gaps.push(`calls ${c.operations.join(', ')}: the contract declares no API '${c.id}'`);
         for (const g of m.needs.groups) if (!known.roles.has(g.toLowerCase())) m.gaps.push(`gives work to '${g}', which is not an integrated role: tick it under Roles, or its people work in OWF's own pages`);
         for (const k of m.needs.formKeys) {
@@ -348,6 +350,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
     return {
         found: true, name: contract.name, description: contract.description, apis,
         models, roleChoices: roleChoicesOf(roles, models),
+        startFolder: folder ? path.dirname(folder) : '',
         prompt: agentPrompt({ name: contract.name, origin, folder, connection, apis, models, roles }),
         pages: (Array.isArray(contract.pages) ? contract.pages : []).map(p => ({ id: p.id, url: p.url, ...(p.title ? { title: p.title } : {}) })),
         roles,
@@ -370,36 +373,17 @@ function roleChoicesOf(roles: string[], models: ContractCard['models']): Contrac
  * the models to implement and who draws their forms, the roles and APIs, the rules that matter, and what to report.
  * It points to the guide rather than repeating it, so it stays short and the guide stays the one place the method is.
  */
-export function agentPrompt({ name, origin, folder, connection, apis, models, roles }: {
-    name?: string; origin: string; folder?: string; connection: ContractCard['connection']; apis: ContractApi[]; models: ContractCard['models']; roles: string[];
+export function agentPrompt({ name, folder, models }: {
+    name?: string; origin?: string; folder?: string; connection?: ContractCard['connection']; apis?: ContractApi[]; models: ContractCard['models']; roles?: string[];
 }): string {
     const chosen = models.filter(m => m.selected);
+    const host = folder ? path.basename(folder) : 'the OWF host';
     const lines: (string | undefined)[] = [
-        `Integrate the application${name ? ` "${name}"` : ''} in this folder with OmniWorkflow (OWF), which runs beside it at ${origin || '<the OWF address>'}.`,
-        '',
-        `Read AGENTS.md in this workspace, then the guide "Integrating an application with OWF" in the OWF host's guide/ folder, and follow it (the same guide is at ${origin || '<the OWF address>'}/llms.txt while this server runs). The OWF host's app-contract.json holds the decisions made so far.`,
-        '',
-        `Folders: the OWF host is ${folder || 'the folder with app-contract.json'}: you may change its contract, connectors, models' stubs and tests, not the OWF packages. The application is the other folder of this workspace: its code is yours to write. Write nowhere else.`,
-        `Start both servers yourself, on free ports, with throwaway keys and an in-memory database, and stop them when you finish: do not assume one is running. The address ${origin || '<the OWF address>'} is where OWF ran when this prompt was copied, not one to rely on: use the address you start it on.`,
-        '',
-        chosen.length
-            ? "The decisions are in app-contract.json: `models` (what to implement, and who draws each one's forms), `roles`, `apis` and `pages`. Do not ask again what it says."
-            : 'No models are chosen in app-contract.json yet: ask which, or choose them in the contract card (Settings, Contract).',
-        '',
-        ...chosen.flatMap(m => !m.needs ? [] : [
-            '',
-            `Read from its source, ${m.name} needs: ${[
-                m.needs.connectors.length ? `connector operations ${m.needs.connectors.flatMap(c => c.operations).join(', ')}` : '',
-                m.needs.groups.length ? `groups ${m.needs.groups.join(', ')}` : '',
-                m.needs.formKeys.length ? `the application's own forms ${m.needs.formKeys.join(', ')}` : '',
-                m.needs.services.length ? `services ${m.needs.services.join(', ')}` : '',
-            ].filter(Boolean).join('; ') || 'nothing from the application'}.`,
-            ...m.gaps.map(g => `Missing for ${m.name}: it ${g}.`),
-        ]),
-        '',
-        'When done, say which screens you built and which you left, what you checked, and what you could not.',
+        `Read ${host}/guide/integrating-an-application.md and follow it.`,
+        chosen.length ? `The decisions are in ${host}/app-contract.json.` : `The decisions are in ${host}/app-contract.json, but no models are chosen yet: ask which, or choose them in the contract card (Settings, Contract).`,
+        `The folders: ${host} (the OWF host, not the OWF packages) and the application's own. Change nothing else.`,
     ];
-    return lines.filter(l => l !== undefined).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return lines.filter(l => l !== undefined).join('\n');
 }
 
 /**

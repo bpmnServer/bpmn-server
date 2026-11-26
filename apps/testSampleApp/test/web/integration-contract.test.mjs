@@ -177,13 +177,14 @@ test('the card lists the models, says which the application implements and who d
     { name: 'Hello', selected: false, forms: 'application' },
     { name: 'Leave Application', selected: true, forms: 'application' },
   ], 'every model of the server, and one the contract names that the server lacks');
-  for (const text of ['http://owf/llms.txt', 'Start both servers yourself', 'the OWF host is C:/work/host', 'not one to rely on', 'you may change its contract',
-    'The decisions are in app-contract.json', 'which screens you built'])
+  assert.equal(card.prompt.split('\n').length, 3, 'three lines: the guide, the contract, the folders');
+  for (const text of ['Read host/guide/integrating-an-application.md and follow it.', 'The decisions are in host/app-contract.json.', 'The folders: host'])
     assert.ok(card.prompt.includes(text), text);
-  for (const repeated of ['Employee, Manager', 'hr (http://hr.example', 'Models to implement', 'Assign Employee, Gone'])
+  for (const repeated of ['Employee, Manager', 'hr (http://hr.example', 'Models to implement', 'http://owf'])
     assert.equal(card.prompt.includes(repeated), false, `the contract has it, the prompt does not repeat it: ${repeated}`);
-  assert.equal(card.prompt.includes('Hello'), false, 'a model not chosen is not in it');
-  assert.match(contractCard(CONTRACT, [], [], { env: ENV, origin: 'http://owf' }).prompt, /No models are chosen/);
+    assert.equal(card.prompt.includes('Hello'), false, 'a model not chosen is not in it');
+  assert.equal(card.startFolder, 'C:/work', 'the agent is started in the folder that holds the OWF host and the application');
+  assert.match(contractCard(CONTRACT, [], [], { env: ENV, origin: 'http://owf' }).prompt, /no models are chosen/);
 });
 
 test('ticking models on the card writes them to the contract with who draws their forms; the card then shows them and the prompt', async () => {
@@ -195,6 +196,7 @@ test('ticking models on the card writes them to the contract with who draws thei
     const [first, second] = names;
     const page = (await admin.get('/dashboard/settings/contract')).text;
     assert.ok(page.includes('Models to implement') && page.includes('Prompt for your AI agent'));
+    assert.ok(page.includes('Start your AI agent there'), 'how to start the agent, and where');
     assert.ok(page.includes(`name="model:${first}"`), 'a tick box for each model');
 
     const saved = await admin.post('/dashboard/settings/contract/models', { [`model:${first}`]: '1', [`forms:${first}`]: 'application', [`model:${second}`]: '1', [`forms:${second}`]: 'owf' });
@@ -205,7 +207,7 @@ test('ticking models on the card writes them to the contract with who draws thei
     assert.deepEqual(written.roles, CONTRACT.roles, 'the rest of the contract is kept');
 
     const after = (await admin.get('/dashboard/settings/contract')).text;
-    assert.ok(after.includes('The decisions are in app-contract.json'), 'the prompt points to the contract, which now has them');
+    assert.match(after, /The decisions are in [^\n]*app-contract\.json/, 'the prompt points to the contract, which now has them');
     assert.ok(after.includes(`name="model:${first}" value="1" checked`), 'the card shows the model ticked');
     assert.equal((await designer.post('/dashboard/settings/contract/models', { [`model:${first}`]: '1' })).status, 403, 'an administrator\'s change');
 
@@ -249,9 +251,6 @@ test('what a model needs is read from its source, and the card says what the con
     { name: 'HR Clerk', integrated: false, usedBy: ['Leave'] },
     { name: 'Manager', integrated: true, usedBy: ['Leave'] },
   ], 'the contract roles and the groups of the models chosen, ticked when they are roles');
-  assert.ok(card.prompt.includes('Leave needs: connector operations erp/post, hr/getEmployee; groups Employee, HR Clerk, Manager'));
-  assert.ok(card.prompt.includes("Missing for Leave: it calls erp/post: the contract declares no API 'erp'."));
-  assert.equal(card.prompt.includes('Other needs'), false);
 });
 
 test('ticking roles on the card writes them to the contract; a role with permissions stays, the rest of the contract is kept', async () => {
