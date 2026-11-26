@@ -14,6 +14,8 @@ and here
   only roles. Test: `test/app-contract.test.mjs`.
 
 ### Added
+- **`models` in the application's contract** (`app-contract.json`): `{ name, forms: 'application' | 'owf' }`, checked by
+  `contractProblems`, written by `saveContractModels(file, models)`. Ticked on the Settings contract card (bpmn-web).
 - **`SECRETS_KEY` is made everywhere a server is set up, and Docker keeps its data by default**: `init` writes it into
   `.env` and `setup` makes it when it is missing (once, never offered again, and not where `CONNECTORS_KEY`, its name
   before 3.7.5, is set: a new key would hide what the old one encrypted). The Linux installer, `deploy-client.sh` and
