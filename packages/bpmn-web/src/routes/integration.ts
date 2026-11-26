@@ -377,7 +377,7 @@ export function agentPrompt({ name, origin, folder, connection, apis, models, ro
     const lines: (string | undefined)[] = [
         `Integrate the application${name ? ` "${name}"` : ''} in this folder with OmniWorkflow (OWF), which runs beside it at ${origin || '<the OWF address>'}.`,
         '',
-        `Read AGENTS.md and the guide "Integrating an application with OWF" in this workspace, and follow it (the same guide is at ${origin || '<the OWF address>'}/llms.txt while this server runs). The OWF host's app-contract.json holds the decisions made so far.`,
+        `Read AGENTS.md in this workspace, then the guide "Integrating an application with OWF" in the OWF host's guide/ folder, and follow it (the same guide is at ${origin || '<the OWF address>'}/llms.txt while this server runs). The OWF host's app-contract.json holds the decisions made so far.`,
         '',
         `Folders: the OWF host is ${folder || 'the folder with app-contract.json'}: you may change its contract, connectors, models' stubs and tests, not the OWF packages. The application is the other folder of this workspace: its code is yours to write. Write nowhere else.`,
         `Start both servers yourself, on free ports, with throwaway keys and an in-memory database, and stop them when you finish: do not assume one is running. The address ${origin || '<the OWF address>'} is where OWF ran when this prompt was copied, not one to rely on: use the address you start it on.`,
