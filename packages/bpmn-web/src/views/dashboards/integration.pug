@@ -71,7 +71,7 @@ mixin contract(info)
     else
       p.dash-muted The contract declares no pages (the application's own forms a model can name, #[code camunda:formKey="app:&lt;page&gt;"]).
     h3 Models to implement
-    if info.models.length
+    if info.models && info.models.length
       p.dash-muted The models the application implements: its people work in them through the application, which draws their forms (OWF's own form pages are a stopgap, by handoff). The AI agent below is told these.
       form(method='post', action='/dashboard/settings/contract/models')
         input(type='hidden', name='_csrf', value=_csrf)
