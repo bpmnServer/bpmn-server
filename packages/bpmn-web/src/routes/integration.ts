@@ -300,7 +300,7 @@ export interface ContractCard {
  * wrong with the file, and how the application and this server reach each other (the API it calls, and the address the
  * links this server sends, a handoff's among them, begin with). No contract: found is false, and the card says so.
  */
-export function contractCard(contract: any, problems: string[], connectors: any[], { hostUsers = false, origin = '', env = process.env, modelNames = [], needs = {} }: { hostUsers?: boolean; origin?: string; env?: Record<string, string | undefined>; modelNames?: string[]; needs?: Record<string, IModelNeeds> } = {}): ContractCard {
+export function contractCard(contract: any, problems: string[], connectors: any[], { hostUsers = false, origin = '', env = process.env, modelNames = [], needs = {}, folder = '' }: { folder?: string; hostUsers?: boolean; origin?: string; env?: Record<string, string | undefined>; modelNames?: string[]; needs?: Record<string, IModelNeeds> } = {}): ContractCard {
     const connection = {
         api: `${origin}/api/v3`,
         serviceKey: !!String(env.API_KEY ?? '').trim(),
@@ -348,7 +348,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
     return {
         found: true, name: contract.name, description: contract.description, apis,
         models, roleChoices: roleChoicesOf(roles, models),
-        prompt: agentPrompt({ name: contract.name, origin, connection, apis, models, roles }),
+        prompt: agentPrompt({ name: contract.name, origin, folder, connection, apis, models, roles }),
         pages: (Array.isArray(contract.pages) ? contract.pages : []).map(p => ({ id: p.id, url: p.url, ...(p.title ? { title: p.title } : {}) })),
         roles,
         functions: (Array.isArray(contract.expressions) ? contract.expressions : []).filter(e => e.kind === 'function').length,
@@ -370,8 +370,8 @@ function roleChoicesOf(roles: string[], models: ContractCard['models']): Contrac
  * the models to implement and who draws their forms, the roles and APIs, the rules that matter, and what to report.
  * It points to the guide rather than repeating it, so it stays short and the guide stays the one place the method is.
  */
-export function agentPrompt({ name, origin, connection, apis, models, roles }: {
-    name?: string; origin: string; connection: ContractCard['connection']; apis: ContractApi[]; models: ContractCard['models']; roles: string[];
+export function agentPrompt({ name, origin, folder, connection, apis, models, roles }: {
+    name?: string; origin: string; folder?: string; connection: ContractCard['connection']; apis: ContractApi[]; models: ContractCard['models']; roles: string[];
 }): string {
     const chosen = models.filter(m => m.selected);
     const own = chosen.filter(m => m.forms === 'application').map(m => m.name);
@@ -379,7 +379,10 @@ export function agentPrompt({ name, origin, connection, apis, models, roles }: {
     const lines: (string | undefined)[] = [
         `Integrate the application${name ? ` "${name}"` : ''} in this folder with OmniWorkflow (OWF), which runs beside it at ${origin || '<the OWF address>'}.`,
         '',
-        `Start with ${origin || '<the OWF address>'}/llms.txt, then read the guide "Integrating an application with OWF" it points to, and follow it. The application's app-contract.json holds the decisions made so far.`,
+        `Read AGENTS.md and the guide "Integrating an application with OWF" in this workspace, and follow it (the same guide is at ${origin || '<the OWF address>'}/llms.txt while this server runs). The OWF host's app-contract.json holds the decisions made so far.`,
+        '',
+        `Folders: the OWF host is ${folder || 'the folder with app-contract.json'}: you may change its contract, connectors, models' stubs and tests, not the OWF packages. The application is the other folder of this workspace: its code is yours to write. Write nowhere else.`,
+        `Start both servers yourself, on free ports, with throwaway keys and an in-memory database, and stop them when you finish: do not assume one is running. The address ${origin || '<the OWF address>'} is where OWF ran when this prompt was copied, not one to rely on: use the address you start it on.`,
         '',
         chosen.length ? `Models to implement: ${chosen.map(m => m.name).join(', ')}.` : 'Models to implement: none are chosen yet: ask which, or choose them in the contract card (Settings, Contract).',
         own.length ? `The application draws their forms and screens: ${own.join(', ')}.` : undefined,
@@ -398,7 +401,7 @@ export function agentPrompt({ name, origin, connection, apis, models, roles }: {
             ...m.gaps.map(g => `Missing for ${m.name}: it ${g}.`),
         ]),
         '',
-        `OWF's API is ${connection.api}. The service key stays in the application's back end, never in a browser.`,
+        `OWF's API is at /api/v3 on the address you start it on. The service key stays in the application's back end, never in a browser.`,
         'Rules: side by side, not embedded; the application owns every screen, its sign-in and its notifications; OWF is called as the person, with a per-user token.',
         'Build the required screens first (To do, with a Start button; a task), then my cases and a case. List everything dynamically from the OWF API, filtered to the models chosen. Do not change the models unless told.',
         'When done, say which screens you built and which you left, what you checked, and what you could not.',

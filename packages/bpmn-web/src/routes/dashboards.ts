@@ -811,7 +811,7 @@ export class Dashboards extends Common {
             const connectorList = (await server.connectors.list()).map(c => ({ ...c, models: used.get(c.id) ?? [] }));
             const info: Record<string, any> = {
                 contract: contractCard(contract, contract ? contractProblems(contract) : [], connectorList,
-                    { hostUsers: !own, origin: `${req.protocol}://${req.get('host')}`, modelNames, needs }),
+                    { hostUsers: !own, origin: `${req.protocol}://${req.get('host')}`, modelNames, needs, folder: process.cwd() }),
                 application: {
                     delegate: facts.delegate?.name ?? null, methods, services, servicesError,
                     hostUsers: !own, hostSettings: appHostSettings(),
