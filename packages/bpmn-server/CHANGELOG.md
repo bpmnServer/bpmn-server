@@ -14,6 +14,10 @@ and here
   only roles. Test: `test/app-contract.test.mjs`.
 
 ### Added
+- **`engine.callService(name, input)`: an application service called on its own**, with no model and no case: the delegate's services
+  provider and the service by its dotted name, as a service task finds it. Answers `{ ok, output | error, ms }`; a `bpmnError` is `ok: false`
+  with the code `BPMN_ERROR`. For testing an integration point before any model (`LaunchedServer.callService` too). Test:
+  `test/call-service.test.mjs`.
 - **`models` in the application's contract** (`app-contract.json`): `{ name, forms: 'application' | 'owf' }`, checked by
   `contractProblems`, written by `saveContractModels(file, models)`. Ticked on the Settings contract card (bpmn-web). `tests` (`{ model, scenario }`): the flows an agent replays in a browser,
   written by `saveContractTests`; `featureScenarios(source)` reads a `.feature` file's scenario names.

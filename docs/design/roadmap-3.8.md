@@ -81,6 +81,23 @@ The open questions of 2026-11-25, settled so the work can go on. Each can be reo
 6. **The work is on branches, not released.** `3.7.6` (export and import of several models, the license of bpmn-web) and `3.8`
    (this) are pushed as branches for safety; no tag, and `main` is not changed, until each is judged ready.
 
+## Pending review (2026-11-27)
+
+Proposed, not decided, not built. Each needs a yes before work starts.
+
+1. **The application's people, for a side-by-side host.** OWF never expands a role into people: a task goes to the role as a
+   candidate group (a person's token carries their groups, so To do matches them then), and a notification hands the role to the
+   application's `notifyUsers`, which sends it. The one place OWF lists people is `IUserManager.listUsers()`, for "who may" on
+   a case. Only an embedded application (`apps/hrdemo`) has a user manager, so a side-by-side host (`sampleApp2`) has no list
+   and names people only from what a case says (starter, assignee, candidates).
+   *Proposal:* an optional **users** operation in the application's API (for example `GET /api/hr/users`, each with its groups),
+   called through the connector as `appServices.users()`; `caseAccess.ts` reads it when there is no user manager of the
+   application's own (the user manager stays the way to take over sign-in, not a hook for one list). The contract's *what OWF
+   may need* lists it, the contract card shows its absence as a gap, and Part 1 of the guide says to add it. Optional:
+   nothing breaks without it.
+   *Also open:* a **users in a role** operation, for a model that must pick a person of a role (least busy, a list in an
+   expression). Not needed by role assignment or notifying; add only when a model needs it.
+
 ## What is not in 3.8, and why
 
 Tenants and quotas serve a shared public server, not an application integrating with OWF. Work Management is an optional

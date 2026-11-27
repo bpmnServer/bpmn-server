@@ -2,7 +2,7 @@
  * The console: start processes, list and complete tasks, recover hung items, check locks, set passwords.
  *   an application: npm run cli (start({ console: true }));  bpmn-web itself: npm run cli (src/scripts/cli.ts)
  */
-import { BPMNServer, dateDiff, SystemUser, BPMNAPI } from "bpmn-server";
+import { BPMNServer, dateDiff, SystemUser, BPMNAPI, callService } from "bpmn-server";
 import * as readline from "node:readline";
 import FS from "node:fs";
 import { UserService } from "./userAccess/UserService.js";
@@ -138,6 +138,7 @@ function menu() {
 	console.log('	re	Recover hung processes');
 	console.log('	lu	List Users');
 	console.log('	spw	Set User Password');
+	console.log('	sv	Call one of the application services on its own: sv <name> [JSON input], e.g. sv managerOf {"userName":"david.kim"}')
 	console.log('	co	List connectors (coa add, cok set its key, coe enable/disable, cot test, cor refresh, cod delete, coc call)');
 	console.log('	?	repeat this list');
 	console.log('');
@@ -245,6 +246,21 @@ async function completeUserTask() {
 				console.log('error:', error.message);
 			}
 			break;
+		case 'sv': {
+			// an integration point tried with no model and no case (in a test environment: what it writes is test data)
+			const name = (await question('Service (a name of appServices, e.g. managerOf): ')).trim();
+			if (!name) { console.log('Name a service: sv <name> [JSON input]'); process.exitCode = 1; break; }
+			const text = (await question('Input as JSON (empty: none): ')).trim();
+			let input = {};
+			try { input = text ? JSON.parse(text) : {}; }
+			catch { console.log('The input is JSON: {"userName":"david.kim"}'); process.exitCode = 1; break; }
+			const engine = engineCalls();
+			const answer = engine?.callService ? await engine.callService(name, input) : await callService(server, name, input);
+			console.log(answer.ok ? `ok (${answer.ms} ms):` : `failed (${answer.ms} ms): ${answer.error.code}: ${answer.error.message}`);
+			if (answer.output !== undefined) console.log(JSON.stringify(answer.output, null, 2));
+			if (!answer.ok) process.exitCode = 1;
+			break;
+		}
 		case 'spw':
 			console.log("setting user password");
 			if (ownUsers) { console.log(OWN_USERS); process.exitCode = 1; break; }

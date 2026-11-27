@@ -110,6 +110,19 @@ A service is **pending** while a model names it and nothing answers; **stubbed**
 Keep a stub where the scenario exists to simulate something the real service will not do on demand (HR refuses the record): that is its
 point. A service you could not implement stays stubbed or pending: say so.
 
+**Try each service on its own, before any model.** In the OWF host's console, `sv <service> [JSON input]` calls one of the application's
+services the way a service task does, with no model and no case, and prints its answer, or its error, and the time it took:
+
+```sh
+npm run cli -- sv managerOf '{"userName":"david.kim"}'
+npm run cli -- sv recordLeave '{"requester":"david.kim","LeaveType":"Annual","StartDate":"2026-12-01","EndDate":"2026-12-03","days":3}'
+```
+
+It calls the real service and the real application: the whole setup is a test environment with test data, so a service that writes
+may be tried. Do it for every service the models name, with an input that works and one the application must refuse (a refusal is a
+`bpmnError` such as `RecordFailed`, shown as failed with that code), then run the models. A service that checks its input itself
+before calling the application hides what the application would say: let the application decide. Exit code 1 when it failed.
+
 ### 5. Check it works
 
 `npm run verify` reports no errors and `npm test` passes. Then start both servers (the application first: the connector is made from its

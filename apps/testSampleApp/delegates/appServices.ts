@@ -93,37 +93,8 @@ class AppServices {
         throw error;
         }
     }
-
-    async webService2(input,context) {
-
-        let url='http://localhost:5000/run';
-        let data={ a: 2, b: 3 };
-
-        let res=await axios.post(url, data) 
-        console.log('Result from Python:', res.data);
-
-    }
-    /**
-        * Sample Code for Leave Application 
-    * to demonstrate how to access DB and return results into scripts
-    * This is called as such:
-        *  	assignee	#(appServices.getSupervisorUser(this.data.requester))
-    * 
-        * @param userName
-    * @param context 
-    * @returns 
-    */
-
     async service99() {
         console.log('>>>>>>>>>>appDelegate service99');
-    }
-    async notifyhead() {
-        console.log('>>>>>>>>>>appDelegate notifyhead');
-    }
-    async getCollection(token) {
-        console.log('get collection',token.currentNode.id);
-        return ['A','B','C'];
-
     }
     async flowCondition(input) {
         console.log('flow condition',input);
@@ -210,10 +181,6 @@ class AppServices {
     async DummyService1(input, context) {
         console.log('appServcie.DummyService1 starting');
         context.item.data.service1Result = 'Service1Exec';
-    }
-
-    async raiseBPMNError(input, context) {
-        return({bpmnError:' Something went wrong'});
     }
 }
 export {AppServices}

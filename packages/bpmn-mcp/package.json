@@ -16,7 +16,9 @@
   "bin": { "bpmn-mcp": "./src/index.mjs" },
   "files": ["src", "README.md", "CHANGELOG.md"],
   "scripts": {
-    "start": "node src/index.mjs"
+    "build": "node --check src/index.mjs",
+    "start": "node src/index.mjs",
+    "dev": "node --watch src/index.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",

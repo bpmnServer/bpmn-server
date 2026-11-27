@@ -13,12 +13,13 @@
   },
   "scripts": {
     "build": "tsc --build",
+    "start": "node --import tsx src/cli.ts",
+    "dev": "tsc --build --watch",
+    "test": "npm run build && npm run test:unit && npm run test:contract",
     "prepack": "npm run build",
     "clean": "tsc --build --clean",
-    "start": "node --import tsx src/cli.ts",
     "cli": "node --import tsx src/cli.ts",
     "setup": "node --import tsx src/setup.ts",
-    "test": "npm run build && npm run test:unit && npm run test:contract",
     "test:unit": "node --test \"test/unit/*.test.mjs\"",
     "test:contract": "node --import tsx --test --test-concurrency=1 \"test/contract/*.test.mjs\"",
     "test:live": "node --import tsx ./node_modules/mocha/bin/mocha.js --config=test/.mocharc.json"

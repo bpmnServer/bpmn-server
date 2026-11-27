@@ -24,11 +24,13 @@
   },
   "scripts": {
     "build": "tsc --build && npm run build:modeler && npm run build:guide",
+    "start": "node --import tsx src/main.ts",
+    "dev": "node --watch --import tsx src/main.ts",
+    "test": "npm --prefix ../../apps/testSampleApp test",
     "prepack": "npm run build",
     "build:modeler": "node modeler/build.mjs",
     "watch:modeler": "node modeler/build.mjs --watch",
     "prestart": "npm run build:modeler",
-    "start": "node --import tsx src/main.ts",
     "start:prod": "node dist/main.js",
     "cli": "node --import tsx src/scripts/cli.ts",
     "setup": "node --import tsx src/scripts/setup.ts",
@@ -36,7 +38,6 @@
     "upgrade:running": "node --import tsx src/scripts/upgradeRunning.ts",
     "clean": "tsc --build --clean",
     "lint:models": "node modeler/lint-models.mjs",
-    "test": "npm --prefix ../../apps/testSampleApp test",
     "build:guide": "node -e \"const fs=require('fs');fs.mkdirSync('ai',{recursive:true});fs.copyFileSync('../../docs/docs/ai/building-workflows.md','ai/building-workflows.md');fs.copyFileSync('../../docs/docs/ai/integrating-an-application.md','ai/integrating-an-application.md');fs.copyFileSync('../../docs/docs/e2e.md','ai/e2e.md')\""
   },
   "dependencies": {

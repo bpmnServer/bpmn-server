@@ -720,6 +720,13 @@ features:
     docs: [docs/docs/e2e.md, docs/docs/ai/integrating-an-application.md]
     code: [packages/bpmn-web/src/e2e/feature.ts, packages/bpmn-web/src/e2e/run.ts, packages/bpmn-web/src/e2e/cli.ts]
     tests: [apps/testSampleApp/test/unit/e2e-feature.test.mjs, apps/testSampleApp/test/ui/e2e-runner.test.mjs]
+  - id: service-call
+    area: cli
+    name: "An application service called on its own"
+    what: "The console's sv <service> [JSON input] (and engine.callService) calls one of the application's services the way a service task does, with no model and no case: the delegate's services provider, the service by its dotted name. It answers ok or failed with the output or the error (code and message) and the time; a service that raises a BPMN error (RecordFailed) is shown as failed with that code, not passed; a service that is not there, or that needs a case's item, says so. To test an integration point (managerOf, recordLeave, notifyUsers) before any model, in a test environment where what it writes is test data. Exit 1 on a failure."
+    docs: [docs/docs/connectors.md, docs/docs/ai/integrating-an-application.md]
+    code: [packages/bpmn-server/src/server/EngineService.ts, packages/bpmn-server/src/server/LaunchedServer.ts, packages/bpmn-web/src/console.ts]
+    tests: [packages/bpmn-server/test/call-service.test.mjs]
   - id: export-import
     area: modeling
     name: "Export and import of models, in a package"

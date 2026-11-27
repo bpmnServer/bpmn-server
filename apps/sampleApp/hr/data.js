@@ -64,3 +64,6 @@ export const reviews = [
   { reviewId: 'REV-006', employeeId: 'EMP-013', reviewerId: 'EMP-001', period: '2026-H1', scheduledDate: '2026-07-15', completedDate: null, status: 'Pending', overallRating: null, selfAssessment: null, managerAssessment: null, goals: [] },
   { reviewId: 'REV-007', employeeId: 'EMP-011', reviewerId: 'EMP-010', period: '2026-H1', scheduledDate: '2026-07-20', completedDate: null, status: 'SelfAssessmentDue', overallRating: null, selfAssessment: null, managerAssessment: null, goals: [] },
 ];
+
+/** The approved leave the Leave Application records (POST /api/hr/leave); in memory, as the rest. */
+export const leaves = [];

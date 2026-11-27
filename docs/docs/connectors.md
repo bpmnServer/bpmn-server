@@ -113,6 +113,7 @@ operations:
 | `cok` | set its key |
 | `coe` | enable or disable it |
 | `cot` | test it |
+| `sv` | not a connector: call one of the application's services on its own (`sv <name> [JSON input]`), with no model and no case |
 | `cor` | refresh its document |
 | `cod` | delete it |
 | `coc` | call one of its operations with inputs |

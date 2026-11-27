@@ -19,15 +19,18 @@ class AppServices {
     }
 
     /**
-     * Leave Application's Record the leave: HR's system keeps the approved leave and answers its id. Here it is the
-     * log; put your HR system's call here. A request it refuses is the BPMN error RecordFailed, which the model catches.
+     * Leave Application's Record the leave: HR's system (this sample's, at /api/hr/leave, through the connector `hr`) keeps the
+     * approved leave and answers its id. A request it refuses is the BPMN error RecordFailed, which the model catches.
      */
     async recordLeave({ requester, LeaveType, StartDate, EndDate, days }, context) {
-        if (!requester || !(days > 0))
-            return { bpmnError: 'RecordFailed' };
-        const recordId = `LV-${Date.now()}`;
-        console.log(`leave recorded: ${recordId} ${requester} ${LeaveType} ${StartDate} to ${EndDate} (${days} days)`);
-        return { recordId };
+        // HR's system decides what it accepts: nothing is checked here, so a bad request reaches it and its refusal (409) is the error
+        try {
+            const { output } = await this.appDelegate.server.connectors.call('hr/recordLeave', { body: { requester, LeaveType, StartDate, EndDate, days } });
+            return output;
+        } catch (error) {
+            if (error?.code === 'HTTP_409') return { bpmnError: 'RecordFailed' };
+            throw error;
+        }
     }
 
     /**

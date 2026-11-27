@@ -9,6 +9,9 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **The console's `sv <service> [JSON input]`** calls one of the application's services on its own (no model, no case) and prints its answer,
+  or its error and the code, and the time; exit 1 on a failure. The integration guide's Part 1 has the agent try each service this way
+  before running the models (docs/docs/ai/integrating-an-application.md).
 - **The console's `spw` says what it did, and `lu`/`spw` know an application's own users** (docs/docs/advanced.md):
   `spw` prints `Password set for <user>.`, and for a user that does not exist it exits 1 (it exited 0). In an
   application that manages its own users (`start({ userManager })`, as the HR demo does) `lu` and `spw` say so instead

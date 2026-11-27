@@ -1,7 +1,7 @@
 // The HR demo application's REST API, copied from hrdemo.plain. It runs inside this server's process: index.ts mounts
 // it through start()'s routes option, under /api/hr: bpmn-web's CSRF check, meant for its forms, leaves paths under /api to API callers. Its data is in memory.
 import fs from 'node:fs';
-import { employees, departments, clients, projects, assignments, reviews } from './data.js';
+import { employees, departments, clients, projects, assignments, reviews, leaves } from './data.js';
 
 const openapi = JSON.parse(fs.readFileSync(new URL('./openapi.json', import.meta.url), 'utf8'));
 
@@ -201,6 +201,14 @@ export function hrRoutes(app) {
     const emp = employees.find(e => e.employeeId === asg.employeeId);
     const proj = projects.find(p => p.projectId === asg.projectId);
     res.status(201).json({ ...asg, employeeName: emp ? `${emp.firstName} ${emp.lastName}` : '', projectName: proj?.name || '' });
+  });
+  // The Leave Application's write: HR's system keeps the approved leave and answers its id; a request it refuses is a 409.
+  app.post('/api/hr/leave', (req, res) => {
+    const leave = req.body ?? {};
+    if (!leave.requester || !(Number(leave.days) > 0)) return res.status(409).json({ error: 'The leave could not be recorded' });
+    const record = { recordId: nextId(leaves, 'LV', 'recordId'), ...leave, days: Number(leave.days), recordedAt: new Date().toISOString() };
+    leaves.push(record);
+    res.status(201).json(record);
   });
   app.put('/api/hr/assignments/:id', (req, res) => {
     const idx = assignments.findIndex(a => a.assignmentId === req.params.id);

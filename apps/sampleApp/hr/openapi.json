@@ -22,6 +22,14 @@
         }
       }
     },
+    "/leave": {
+      "post": {
+        "operationId": "recordLeave",
+        "summary": "Record approved leave",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["requester", "days"], "properties": { "requester": { "type": "string" }, "LeaveType": { "type": "string" }, "StartDate": { "type": "string", "format": "date" }, "EndDate": { "type": "string", "format": "date" }, "days": { "type": "number" } } } } } },
+        "responses": { "201": { "description": "The recorded leave", "content": { "application/json": { "schema": { "type": "object" } } } }, "409": { "description": "The HR system refused the record" } }
+      }
+    },
     "/assignments": {
       "get": {
         "operationId": "listAssignments",
