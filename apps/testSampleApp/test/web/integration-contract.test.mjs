@@ -200,6 +200,8 @@ test('ticking models on the card writes them to the contract with who draws thei
     const page = (await admin.get('/dashboard/settings/contract')).text;
     assert.ok(page.includes('Models to implement') && page.includes('Prompt for your AI agent'));
     assert.ok(page.includes('Start your AI agent there'), 'how to start the agent, and where');
+    assert.ok(page.includes('id="want-services"') && page.includes('id="want-screens"'), 'tick what to generate: the app services, the UI pages');
+    assert.ok(page.includes('Part 1 (the services), then Part 2 (the screens)'), 'the prompt for both is there for the ticks to pick');
     assert.ok(page.includes(`name="model:${first}"`), 'a tick box for each model');
 
     const saved = await admin.post('/dashboard/settings/contract/models', { [`model:${first}`]: '1', [`forms:${first}`]: 'application', [`model:${second}`]: '1', [`forms:${second}`]: 'owf' });
