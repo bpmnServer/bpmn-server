@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { Item, IExecution, WebAppDelegate } from 'bpmn-web';
 import { AppServices } from './appServices.js';
 import { AppUtils } from './appUtils.js';
+import { hrConnector } from '../hr/routes.js';
 
 
 var seq = 1;
@@ -12,6 +13,11 @@ console.log('appDelegate from ', import.meta.filename);
 
 
 class AppDelegate extends WebAppDelegate{
+    /** In the console the connector to the in-process HR is made here, before anything is asked (a running server makes it after it starts). */
+    async startUp(options) {
+        await super.startUp(options);
+        if (process.argv.includes('--cli')) await hrConnector(this.server);
+    }
     winSocket;
     appServices;
     appUtils;

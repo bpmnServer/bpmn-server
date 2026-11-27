@@ -8,6 +8,17 @@ import { hrRoutes, hrConnector } from './hr/routes.js';
 
 const serve = (process.env.SERVE || 'both').toLowerCase();
 
+// The console (npm run cli) has no web server: there is no port and no web, so the in-process HR API is served on this
+// machine's PORT for the console's life only (if the web server already is, it serves it), and the connector is made before the
+// console asks for anything. Then `sv recordLeave ...` reaches HR as it does from a running server.
+if (process.argv.includes('--cli')) {
+    const { default: express } = await import('express');
+    const hr = express();
+    hr.use(express.json());
+    hrRoutes(hr);
+    await new Promise<void>(resolve => hr.listen(Number(process.env.PORT) || 3000, '127.0.0.1', () => resolve()).on('error', () => resolve()));
+}
+
 // No sign-in by default: this sample is a demonstration on your own machine, so whoever reaches it is an administrator
 // (bpmn-web's REQUIRE_AUTHENTICATION=false) and it answers this machine only. DEMO_NO_LOGIN=false in .env asks for sign-in
 // again; under NODE_ENV=production sign-in stays on unless DEMO_NO_LOGIN=true. The API stays as it is: the key and tokens.
