@@ -62,6 +62,12 @@ export interface Connector {
     enabled: boolean;
     timeout?: number;
     retries?: number;
+    /**
+     * The header that tells the application who the call is on behalf of: the person whose work it is, or SYSTEM when no
+     * person started it (a timer, the engine itself). Default X-OWF-On-Behalf-Of; false sends none. Only who initiated the work,
+     * not what the application then does with it. The key proves the call is OWF's: the application honours this header only with it.
+     */
+    actingHeader?: string | false;
     auth?: ConnectorAuth;
     test?: { at: string; operation: string; ok: boolean; status?: number; message?: string };
     /** what it answers outside production (APP_ENV development or test only): ConnectorTesting */
@@ -357,10 +363,10 @@ export class Connectors {
     }
 
     /** Changes a connector's name, description, base URL, operations, groups, enabled, timeout or retries. */
-    async update(id: string, patch: Partial<Pick<Connector, 'name' | 'description' | 'baseUrl' | 'operations' | 'groups' | 'enabled' | 'timeout' | 'retries' | 'testing'>>): Promise<Connector> {
+    async update(id: string, patch: Partial<Pick<Connector, 'name' | 'description' | 'baseUrl' | 'operations' | 'groups' | 'enabled' | 'timeout' | 'retries' | 'testing' | 'actingHeader'>>): Promise<Connector> {
         await this.required(id);
         const definition = { ...this.readDefinition(id) };
-        const allowed = ['name', 'description', 'baseUrl', 'operations', 'groups', 'enabled', 'timeout', 'retries', 'testing'];
+        const allowed = ['name', 'description', 'baseUrl', 'operations', 'groups', 'enabled', 'timeout', 'retries', 'testing', 'actingHeader'];
         const set: any = { updatedAt: now() };
         for (const key of allowed)
             if (patch[key] !== undefined) set[key] = patch[key];
@@ -523,7 +529,7 @@ export class Connectors {
      * Calls `<connector>/<operationId>` with the inputs: the operation's parameters by name, the JSON body as `body`
      * or its fields as `body.<field>`. Answers { status, output }; a status other than 2xx throws a ConnectorError.
      */
-    async call(ref: string, input: Record<string, any> = {}, options: { signal?: AbortSignal; test?: boolean; log?: (line: string) => void } = {}): Promise<CallResult> {
+    async call(ref: string, input: Record<string, any> = {}, options: { signal?: AbortSignal; test?: boolean; log?: (line: string) => void; actingAs?: string | null } = {}): Promise<CallResult> {
         const slash = String(ref ?? '').indexOf('/');
         if (slash <= 0)
             throw new Error(`'${ref}' does not name a connector's operation: <connector>/<operationId>`);
@@ -540,7 +546,7 @@ export class Connectors {
         const environment = connectorsTesting();
         const testing = environment && !options.test && (connector.testing?.environments ?? TESTING_ENVIRONMENTS).includes(environment) ? connector.testing : undefined;
         if (testing?.answer === 'examples') return this.exampleAnswer(connector, op, ref, input ?? {}, options.log);
-        const request = this.buildRequest(testing?.answer === 'sandbox' && testing.baseUrl ? { ...connector, baseUrl: testing.baseUrl } : connector, op, input ?? {});
+        const request = this.buildRequest(testing?.answer === 'sandbox' && testing.baseUrl ? { ...connector, baseUrl: testing.baseUrl } : connector, op, input ?? {}, options.actingAs);
         const timeout = connector.timeout ?? this.settings.timeout ?? 30_000;
         const tries = 1 + (IDEMPOTENT.includes(op.method) ? (connector.retries ?? this.settings.retries ?? 2) : 0);
         const started = Date.now();
@@ -620,7 +626,7 @@ export class Connectors {
     }
 
     /** The request: the base URL joined with the operation's path, its parameters in place, the body, the key. */
-    private buildRequest(connector: Connector, op: Operation, input: Record<string, any>) {
+    private buildRequest(connector: Connector, op: Operation, input: Record<string, any>, actingAs?: string | null) {
         let path = op.path;
         const query = new URLSearchParams();
         const headers: Record<string, string> = { Accept: 'application/json' };
@@ -671,6 +677,8 @@ export class Connectors {
             else headers[auth.name] = key;
         }
         if (cookies.length) headers.Cookie = cookies.join('; ');
+        // who the work is for: the person, or SYSTEM; never a business value (the Test button's call has none either: SYSTEM)
+        if (connector.actingHeader !== false) headers[connector.actingHeader || 'X-OWF-On-Behalf-Of'] = String(actingAs || 'SYSTEM');
 
         const base = new URL(connector.baseUrl);
         this.checkHost(base);

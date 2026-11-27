@@ -9,25 +9,16 @@ import { Definition } from '../elements/Definition.js';
 import type { IExecutionResult } from '../interfaces/engine.js';
 import type { BPMNServer } from './BPMNServer.js';
 
-/**
- * What an engine call answers from outside the engine: a JSON copy of where the instance stands, shaped as an execution was
- * read (`.id`, `.status`, `.instance`, with `instance.items` and `instance.tokens`). Nothing in it reaches a running
- * process, and it can cross a network as it is.
- */
-/**
- * A decision of the models folder evaluated, as a business rule task does: `ref` is a file's name or a decision's id;
- * an add-on's by its tests' name (a policy: `LeaveApproval.policy`, `Cases.security-policy`), as the add-on says
- * (decisionByName). The engine's own (EngineService's invokeDecision, and a scenario's @evaluate, which runs in the engine).
- */
-/** A service by its name (`managerOf`, `hr.managerOf`), called with this input and no case: see EngineService's callService. */
-export async function callService(server: any, name: string, input: Record<string, any> = {}) {
+/** A service by its name (`managerOf`, `hr.managerOf`), called with this input and no case, as the user `as` (none: SYSTEM). */
+export async function callService(server: any, name: string, input: Record<string, any> = {}, as?: string) {
     const started = Date.now();
     const done = (answer: Record<string, any>) => ({ ...answer, ms: Date.now() - started });
     try {
         const delegate = server.appDelegate;
+        const user = { userName: as || 'SYSTEM', userGroups: [] as string[] };
         // a stand-in for the execution a service task runs in: what the delegate's services provider reads of it
-        const standIn = { server, appDelegate: delegate, instance: { tenantId: undefined }, configuration: server.configuration };
-        const context = { what: name, input, kind: 'service', instance: undefined, item: undefined };
+        const standIn = { server, appDelegate: delegate, instance: { tenantId: undefined }, configuration: server.configuration, user, userName: user.userName };
+        const context = { what: name, input, kind: 'service', instance: undefined, item: undefined, user };
         let owner: any = typeof delegate?.getServicesProvider === 'function' ? await delegate.getServicesProvider(standIn, context) : undefined;
         let method: any;
         let obj = owner;
@@ -46,6 +37,16 @@ export async function callService(server: any, name: string, input: Record<strin
     }
 }
 
+/**
+ * What an engine call answers from outside the engine: a JSON copy of where the instance stands, shaped as an execution was
+ * read (`.id`, `.status`, `.instance`, with `instance.items` and `instance.tokens`). Nothing in it reaches a running
+ * process, and it can cross a network as it is.
+ */
+/**
+ * A decision of the models folder evaluated, as a business rule task does: `ref` is a file's name or a decision's id;
+ * an add-on's by its tests' name (a policy: `LeaveApproval.policy`, `Cases.security-policy`), as the add-on says
+ * (decisionByName). The engine's own (EngineService's invokeDecision, and a scenario's @evaluate, which runs in the engine).
+ */
 export async function invokeDecision(server: any, ref: string, data = {}) {
     const definitionsPath = server.configuration.definitionsPath;
     const own = registrationsOf(server).decisionLookups.map(lookup => lookup(ref, definitionsPath)).find(Boolean);
@@ -193,11 +194,12 @@ export function engineCalls(server: BPMNServer): Record<string, (...args: any[])
         invokeDecision: (ref: string, data = {}) => invokeDecision(server, ref, data),
         /**
          * One of the application's services called on its own, with no model and no case: the same lookup and call as a
-         * service task's (the delegate's services provider, the service by its dotted name). To test an integration point
-         * (managerOf, recordLeave, notifyUsers) without running a process; in a test environment, where what it writes is
-         * the test data's. Answers { ok, output | error, ms }; a service that needs a case's item says so, as its own error.
+         * service task's (the delegate's services provider, the service by its dotted name), as the user it is told (`as`: who
+         * initiated the work; none: SYSTEM). To test an integration point (managerOf, recordLeave, notifyUsers) before any
+         * model, in a test environment, where what it writes is the test data's. Answers { ok, output | error, ms }; a service
+         * that needs a case's item says so, as its own error.
          */
-        callService: (name: string, input = {}) => callService(server, name, input),
+        callService: (name: string, input = {}, as?: string) => callService(server, name, input, as),
         /** What is being run now. */
         live: async () => (server.cache.list() || []).map(execution => {
             const answer: any = executionResult(execution);

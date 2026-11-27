@@ -82,7 +82,7 @@ class ServiceTask extends Node {
         if (!connectors)
             throw new Error(`service task ${what}: this server has no connectors`);
         try {
-            const { output } = await connectors.call(connector.connectorId, item.input ?? {}, { log: line => item.log(line) });
+            const { output } = await connectors.call(connector.connectorId, item.input ?? {}, { log: line => item.log(line), actingAs: (item.token.execution as any).user?.userName ?? item.token.execution.userName });
             item.output = output;
         }
         catch (error) {

@@ -31,6 +31,11 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
 7. **This is the side-by-side way, not the embedded one.** [Integration, step by step](../integration/integration-guide.md)
    also describes an *embedded* way (its section A: OWF inside the application's own server). Do not follow section A here:
    nothing of OWF goes inside the application. This page is the method.
+8. **Every call says who initiated the work.** When OWF calls the application, the call carries the person whose work it is (or
+   `SYSTEM`) in `X-OWF-On-Behalf-Of`, with the connector's key: the application trusts the header only with the key, and a service method
+   passes `context.user` on (`{ actingAs: context.user?.userName }`). When the application calls OWF for a person, it uses a token for the
+   person who is signed in, never the service key; the key alone is for what no person started. Nothing else about identity is
+   passed (what the application records is its own business). See [Connectors](../connectors.md#who-initiated-the-work).
 
 # Part 1: the services (OWF calls the application)
 

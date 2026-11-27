@@ -93,8 +93,8 @@ export class LaunchedEngine {
     upgrade(...args: any[]) { return this.#ask('upgrade', args); }
     upgradeRunning(...args: any[]) { return this.#ask('upgradeRunning', args); }
     invokeDecision(...args: any[]) { return this.#ask('invokeDecision', args); }
-    /** One of the application's services called on its own, in the engine where its code is: { ok, output | error, ms }. */
-    callService(name: string, input: Record<string, any> = {}) { return this.#ask('callService', [name, input]); }
+    /** One of the application's services called on its own, in the engine where its code is, as the user `as` (none: SYSTEM): { ok, output | error, ms }. */
+    callService(name: string, input: Record<string, any> = {}, as?: string) { return this.#ask('callService', [name, input, as]); }
     /** A form field's choices, from the source its list or lookup names: the engine's, where the code and keys are. */
     formChoices(processName: string, elementId: string, fieldId: string, criteria = {}, context = {}) { return this.#ask('formChoices', [processName, elementId, fieldId, criteria, context]); }
     facts() { return this.#ask('facts', []); }

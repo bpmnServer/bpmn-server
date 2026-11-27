@@ -727,6 +727,13 @@ features:
     docs: [docs/docs/connectors.md, docs/docs/ai/integrating-an-application.md]
     code: [packages/bpmn-server/src/server/EngineService.ts, packages/bpmn-server/src/server/LaunchedServer.ts, packages/bpmn-web/src/console.ts]
     tests: [packages/bpmn-server/test/call-service.test.mjs]
+  - id: acting-user
+    area: connectors
+    name: "Who initiated the work travels with every call"
+    what: "A connector call carries the person whose work it is, or SYSTEM when no person started it, in the header X-OWF-On-Behalf-Of (a connector's actingHeader renames it, false sends none), together with the connector's key. The service task passes the user the case runs as; an appServices method passes its context's user on (actingAs); the console's sv takes a user (empty: SYSTEM). The other way, the application asks OWF for a token for the person signed in (API v3 tokens), and uses the service key alone only for what no person started. Only who initiated the work, nothing of the application's business."
+    docs: [docs/docs/connectors.md, docs/docs/ai/integrating-an-application.md]
+    code: [packages/bpmn-server/src/connectors/Connectors.ts, packages/bpmn-server/src/elements/Tasks.ts, packages/bpmn-server/src/server/EngineService.ts, packages/bpmn-web/src/console.ts]
+    tests: [packages/bpmn-server/test/connector-acting.test.mjs, packages/bpmn-server/test/call-service.test.mjs]
   - id: export-import
     area: modeling
     name: "Export and import of models, in a package"

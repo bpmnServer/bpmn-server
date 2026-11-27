@@ -14,6 +14,10 @@ and here
   only roles. Test: `test/app-contract.test.mjs`.
 
 ### Added
+- **Every connector call says who initiated the work**: the header `X-OWF-On-Behalf-Of` carries the person the case runs as, or `SYSTEM` when
+  no person started it; a connector's `actingHeader` renames it (`false`: none). `connectors.call(ref, input, { actingAs })`; a service
+  task passes the user the execution runs as. `engine.callService(name, input, as)` runs a service as a user (none: SYSTEM). Test:
+  `test/connector-acting.test.mjs`.
 - **`engine.callService(name, input)`: an application service called on its own**, with no model and no case: the delegate's services
   provider and the service by its dotted name, as a service task finds it. Answers `{ ok, output | error, ms }`; a `bpmnError` is `ok: false`
   with the code `BPMN_ERROR`. For testing an integration point before any model (`LaunchedServer.callService` too). Test:

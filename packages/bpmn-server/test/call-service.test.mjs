@@ -1,4 +1,4 @@
-// @features: service-call
+// @features: acting-user, service-call
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { callService } from '../dist/server/EngineService.js';
@@ -37,4 +37,13 @@ test('a service that is not there, one that fails, one that raises a BPMN error,
     assert.equal(refused.error.code, 'BPMN_ERROR');
     assert.equal(refused.error.message, 'RecordFailed');
     assert.equal((await callService(server, 'needsItem')).ok, false);
+});
+
+test('a service is called as the user it is told, or as SYSTEM: who initiated the work', async () => {
+    let seenUser;
+    const who = { delegate: { getServicesProvider: async () => ({ async whoAmI(input, context) { seenUser = context.user; return context.user.userName; } }) } };
+    const s = { appDelegate: who.delegate, configuration: {} };
+    assert.equal((await callService(s, 'whoAmI', {}, 'sarah.chen')).output, 'sarah.chen');
+    assert.equal(seenUser.userName, 'sarah.chen');
+    assert.equal((await callService(s, 'whoAmI', {})).output, 'SYSTEM');
 });

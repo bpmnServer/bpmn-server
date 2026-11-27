@@ -219,6 +219,21 @@ The checks that need the connectors run with a server (the editor, `api.model.ve
 command line. A model imported from elsewhere that names a connector this server does not have gets
 `connector-unknown`: importing never adds a connector.
 
+## Who initiated the work
+
+Both directions say **who the work is for**, and only that (never what the other side then does with it):
+
+- **OWF calls the application** (a connector task, or an `appServices` method that calls a connector): every call carries the
+  header `X-OWF-On-Behalf-Of` with the person whose work it is (the user the case is running as, the one who completed the step before),
+  or `SYSTEM` when no person started it (a timer, the engine). The connector's key proves the call is OWF's; the application honours
+  the header only with a valid key. A connector's `actingHeader` renames the header, or is `false` to send none. A service method
+  passes its context on: `connectors.call(ref, input, { actingAs: context.user?.userName })`.
+- **The application calls OWF:** for what a person does, ask OWF for a token for the person signed in (`POST /api/v3/tokens`, the
+  service key, `{ userName, groups }`) and call with it: OWF acts as that person. With the service key alone the call is the
+  service's, the system's: for what no person started.
+
+In the console, `sv <service> [JSON input] [user]` runs a service as that user (empty: `SYSTEM`).
+
 ## Settings
 
 | Setting | |
