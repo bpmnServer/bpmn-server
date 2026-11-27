@@ -254,7 +254,7 @@ async function completeUserTask() {
 			let input = {};
 			try { input = text ? JSON.parse(text) : {}; }
 			catch { console.log('The input is JSON: {"userName":"david.kim"}'); process.exitCode = 1; break; }
-			// who initiated the work: a person, or nobody (SYSTEM), as a timer's call is
+			// who the request is for: a person, or nobody (SYSTEM), as a timer's call is
 			const as = (await question('As user (empty: SYSTEM): ')).trim() || undefined;
 			const engine = engineCalls();
 			const answer = engine?.callService ? await engine.callService(name, input, as) : await callService(server, name, input, as);

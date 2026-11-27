@@ -195,7 +195,7 @@ export function engineCalls(server: BPMNServer): Record<string, (...args: any[])
         /**
          * One of the application's services called on its own, with no model and no case: the same lookup and call as a
          * service task's (the delegate's services provider, the service by its dotted name), as the user it is told (`as`: who
-         * initiated the work; none: SYSTEM). To test an integration point (managerOf, recordLeave, notifyUsers) before any
+         * the request is for; none: SYSTEM). To test an integration point (managerOf, recordLeave, notifyUsers) before any
          * model, in a test environment, where what it writes is the test data's. Answers { ok, output | error, ms }; a service
          * that needs a case's item says so, as its own error.
          */

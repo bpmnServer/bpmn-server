@@ -14,7 +14,7 @@ and here
   only roles. Test: `test/app-contract.test.mjs`.
 
 ### Added
-- **Every connector call says who initiated the work**: the header `X-OWF-On-Behalf-Of` carries the person the case runs as, or `SYSTEM` when
+- **Every connector call says who the request is for**: the header `X-OWF-On-Behalf-Of` carries the person the case runs as, or `SYSTEM` when
   no person started it; a connector's `actingHeader` renames it (`false`: none). `connectors.call(ref, input, { actingAs })`; a service
   task passes the user the execution runs as. `engine.callService(name, input, as)` runs a service as a user (none: SYSTEM). Test:
   `test/connector-acting.test.mjs`.

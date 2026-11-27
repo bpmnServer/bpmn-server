@@ -10,7 +10,7 @@ and here
 ## [Unreleased]
 ### Added
 - **The console's `sv <service> [JSON input] [user]`** takes the user the service runs as (empty: `SYSTEM`); connector calls carry that user in
-  `X-OWF-On-Behalf-Of` (docs/docs/connectors.md, *Who initiated the work*).
+  `X-OWF-On-Behalf-Of` (docs/docs/connectors.md, *Who each request is for*).
 - **The console's `sv <service> [JSON input]`** calls one of the application's services on its own (no model, no case) and prints its answer,
   or its error and the code, and the time; exit 1 on a failure. The integration guide's Part 1 has the agent try each service this way
   before running the models (docs/docs/ai/integrating-an-application.md).

@@ -1,5 +1,5 @@
 // @features: acting-user
-// Who initiated the work travels with every connector call: the person whose work it is, or SYSTEM when no person started it;
+// Who each request is for travels with every connector call: the person the request is for, or SYSTEM when no person started it;
 // in a header the connector can rename or switch off. Only who, never a business value.
 import test from 'node:test';
 import assert from 'node:assert/strict';

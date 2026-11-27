@@ -39,7 +39,7 @@ test('a service that is not there, one that fails, one that raises a BPMN error,
     assert.equal((await callService(server, 'needsItem')).ok, false);
 });
 
-test('a service is called as the user it is told, or as SYSTEM: who initiated the work', async () => {
+test('a service is called as the user it is told, or as SYSTEM: who the request is for', async () => {
     let seenUser;
     const who = { delegate: { getServicesProvider: async () => ({ async whoAmI(input, context) { seenUser = context.user; return context.user.userName; } }) } };
     const s = { appDelegate: who.delegate, configuration: {} };

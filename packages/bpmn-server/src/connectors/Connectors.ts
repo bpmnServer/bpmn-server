@@ -63,8 +63,8 @@ export interface Connector {
     timeout?: number;
     retries?: number;
     /**
-     * The header that tells the application who the call is on behalf of: the person whose work it is, or SYSTEM when no
-     * person started it (a timer, the engine itself). Default X-OWF-On-Behalf-Of; false sends none. Only who initiated the work,
+     * The header that tells the application who the call is on behalf of: the person the request is for, or SYSTEM when no
+     * person started it (a timer, the engine itself). Default X-OWF-On-Behalf-Of; false sends none. Only who the request is for,
      * not what the application then does with it. The key proves the call is OWF's: the application honours this header only with it.
      */
     actingHeader?: string | false;
@@ -677,7 +677,7 @@ export class Connectors {
             else headers[auth.name] = key;
         }
         if (cookies.length) headers.Cookie = cookies.join('; ');
-        // who the work is for: the person, or SYSTEM; never a business value (the Test button's call has none either: SYSTEM)
+        // who the request is for: the person, or SYSTEM; never a business value (the Test button's call has none either: SYSTEM)
         if (connector.actingHeader !== false) headers[connector.actingHeader || 'X-OWF-On-Behalf-Of'] = String(actingAs || 'SYSTEM');
 
         const base = new URL(connector.baseUrl);
