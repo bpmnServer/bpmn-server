@@ -98,6 +98,10 @@ Proposed, not decided, not built. Each needs a yes before work starts.
    *Also open:* a **users in a role** operation, for a model that must pick a person of a role (least busy, a list in an
    expression). Not needed by role assignment or notifying; add only when a model needs it.
 
+2. **Identity on every request, both ways** ([request-identity.md](request-identity.md)): the whole user profile (user, role and group
+   ids, tenant) and a unique request id on each request, trusted by the service key and checked against the user's privileges. Written, with
+   its impact on the code; not built.
+
 ## What is not in 3.8, and why
 
 Tenants and quotas serve a shared public server, not an application integrating with OWF. Work Management is an optional
