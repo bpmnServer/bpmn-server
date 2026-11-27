@@ -1,6 +1,6 @@
 # Application Integration — Architecture and Design Proposal
 
-- **Status:** Proposed design; nothing here is implemented unless it says so. Phase 1, the task API, is built.
+- **Status:** Proposed design; nothing here is implemented unless it says so. Phase 1, the task API, is built. **Section 12 is the 3.8 plan** (identity and the screens), written 2026-11-27.
 - **Date:** 2026-11-04, revised 2026-11-05
 - **Scope:** BPMN Server 3.5+ evolution, including future multi-application hosting
 - **Placement:** the integration is built in `bpmn-web`, where the API is, with as little change to `bpmn-server` as possible
@@ -370,9 +370,118 @@ Phases 1, 2 and 5 are expected to need no change to `bpmn-server`. If one turns 
 - Webhook naming and correlation schema and which existing API routes are reused.
 - Durable notification/replication delivery and reconciliation implementation.
 - Stable task projection schemas; exact per-app configuration JSON schema and migrations.
-- Definition of application identity/user roles and task assignment resolution across apps.
+- Definition of application identity/user roles and task assignment resolution across apps: designed in [request-identity.md](request-identity.md); see section 12.
 
-## 12. Related documentation
+## 12. 3.8 implementation plan: identity and the screens (2026-11-27)
+
+This section is the plan to build what is left of the integration, in one pass. The earlier sections are the architecture; the
+working prototype is `owf-integration-demo` (`sampleApp2` and `hrdemo2`, side by side) and the guide
+([integrating-an-application.md](../docs/ai/integrating-an-application.md)). What is decided is in [roadmap-3.8.md](roadmap-3.8.md).
+
+### 12.1 What is built, and what is only designed
+
+| Part | State |
+|---|---|
+| Side by side: two servers, nothing of one in the other | built, in the demo |
+| API v3 per-person tokens, handoffs, `form.fields`, choices, `FORM_INVALID` field errors | built |
+| Connectors from OpenAPI; the contract card (models, roles, flows, two prompts); `.env` addresses | built |
+| `X-OWF-On-Behalf-Of` on connector calls (the name, or `SYSTEM`) | built (committed) |
+| `sv`, a service called on its own | built (committed) |
+| Browser test `bpmn-web-e2e`, replaying the models' `.feature` flows with evidence | built; run on one agent result |
+| The guide in two parts, one prompt for each | built; Part 1 run once by an agent, Part 2 not yet on its own |
+| **Identity on every request: the whole profile, a request id** | **designed, [request-identity.md](request-identity.md), not built** |
+| **The application's screens, as reusable components** | **specified below; the reference code is only in the demo's agent result** |
+| Test and production | decided: the same code, only `.env` differs (section 12.5) |
+
+### 12.2 Identity
+
+The full design is [request-identity.md](request-identity.md): every request, in both directions, says who it is for (the whole
+profile: user, role and group ids, tenant) and carries a unique request id. The key proves the caller; the intended user's privileges
+are still checked by whoever receives the request. Its impact on the code is its section 9. It is a prerequisite of the screens: the
+application's proxy asks for a token with the profile, and every request through it carries the request id.
+
+### 12.3 How the screens are implemented
+
+The application draws every screen. OWF's own pages (`/owf/...`) are a stopgap, reached by a handoff, for a form the application has
+not built yet. There are **five components in the application and one proxy**; nothing of them is in OWF.
+
+**The proxy (the application's back end).** For each request from the signed-in person's browser: find or ask for that person's
+OWF token (`POST /api/v3/tokens`, the service key, the person's profile), cache it per person for its life, and forward the call to
+`/api/v3` with `Authorization: Bearer <token>` and the request id. The browser never holds the service key or a token. Signing out revokes
+the person's tokens. A failed call is answered with OWF's status and error body unchanged (the field errors included), and the request id.
+Reference: `owf-proxy.js` in the guide's examples; the application's own language is free.
+
+**The components** (React in the example; any framework does). Each takes what it needs from the proxy, shows what the call returns, and
+does not decide again who may see what.
+
+| Component | What it shows and does | Fed by | Rules |
+|---|---|---|---|
+| **FormRenderer** | one reusable renderer: a form's `fields` become controls by type (text, number, date, boolean, list, lookup); validation is OWF's, so it sends the data and shows each refusal on the field it names | `form.fields` of a task or a start event; `POST /tasks/{id}/choices/{field}` for a list's or lookup's choices | **each control's `id` is the field's id** (the browser test finds it by it); a `required` mark and the defaults come from the field; a model's new form needs no new code |
+| **To do** | the person's waiting tasks; claim an offered one; a **Start** action listing what they may start; filtered to the models the contract chose | `GET /api/v3/tasks`, `POST /tasks/{id}/claim`, `GET /processes/startable`, `GET /api/v3/application` (the contract's `models`) | the list is read each time, never written into the application; a task whose form names the application's own page (`camunda:formKey`) opens that page with identifiers only |
+| **Start** (a form opened from To do) | the start event's form, then the new case | `startable` (its fields), `POST /processes/{name}/start` | uses FormRenderer; a start event may name its own address |
+| **A task** | the task, its case's data as the person may read it, its form; complete | `GET /tasks/{id}`, `POST /tasks/{id}/complete` | uses FormRenderer unless the model names the application's own page, then that page reads and completes the task through the proxy as the person |
+| **My cases, and a case** | newest first, a page at a time; a case's status, data, who has it and why | `GET /instances`, `/instances/{id}`, `/access`, `/rationale`, `/notifications` | recommended, not required; a case's diagram and replay are OWF's pages and are not drawn by the application |
+
+**The order**, each working before the next: proxy, FormRenderer, To do with Start, a task, then my cases and a case. Until a form is
+migrated, a handoff to OWF's page is the way, and the application says which forms still are. **Dynamic**: the application never
+writes a model's fields, steps or roles into its code.
+
+**Proof.** `bpmn-web-e2e` replays the models' `.feature` flows through the application's pages, as ordinary people, and writes the
+evidence. The application only configures it (servers, sign-in selectors, users by role, start and task addresses, the contract).
+The guide is the prompt for an agent; the contract card chooses what it builds (the services, the screens, or both).
+
+**What is not decided about the screens:** the filter of what a form may submit back (12.6, item 2); whether a "my cases" screen is
+required for "done" or stays recommended; a second reference implementation outside React (the example is React only).
+
+### 12.4 The plan, in order
+
+Each step is built, tested and committed on its own, but the work is done in one pass. A step is done when its verification passes.
+
+| # | Work | Verification |
+|---|---|---|
+| 1 | **Identity, packages** (request-identity.md section 9): the user model and profile; connector headers and the request id; tokens with a profile (both stores); the door and handoffs; the request id on API v3 and in its log; `BPMNClient3`; `sv` with a profile; the OpenAPI file | unit and web tests: profile in, profile on the request, tenant and group refusals, request id in and out, a local server sees the headers |
+| 2 | **Identity, demos:** the proxy asks for a token with the profile; the services pass `context.user`; HR reads `X-OWF-User`, logs `X-OWF-Request-Id`, and applies its own access rules for the user | an end-to-end case: start as one user, complete as another, let a timer fire; HR's log names the user and the id of each request |
+| 3 | **The screens, reference code:** the proxy and the five components of 12.3, in the demo (`hrdemo2`) and as `guide/examples` | `bpmn-web-e2e` passes the chosen scenarios; the evidence is in `e2e/evidence/` |
+| 4 | **The guide and the card:** the guide's Part 2 states the components; the card shows the identity as informational; both prompts say it; the demo's guide copy is synced from `docs/docs/ai` | a fresh agent run of Part 2 on `start-bare`, measured with `codexlog.py`, then reviewed against this page |
+| 5 | **The outstanding items of 12.6** that are decided | each its own test |
+| 6 | **Gates:** `npm run build`, `npm test`, `npm run features -- --check`, `git diff --check`, the demos' own tests; both changelogs; `docs/features.yaml` | all pass; nothing pushed until you say |
+
+### 12.5 Decided, recorded here so they are not asked again
+
+- **The application owns every screen**; OWF's pages are a stopgap by handoff. The application's To do, Start, task, my cases and a case are
+  fed by API v3, as the person.
+- **Side by side**, two servers; the OWF host holds the models, connectors and the contract; the application holds its own users, pages and API.
+- **No events and no polling now.** After a person completes or starts something the application waits for the new status and
+  reads the next task; an outbox comes later.
+- **Test and production are two environments of one code.** Only `.env` differs: the keys, the database, the providers' addresses. A test
+  environment is a whole test environment (the application and OWF, with test data), so every service may run for real in it, `sv`
+  included. Behaviour that must differ is the application's own, by the database and provider it is connected to. The separation holds
+  because the keys differ: a test OWF's keys do not open production.
+- **No sign-in for a sample** is a `.env` choice (`REQUIRE_AUTHENTICATION=false`), refused under `NODE_ENV=production`.
+- **API 2 cannot carry a person**; applications use API v3.
+
+### 12.6 Outstanding issues
+
+Each needs your answer, or a plain "later". The first is the five open decisions of the identity design.
+
+1. **Identity: the five open decisions** (request-identity.md section 8): role id and group id, tenant, a group outside the contract's
+   roles, extra claims, correlation headers.
+2. **What may a form submit back on completion?** Today `POST /tasks/{id}/complete` accepts any data object; it only checks that it is
+   an object and does not keep to the fields the form declares. This is the question you put off earlier, as far as I can tell from the
+   record; confirm that it is. It matters for security: a person could write a case's data the form never offered.
+3. **Users of the application for a side-by-side host:** `listUsers` and a "users in a role" operation (roadmap-3.8, pending review).
+4. **`TestServices` in the samples:** by the principle of 12.5 they should go from `sampleApp` and `sampleApp2` (the `APP_ENV=test` branch), so
+   the scenarios run the real services against test HR; `@stub` stays for what a scenario must force. Not yet done or confirmed.
+5. **`recordLeave` in `apps/hrdemo` and `apps/testSampleApp`** still makes up an id and returns before calling HR. Change them, or say they stay as stand-ins.
+6. **The demo HR apps should refuse a request with no valid key**, and check the identity header arrived. Asked, not answered.
+7. **No agent has built Part 2 from the guide on its own.** Part 1 was run once (and it built screens too); the browser test has not been run on that result.
+8. **Not built, parked:** the scaffold script; the run-time choice "run without the services, or build stubs?" with the status derived from facts; a script
+   that syncs `sampleApp2/guide` from `docs/docs/ai` (the copies can drift).
+9. **Known test problems:** `sampleApp`'s "Assign Employee" scenario fails with "No connector 'hr'" (it failed before this work); three sandbox
+   tests in `bpmn-server` hit their 100 ms limit on a busy machine and pass alone.
+10. **Release:** nothing is pushed. 3.7.5 goes by npm `next`, 3.7.6 is export and import, 3.8 is the integration only; tenants are held.
+
+## 13. Related documentation
 
 - [Application integration (current)](../docs/customization.md)
 - [Connectors (current)](../docs/connectors.md)
@@ -380,3 +489,7 @@ Phases 1, 2 and 5 are expected to need no change to `bpmn-server`. If one turns 
 - [Workflow data](../docs/data.md)
 - [Installation, configuration and storage](../docs/setup.md)
 - [Runtime APIs](../docs/api-summary.md)
+- [Identity on every request](request-identity.md)
+- [3.8 roadmap and decisions](roadmap-3.8.md)
+- [The integration guide for an AI agent](../docs/ai/integrating-an-application.md)
+- [The browser test](../docs/e2e.md)
