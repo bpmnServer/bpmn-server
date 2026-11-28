@@ -185,3 +185,10 @@ test('handoffs: a start form, for a process and, when it says, its start event',
   await c.handoffs.start('ann', [], 'leave', { startNodeId: 'Begin', minutes: 3 });
   assert.deepEqual(requests[1].body, { userName: 'ann', groups: [], page: { type: 'start', process: 'leave', startNodeId: 'Begin' }, minutes: 3 });
 });
+
+test('handoffs: a case, for its page in the application\'s frame', async () => {
+  reply = r => r.path.endsWith('/handoffs') ? { status: 201, body: { handoff: 'bph_z', url: 'http://owf/owf/instance/c1?handoff=bph_z', expiresAt: 'soon', userName: 'ann', page: r.body.page } } : { body: {} };
+  const c = new BPMNClient3({ url: base, apiKey: 'k' });
+  await c.handoffs.instance('ann', ['Employee'], 'c1', { returnTo: 'https://hr.example.com/hr/cases' });
+  assert.deepEqual(requests[0].body, { userName: 'ann', groups: ['Employee'], page: { type: 'instance', id: 'c1' }, returnTo: 'https://hr.example.com/hr/cases' });
+});

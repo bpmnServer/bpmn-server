@@ -8,7 +8,8 @@ import { REFUSED_GROUPS } from './tokens.js';
  * nothing else (routes/embed.ts). The link is random and the store keeps its SHA-256, never the link, in a collection of its
  * own (wf_handoffs) through the storage port, as the tokens are.
  *
- * The page is a task's form (`{ type: 'task', id }`) or a process's start form (`{ type: 'start', process, startNodeId? }`).
+ * The page is a task's form (`{ type: 'task', id }`), a process's start form (`{ type: 'start', process, startNodeId? }`) or a case
+ * (`{ type: 'instance', id }`: its page as the instance page draws it, read-only, for whoever may see the case).
  *
  * A handoff is not a token: a token is a person's credential for API calls and lasts minutes to a day; a handoff is
  * spent by its first visit, and what it leads to is one page.
@@ -16,7 +17,7 @@ import { REFUSED_GROUPS } from './tokens.js';
 const COLLECTION = 'wf_handoffs';
 export const DEFAULT_HANDOFF_MINUTES = 1, MAX_HANDOFF_MINUTES = 5;
 
-export type HandoffPage = { type: 'task'; id: string } | { type: 'start'; process: string; startNodeId?: string };
+export type HandoffPage = { type: 'task'; id: string } | { type: 'start'; process: string; startNodeId?: string } | { type: 'instance'; id: string };
 /** What a spent handoff gives: whom the page is for, which page, and where to go when it is done. */
 export interface HandoffHolder { userName: string; groups: string[]; page: HandoffPage; returnTo?: string; issuedBy: string }
 
@@ -37,6 +38,7 @@ const plain = (value: unknown, max = 128): value is string => typeof value === '
 /** The page as it is kept, or undefined when it is not one a handoff opens. */
 export function pageOf(page: any): HandoffPage | undefined {
     if (page?.type === 'task' && plain(page.id, 200)) return { type: 'task', id: page.id.trim() };
+    if (page?.type === 'instance' && plain(page.id, 200)) return { type: 'instance', id: page.id.trim() };
     if (page?.type === 'start' && plain(page.process) && (page.startNodeId === undefined || plain(page.startNodeId)))
         return { type: 'start', process: page.process.trim(), ...(page.startNodeId ? { startNodeId: page.startNodeId.trim() } : {}) };
     return undefined;
@@ -67,7 +69,7 @@ export class Handoffs {
             throw new HandoffError(403, `a handoff can not have ${REFUSED_GROUPS.join(', ')}`, 'GROUP_REFUSED');
         const stored = pageOf(page);
         if (!stored)
-            throw new HandoffError(400, "page is { type: 'task', id } (the task's id) or { type: 'start', process, startNodeId? }", 'BAD_PAGE');
+            throw new HandoffError(400, "page is { type: 'task', id } (the task's id), { type: 'start', process, startNodeId? } or { type: 'instance', id } (the case's id)", 'BAD_PAGE');
         if (returnTo !== undefined && !isReturnTo(returnTo))
             throw new HandoffError(400, 'returnTo is an http or https address, or a path', 'BAD_RETURN');
         const minutesNumber = Number(minutes);
@@ -80,7 +82,7 @@ export class Handoffs {
             hash: hash(handoff), userName: userName.trim(), groups, page: stored, ...(returnTo ? { returnTo } : {}),
             issuedBy, issuedAt: nowIso(now), expiresAt,
         }]);
-        const where = stored.type === 'task' ? `task/${encodeURIComponent(stored.id)}` : `start/${encodeURIComponent(stored.process)}`;
+        const where = stored.type === 'start' ? `start/${encodeURIComponent(stored.process)}` : `${stored.type}/${encodeURIComponent(stored.id)}`;
         const url = `${site.replace(/\/+$/, '')}/owf/${where}?handoff=${handoff}`;
         return { handoff, url, expiresAt, userName: userName.trim(), page: stored };
     }

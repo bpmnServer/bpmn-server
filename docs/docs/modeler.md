@@ -142,7 +142,7 @@ then green or red.
 Each scenario keeps its last run with its instance; the next run replaces them. By its result are **Open instance**
 and the commands for that run, **Simulate** and **Debug** each opening its panel under them, and **Delete**:
 
-- **Simulate** plays the run on the diagram: an element turns blue when it starts and green when it ends, orange if it
+- **Simulate** plays the run on the diagram: an element turns blue when it starts and green when it ends, violet (dashed) if it
   still waits, numbered in the order they started; **Back**, **Step**, **Play** and **Stop**. **Show details** says
   what the Rationale says of each change: who did it, with what data, and why (a flow's condition and the values it
   read, a gateway's choice). An instance's page has the same Simulate.

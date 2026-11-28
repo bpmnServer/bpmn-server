@@ -9,9 +9,10 @@ import { tokenUser } from './api/tokens.js';
 import { hasFormKey } from './formKey.js';
 import { formFieldLookup } from '../index.js';
 import { ruleAttributes } from './formAttributes.js';
+import { renderInstance } from './workflow.js';
 
 /*
- * The pages an application hands a person to (docs/docs/handoffs.md): one task's form, or one process's start form, without
+ * The pages an application hands a person to (docs/docs/handoffs.md): one task's form, one process's start form, or one case, without
  * this server's menu, for a person the application has signed in. They arrive with a handoff (POST /api/v3/handoffs: a link
  * good for one visit), which is traded for a short session that holds the person, the one page and where to go when it is done.
  * That session opens this page and its choices and nothing else of this server: the pages' own sign-in and menu are not in the
@@ -29,10 +30,10 @@ const FORM_ONLY = new Set(['itemId', '_csrf', 'returnTo', 'processName', 'startN
 /** What the session holds: the person, the one page, and where to go when it is done. */
 interface EmbedSession { userName: string; groups: string[]; page: HandoffPage; returnTo?: string; expiresAt: number }
 /** The session, when it is for this page (a task by its id, a start form by its process) and has not lapsed. */
-const held = (req, type: 'task' | 'start', name: string): EmbedSession | null => {
+const held = (req, type: 'task' | 'start' | 'instance', name: string): EmbedSession | null => {
     const kept: EmbedSession | undefined = req.session?.embed;
     if (!kept || kept.expiresAt <= Date.now() || kept.page.type !== type) return null;
-    return (kept.page.type === 'task' ? kept.page.id : kept.page.process) === name ? kept : null;
+    return (kept.page.type === 'start' ? kept.page.process : kept.page.id) === name ? kept : null;
 };
 /** The person the session stands for, as API v3 would act for them: the pages' client takes it from the request. */
 const actAs = (req, kept: EmbedSession): SecureUser =>
@@ -46,6 +47,15 @@ const withParams = (address: string, params: Record<string, string>) => {
     return text ? `${path}?${text}` : path;
 };
 
+/**
+ * A case's page is meant to sit in a frame of the application that handed the person to it, and of no other site: its origin is
+ * the one of `returnTo` (an http or https address of the application, given with the handoff by the service key). Everything else
+ * of this server keeps helmet's X-Frame-Options (a page in a frame of its own origin only). No `returnTo`: no frame.
+ */
+const frameOf = (kept: EmbedSession): string | null => {
+    try { const url = new URL(kept.returnTo ?? ''); return /^https?:$/.test(url.protocol) ? url.origin : null; } catch { return null; }
+};
+
 export function embedRouter() {
     const router = express.Router();
 
@@ -53,13 +63,13 @@ export function embedRouter() {
      * The link: a handoff opens a page and is spent (the address then goes to the page without it); the session after.
      * `type` and `name` are what the address is for.
      */
-    const arrive = (type: 'task' | 'start', show: (req, res, kept: EmbedSession, name: string) => Promise<any>) => async (req, res, next) => {
+    const arrive = (type: 'task' | 'start' | 'instance', show: (req, res, kept: EmbedSession, name: string) => Promise<any>) => async (req, res, next) => {
         try {
             const name = req.params.id ?? req.params.process;
             if (typeof req.query.handoff === 'string') {
                 if (!req.session) return answerMessage(req, res, 501, 'This server has no sessions to hold a handoff');
                 const taken = await handoffs(req).redeem(req.query.handoff);
-                const meant = taken && taken.page.type === type && (taken.page.type === 'task' ? taken.page.id : taken.page.process) === name;
+                const meant = taken && taken.page.type === type && (taken.page.type === 'start' ? taken.page.process : taken.page.id) === name;
                 if (!taken || !meant)
                     return answerMessage(req, res, 403, 'This link has been used, or has expired: open the page again from the application');
                 (req.session as any).embed = {
@@ -122,6 +132,19 @@ export function embedRouter() {
         }
         catch (error) { next(error); }
     });
+
+    // ---- a case, as the instance page draws it for a person: read-only, no logs, no tokens, no actions on its items, its data as
+    // the case's security policy lets this person read it (routes/api/instances.ts personPage). Nothing is posted from it.
+    router.get('/instance/:id', arrive('instance', async (req, res, kept, id) => {
+        let page;
+        try { page = await (await pageApi(req, serverOf(req))).personPage(id); }
+        catch (error) { if (refused(req, res, error)) return; throw error; }
+        const frame = frameOf(kept);
+        if (frame) { res.removeHeader('X-Frame-Options'); res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${frame}`); }
+        if (page.summaryOnly)
+            return res.render('instanceSummary', { title: page.summaryOnly.label || page.summaryOnly.name, item: page.summaryOnly, embed: true });
+        return renderInstance(req, res, page.instance, undefined, null, { rationale: page.rationale });
+    }));
 
     // ---- a process's start form
     router.get('/start/:process', arrive('start', async (req, res, kept, processName) => {

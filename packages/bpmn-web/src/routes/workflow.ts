@@ -628,12 +628,13 @@ async function instanceDetails(request,response,instanceId,version) {
  * An instance's page: a case from the store, or a test case from its file (`testCase`: testing/testCases.ts), shown
  * read-only, with the scenario it ran and the model it ran against.
  */
-async function renderInstance(request, response, instance, version?, testCase: any = null) {
-    let user = getSecureUser(request);
+export async function renderInstance(request, response, instance, version?, testCase: any = null, person: { rationale: any[] } | null = null) {
+    // a person an application handed here (routes/embed.ts) is themself, whatever REQUIRE_AUTHENTICATION says of the pages' sign-in
+    let user = person && request.embedUser ? request.embedUser : getSecureUser(request);
     await labelInstances(serverOf(request), [instance]).catch(() => { });
 
     let logs = instance.logs;
-    if (!logs)
+    if (!logs || person)
         logs = [];
     
     let svg = null;
@@ -675,22 +676,23 @@ async function renderInstance(request, response, instance, version?, testCase: a
         .filter(([, who]) => who != null && !(Array.isArray(who) && !who.length))
         .map(([name, who]) => ({ name, who: Array.isArray(who) ? who.join(', ') : String(who) }));
     // whom its notification policies told what (docs/docs/notification-policies.md), delivered or not
-    const notifications = testCase ? [] : await notificationsOf(serverOf(request), instance.id).catch(() => []);
+    const notifications = testCase || person ? [] : await notificationsOf(serverOf(request), instance.id).catch(() => []);
 
-    let decorations = JSON.stringify(ViewHelper.calculateDecorations(items,instance.tokens));
+    // a person is shown the steps, not the tokens that took them: none of the token marks
+    let decorations = JSON.stringify(ViewHelper.calculateDecorations(items, instance.tokens).filter(d => !person || d.type !== 'token'));
 
     response.render('InstanceDetails',
         {
-            instance, vars, actors, notifications, request, user,
+            instance, vars, actors, notifications, request, user, person: !!person, embed: !!person, framed: !!person,
             accessRules: def.accessRules,
             title: 'Instance Details',
             logs,items:items, svg,
             decorations, definition: defJson, lastItem,
-            rationale: rationaleSteps(logs, items, instance.startedAt),
+            rationale: person ? person.rationale : rationaleSteps(logs, items, instance.startedAt),
             // under it: its user tasks' assignment, after the fact; who may do what, for those who work on the models
             // a test case: what ran, read-only (no access asked, no actions)
             testCase,
-            access: testCase ? null : await (await pageApi(request, serverOf(request))).instanceAccess({ ...instance, items, logs }, worksOnModels(request.user)
+            access: testCase || person ? null : await (await pageApi(request, serverOf(request))).instanceAccess({ ...instance, items, logs }, worksOnModels(request.user)
                 ? await accessDirectory(request, serverOf(request)) : {}).catch(() => null),
             accessDetails: worksOnModels(request.user),
             // the model as the Report shows it (report/view.js): the instance's own source, else the model's
