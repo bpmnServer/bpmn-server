@@ -22,5 +22,4 @@ block content
             | #{t.name}
             if t.endedAt
               span.text-muted  · completed #{new Date(t.endedAt).toLocaleString()}
-    unless embed
-      p: a(href='/dashboard') Back to My work
+    p: a(href='/dashboard') Back to My work

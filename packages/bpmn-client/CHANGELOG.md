@@ -15,7 +15,6 @@ and here
 ## [Unreleased]
 ### Added
 - **`instances.diagram(id)`** on `BPMNClient3`: the model's picture of a case, `{ id, name, svg }`, each element with its `data-element-id` (`GET /instances/{id}/diagram`).
-- **`handoffs.instance(userName, groups, instanceId, { returnTo, minutes })`** on `BPMNClient3`: a handoff to a case (`page: { type: 'instance', id }`), its page for an end user in a frame of the application (docs/docs/handoffs.md).
 - **`handoffs`** on `BPMNClient3` (the service key's): `handoffs.task(userName, groups, taskId, { returnTo, minutes })`, or
   `handoffs.start(userName, groups, process, { startNodeId, returnTo })` for a process's start form, or
   `handoffs.issue(userName, groups, page, options)`, asks for a one-visit link that sends one of the application's people to a

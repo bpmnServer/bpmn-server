@@ -68,12 +68,6 @@ and here
   play the Rationale on it in its own page. The model's own colours, never a run's; no script, event handler, `javascript:` address or
   foreignObject in it. For whoever sees the case fully (a summary or none: the 404 of no such case). `BPMNClient3.instances.diagram(id)`.
   Test: `apps/testSampleApp/test/web/instance-diagram.test.mjs`.
-- **A handoff to a case** (docs/docs/handoffs.md): `POST /api/v3/handoffs` takes `page: { type: 'instance', id }`, and the link opens
-  `/owf/instance/<id>`, the instance page for an end user, for a frame of the application: the diagram and Simulate (with its
-  close-ups), the Rationale and the items; **no logs, no tokens, no actions on items, no model report**, and its data (the case's, each
-  item's, each step's) only as the case's security policy lets that person read it. A case seen as a line is that line. The page may be
-  framed by the origin of the handoff's `returnTo` only (`frame-ancestors`); with none it is not framed. Test:
-  `apps/testSampleApp/test/web/embed-instance.test.mjs`.
 - **`bpmn-web-e2e`: the browser test of an integrated application** (docs/docs/e2e.md): replays the models' `.feature` scenarios in a
   real browser through the application's own pages, as ordinary people, and writes its evidence (a log, a screenshot after each step,
   the servers' log). Everything about the application is in `e2e.config.json`. A scenario that stubs services is not called a failure

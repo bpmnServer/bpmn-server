@@ -76,7 +76,6 @@ export async function pageApi(req, server) {
         instances: (limit: number, after?: string, query?: object, view: object = {}) => asApi(() => instances.list(user, { limit, after, query, ...view })),
         /** An instance's page: the whole instance for whoever sees it fully, its data as the policy lets them read it. */
         instancePage: (id: string) => asApi(() => instances.page(user, id)),
-        personPage: (id: string) => asApi(() => instances.personPage(user, id)),
         /** Its user tasks' assignment, and who may do what with it (GET /instances/{id}/access). */
         instanceAccess: (instance, directory) => instances.assignmentAndAccess(instance, directory),
         /** Every waiting task an administrator may see (the Workbench's); anyone else's, their own. */

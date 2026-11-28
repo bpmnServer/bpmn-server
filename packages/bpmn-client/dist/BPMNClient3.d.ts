@@ -256,7 +256,7 @@ declare class Tokens3 extends Area3 {
         revoked: number;
     }>;
 }
-/** What a handoff opens: a task's form, a process's start form, or a case (POST /handoffs). */
+/** What a handoff opens: a task's form, or a process's start form (POST /handoffs). */
 type HandoffPage = {
     type: 'task';
     id: string;
@@ -264,9 +264,6 @@ type HandoffPage = {
     type: 'start';
     process: string;
     startNodeId?: string;
-} | {
-    type: 'instance';
-    id: string;
 };
 interface HandoffOptions {
     returnTo?: string; /** how long the link lasts: default 1, at most 5 */
@@ -291,11 +288,6 @@ declare class Handoffs3 extends Area3 {
     issue(userName: string, groups: string[], page: HandoffPage, options?: HandoffOptions): Promise<Handoff>;
     /** A handoff to a task's form, for this person. */
     task(userName: string, groups: string[], taskId: string, options?: HandoffOptions): Promise<Handoff>;
-    /**
-     * A handoff to a case, for this person: its page as OWF draws it (diagram, Simulate with its close-ups, the steps), read-only, with
-     * no logs, tokens or actions, and its data as the case's policy lets them read it. For a frame: `returnTo`'s origin may frame it.
-     */
-    instance(userName: string, groups: string[], instanceId: string, options?: HandoffOptions): Promise<Handoff>;
     /** A handoff to a process's start form, for this person (`startNodeId`: its start event; none: the first they may use). */
     start(userName: string, groups: string[], process: string, options?: HandoffOptions & {
         startNodeId?: string;

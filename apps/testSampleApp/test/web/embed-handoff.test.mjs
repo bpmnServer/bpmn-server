@@ -68,7 +68,7 @@ test('what is refused: a person\'s token, no credential, groups the application 
   assert.equal((await new WebClient(web.base).request('POST', '/api/v3/handoffs', { json: body })).status, 401, 'no credential');
   for (const [change, status, code] of [
     [{ groups: ['ADMIN'] }, 403, 'GROUP_REFUSED'], [{ groups: ['designer'] }, 403, 'GROUP_REFUSED'], [{ groups: 'staff' }, 400, 'BAD_GROUPS'],
-    [{ userName: '' }, 400, 'BAD_USER'], [{ page: { type: 'diagram', id: task.id } }, 400, 'BAD_PAGE'], [{ page: { type: 'task', id: '../x' } }, 400, 'BAD_PAGE'],
+    [{ userName: '' }, 400, 'BAD_USER'], [{ page: { type: 'instance', id: task.id } }, 400, 'BAD_PAGE'], [{ page: { type: 'task', id: '../x' } }, 400, 'BAD_PAGE'],
     [{ returnTo: 'javascript:alert(1)' }, 400, 'BAD_RETURN'], [{ returnTo: '//evil.example/x' }, 400, 'BAD_RETURN'], [{ minutes: 60 }, 400, 'BAD_MINUTES'], [{ minutes: 0 }, 400, 'BAD_MINUTES'],
   ]) {
     const res = await service('POST', '/handoffs', { ...body, ...change });

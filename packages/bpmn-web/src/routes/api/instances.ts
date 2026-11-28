@@ -228,27 +228,6 @@ export class InstanceOperations {
     }
 
     /**
-     * The case as a person is shown it, in the application's frame (the handoff's `instance` page): what the instance page draws,
-     * without what is for those who work on the models. No logs, no save points, none of an item's error detail, and
-     * its data as the policy lets this person read it everywhere: the case's, each item's, each step of the Rationale's (and, when
-     * the person may not read all of it, no value a decision read). A case seen as a summary only: `summaryOnly`, as `page`.
-     */
-    async personPage(user: SecureUser, id: string) {
-        const page: any = await this.page(user, id);
-        if (!page.instance) return page;
-        const { instance, access } = page;
-        const restricted = !!access && !access.data.all;
-        const own = (data: any) => data == null || !restricted ? data : this.access.data({ name: instance.name, data }, access);
-        const rationale = rationaleSteps(instance.logs ?? [], instance.items ?? [], instance.startedAt).map(step => !restricted ? step : ({
-            ...step, data: own(step.data),
-            events: (step.events ?? []).map(event => ({ ...event, decisions: (event.decisions ?? []).map(({ why, ...decision }) => decision) })),
-        }));
-        const items = (instance.items ?? []).map(({ statusDetails, vars, ...item }) => ({ ...item, ...(item.data !== undefined ? { data: own(item.data) } : {}) }));
-        const { savePoints, ...rest } = instance;
-        return { instance: { ...rest, items, logs: [] }, access, rationale };
-    }
-
-    /**
      * The model's picture for this case: { id, name, svg }, the SVG with each element's `data-element-id` (the elementId its items
      * and the Rationale name), so an application can mark what ran on it. The model's, never a run's colours. For whoever sees the
      * case fully (a summary or none: the same 404 as no such case).
