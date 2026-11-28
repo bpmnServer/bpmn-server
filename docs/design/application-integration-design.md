@@ -481,7 +481,99 @@ Each needs your answer, or a plain "later". The first is the five open decisions
    tests in `bpmn-server` hit their 100 ms limit on a busy machine and pass alone.
 10. **Release:** nothing is pushed. 3.7.5 goes by npm `next`, 3.7.6 is export and import, 3.8 is the integration only; tenants are held.
 
-## 13. Related documentation
+## 13. The app delegate and app services (2026-11-27)
+
+Where does a thing the application provides belong: the app delegate, or an app service? One rule decides it.
+
+> **The app delegate implements a fixed interface: what OWF itself needs from the application. Everything else a model or a decision table can name is an app service.**
+
+An **app service** is whatever a model names: a service task, a script, or an expression in a DMN (`appServices.managerOf(...)`). It is open-ended
+and belongs to the application's business (`recordLeave`, `departments`, `managerOf`). A **delegate member** is something OWF calls on its own
+account, whatever the models say. To place something, look at the interface: if the member is not in it, it is a service.
+
+### 13.1 The interface
+
+OWF will not ask for anything else. The list is declared here, and it is short.
+
+| Member | What OWF uses it for | Side by side (host and application apart) |
+|---|---|---|
+| `getContract()` | what exists: expressions, types, roles, APIs, pages. Returns an `IAppContract` (13.2) | the default delegate returns the contract file's object; it may come from the application over HTTP |
+| `getUserManager()` | the people: `listUsers(filter?)`, and, embedded only, sign-in and sessions (13.3) | a user manager made from the contract's connector: only the directory half applies |
+| `getServicesProvider(...)` | the door to every app service | the connector operations the models name |
+| `notify(notification)` | delivery to a person or a group, by any channel (email included) | a connector operation, called with the notification |
+| `loadDataObject(name, item)` | BPMN data objects, when an element connected to one runs | a connector operation, by data object name |
+| `verifyModel(model)` | the check OWF runs on a model against the application | answered from the contract |
+| lifecycle calls | start-up, execution started, message and signal | not called: nothing of the application runs inside the host |
+
+Every member is optional with a default, so an application implements only what it has, and an application that implements none still runs. A
+call made through the interface is a request like any other: it carries the profile and a request id ([request-identity.md](request-identity.md)).
+
+**Out of the interface.** These are on `IAppDelegate` today and stay working for existing applications, as optional and deprecated members. They
+are no longer part of the contract, the card does not ask for them, and the guide does not tell an agent to build them.
+
+| Member | Why it is out | Where it goes |
+|---|---|---|
+| `instanceLabel(instance)` | **a case's label is the model's**: its `owf:label` template ([labels.md](labels.md)); OWF has a complete answer without the hook, and side by side it would be one call per case shown | a `$(...)` expression in the template that calls an app service |
+| `decisionContext(...)` | it adds facts to a decision that the table did not name; a table can call `appServices.x`, and the user's own facts (groups, tenant, ids) come from the identity profile | an app service the DMN names |
+| `sendEmail(...)` | delivery is `notify`; an email is one channel of it, and how to send it is the application's choice. OWF's own mail (its own users) is bpmn-web's, not the application's | `notify` |
+| the manager of a person | **OWF never needs a manager**; only a model or a DMN does | `appServices.managerOf` |
+
+### 13.2 The contract is a type: `IAppContract`
+
+The contract is an object the delegate returns, declared as a type exported by bpmn-server, not a JSON layout described in prose.
+
+```ts
+interface IAppContract {
+  name: string; description?: string;
+  expressions?: { kind: 'function' | 'variable'; name: string; params?: { name: string; type: string }[]; returns?: string; effect?: 'read' | 'write' }[];
+  types?: Record<string, JsonSchema>;
+  roles?: { name: string; permissions?: string[] }[];
+  apis?: { id: string; openapi: string }[];     // a path; the address is in .env
+  pages?: { /* as app-contract.md section 3.3 */ }[];
+}
+```
+
+- **`getContract(): IAppContract | Promise<IAppContract>`** replaces `describe()`, which stays as a deprecated alias.
+- **`app-contract.json` is one serialization of the type.** The default delegate reads the file and returns it as an `IAppContract`. A JSON
+  schema is generated from the type, so the file is validated against the code (today nothing checks its shape).
+- **Embedded:** the application builds the object in code and can list its own services and roles, so the contract cannot drift from the code.
+  **Side by side:** the host has no application code, so the file (or the application's published contract) is the object, of the same type.
+- The rules do not change: the contract says what exists and never how; the model is self-contained; at run time the engine resolves names
+  against the delegate's code and the connectors, never the contract; an address is never written in it, only paths.
+- **Roles** come from `getContract().roles`: declared, not fetched. An application may publish them over HTTP so a person need not type them.
+  A group that appears in `listUsers` and is not in the contract is shown as "people hold it, no model uses it"; a lane the contract lacks is
+  flagged the other way (as today).
+
+### 13.3 The people: `getUserManager()`
+
+- The delegate returns an implementation of the user manager. Absent, OWF uses bpmn-web's own, as today. `start({ userManager })` stays as an
+  override, so nothing existing changes.
+- **Where the type lives.** `IUserManager` is in bpmn-web, and the delegate is a bpmn-server interface, which cannot name a type from the package
+  above it. A small **`IUserDirectory`** (`listUsers` only) is declared in bpmn-server; `IUserManager` in bpmn-web extends it with the sign-in half
+  (`init`, `setup`, `apiUser`), which is a web concern.
+- **`listUsers(filter?)`** keeps its name (`apps/hrdemo` implements it) and gains an optional `{ group, userName, query }`; it returns the
+  identity profile's shape. "Users in a role" and "find a person" are filters of this one call, not members.
+- Who asks it today: the case's "who may" (`caseAccess.ts`), the instance and user dashboards, the site guide, `GET /api/v3/users`.
+- Side by side, `listUsers` maps to one operation of the application's API, with `group`, `userName` and `query` as parameters.
+
+### 13.4 Decided
+
+- The delegate is the fixed interface of 13.1; everything a model or DMN can name is an app service.
+- `getContract()` returns an `IAppContract`; the file is its serialization.
+- `getUserManager()` is a member; the directory is `IUserDirectory` in bpmn-server; `listUsers` takes a filter.
+- A case's label is the model's; `instanceLabel`, `decisionContext` and `sendEmail` are out of the interface (kept, deprecated).
+- OWF never needs a manager.
+
+### 13.5 What it touches when coded
+
+- The existing `describe()` callers (`BPMNServer.ts`, `LaunchedServer.ts`) move to `getContract()`; `DefaultAppDelegate` reads the file; the JSON
+  schema is generated by the build and checked by a contract test.
+- Docs to correct when coded: [labels.md](labels.md) and `docs/docs/labels.md` (the hook is no longer "the application's part"), the guide's list
+  of what OWF may need, `app-contract.md` (the type replaces the prose layout), `connectors.md`, both changelogs, `docs/features.yaml`.
+- Names to confirm: `getContract()` (async allowed) and `IUserDirectory`.
+- Not built. Nothing here is coded until you say so.
+
+## 14. Related documentation
 
 - [Application integration (current)](../docs/customization.md)
 - [Connectors (current)](../docs/connectors.md)
@@ -490,6 +582,7 @@ Each needs your answer, or a plain "later". The first is the five open decisions
 - [Installation, configuration and storage](../docs/setup.md)
 - [Runtime APIs](../docs/api-summary.md)
 - [Identity on every request](request-identity.md)
+- [Labels](labels.md)
 - [3.8 roadmap and decisions](roadmap-3.8.md)
 - [The integration guide for an AI agent](../docs/ai/integrating-an-application.md)
 - [The browser test](../docs/e2e.md)

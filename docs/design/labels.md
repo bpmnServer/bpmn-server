@@ -90,7 +90,7 @@ Values are shown as text: a date as a date, a list joined, an object as JSON, ev
 
 | Element | With no `owf:label` |
 |---|---|
-| A case | The application's `instanceLabel(instance)` hook (the delegate: an optional escape hatch for labels computed in code), else `<model> #<caseId>`, else the model's name |
+| A case | The `instanceLabel(instance)` hook (deprecated, kept for existing applications; a computed label is now a `$(...)` call to an app service, see [the delegate and app services](application-integration-design.md#13-the-app-delegate-and-app-services-2026-11-27)), else `<model> #<caseId>`, else the model's name |
 | A user task | Its name and its case's label: *Approve · Client: abc · Order: 1234* |
 | Any other element | No label |
 
@@ -248,7 +248,7 @@ part of the answer; roles and assignment are a separate design.
 |---|---|
 | A case needs a human-readable **business identity** (*Order 1234 — Acme*), not only a case id | The model's label template, with named values: `Client: ${Client = data.clientId}` |
 | Distinguish **display identity** (one label everywhere) from **additional columns** (a view's preference) | The label is the case's, the same in every list and API. Columns are its named values, offered by the lists |
-| Should the **application** define labels, the **model** declare them, or the model override an application default? | The model defines them. The application's only part is the optional `instanceLabel` hook, for labels computed in code |
+| Should the **application** define labels, the **model** declare them, or the model override an application default? | The model defines them, and only the model. The `instanceLabel` hook is deprecated and out of the delegate's fixed interface; a computed label is an app service called from the template |
 | Missing values, changes over time, **stored or live** labels | Live: computed when shown, from the case's own model version. A missing named value is left out with the text before it |
 | **`.env` for installation only**; application behavior in its own configuration; process behavior in the model | Labels are process behavior, so they are in the model; nothing in `.env`. The application's configuration is for roles, data objects and data stores, later |
 | A future server hosting **several applications** | Labels are per model, and models belong to an application, so nothing here is global |
