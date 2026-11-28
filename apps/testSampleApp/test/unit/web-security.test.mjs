@@ -90,7 +90,10 @@ test('API2 ignores body user/group claims and uses its configured service identi
     assert.equal(user.tenantId, 'tenant-a');
     assert.equal(user.isSystem(), false);
     delete process.env.API_SERVICE_USER_NAME;
-    assert.throws(() => configuredApiUser(), /not configured/);
+    delete process.env.API_SERVICE_USER_GROUPS;
+    const byDefault = configuredApiUser();
+    assert.equal(byDefault.userName, 'integration', 'named nowhere: the default');
+    assert.deepEqual(byDefault.userGroups, ['SYSTEM']);
   } finally {
     keys.forEach((key, i) => {
       if (previous[i] === undefined) delete process.env[key];

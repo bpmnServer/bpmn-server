@@ -22,6 +22,12 @@ export interface HostSettings {
 /** A server's settings, made when asked. */
 export type HostSettingsSource = () => HostSettings;
 
+/** The service account a key acts as when `.env` names none: the same in every sample, so nothing has to say it. */
+export const DEFAULT_SERVICE_USER_NAME = 'integration';
+export const DEFAULT_SERVICE_USER_GROUPS = ['SYSTEM'];
+
+const groupsOf = (value?: string): string[] => (value ?? '').split(',').map(g => g.trim()).filter(Boolean);
+
 /** The default: `.env`'s values (process.env), read when asked. */
 export const envHostSettings: HostSettingsSource = () => ({
     apiKey: process.env.API_KEY || undefined,
@@ -29,8 +35,8 @@ export const envHostSettings: HostSettingsSource = () => ({
     actingUserKey: process.env.API_ACTING_USER_KEY || undefined,
     impersonation: process.env.API_IMPERSONATION?.toLowerCase() === 'true',
     serviceAccount: {
-        userName: process.env.API_SERVICE_USER_NAME || undefined,
-        groups: (process.env.API_SERVICE_USER_GROUPS ?? '').split(',').map(g => g.trim()).filter(Boolean),
+        userName: process.env.API_SERVICE_USER_NAME || DEFAULT_SERVICE_USER_NAME,
+        groups: groupsOf(process.env.API_SERVICE_USER_GROUPS).length ? groupsOf(process.env.API_SERVICE_USER_GROUPS) : [...DEFAULT_SERVICE_USER_GROUPS],
         tenantId: process.env.API_SERVICE_TENANT_ID,
         modelsOwner: process.env.API_SERVICE_MODELS_OWNER,
     },

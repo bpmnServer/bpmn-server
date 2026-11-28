@@ -290,9 +290,6 @@ SERVE=${options.api && options.ui ? 'both' : options.api ? 'api' : 'ui'}
 # REST API keys (x-api-key): API_KEY runs processes, ADMIN_API_KEY also changes models
 API_KEY=${randomKey()}
 ADMIN_API_KEY=${randomKey()}
-# who /api2 calls run as
-API_SERVICE_USER_NAME=integration
-API_SERVICE_USER_GROUPS=SYSTEM
 
 SESSION_SECRET=${randomKey()}
 # encrypts the secrets the server stores (a connector's own key). Keep it: a backup needs the same one

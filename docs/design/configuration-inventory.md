@@ -1,6 +1,6 @@
 # Configuration: every parameter, where it is defined, how it is set
 
-Generated from the code (scratchpad inventory.py), for discussion. "init" is set before the server starts and
+Section 1 was generated from the code (a scratchpad script, not kept), and has drifted: the schema (`packages/bpmn-web/settings/settings.schema.json`) is the source and `docs/docs/settings.md` and the samples' `.env.example` are now made from it (`npm run features`). For discussion. "init" is set before the server starts and
 read at start; "Settings ▸ <area>" is changed on the Settings page (written to `.env`, applied on restart).
 
 ## 1. Settings in settings.schema.json (packages/bpmn-web/settings/)
@@ -189,8 +189,8 @@ stays read for a release or two, with a warning at start naming the new one (`se
 | 19 | `OPENSHIFT_NODEJS_IP`, `OPENSHIFT_NODEJS_PORT` | gone; `LISTEN_HOST` if wanted | 2 | agreed (2026-11-22) |
 | 20 | `AI_ACCESS`, `AI_GUIDE`, `AI_KEY_TTL_GROUPS` | the AI Agents add-on's own settings in `owf-config.json` (`addOns.ai`: `levels`, `guide`, `linkMinutes`) | 3 (out of `.env`) | proposed |
 | 21 | `CONNECTORS_KEY` (it encrypts each connector's own key at rest; it is no connector's credential) | `SECRETS_KEY`: the server's key for every secret it stores encrypted, the connectors' keys now, the webhooks' secrets later | 0 (a clearer name) | done (3.7.5): `CONNECTORS_KEY` still read, with a warning |
-| 22 | `SERVE` | gone from `.env`: bpmn-web does not read it; only the samples' `index.ts` does (and `init` writes it). A host starts the API and the pages by what it calls | 1 | agreed (2026-11-27), not built |
-| 23 | `API_SERVICE_USER_NAME`, `API_SERVICE_USER_GROUPS` | defaults in code, `integration` and `SYSTEM`, so neither `.env` nor `owf-config.json` carries them unless the service account is to be another (then row 13: `serviceAccount`). The person's token never reads them; a key used alone, `/api` and `/api2` do | 2 | agreed (2026-11-27), not built |
+| 22 | `SERVE` | gone from `.env`: bpmn-web does not read it; only the samples' `index.ts` does (and `init` wrote it). A host starts the API and the pages by what it calls | 1 | agreed (2026-11-27); out of `init` and the sample examples, the samples' own code still reads it |
+| 23 | `API_SERVICE_USER_NAME`, `API_SERVICE_USER_GROUPS` | defaults in code, `integration` and `SYSTEM`, so neither `.env` nor `owf-config.json` carries them unless the service account is to be another (then row 13: `serviceAccount`). The person's token never reads them; a key used alone, `/api` and `/api2` do | 2 | done (2026-11-27): `hostSettings.ts` defaults, `init` no longer writes them |
 
 About 40 fewer: some 55 settings left.
 

@@ -57,6 +57,9 @@ and here
 ### Changed
 -->
 ## [Unreleased]
+### Changed
+- **The service account a key acts as has defaults: `integration`, in `SYSTEM`.** `API_SERVICE_USER_NAME` and `API_SERVICE_USER_GROUPS` are no longer needed in `.env`: they were the one setting the API could not start without. Set them to use another account. A person's token never read them.
+- **The samples' `.env.example` is made from the settings schema** (`npm run features`, and `--check` in the gate): the commented settings between two marker lines, so it can not drift. `SERVE`, `DEMO_MODE` and the service account are no longer written into a new `.env` (`init`) or an example.
 ### Added
 - **`bpmn-web-e2e`: the browser test of an integrated application** (docs/docs/e2e.md): replays the models' `.feature` scenarios in a
   real browser through the application's own pages, as ordinary people, and writes its evidence (a log, a screenshot after each step,

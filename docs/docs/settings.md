@@ -101,7 +101,8 @@ by `npm run features`: edit the schema, not these tables.
 | `API_KEY` | **A secret, required in production.** Runs processes |
 | `API_RATE_LIMIT` | Calls a minute one address may make to the APIs (`/api`, `/api2`, `/api/v3`, the administration APIs); over it, `429`. Unset, no limit |
 | `API_SERVICE_MODELS_OWNER`, `API_SERVICE_TENANT_ID` | The tenant and models owner of that account |
-| `API_SERVICE_USER_GROUPS`, `API_SERVICE_USER_NAME` | Who `/api` and `/api2` calls run as. `init` sets `integration` and `SYSTEM`; without them, those APIs answer 500 |
+| `API_SERVICE_USER_GROUPS` | The service account a key acts as (`/api`, `/api2`, a key used alone): its name. Default `integration` |
+| `API_SERVICE_USER_NAME` | The service account a key acts as (`/api`, `/api2`, a key used alone): its groups, comma separated. Default `SYSTEM` |
 
 ### Models and connectors
 

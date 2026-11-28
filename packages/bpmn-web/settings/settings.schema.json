@@ -222,14 +222,14 @@
       "x-restart": true
     },
     "API_SERVICE_USER_GROUPS": {
-      "description": "Who `/api` and `/api2` calls run as. `init` sets `integration` and `SYSTEM`; without them, those APIs answer 500",
+      "description": "The service account a key acts as (`/api`, `/api2`, a key used alone): its name. Default `integration`",
       "x-where": "env",
       "x-group": "api",
       "type": "string",
       "x-restart": true
     },
     "API_SERVICE_USER_NAME": {
-      "description": "Who `/api` and `/api2` calls run as. `init` sets `integration` and `SYSTEM`; without them, those APIs answer 500",
+      "description": "The service account a key acts as (`/api`, `/api2`, a key used alone): its groups, comma separated. Default `SYSTEM`",
       "x-where": "env",
       "x-group": "api",
       "type": "string",

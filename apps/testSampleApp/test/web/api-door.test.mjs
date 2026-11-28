@@ -43,17 +43,23 @@ test('/api2 never acts as a named user, whatever API_IMPERSONATION says', async 
   finally { delete process.env.API_IMPERSONATION; }
 });
 
-test('no service account: /api and /api2 say which settings to set', async () => {
-  const saved = process.env.API_SERVICE_USER_NAME;
+test('no service account named in .env: the key acts as integration, in SYSTEM', async () => {
+  const saved = [process.env.API_SERVICE_USER_NAME, process.env.API_SERVICE_USER_GROUPS];
   delete process.env.API_SERVICE_USER_NAME;
+  delete process.env.API_SERVICE_USER_GROUPS;
   try {
     for (const url of ['/api/status', '/api2/status']) {
       const res = await web.api('GET', url);
-      assert.equal(res.status, 500, url);
-      assert.match(res.body.errors, /API_SERVICE_USER_NAME and API_SERVICE_USER_GROUPS/, url);
+      assert.equal(res.status, 200, why(res));
     }
+    const me = await web.api('GET', '/api/v3/me');
+    assert.equal(me.body.userName, 'integration');
+    assert.deepEqual(me.body.groups, ['SYSTEM']);
   }
-  finally { process.env.API_SERVICE_USER_NAME = saved; }
+  finally {
+    if (saved[0] !== undefined) process.env.API_SERVICE_USER_NAME = saved[0];
+    if (saved[1] !== undefined) process.env.API_SERVICE_USER_GROUPS = saved[1];
+  }
 });
 
 // ---- /api and /api2 are frozen (docs/design/api-v3.md): their answers and documents say so
