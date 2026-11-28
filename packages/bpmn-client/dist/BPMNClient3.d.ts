@@ -147,6 +147,12 @@ declare class Instances3 extends Area3 {
     get(id: string): Promise<any>;
     /** Why it went the way it did, step by step. */
     rationale(id: string): Promise<any>;
+    /** The model's picture of the case: { id, name, svg }, each element with its `data-element-id`, to mark what ran on it. */
+    diagram(id: string): Promise<{
+        id: string;
+        name: string;
+        svg: string;
+    }>;
     /** A start event of the running instance: { instance }. */
     startEvent(id: string, elementId: string, data?: object): Promise<{
         instance: any;

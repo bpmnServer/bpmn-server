@@ -214,6 +214,8 @@ class Instances3 extends Area3 {
     get(id) { return this.client.call('GET', `/instances/${enc(id)}`); }
     /** Why it went the way it did, step by step. */
     rationale(id) { return this.client.call('GET', `/instances/${enc(id)}/rationale`); }
+    /** The model's picture of the case: { id, name, svg }, each element with its `data-element-id`, to mark what ran on it. */
+    diagram(id) { return this.client.call('GET', `/instances/${enc(id)}/diagram`); }
     /** A start event of the running instance: { instance }. */
     startEvent(id, elementId, data = {}) {
         return this.client.call('POST', `/instances/${enc(id)}/events/${enc(elementId)}`, { body: { data } });

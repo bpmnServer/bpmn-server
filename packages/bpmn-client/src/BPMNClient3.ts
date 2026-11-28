@@ -235,6 +235,8 @@ class Instances3 extends Area3 {
     get(id: string): Promise<any> { return this.client.call('GET', `/instances/${enc(id)}`); }
     /** Why it went the way it did, step by step. */
     rationale(id: string): Promise<any> { return this.client.call('GET', `/instances/${enc(id)}/rationale`); }
+    /** The model's picture of the case: { id, name, svg }, each element with its `data-element-id`, to mark what ran on it. */
+    diagram(id: string): Promise<{ id: string; name: string; svg: string }> { return this.client.call('GET', `/instances/${enc(id)}/diagram`); }
     /** A start event of the running instance: { instance }. */
     startEvent(id: string, elementId: string, data: object = {}): Promise<{ instance: any }> {
         return this.client.call('POST', `/instances/${enc(id)}/events/${enc(elementId)}`, { body: { data } });

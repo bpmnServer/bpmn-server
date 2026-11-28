@@ -3,6 +3,8 @@ import type { IListColumn, ILabelField } from '../../index.js';
 import { rationaleSteps } from '../../testing/rationale.js';
 import { labeledInstances } from './labels.js';
 import { CaseAccess } from '../caseAccess.js';
+import { bpmnToSvg } from '../bpmnToSvg.js';
+import { ViewHelper } from '../ViewHelper.js';
 
 /*
  * The instance operations, once (docs/design/api-v3.md): the instances a user may see, one with its items, why it went
@@ -41,6 +43,18 @@ const asItem = i => ({
     id: i.id, elementId: i.elementId, name: i.name, type: i.type, status: i.status, startedAt: i.startedAt, endedAt: i.endedAt ?? null,
     userName: i.userName, assignee: i.assignee, candidateUsers: i.candidateUsers, candidateGroups: i.candidateGroups, ...labelOf(i),
 });
+
+/**
+ * A model's picture as an application may put it in its page: no script, no event handler, no `javascript:` address and no
+ * foreignObject (HTML inside it). A picture is drawn from the model's diagram, which whoever designs the model wrote.
+ */
+export function safeSvg(svg: string): string {
+    return String(svg ?? '')
+        .replace(/<script[\s\S]*?<\/script\s*>/gi, '')
+        .replace(/<foreignObject[\s\S]*?<\/foreignObject\s*>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/(href\s*=\s*)("|')\s*javascript:[^"']*\2/gi, '$1$2#$2');
+}
 
 /** What an engine call answers: its instance, or the engine's errors as a 422. */
 function executed(context) {
@@ -232,6 +246,23 @@ export class InstanceOperations {
         const items = (instance.items ?? []).map(({ statusDetails, vars, ...item }) => ({ ...item, ...(item.data !== undefined ? { data: own(item.data) } : {}) }));
         const { savePoints, ...rest } = instance;
         return { instance: { ...rest, items, logs: [] }, access, rationale };
+    }
+
+    /**
+     * The model's picture for this case: { id, name, svg }, the SVG with each element's `data-element-id` (the elementId its items
+     * and the Rationale name), so an application can mark what ran on it. The model's, never a run's colours. For whoever sees the
+     * case fully (a summary or none: the same 404 as no such case).
+     */
+    async diagram(user: SecureUser, id: string) {
+        const { instance, access } = await this.findWithAccess(user, id);
+        if (access.see !== 'full') throw notFound();
+        const definitions = this.server.definitions;
+        let svg: string | null = instance.svg || await Promise.resolve(definitions.getSVG(instance.name)).catch(() => null);
+        // a picture saved before the elements carried their ids is drawn again from the model
+        if (!svg || !svg.includes('data-element-id'))
+            svg = (await bpmnToSvg(instance.source || await definitions.getSource(instance.name))) || svg;
+        if (!svg) throw notFound();
+        return { id: instance.id, name: instance.name, svg: safeSvg(ViewHelper.withoutRunMarks(svg)) };
     }
 
     /** Who was given its user tasks, and who may do what with it (CaseAccess.instanceAccess), for the instance page. */

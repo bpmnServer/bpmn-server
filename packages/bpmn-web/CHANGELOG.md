@@ -63,6 +63,11 @@ and here
 - **The service account a key acts as has defaults: `integration`, in `SYSTEM`.** `API_SERVICE_USER_NAME` and `API_SERVICE_USER_GROUPS` are no longer needed in `.env`: they were the one setting the API could not start without. Set them to use another account. A person's token never read them.
 - **The samples' `.env.example` is made from the settings schema** (`npm run features`, and `--check` in the gate): the commented settings between two marker lines, so it can not drift. `SERVE`, `DEMO_MODE` and the service account are no longer written into a new `.env` (`init`) or an example.
 ### Added
+- **`GET /api/v3/instances/{id}/diagram`** (docs/docs/api-v3.md): the model's picture of a case, `{ id, name, svg }`, each element carrying its
+  `data-element-id` (the `elementId` of the case's items and of the Rationale's events), so an application can mark what ran and
+  play the Rationale on it in its own page. The model's own colours, never a run's; no script, event handler, `javascript:` address or
+  foreignObject in it. For whoever sees the case fully (a summary or none: the 404 of no such case). `BPMNClient3.instances.diagram(id)`.
+  Test: `apps/testSampleApp/test/web/instance-diagram.test.mjs`.
 - **A handoff to a case** (docs/docs/handoffs.md): `POST /api/v3/handoffs` takes `page: { type: 'instance', id }`, and the link opens
   `/owf/instance/<id>`, the instance page for an end user, for a frame of the application: the diagram and Simulate (with its
   close-ups), the Rationale and the items; **no logs, no tokens, no actions on items, no model report**, and its data (the case's, each

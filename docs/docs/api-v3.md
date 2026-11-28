@@ -33,6 +33,7 @@ Errors are `{ "error": { "code", "message" } }`, with the status the error's kin
 | [GET /instances/{id}/access](#get-instancesidaccess) | Who was given its tasks, and who may do what with it (administrators) |
 | [GET /instances/{id}/notifications](#get-instancesidnotifications) | What its notification policies notified: whom, with what message, delivered or kept |
 | [GET /instances/{id}/rationale](#get-instancesidrationale) | Why it went the way it did, step by step |
+| [GET /instances/{id}/diagram](#get-instancesiddiagram) | The model's picture of this case, to mark what ran on it |
 | [POST /instances/{id}/events/{elementId}](#post-instancesideventselementid) | A start event of the running instance |
 | [POST /instances/{id}/restart](#post-instancesidrestart) | Run an item again, and the instance on from it |
 | [GET /models](#get-models) | The models, with where a person opens each |
@@ -341,6 +342,20 @@ Why it went the way it did, step by step.
 | Answer | Means | Body |
 |---|---|---|
 | 200 | Its steps | { id, name, status, data, steps } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### GET /instances/{id}/diagram
+
+The model's picture of this case, to mark what ran on it.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `id` | path | string | yes | The instance |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | Its picture | { id, name, svg } |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
 

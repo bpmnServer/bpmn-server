@@ -192,3 +192,11 @@ test('handoffs: a case, for its page in the application\'s frame', async () => {
   await c.handoffs.instance('ann', ['Employee'], 'c1', { returnTo: 'https://hr.example.com/hr/cases' });
   assert.deepEqual(requests[0].body, { userName: 'ann', groups: ['Employee'], page: { type: 'instance', id: 'c1' }, returnTo: 'https://hr.example.com/hr/cases' });
 });
+
+test('instances: the picture of a case', async () => {
+  reply = r => r.path.endsWith('/diagram') ? { body: { id: 'c1', name: 'leave', svg: '<svg/>' } } : { body: {} };
+  const c = new BPMNClient3({ url: base, apiKey: 'k' });
+  assert.deepEqual(await c.instances.diagram('c1'), { id: 'c1', name: 'leave', svg: '<svg/>' });
+  assert.equal(requests.at(-1).method, 'GET');
+  assert.equal(requests.at(-1).path, '/api/v3/instances/c1/diagram');
+});
