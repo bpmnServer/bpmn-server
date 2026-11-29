@@ -21,6 +21,7 @@ import { bpmnToSvg } from './bpmnToSvg.js';
 import { guardModelParams } from './middleware/modelName.js';
 import { afterWork, canDesign, isAdminGroups } from '../userAccess/roles.js';
 import { ruleAttributes } from './formAttributes.js';
+import { markdownHtml } from './markdown.js';
 
 /** Designers and administrators: who may do what with a case is theirs to see (the instance page's Assignment and access). */
 const worksOnModels = user => !!user && (isAdminGroups(user.userGroups) || canDesign(user));
@@ -28,6 +29,7 @@ const FORM_ONLY = new Set(['itemId', '_csrf', 'returnTo']);     // the form's ow
 
 
 var caseId = Math.floor(Math.random() * 10000);
+
 
 
 
@@ -268,7 +270,8 @@ export class Workflow extends Common {
                 // each field's rules as its input's attributes (formAttributes.ts)
                 const attrs = Object.fromEntries(fields.map(f => [f.id, ruleAttributes(f)]));
                 response.render('invokeItem', { node,
-                    id, fields, lookups, attrs, processName, elementId ,instance,vars ,returnTo
+                    id, fields, lookups, attrs, processName, elementId ,instance,vars ,returnTo,
+                    instructionsHtml: markdownHtml(page.instructions)
                 });
                 return;
             }
@@ -598,7 +601,7 @@ async function asPage<T>(request, response, operation: (api: PageApi) => Promise
 /** A task completed with this data, through API v3's operations: { execution } for afterOperation, or undefined when refused. */
 async function completeTask(request, response, id: string, data: object) {
     const done = await asPage(request, response, api => runProcess(serverOf(request), { itemId: id }, () => api.complete(id, data)));
-    return done && { execution: { id: done.instance.id } };
+    return done && { execution: { id: done.instance.id }, confirmation: done.confirmation };
 }
 
 async function afterOperation(request,response,result) {
@@ -606,6 +609,8 @@ async function afterOperation(request,response,result) {
     //console.log("isAuthenticated", request.isAuthenticated(), 'user', request.user);
     // let user = getSecureUser(request);
     let returnTo = (request.body && request.body.returnTo) || (request.query && request.query.returnTo);
+    // what the model confirms (docs/docs/documentation.md): shown once, on the page that follows
+    if (result.confirmation && request.flash) request.flash('confirmation', markdownHtml(result.confirmation));
     if (returnTo=='home')
         return display(request,response,'Show',[]);
     response.redirect(afterWork(request.user, result.execution.id));
@@ -628,12 +633,13 @@ async function instanceDetails(request,response,instanceId,version) {
  * An instance's page: a case from the store, or a test case from its file (`testCase`: testing/testCases.ts), shown
  * read-only, with the scenario it ran and the model it ran against.
  */
-async function renderInstance(request, response, instance, version?, testCase: any = null) {
-    let user = getSecureUser(request);
+export async function renderInstance(request, response, instance, version?, testCase: any = null, person: { rationale: any[] } | null = null) {
+    // a person an application handed here (routes/embed.ts) is themself, whatever REQUIRE_AUTHENTICATION says of the pages' sign-in
+    let user = person && request.embedUser ? request.embedUser : getSecureUser(request);
     await labelInstances(serverOf(request), [instance]).catch(() => { });
 
     let logs = instance.logs;
-    if (!logs)
+    if (!logs || person)
         logs = [];
     
     let svg = null;
@@ -675,22 +681,23 @@ async function renderInstance(request, response, instance, version?, testCase: a
         .filter(([, who]) => who != null && !(Array.isArray(who) && !who.length))
         .map(([name, who]) => ({ name, who: Array.isArray(who) ? who.join(', ') : String(who) }));
     // whom its notification policies told what (docs/docs/notification-policies.md), delivered or not
-    const notifications = testCase ? [] : await notificationsOf(serverOf(request), instance.id).catch(() => []);
+    const notifications = testCase || person ? [] : await notificationsOf(serverOf(request), instance.id).catch(() => []);
 
-    let decorations = JSON.stringify(ViewHelper.calculateDecorations(items,instance.tokens));
+    // a person is shown the steps, not the tokens that took them: none of the token marks
+    let decorations = JSON.stringify(ViewHelper.calculateDecorations(items, instance.tokens).filter(d => !person || d.type !== 'token'));
 
     response.render('InstanceDetails',
         {
-            instance, vars, actors, notifications, request, user,
+            instance, vars, actors, notifications, request, user, person: !!person, embed: !!person, framed: !!person,
             accessRules: def.accessRules,
             title: 'Instance Details',
             logs,items:items, svg,
             decorations, definition: defJson, lastItem,
-            rationale: rationaleSteps(logs, items, instance.startedAt),
+            rationale: person ? person.rationale : rationaleSteps(logs, items, instance.startedAt),
             // under it: its user tasks' assignment, after the fact; who may do what, for those who work on the models
             // a test case: what ran, read-only (no access asked, no actions)
             testCase,
-            access: testCase ? null : await (await pageApi(request, serverOf(request))).instanceAccess({ ...instance, items, logs }, worksOnModels(request.user)
+            access: testCase || person ? null : await (await pageApi(request, serverOf(request))).instanceAccess({ ...instance, items, logs }, worksOnModels(request.user)
                 ? await accessDirectory(request, serverOf(request)) : {}).catch(() => null),
             accessDetails: worksOnModels(request.user),
             // the model as the Report shows it (report/view.js): the instance's own source, else the model's

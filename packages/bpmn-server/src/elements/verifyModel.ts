@@ -15,6 +15,8 @@ import type { IBPMNServer } from '../interfaces/server.js';
 import { DMNEngine } from '../dmn/DMNEngine.js';
 import { DMNParser } from '../dmn/DMNParser.js';
 import { roleNames } from '../engine/Roles.js';
+import { documentationProblems, documentationText } from '../engine/Documentation.js';
+import { showIfProblem, showIfOf } from '../engine/ShowIf.js';
 import { contractNames, readAppContract, APP_CONTRACT_FILE } from '../engine/AppContract.js';
 import type { IAppContract } from '../engine/AppContract.js';
 
@@ -142,6 +144,22 @@ class ModelVerifier {
     checkLabel(def) {
         for (const name of legacyAttributes(def))
             this.add('warning', 'owf-attribute-legacy', `camunda:${name} is OWF's, not Camunda's: it is read, and the model editor saves it as owf:${name}.`, def);
+    }
+
+    /** Documentation's Instructions and Confirmation (engine/Documentation.ts): their placeholders are data paths. In the engine, not an add-on's. */
+    checkDocumentation(def, type?: string) {
+        for (const problem of documentationProblems(documentationText(def), type ?? def?.$type))
+            this.add(problem.severity, problem.code, problem.message, def);
+    }
+
+    /** A form field's owf:showIf (engine/ShowIf.ts) must parse. */
+    checkFormFields(node) {
+        const fields = node.getBehaviour?.(Behaviour_names.CamundaFormData)?.fields ?? [];
+        for (const field of fields) {
+            const text = showIfOf(field);
+            const problem = text === undefined ? null : showIfProblem(text);
+            if (problem) this.add('error', 'field-showif', `Field '${field.id}': owf:showIf "${text}": ${problem}.`, node.def);
+        }
     }
 
     add(severity: ModelIssueSeverity, code: string, message: string, element?) {
@@ -497,6 +515,7 @@ class ModelVerifier {
         definition.processes.forEach(proc => {
             this.processId = proc.id;
             this.checkLabel(proc.def || proc);
+            this.checkDocumentation(proc.def || proc, 'bpmn:Process');
             if (checkScripts) proc.scripts?.forEach((scripts, event) => scripts.forEach(s => this.checkScript(s, `process '${event}' script`, proc.def || proc)));
         });
 
@@ -504,6 +523,8 @@ class ModelVerifier {
             this.processId = node.processId;
             const def = node.def || {};
             this.checkLabel(def);
+            this.checkDocumentation(def, node.type);
+            this.checkFormFields(node);
             if (checkScripts) {
                 node.scripts?.forEach((scripts, event) => scripts.forEach(s => this.checkScript(s, `'${event}' script`, def)));
                 if (node.type == 'bpmn:ScriptTask' && def.script)

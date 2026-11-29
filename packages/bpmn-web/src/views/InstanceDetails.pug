@@ -102,18 +102,20 @@ block content
   main#instances.instance-page
     header.instance-page-header
       div
+        //- person: a case an application handed a person to (routes/embed.ts): no way into this server's own pages
         if testCase
           a.instance-back(href=`/test-cases/${encodeURIComponent(testCase.model)}`)
             i.fa.fa-arrow-left(aria-hidden="true")
             | Back to test cases
-        else
+        else if !person
           a.instance-back(href="/#instances")
             i.fa.fa-arrow-left(aria-hidden="true")
             | Back to instances
         h1 #{testCase ? 'Test case' : title}
         p.instance-subtitle #{instance.label && instance.label !== instance.name ? instance.label + ' · ' + instance.name : instance.name}
-        p.instance-guide
-          a.guide-link(href=`/guide/${encodeURIComponent(instance.name)}`) How this process goes
+        unless person
+          p.instance-guide
+            a.guide-link(href=`/guide/${encodeURIComponent(instance.name)}`) How this process goes
       span.instance-id(title=instance.id) ID: #{instance.id}
         if String(instance.id || '').startsWith('test-')
           span.status-badge.status-test(title="A test run's case: an ordinary case, marked so") test
@@ -186,9 +188,10 @@ block content
       .instance-card-heading
         h2#diagram-heading Process diagram
         .instance-toolbar
-          button#showTokens.btn.btn-default(type="button", onclick="$('.decor-token').toggle()")
-            i.fa.fa-map-marker(aria-hidden="true")
-            | Show tokens
+          unless person
+            button#showTokens.btn.btn-default(type="button", onclick="$('.decor-token').toggle()")
+              i.fa.fa-map-marker(aria-hidden="true")
+              | Show tokens
           //- instance.js (modeler/src/instance/view.js): the editor's Simulate, on this diagram
           button#startSimulation.btn.btn-default(type="button", disabled, aria-pressed="false", title="The run on the diagram one change at a time, as the editor's Test tab shows it")
             i.fa.fa-play(aria-hidden="true")
@@ -370,7 +373,8 @@ block content
               th(scope="col") Status
               th(scope="col") Type
               th(scope="col") User
-              th(scope="col") Action
+              unless person
+                th(scope="col") Action
               th(scope="col") Assignee
               th(scope="col") Candidate users
               th(scope="col") Candidate groups
@@ -403,17 +407,19 @@ block content
                     div.item-error #{item.statusDetails.error}
                 td.instance-nowrap #{item.type}
                 td #{item.userName}
-                td.instance-actions
-                  //- a test case from its file: nothing to act on
-                  if !testCase && item.status === 'error' && user && user.isAdmin()
-                    form.retry-form(action="/retryItem" method="post")
-                      input(type="hidden" name="_csrf" value=_csrf)
-                      input(type="hidden" name="itemId" value=item.id)
-                      button.btn.btn-primary.btn-xs(type="submit" title="Run the task's work again") Retry
-                  if label && !testCase
-                    a.btn.btn-primary.btn-xs(href=`/invokeItem${ref}`) #{label}
-                    if label2
-                      a.btn.btn-default.btn-xs(href=`/assign${ref}`) #{label2}
+                //- a person is shown what happened, never given actions on it: the person's tasks are in the application
+                unless person
+                  td.instance-actions
+                    //- a test case from its file: nothing to act on
+                    if !testCase && item.status === 'error' && user && user.isAdmin()
+                      form.retry-form(action="/retryItem" method="post")
+                        input(type="hidden" name="_csrf" value=_csrf)
+                        input(type="hidden" name="itemId" value=item.id)
+                        button.btn.btn-primary.btn-xs(type="submit" title="Run the task's work again") Retry
+                    if label && !testCase
+                      a.btn.btn-primary.btn-xs(href=`/invokeItem${ref}`) #{label}
+                      if label2
+                        a.btn.btn-default.btn-xs(href=`/assign${ref}`) #{label2}
                 td #{item.assignee}
                 td #{item.candidateUsers}
                 td #{item.candidateGroups}
@@ -422,30 +428,35 @@ block content
                 td #{item.priority}
             if !items || !items.length
               tr
-                td(colspan="15") No items to show.
+                td(colspan=person ? 14 : 15) No items to show.
 
-    section.instance-card.instance-collapsible(aria-labelledby="docs-heading")
-      .instance-card-heading
-        h2#docs-heading Model report
-        button#showDoc.btn.btn-default(type="button", onclick="showDocs()", aria-expanded="false", aria-controls="docs", aria-label="Toggle the model report")
-          i.fa.fa-chevron-down(aria-hidden="true")
-      #docs.instance-report(hidden)
-        script(type="application/json" data-report-source="model-report")!= modelJson
-        #model-report
-      script(src=asset("/modeler/report.js") defer)
+    //- the model report and the logs are for those who work on the models, not for a person an application handed here
+    unless person
+      section.instance-card.instance-collapsible(aria-labelledby="docs-heading")
+        .instance-card-heading
+          h2#docs-heading Model report
+          button#showDoc.btn.btn-default(type="button", onclick="showDocs()", aria-expanded="false", aria-controls="docs", aria-label="Toggle the model report")
+            i.fa.fa-chevron-down(aria-hidden="true")
+        #docs.instance-report(hidden)
+          script(type="application/json" data-report-source="model-report")!= modelJson
+          #model-report
+        script(src=asset("/modeler/report.js") defer)
 
-    section.instance-card.instance-collapsible(aria-labelledby="logs-heading")
-      .instance-card-heading
-        h2#logs-heading Instance logs
-        button#showHide.btn.btn-default(type="button", onclick="showLogs()", aria-expanded="false", aria-controls="logs", aria-label="Toggle instance logs")
-          i.fa.fa-chevron-down(aria-hidden="true")
-      #logs.instance-table-scroll(hidden)
-        table.instance-table
-          tbody
-            each log in (logs || [])
-              tr.log-row
-                td.instance-nowrap #{prettyDate(log.date)}
-                td(class=log.type === 'decision' ? 'log-decision' : undefined) #{log.message}
-            if !logs || !logs.length
-              tr
-                td(colspan="2") No logs to show.
+      section.instance-card.instance-collapsible(aria-labelledby="logs-heading")
+        .instance-card-heading
+          h2#logs-heading Instance logs
+          button#showHide.btn.btn-default(type="button", onclick="showLogs()", aria-expanded="false", aria-controls="logs", aria-label="Toggle instance logs")
+            i.fa.fa-chevron-down(aria-hidden="true")
+        #logs.instance-table-scroll(hidden)
+          table.instance-table
+            tbody
+              each log in (logs || [])
+                tr.log-row
+                  td.instance-nowrap #{prettyDate(log.date)}
+                  td(class=log.type === 'decision' ? 'log-decision' : undefined) #{log.message}
+              if !logs || !logs.length
+                tr
+                  td(colspan="2") No logs to show.
+    //- Simulate's close-ups read the model (its flows, forms and conditions) from here; the report itself is not shown to a person
+    if person
+      script(type="application/json" data-report-source="model-report")!= modelJson

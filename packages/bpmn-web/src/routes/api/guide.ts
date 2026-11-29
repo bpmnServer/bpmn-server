@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AstBuilder, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin';
 import { IdGenerator } from '@cucumber/messages';
-import { BPMNAPI, SecureUser, owfAttribute } from '../../index.js';
+import { BPMNAPI, SecureUser, owfAttribute, documentationOf } from '../../index.js';
 import { canDesign, isAdminGroups } from '../../userAccess/roles.js';
 import { modelDescription } from '../../testing/modelCoverage.js';
 import { listTestCases } from '../../testing/testCases.js';
@@ -143,9 +143,10 @@ export class GuideOperations {
 /** A definition's nodes, as a list (the definition keeps them by id). */
 const nodesOf = (definition): any[] => definition.nodes instanceof Map ? [...definition.nodes.values()] : [...(definition.nodes ?? [])];
 
-/** An element's documentation, as text. */
+/** An element's documentation, as text: what it is. Not its Instructions and Confirmation (engine/Documentation.ts), they are for the person doing it. */
 function docs(def): string {
-    return (def?.documentation ?? []).map(d => d.text).filter(Boolean).join('\n').replace(/\\n/g, '\n').trim();
+    const text = (def?.documentation ?? []).map(d => d.text).filter(Boolean).join('\n').replace(/\\n/g, '\n').trim();
+    return documentationOf({ documentation: [{ text }] }, def?.$type).documentation ?? '';
 }
 
 /**

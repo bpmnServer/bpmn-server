@@ -7,6 +7,7 @@ import { checkModel } from '../../runtime/modelVerification.js';
 import { loadFeatureText, saveFeatureText } from '../../testing/scenarios.js';
 import { designDisabled, canDesign } from '../../userAccess/roles.js';
 import { formOf } from './tasks.js';
+import { documentationOf } from '../../index.js';
 
 /*
  * The model operations, once (docs/design/api-v3.md): what a client building workflows does with models and their
@@ -169,9 +170,10 @@ export class ModelOperations {
         const node = definition.getNodeById(elementId);
         if (!node) throw new ModelError(404, `No element ${elementId} in ${name}`, 'ELEMENT_NOT_FOUND');
         const attrs = node.def?.$attrs ?? {};
-        const documentation = (node.def?.documentation ?? []).map(d => d.text).join('\n') || undefined;
+        // what it is, and (a start event, a user task) its Instructions and Confirmation as the model wrote them, placeholders and all
+        const { documentation, instructions, confirmation } = documentationOf(node.def, node.type);
         return {
-            id: node.id, type: node.type, name: node.name ?? null, documentation,
+            id: node.id, type: node.type, name: node.name ?? null, documentation, instructions, confirmation,
             lane: node.lane || undefined,
             assignment: {
                 assignee: attrs['camunda:assignee'], candidateUsers: listOf(attrs['camunda:candidateUsers']),

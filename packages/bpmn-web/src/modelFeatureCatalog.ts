@@ -340,6 +340,22 @@ export const MODEL_FEATURES: { id: string, name: string, area: string, xml: stri
         ]
     },
     {
+        "id": "end-user-instructions",
+        "name": "Documentation, instructions and confirmation",
+        "area": "application",
+        "xml": [
+            "bpmn:documentation"
+        ]
+    },
+    {
+        "id": "form-field-showif",
+        "name": "Form fields shown only when there is something to show",
+        "area": "application",
+        "xml": [
+            "[owf:showIf]"
+        ]
+    },
+    {
         "id": "connectors",
         "name": "REST connectors (OpenAPI)",
         "area": "connectors",

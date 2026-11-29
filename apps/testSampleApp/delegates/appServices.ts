@@ -17,6 +17,22 @@ class AppServices {
     constructor(delegate) {
         this.appDelegate = delegate;
     }
+    /**
+     * A case id that is never used twice: the prefix, the year and a number, e.g. `LV-2026-0007`. The number comes from the
+     * data store's counter, so cases that start at once, or on several servers, never share one. A start event's script
+     * (a promise it returns is waited for; a script can not `await`):
+     *
+     *     if (data.caseId) return;
+     *     return appServices.newCaseId('LV').then(id => { data.caseId = id; });
+     *
+     * The number starts again each year (the counter is for the prefix and the year).
+     */
+    async newCaseId(prefix: string, context?) {
+        const year = new Date().getUTCFullYear();
+        const key = `${prefix}-${year}`;
+        const n = await this.appDelegate.server.dataStore.nextSequence('caseId', key);
+        return `${key}-${String(n).padStart(4, '0')}`;
+    }
     /** The sample's Leave Application: HR's system records the approved leave (here, the log), or refuses it as RecordFailed. */
     async recordLeave({ requester, days }, context) {
         if (!requester || !(days > 0))

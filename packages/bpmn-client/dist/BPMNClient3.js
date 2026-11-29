@@ -196,7 +196,7 @@ class Tasks3 extends Area3 {
     get(id) { return this.client.call('GET', `/tasks/${enc(id)}`); }
     /** The task becomes this user's: { task }. */
     claim(id) { return this.client.call('POST', `/tasks/${enc(id)}/claim`); }
-    /** Complete the task, recording this user: { task, instance }. */
+    /** Complete the task, recording this user: { task, instance, confirmation? } (confirmation: the model's ## Confirmation, Markdown, filled in; absent when it has none). */
     complete(id, data = {}) {
         return this.client.call('POST', `/tasks/${enc(id)}/complete`, { body: { data } });
     }
@@ -324,6 +324,13 @@ class Handoffs3 extends Area3 {
     /** A handoff to a task's form, for this person. */
     task(userName, groups, taskId, options = {}) {
         return this.issue(userName, groups, { type: 'task', id: taskId }, options);
+    }
+    /**
+     * A handoff to a case, for this person: its page as OWF draws it (diagram, Simulate with its close-ups, the steps), read-only, with
+     * no logs, tokens or actions, and its data as the case's policy lets them read it. For a frame: `returnTo`'s origin may frame it.
+     */
+    instance(userName, groups, instanceId, options = {}) {
+        return this.issue(userName, groups, { type: 'instance', id: instanceId }, options);
     }
     /** A handoff to a process's start form, for this person (`startNodeId`: its start event; none: the first they may use). */
     start(userName, groups, process, options = {}) {

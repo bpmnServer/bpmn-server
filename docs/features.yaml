@@ -459,6 +459,30 @@ features:
     docs: [docs/docs/list-columns.md]
     code: [packages/bpmn-server/src/engine/ListColumns.ts, packages/bpmn-web/src/routes/listView.ts, packages/bpmn-web/src/views/includes/listColumns.pug, packages/bpmn-web/public/javascripts/list-columns.js, packages/bpmn-web/src/routes/api/instances.ts, packages/bpmn-web/src/routes/api/tasks.ts]
     tests: [packages/bpmn-server/test/list-columns.test.mjs, apps/testSampleApp/test/web/list-columns.test.mjs, apps/testSampleApp/test/ui/list-columns.test.mjs, apps/testSampleApp/test/web/security-policies.test.mjs]
+  - id: end-user-instructions
+    area: application
+    name: "Documentation, instructions and confirmation"
+    what: "One bpmn:documentation, in Markdown, says what an element is, what to do before (## Instructions) and what happened after (## Confirmation), the last two for a start event and a user task, all optional; placeholders (${data.x}, ${assignee}, ${completedBy}) filled in from the data the person may read, a missing value left out; verifyModel checks them (documentation-placeholder); API v3 gives the instructions with a startable process and a pending task, the confirmation in the answer of a successful start and completion, as Markdown. No new XML, nothing stored."
+    xml: ["bpmn:documentation"]
+    docs: [docs/docs/documentation.md, docs/docs/api-v3.md]
+    code: [packages/bpmn-server/src/engine/Documentation.ts, packages/bpmn-server/src/elements/verifyModel.ts, packages/bpmn-web/src/routes/api/tasks.ts, packages/bpmn-web/src/routes/api/models.ts, packages/bpmn-web/src/routes/api/v3.ts, packages/bpmn-web/src/routes/markdown.ts, packages/bpmn-web/src/views/includes/flash.pug, packages/bpmn-web/src/views/invokeItem.pug, packages/bpmn-web/src/views/dashboards/start.pug]
+    tests: [apps/testSampleApp/test/web/api-v3-documentation.test.mjs, apps/testSampleApp/test/web/end-user-guidance.test.mjs]
+  - id: form-field-showif
+    area: application
+    name: "Form fields shown only when there is something to show"
+    what: "owf:showIf on a camunda:formField says when the field is there: a path alone when the case has a value there, or a comparison (==, !=, <, <=, >, >=, &&, ||, !) of the case's data; read as written, no script. A field that is not there is left out of the form API v3 gives, with its label, and its rules (required) are not asked. With the existing readonly rule the field only displays. verifyModel checks the condition (field-showif)."
+    xml: ["[owf:showIf]"]
+    docs: [docs/docs/form-fields.md, docs/docs/form-rules.md]
+    code: [packages/bpmn-server/src/engine/ShowIf.ts, packages/bpmn-server/src/elements/FormRules.ts, packages/bpmn-server/src/elements/verifyModel.ts, packages/bpmn-web/src/routes/api/tasks.ts]
+    tests: [packages/bpmn-server/test/form-showif.test.mjs, apps/testSampleApp/test/web/api-v3-form-fields.test.mjs]
+  - id: case-id-service
+    area: application
+    name: "A unique case id from the application's service"
+    what: "dataStore.nextSequence(name, key) is a counter that never gives one number twice (also at once, on several servers), kept in the data store (wf_counters, a unique index). The sample's appServices.newCaseId(prefix) makes LV-2026-0001 from it, for a start event's script: `return appServices.newCaseId('LV').then(id => { data.caseId = id; })`. Nothing in the model's XML."
+    xml: []
+    docs: [docs/docs/case-id.md]
+    code: [packages/bpmn-server/src/datastore/DataStore.ts, packages/bpmn-server/src/interfaces/datastore.ts, apps/testSampleApp/delegates/appServices.ts]
+    tests: [packages/bpmn-server/test/case-id.test.mjs, apps/testSampleApp/test/web/end-user-guidance.test.mjs]
 # -------------------------------------------------------------------------------------------------------- connectors
   - id: connectors
     area: connectors
@@ -709,10 +733,10 @@ features:
   - id: handoff
     area: api
     name: "Handoff: a person sent to one page of OWF"
-    what: "An application's back end asks for a one-visit link (POST /api/v3/handoffs, the service key) for one of its people and one task or one process's start form; the browser opens it and gets that form, with no menu and no second sign-in, through a short session that opens that page and nothing else. The task is completed as that person (the model's rules and the case's security apply), then they go to returnTo. A link is spent by its first visit and lasts a minute (at most 5); the groups SYSTEM, ADMIN and DESIGNER are refused, as for a token."
+    what: "An application's back end asks for a one-visit link (POST /api/v3/handoffs, the service key) for one of its people and one task, one process's start form or one case; the browser opens it and gets that page, with no menu and no second sign-in, through a short session that opens that page and nothing else. The task is completed as that person (the model's rules and the case's security apply), then they go to returnTo. A case is the instance page for an end user, in a frame of the application (the origin of returnTo): the diagram, Simulate with its close-ups, the Rationale and the items; no logs, tokens, actions or report, and its data (the case's, each item's, each step's) only as the case's security policy lets that person read it. A link is spent by its first visit and lasts a minute (at most 5); the groups SYSTEM, ADMIN and DESIGNER are refused, as for a token."
     docs: [docs/docs/handoffs.md, docs/docs/api-v3.md, docs/design/roadmap-3.8.md]
-    code: [packages/bpmn-web/src/routes/api/handoffs.ts, packages/bpmn-web/src/routes/embed.ts, packages/bpmn-web/src/routes/api/v3.ts, packages/bpmn-web/src/routes/api/pageClient.ts, packages/bpmn-web/src/views/invokeItem.pug, packages/bpmn-web/src/views/embedStart.pug, packages/bpmn-web/src/views/layout.pug]
-    tests: [apps/testSampleApp/test/web/embed-handoff.test.mjs, apps/testSampleApp/test/web/embed-start.test.mjs]
+    code: [packages/bpmn-web/src/routes/api/handoffs.ts, packages/bpmn-web/src/routes/embed.ts, packages/bpmn-web/src/routes/api/v3.ts, packages/bpmn-web/src/routes/api/pageClient.ts, packages/bpmn-web/src/views/invokeItem.pug, packages/bpmn-web/src/views/embedStart.pug, packages/bpmn-web/src/views/InstanceDetails.pug, packages/bpmn-web/src/views/layout.pug]
+    tests: [apps/testSampleApp/test/web/embed-handoff.test.mjs, apps/testSampleApp/test/web/embed-start.test.mjs, apps/testSampleApp/test/web/embed-instance.test.mjs]
   - id: e2e-runner
     area: cli
     name: "The browser test of an integrated application"
@@ -726,7 +750,7 @@ features:
     what: "The console's sv <service> [JSON input] (and engine.callService) calls one of the application's services the way a service task does, with no model and no case: the delegate's services provider, the service by its dotted name. It answers ok or failed with the output or the error (code and message) and the time; a service that raises a BPMN error (RecordFailed) is shown as failed with that code, not passed; a service that is not there, or that needs a case's item, says so. To test an integration point (managerOf, recordLeave, notifyUsers) before any model, in a test environment where what it writes is test data. Exit 1 on a failure."
     docs: [docs/docs/connectors.md, docs/docs/ai/integrating-an-application.md]
     code: [packages/bpmn-server/src/server/EngineService.ts, packages/bpmn-server/src/server/LaunchedServer.ts, packages/bpmn-web/src/console.ts]
-    tests: [packages/bpmn-server/test/call-service.test.mjs]
+    tests: [packages/bpmn-server/test/call-service.test.mjs, apps/testSampleApp/test/web/service-call-sample.test.mjs]
   - id: acting-user
     area: connectors
     name: "Who each request is for travels with every call"

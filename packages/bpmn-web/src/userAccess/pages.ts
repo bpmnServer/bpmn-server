@@ -28,6 +28,8 @@ export function pageSessions(app) {
 		res.locals.errors = req.flash("errors");
 		res.locals.successes = req.flash("success");
 		res.locals.info = req.flash("info");
+		// a confirmation the model wrote (docs/docs/documentation.md): HTML made from Markdown by routes/markdown.ts, shown once
+		res.locals.confirmations = req.flash("confirmation");
 		next();
 	});
 	// CSRF protection for the session-authenticated UI. The API routers authenticate with an

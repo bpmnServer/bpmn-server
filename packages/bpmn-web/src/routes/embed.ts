@@ -8,10 +8,13 @@ import { Handoffs, type HandoffPage } from './api/handoffs.js';
 import { tokenUser } from './api/tokens.js';
 import { hasFormKey } from './formKey.js';
 import { formFieldLookup } from '../index.js';
+import { markdownHtml } from './markdown.js';
+import { labelInstances } from '../index.js';
 import { ruleAttributes } from './formAttributes.js';
+import { renderInstance } from './workflow.js';
 
 /*
- * The pages an application hands a person to (docs/docs/handoffs.md): one task's form, or one process's start form, without
+ * The pages an application hands a person to (docs/docs/handoffs.md): one task's form, one process's start form, or one case, without
  * this server's menu, for a person the application has signed in. They arrive with a handoff (POST /api/v3/handoffs: a link
  * good for one visit), which is traded for a short session that holds the person, the one page and where to go when it is done.
  * That session opens this page and its choices and nothing else of this server: the pages' own sign-in and menu are not in the
@@ -27,12 +30,12 @@ const handoffs = req => { const server = serverOf(req); let h = handoffsOf.get(s
 const FORM_ONLY = new Set(['itemId', '_csrf', 'returnTo', 'processName', 'startNodeId']);
 
 /** What the session holds: the person, the one page, and where to go when it is done. */
-interface EmbedSession { userName: string; groups: string[]; page: HandoffPage; returnTo?: string; expiresAt: number }
+interface EmbedSession { userName: string; groups: string[]; page: HandoffPage; returnTo?: string; stylesheet?: string; instance?: string; expiresAt: number }
 /** The session, when it is for this page (a task by its id, a start form by its process) and has not lapsed. */
-const held = (req, type: 'task' | 'start', name: string): EmbedSession | null => {
+const held = (req, type: 'task' | 'start' | 'instance', name: string): EmbedSession | null => {
     const kept: EmbedSession | undefined = req.session?.embed;
     if (!kept || kept.expiresAt <= Date.now() || kept.page.type !== type) return null;
-    return (kept.page.type === 'task' ? kept.page.id : kept.page.process) === name ? kept : null;
+    return (kept.page.type === 'start' ? kept.page.process : kept.page.id) === name ? kept : null;
 };
 /** The person the session stands for, as API v3 would act for them: the pages' client takes it from the request. */
 const actAs = (req, kept: EmbedSession): SecureUser =>
@@ -46,6 +49,21 @@ const withParams = (address: string, params: Record<string, string>) => {
     return text ? `${path}?${text}` : path;
 };
 
+/**
+ * A case's page is meant to sit in a frame of the application that handed the person to it, and of no other site: its origin is
+ * the one of `returnTo` (an http or https address of the application, given with the handoff by the service key). Everything else
+ * of this server keeps helmet's X-Frame-Options (a page in a frame of its own origin only). No `returnTo`: no frame.
+ */
+const frameOf = (kept: EmbedSession): string | null => {
+    try { const url = new URL(kept.returnTo ?? ''); return /^https?:$/.test(url.protocol) ? url.origin : null; } catch { return null; }
+};
+
+/** A case's label as the lists show it; none when labels can't be made. */
+async function caseLabelOf(server, instance): Promise<string | undefined> {
+    try { const copy = { ...instance }; await labelInstances(server, [copy]); return copy.label?.text ?? (typeof copy.label === 'string' ? copy.label : undefined); }
+    catch { return undefined; }
+}
+
 export function embedRouter() {
     const router = express.Router();
 
@@ -53,17 +71,17 @@ export function embedRouter() {
      * The link: a handoff opens a page and is spent (the address then goes to the page without it); the session after.
      * `type` and `name` are what the address is for.
      */
-    const arrive = (type: 'task' | 'start', show: (req, res, kept: EmbedSession, name: string) => Promise<any>) => async (req, res, next) => {
+    const arrive = (type: 'task' | 'start' | 'instance', show: (req, res, kept: EmbedSession, name: string) => Promise<any>) => async (req, res, next) => {
         try {
             const name = req.params.id ?? req.params.process;
             if (typeof req.query.handoff === 'string') {
                 if (!req.session) return answerMessage(req, res, 501, 'This server has no sessions to hold a handoff');
                 const taken = await handoffs(req).redeem(req.query.handoff);
-                const meant = taken && taken.page.type === type && (taken.page.type === 'task' ? taken.page.id : taken.page.process) === name;
+                const meant = taken && taken.page.type === type && (taken.page.type === 'start' ? taken.page.process : taken.page.id) === name;
                 if (!taken || !meant)
                     return answerMessage(req, res, 403, 'This link has been used, or has expired: open the page again from the application');
                 (req.session as any).embed = {
-                    userName: taken.userName, groups: taken.groups, page: taken.page, returnTo: taken.returnTo, expiresAt: Date.now() + SESSION_MINUTES * 60_000,
+                    userName: taken.userName, groups: taken.groups, page: taken.page, returnTo: taken.returnTo, stylesheet: taken.stylesheet, expiresAt: Date.now() + SESSION_MINUTES * 60_000,
                 } as EmbedSession;
                 return req.session.save(error => error ? next(error) : res.redirect(`/owf/${type}/${encodeURIComponent(name)}`));
             }
@@ -96,14 +114,47 @@ export function embedRouter() {
         if (hasFormKey(formKey)) return answerMessage(req, res, 409, "This task has a form of the application's own: open it there");
         const lookups = Object.fromEntries((fields ?? []).map(f => [f.id, formFieldLookup(f)]).filter(([, lookup]) => lookup));
         const attrs = Object.fromEntries((fields ?? []).map(f => [f.id, ruleAttributes(f)]));
+        // what the case is called (its model's label, else <model> #<caseId>): the person sees which case this is
+        const caseLabel = await caseLabelOf(serverOf(req), instance);
         res.render('invokeItem', {
-            node, id, fields: fields ?? [], lookups, attrs, instance, vars: ViewHelper.formatData(instance.data || {}),
+            node, id, fields: fields ?? [], lookups, attrs, instance, vars: ViewHelper.formatData(instance.data || {}), instructionsHtml: markdownHtml(page.instructions),
             processName: page.task.processName ?? instance.name, elementId: page.task.elementId, returnTo: undefined,
-            embed: true, formAction: `/owf/task/${encodeURIComponent(id)}`, choicesBase: '/owf/choices/task',
+            embed: true, stylesheet: kept.stylesheet, caseLabel, taskName: page.task.name ?? node?.name,
+            formAction: `/owf/task/${encodeURIComponent(id)}`, choicesBase: '/owf/choices/task',
         });
     }));
 
     // the task completed, as that person; then where the application said to go (the session ends: it was for this task)
+    /**
+     * Where a person goes when a page is done (docs/docs/handoffs.md): to the next task of the same case that is theirs to do (a new
+     * short session for that one task, as the same person with the same `returnTo` and look), else, when the model confirms what
+     * was done, a page that says it with a way back, else back to the application. The confirmation of a step that goes on to a next
+     * one is shown at the top of that next page.
+     */
+    const finish = async (req, res, kept: EmbedSession, { instanceId, next, confirmation, params = {} }: { instanceId?: string; next?: { id: string } | null; confirmation?: string; params?: Record<string, string> }) => {
+        const html = markdownHtml(confirmation);
+        // the case a start made goes with the person to the end, so the application is told which it was when they come back
+        params = { ...(kept.instance ? { instance: kept.instance } : {}), ...params };
+        if (next?.id) {
+            (req.session as any).embed = { ...kept, instance: params.instance ?? instanceId, page: { type: 'task', id: next.id }, expiresAt: Date.now() + SESSION_MINUTES * 60_000 } as EmbedSession;
+            if (html && typeof req.flash === 'function') req.flash('confirmation', html);
+            return req.session.save(() => res.redirect(`/owf/task/${encodeURIComponent(next.id)}`));
+        }
+        if (!html) return done(req, res, kept, params);
+        const to = kept.returnTo ? withParams(kept.returnTo, params) : null;
+        delete (req.session as any).embed;
+        return req.session.save(() => res.render('embedDone', { title: 'Done', embed: true, stylesheet: kept.stylesheet, confirmationHtml: html, to }));
+    };
+    /** The next task of the case that is this person's to do (their waiting tasks, as the operations list them); none: null. */
+    const nextTask = async (req, instanceId: string | undefined, not?: string) => {
+        if (!instanceId) return null;
+        try {
+            const waiting = await (await pageApi(req, serverOf(req))).waiting(200);
+            return (waiting ?? []).find(t => t.instanceId === instanceId && t.id !== not) ?? null;
+        }
+        catch { return null; }
+    };
+
     router.post('/task/:id', async (req, res, next) => {
         try {
             const id = req.params.id;
@@ -113,15 +164,30 @@ export function embedRouter() {
             const data = {};
             for (const [key, value] of Object.entries(req.body ?? {}))
                 if (!FORM_ONLY.has(key)) data[key] = value;
+            let completed;
             try {
                 const api = await pageApi(req, serverOf(req));
-                await runProcess(serverOf(req), { itemId: id }, () => api.complete(id, data));
+                completed = await runProcess(serverOf(req), { itemId: id }, () => api.complete(id, data));
             }
             catch (error) { if (refused(req, res, error)) return; throw error; }
-            return done(req, res, kept);
+            const instanceId = completed?.instance?.id;
+            return finish(req, res, kept, { instanceId, next: await nextTask(req, instanceId, id), confirmation: completed?.confirmation });
         }
         catch (error) { next(error); }
     });
+
+    // ---- a case, as the instance page draws it for a person: read-only, no logs, no tokens, no actions on its items, its data as
+    // the case's security policy lets this person read it (routes/api/instances.ts personPage). Nothing is posted from it.
+    router.get('/instance/:id', arrive('instance', async (req, res, kept, id) => {
+        let page;
+        try { page = await (await pageApi(req, serverOf(req))).personPage(id); }
+        catch (error) { if (refused(req, res, error)) return; throw error; }
+        const frame = frameOf(kept);
+        if (frame) { res.removeHeader('X-Frame-Options'); res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${frame}`); }
+        if (page.summaryOnly)
+            return res.render('instanceSummary', { title: page.summaryOnly.label || page.summaryOnly.name, item: page.summaryOnly, embed: true });
+        return renderInstance(req, res, page.instance, undefined, null, { rationale: page.rationale });
+    }));
 
     // ---- a process's start form
     router.get('/start/:process', arrive('start', async (req, res, kept, processName) => {
@@ -134,8 +200,8 @@ export function embedRouter() {
         if (hasFormKey(start.form?.formKey)) return answerMessage(req, res, 409, "This process has a start form of the application's own: open it there");
         res.render('embedStart', {
             title: start.name || processName, processName,
-            start: { processName, startNodeId: start.startNodeId, name: start.name, fields: start.form?.fields ?? [] },
-            embed: true, formAction: `/owf/start/${encodeURIComponent(processName)}`, choicesBase: '/owf/choices/start',
+            start: { processName, startNodeId: start.startNodeId, name: start.name, fields: start.form?.fields ?? [], instructionsHtml: markdownHtml(start.instructions) },
+            embed: true, stylesheet: kept.stylesheet, formAction: `/owf/start/${encodeURIComponent(processName)}`, choicesBase: '/owf/choices/start',
         });
     }));
 
@@ -157,7 +223,9 @@ export function embedRouter() {
                 started = await runProcess(serverOf(req), { processName }, () => api.start(processName, { data, startNodeId }));
             }
             catch (error) { if (refused(req, res, error)) return; throw error; }
-            return done(req, res, kept, { instance: started.instance.id });
+            // the start's own first task for this person, else any other of the case that is theirs
+            const first = started.task?.id ? started.task : await nextTask(req, started.instance.id);
+            return finish(req, res, kept, { instanceId: started.instance.id, next: first, confirmation: started.confirmation, params: { instance: started.instance.id } });
         }
         catch (error) { next(error); }
     });

@@ -38,6 +38,7 @@ import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
 import { INTEGRATION_POINTS, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
 import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
 import type { IAddOnManifest } from '../index.js';
+import { markdownHtml } from './markdown.js';
 
 const handler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -160,7 +161,7 @@ export class Dashboards extends Common {
         });
         // v3's startable processes as the start forms' views have them: their fields, from the form
         // formKey: the application's own page for this start event, when the model names one (docs/design/form-keys.md)
-        const startsOf = (items) => items.map(s => ({ processName: s.processName, startNodeId: s.startNodeId, name: s.name, fields: s.form?.fields ?? [], formKey: s.form?.formKey }));
+        const startsOf = (items) => items.map(s => ({ processName: s.processName, startNodeId: s.startNodeId, name: s.name, fields: s.form?.fields ?? [], formKey: s.form?.formKey, instructionsHtml: markdownHtml(s.instructions) }));
         /**
          * Each start event's `formAddress`: where its own page is, with the process
          * and element added (form-keys.md §4). Absent when it has no form key, or it is blank —
@@ -257,6 +258,7 @@ export class Dashboards extends Common {
             const api = await pageApi(req, server);
             const started = await runProcess(server, { processName }, () =>
                 api.start(processName, { data, startNodeId: startNodeId || undefined }));
+            if (started.confirmation) req.flash('confirmation', markdownHtml(started.confirmation));
             res.redirect(afterWork(req.user, started.instance.id));
         }));
 

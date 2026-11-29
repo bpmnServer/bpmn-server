@@ -10,14 +10,15 @@ neither, do Part 1.
 | Part | What | Done when |
 |---|---|---|
 | **1. The services** | OWF calls the application: the operations the models need (people, managers, records, delivery), as connectors to the application's API | `npm test` passes with the stubs of those services removed, and a case of each chosen model runs from start to end in OWF's own pages. People can already work the cases there |
-| **2. The screens** | The application calls OWF: its To do, Start and task pages and forms, in its own look | The browser test passes |
+| **2. The pages** | The application sends people to OWF's own pages (a task, a start form, a case) and keeps its own lists and navigation | The browser test passes |
 
 Read [Building workflows with an AI agent](building-workflows.md) for the models themselves; this page is only the integration.
 
 ## The rules
 
-1. **The application owns** its pages, its sign-in, its business data and sending notifications (`notify`: email or anything
-   else). **OWF owns** the models, the cases, who is given each task, the forms it draws, and checking a form on completion.
+1. **The application owns** its sign-in, its navigation and lists, its business data and sending notifications (`notify`: email or anything
+   else). **OWF owns** the models, the cases, who is given each task, and every page where a person works a case (a task's form, a start
+   form, a case), which the application embeds by [handoff](../handoffs.md); it checks a form on completion.
 2. **No keys in files you write.** A key (the service key `API_KEY`, a connector's `HR_SERVICE_KEY`-like key, `SECRETS_KEY`,
    a session secret) is put in `.env` by a person. Write `.env.example` lines and say which keys are needed; do not invent, print
    or commit a real one. The OWF host's settings are changed by a person; you read them.
@@ -144,110 +145,81 @@ set, what you did not do and why, and how to run and test it. Do not say it work
 `apis` and `pages` hold paths (`/api/hr/openapi.json`, `/hr/forms/assignment`); the host is in `.env` as `<ID>_URL` (`HR_URL=http://localhost:3300`
 for the API `hr`), which you add to `.env.example`. The agent starts servers on free ports, so a port is never fixed in a file that is committed.
 
-# Part 2: the screens (the application calls OWF)
+# Part 2: the pages (the application sends people to OWF)
 
-Only when you are asked for the screens, and after Part 1 works. The application draws every screen.
+Only when you are asked for the screens, and after Part 1 works. **OWF draws every page where a person works a case**: a task's form, a
+process's start form, and a case. The application does **not** build forms, a form renderer or a case page. It **hands the person
+off** to OWF's page ([Handoffs](../handoffs.md)) and takes them back when they are done. What is on those pages is the model's and
+OWF's: its fields, lists and lookups, the field rules, the instructions and the confirmation the model's documentation says, a field
+shown only when it has something to show, the case's diagram and Simulate. A new model, field or rule needs no new code in the application.
 
-## Who draws the workflow forms
+## What the application does
 
-**The application draws every screen, the forms of tasks and start events included.** OWF draws a form itself only as a
-**stopgap**, until the application has built its own. So build the application's own form for each task and start event, and use
-OWF's pages only where you say, form by form, that you have not yet.
+| | |
+|---|---|
+| **Signs the person in**, and knows their roles | Its own session; the handoff and the token carry their `userName` and `groups` |
+| **Keeps its own navigation**: To do, Start, My cases | A list is **data**: one line each (its label, its status, when), read from API v3 as the person. It draws no form and no case |
+| **Sends the person to OWF's page** | A line's click is a route in the application's back end that asks OWF for a handoff and redirects the browser to its link |
+| **Takes them back** | `returnTo`: the application's page, with `?instance=` after a start. It reads the result there and shows what is next |
 
-A form's fields come from API v3, as that person: a task's `form.fields` (`GET /api/v3/tasks/{id}`) and a start event's
-(`GET /api/v3/processes/startable`): each has an id, a label, a type, a default, `required`, and a list's or lookup's choices
-(`POST /tasks/{id}/choices/{field}`). Build **one reusable form renderer** in the application from them (text, number, date,
-boolean, list, lookup), not one page per form: then a model's new form needs no new code. The page completes the task with
-`POST /tasks/{id}/complete`, or starts with `POST /processes/{name}/start`, and shows the field errors OWF answers with (a 400
-names the field and the rule).
-
-| The model | Who draws it | Who checks it |
+| OWF's page | Handoff page | Opened from |
 |---|---|---|
-| **No `camunda:formKey`**: it lists the fields (`camunda:formData`) | **The application**, with the renderer above. Stopgap: OWF draws it from the fields and the person is sent to it by a [handoff](../handoffs.md) | **OWF**, when the task is completed: the field rules (`required`, `min`, `max`, a list's choices, a `validate` script), refused with the field's name |
-| **`camunda:formKey="/forms/assignment"`**: the application's own page | **The application**, with its own look and pickers: it opens at that address with identifiers only (`?instance=&item=`), reads the task and its case through API v3 as the person, and completes it | **The application**: OWF accepts any data on completion, and has no field rules to check when the model lists none |
+| a task's form, with its instructions, and its confirmation after | `{ "type": "task", "id" }` | a line of To do (`GET /api/v3/tasks`) |
+| a process's start form | `{ "type": "start", "process", "startNodeId" }` | a line of Start (`GET /api/v3/processes/startable`) |
+| a case: the diagram, Simulate, the steps, the items | `{ "type": "instance", "id" }` | a line of My cases (`GET /api/v3/instances`), in a frame |
 
-What is always the **application's**, whichever way: the person's **task list and "my work"** (`GET /api/v3/tasks`), the list of
-**what they may start** (`GET /api/v3/processes/startable`), the navigation, and what happens after a form is done. What is always
-**OWF's**: the model, the assignment, the case's data and security, the field rules, and the completion itself.
-
-### Pages to migrate
-
-Every page OWF draws for a person is a page the application replaces. OWF's address, what it shows, and what feeds the application's
-own:
-
-| OWF page | The application's screen | Fed by |
-|---|---|---|
-| `/owf/task/<id>`: a task's form (by handoff) | **a task** | `GET /tasks/{id}`, `POST /tasks/{id}/complete` |
-| `/owf/start/<process>`: a start form (by handoff) | **a start form** | `startable`, `POST /processes/{name}/start` |
-| `/owf/choices/...`: a field's choices for those forms | the renderer's list and lookup fields | `POST /tasks/{id}/choices/{field}` |
-| `/tasks`, the task list in OWF | **To do** | `GET /tasks` |
-| `/dashboard/start/<process>`, OWF's own start page | **Start**, a button on To do | `GET /processes/startable` |
-| `/instanceDetails`, a case's page (data, items, who has it) | **a case** | `GET /instances/{id}`, `/access`, `/rationale`, `/notifications` |
-| `/guide/<process>`, a process's guide | **a process explained** (optional) | `GET /processes/{name}/guide` |
-
-**Not migrated, and not available to the application:** the case's diagram and replay, the model editor, the Settings and the
-administration pages: they are OWF's, for designers and administrators who sign in to OWF directly.
-
-**Migrate in this order**, a screen at a time, each working before the next: To do, a task (with the renderer), Start (a button on
-To do, with its start form), then my cases and a case. Until a form is migrated, a handoff to OWF's page is the way; say in the application which
-forms still are.
+A model that names **the application's own page** (`camunda:formKey="/forms/assignment"`) is the exception: that page is the
+application's, opened at that address with identifiers only (`?instance=&item=`); it reads and completes the task through API v3 as
+the person. A handoff for such a task answers 409. Use it only where a model asks for it.
 
 ## The screens the application needs
 
-The application draws every screen a person works in, **fed by OWF's API v3** as that person (`Authorization: Bearer <token>`,
-through the application's back end), **listed dynamically**: what is in To do, what the person may start, and each form's fields
-are read from OWF each time, never written into the application, so a new model or field needs no new code. The application
-shows only the models the contract chose (`GET /api/v3/application` answers the contract, its `models` included): filter the
-start list and the tasks to them. OWF applies the person's rights: show what the call returns, and do not decide again who may
-see what.
-
 | Screen | | Fed by | Notes |
 |---|---|---|---|
-| **To do** | required | `GET /api/v3/tasks` (waiting tasks the person is assigned or offered; `?status=completed` for what they did) | Claim an offered task: `POST /tasks/{id}/claim`. Each task has `form.formKey` when the model names the application's own page |
-| **A task** | required | `GET /api/v3/tasks/{id}` (the task, its case's data as the person may read it, its form); `POST /tasks/{id}/complete` | The application's own form, or OWF's by [handoff](../handoffs.md) (`handoffs.task`). A field's choices: `POST /tasks/{id}/choices/{field}` |
-| **Start**, and its form: an action on the To do screen (a **Start** button listing what the person may start) | required | `GET /api/v3/processes/startable`; `POST /processes/{name}/start` | The application's own start form, or OWF's by handoff (`handoffs.start`); a start event may have its own address |
-| **My cases** | recommended | `GET /api/v3/instances` (newest first, a page at a time: follow `next`) | A line for each: what it is, its status, when. Filter by label where the models have labels |
-| **A case** | recommended | `GET /api/v3/instances/{id}` (status, data as the person may read it, items), `/access` (who was given the tasks, who may do what), `/rationale` (the steps and why it went the way it did), `/notifications` (what the policies notified) | A case's page is how a person sees where their request is and who has it |
-| **A process explained** | optional | `GET /api/v3/processes/{name}/guide` (its steps, who does each, examples) | Text and the examples of its tests |
+| **To do** | required | `GET /api/v3/tasks` (waiting tasks the person is assigned or offered; `?status=completed` for what they did) | Claim an offered task: `POST /tasks/{id}/claim`. Each line opens OWF's task page by handoff |
+| **Start** | required | `GET /api/v3/processes/startable` | A button on To do listing what the person may start; each opens OWF's start form by handoff |
+| **My cases** | recommended | `GET /api/v3/instances` (newest first, a page at a time: follow `next`) | A line for each: what it is, its status, when. A click opens the case in a frame by handoff |
 | **Notifications** | the application's | its own inbox, fed by its `notify` | OWF decides who is told and what; the application delivers and shows it |
 
-**Not in the application, and not available to it yet:** a case's **diagram and replay**, and the model editor, the Settings and
-the administration pages. They are OWF's own pages for designers and administrators, who sign in to OWF directly; a handoff opens
-a task's form or a start form only. If the application wants the diagram, say that it is not there, and do not draw one.
+Lists are **dynamic**: read each time, never written into the application. The application shows only the models the contract chose
+(`GET /api/v3/application` answers the contract, its `models` included): filter the start list and the tasks to them. OWF applies
+the person's rights: show what the call returns, and do not decide again who may see what.
+
+**Not available to the application:** the model editor, Settings and the administration pages. They are OWF's, for designers and
+administrators who sign in to OWF directly. **Not built yet as handoff pages:** a list of the person's work and a list of their cases;
+the application draws those two lines from the data above.
 
 **More screens.** The person who asks may want screens beyond these (a dashboard, a directory, a page of the application's own): they add a line
 for each to the prompt they give you. Build those from API v3 too, after the required ones, and say so in your report.
 
-**Done means** the required screens work for an ordinary person, not an administrator: sign in to the application, see the To do
-list, open a task and complete it (its own form or OWF's), start a process from the start list, and see the case move on. Run the browser test below, and say which
-recommended screens you built and which you left.
+**Done means** the required screens work for an ordinary person, not an administrator: sign in to the application, see the To do list,
+open a task (OWF's page) and complete it, start a process from the start list, see the confirmation, and see the case move on. Run the
+browser test below, and say which recommended screens you built and which you left.
 
-## Where the API is described, and examples
+## Where the API is described
 
 - **The shapes** (paths, bodies, answers): the OpenAPI document, `GET <OWF address>/api/v3/openapi.json` while OWF runs (always the
   version you are running), and a copy in this folder's `openapi-v3.json` if it has one. It is large: query it (`jq '.paths | keys'`,
   then one path), do not read it whole. `api-v3.md`, beside it, is the same in prose; search it by heading.
-- **Example code** for the application's side (the token proxy, one reusable form renderer, To do with Start, a task) is in this
-  folder's `examples/` if it has one. Start from it, adapt it to the application's framework, and read its `README.md` first.
 - The published docs site shows the last release, which may be older than the OWF you run: prefer the two above.
 
 ## What to do
 
-### 1. The application calls OWF: a token for the person
+### 1. The application calls OWF: a token for the person, and a handoff
 
 In the application's back end, **ask OWF for a token for the person signed in** (`POST /api/v3/tokens` with the service key,
 `{ userName, groups }`), and call API v3 with `Authorization: Bearer <token>`: it acts as that person, under the models' rules. The
-groups are the person's roles in the application; OWF refuses `SYSTEM`, `ADMIN`, `DESIGNER`. The pattern is `examples/owf-proxy.js` (a
-proxy of what the pages need, on the application's own address) and, for another language or framework, `bpmn-client`'s `BPMNClient3`
-(`service.as(user, groups)`). The browser never holds the key or the token.
+groups are the person's roles in the application; OWF refuses `SYSTEM`, `ADMIN`, `DESIGNER`. For another language or framework,
+`bpmn-client`'s `BPMNClient3` does it (`service.as(user, groups)`). The browser never holds the key or the token.
 
-### 2. Build the screens
+To send the person to a page, the back end asks for a **handoff** with the service key (`service.handoffs.task`, `.start`, `.instance`)
+and redirects the browser to the link it answers. It is good for one visit, and opens that page and nothing else.
 
-In this order, each working before the next: **To do with its Start button**, **a task**, then **my cases** and **a case**. Every form is
-drawn by one reusable renderer from the task's or start event's `form.fields` (`examples/FormRenderer.jsx`); a task whose model names the
-application's own page (`camunda:formKey="/forms/assignment"`) is that page, opened with identifiers only (`?instance=&item=`), which reads
-and completes the task through API v3 as the person. Validation is OWF's: send the data and show the refusal it returns, on the field it
-names. Do not copy the rules. A [handoff](../handoffs.md) to OWF's own form is a stopgap for a form you have not built yet; say which.
+### 2. Build the lists and the routes
+
+In this order, each working before the next: **To do with its Start button**, then **my cases**. Each list line links to a route of the
+application's that asks for a handoff and redirects; set `returnTo` to the application's page. Do not draw a form, copy a field rule, or
+draw a case: OWF's page does, and its refusals are shown there.
 
 ### 3. Prove it
 
@@ -261,17 +233,18 @@ and what you did not do and why. Do not say it works unless you ran it.
 ## Prove it with the browser test
 
 Do **not** write a browser test. OWF has one: `bpmn-web-e2e` replays the models' `.feature` flows (the tests `npm test` already runs)
-through **your pages**, as ordinary people, and writes the evidence. You write its config and make your pages testable. Its
-reference is `e2e.md`, beside this guide (and in `node_modules/bpmn-web/ai/`): read it before you write the config.
+through **the application's pages and the OWF pages they hand off to**, as ordinary people, and writes the evidence. You write its
+config and make your lists testable. Its reference is `e2e.md`, beside this guide (and in `node_modules/bpmn-web/ai/`): read it before
+you write the config.
 
 1. **Install:** `npm install --save-dev playwright && npx playwright install chromium`, in the folder that holds `e2e/`.
 2. **Configure:** write `e2e/e2e.config.json`: the servers to start (`command`, `cwd`, `env` with `{port:name}` and `{secret:name}` for free
    ports and throwaway keys, and the address that shows each is `ready`), your `baseUrl`, the login page's selectors, `users` (one
-   HR user for each role a scenario names: `Employee`, `Manager`, ...), `defaultUser`, the addresses of your start page
-   (`/hr/forms/workflow?process={process}`) and task page (`...?item={task}`), your `todo` page, `apiBase` (your proxy), and `contract`
-   (the path to `app-contract.json`: it gives the chosen models and the flows to replay).
-3. **Make your pages testable:** every form control carries its field's id as its `id` (the examples do); To do shows each waiting task
-   by its label or name; a refused form shows each message OWF gave (`error.details[].message`) on the page.
+   user for each role a scenario names), `defaultUser`, the addresses of your routes that hand off to a start form (`{process}`) and
+   a task (`{task}`), your `todo` page, `apiBase` (your proxy), and `contract` (the path to `app-contract.json`: it gives the chosen
+   models and the flows to replay).
+3. **Make your lists testable:** To do shows each waiting task by its label or name. OWF's pages already find a control by its
+   field's id (`name`); a refused form shows each message OWF gave on the page.
 4. **Run it:** `npx bpmn-web-e2e --config e2e/e2e.config.json`, and fix your pages until the scenarios in the contract's `tests` pass.
    Do not edit the `.feature` files or loosen the config to make one pass.
 5. **Also check three things it does not:** the service key and any OWF token appear nowhere in a page, response or request the browser
@@ -288,8 +261,8 @@ was not run, whatever else is said. A NOT RUN because a scenario stubs services 
 |---|---|
 | The application's API and its OpenAPI document | `hrdemo2/server/routes.js`, `server/openapi.json` |
 | Sign-in and its groups | `hrdemo2/server/userManager.js`, `server/users.js` |
-| Its call to OWF (token, proxy, handoff) | `hrdemo2/server/owf.js`, `server/index.js` |
-| Its pages that use OWF | `hrdemo2/src/components/TaskPanel.jsx`, `src/pages/StartProcess.jsx`, `AssignmentForm.jsx` |
+| Its call to OWF (token, handoff routes, lists) | `hrdemo2/server/owf.js`, `server/index.js` |
+| Its lists that open OWF's pages | `hrdemo2/src/pages/Workflow.jsx` |
 | The OWF host's contract | `sampleApp2/app-contract.json` |
 | The connector to the application | `sampleApp2/integration/hrConnector.ts`, `index.ts` |
 | The models | `sampleApp2/processes/` |

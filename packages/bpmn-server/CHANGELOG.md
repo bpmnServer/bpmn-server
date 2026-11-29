@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Added
+- **Documentation, instructions and confirmation** (docs/docs/documentation.md): the one `bpmn:documentation` of a start event and a user task may hold `## Instructions` (before) and `## Confirmation` (after), Markdown, with `${data.x}`, `${assignee}` and `${completedBy}` placeholders read by the safe data paths. `engine/Documentation.ts`: `parseDocumentation`, `documentationOf`, `fillDocumentation`, `documentationProblems`. `verifyModel` checks the placeholders (`documentation-placeholder`, `documentation-section-twice`, `documentation-section-ignored`). Nothing is stored; documentation without the headings reads as before.
+- **A form field is there only when it has something to show** (docs/docs/form-fields.md): `owf:showIf` on a `camunda:formField` (`data.reason`, `data.kind == 'sick'`, `&&`, `||`, `!`), read as written, no script; a field that is not there is left out and its rules (`required`) are not asked. `engine/ShowIf.ts`: `showIfHolds`, `showIfProblem`, `showIfOf`, `visibleFields`. `verifyModel`: `field-showif`.
+- **A unique case id from the application's service** (docs/docs/case-id.md): `dataStore.nextSequence(name, key)`, a counter that never gives one number twice (also at once and on several servers), kept in the data store (`wf_counters`, under a unique index). The sample's `appServices.newCaseId('LV')` makes `LV-2026-0001` from it, for a start event's script (`return appServices.newCaseId('LV').then(id => { data.caseId = id; })`: a script can't `await`, a promise it returns is waited for). Nothing is added to the model's XML.
 ### Fixed
 - **A new application no longer logs a warning for each of its sample services at every start**: the start compares
   the contract with the delegate's functions only when the contract declares `expressions`; the sample application's has

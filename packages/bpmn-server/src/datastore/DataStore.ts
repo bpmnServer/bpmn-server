@@ -12,6 +12,7 @@ import { ServerComponent } from '../server/ServerComponent.js';
 
 import { InstanceLocker } from './InstanceLocker.js';
 import type { IDocumentStore, ILockManager } from '../interfaces/storage.js';
+import { DuplicateKeyError } from '../interfaces/storage.js';
 
 import { QueryTranslator } from './QueryTranslator.js';
 import { registrationsOf } from '../engine/AddOns.js';
@@ -341,6 +342,31 @@ class DataStore extends ServerComponent  implements IDataStore {
 		
 		return await this.db.remove(this.dbConfiguration.db, this.dbConfiguration.Instance_collection, query );
 
+	}
+	/**
+	 * The next number of a counter, for a name and a key (an application's `newCaseId`: `nextSequence('caseId', 'LV-2026')`).
+	 * Made with the document store alone: the highest taken, plus one, inserted under a unique index; a server that took the
+	 * same number first makes this one try again. So two callers never get one number, on any store.
+	 */
+	private sequenceIndexed = false;
+	async nextSequence(name: string, key: string): Promise<number> {
+		const database = this.dbConfiguration.db, collection = this.dbConfiguration.Counters_collection ?? 'wf_counters';
+		if (!this.sequenceIndexed) {
+			await this.db.createIndex(database, collection, { name: 1, key: 1, n: 1 }, { unique: true });
+			this.sequenceIndexed = true;
+		}
+		for (let attempt = 0; attempt < 50; attempt++) {
+			const [last] = await this.db.find(database, collection, { name, key }, { n: 1 }, { n: -1 }, 1);
+			const n = (last?.n ?? 0) + 1;
+			try {
+				await this.db.insert(database, collection, [{ name, key, n, at: new Date() }]);
+				return n;
+			}
+			catch (error) {
+				if (!DuplicateKeyError.is(error)) throw error;
+			}
+		}
+		throw new Error(`No number for ${name} ${key}: another server kept taking it`);
 	}
 	// db.collection.createIndex({ "a.loc": 1, "a.qty": 1 }, { unique: true })
     /**

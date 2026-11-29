@@ -1,0 +1,9 @@
+extends layout
+
+//- What the model confirms, when a person's last step is done and there is no next one (routes/embed.ts): no menu, a way back.
+block content
+	div(class="container")
+		.alert.alert-success.owf-confirmation!= confirmationHtml
+		if to
+			p
+				a.btn.btn-primary(href=to) Continue

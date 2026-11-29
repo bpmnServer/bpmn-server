@@ -196,7 +196,7 @@ class Processes3 extends Area3 {
     /** The start events this user may use, with their forms: { items, next }. */
     startable(): Promise<Page> { return this.client.call('GET', '/processes/startable'); }
     /** Start a process as this user: { instance, task } (task: their first waiting task in it, or null). */
-    start(name: string, data: object = {}, options: { startNodeId?: string } = {}): Promise<{ instance: any; task: any }> {
+    start(name: string, data: object = {}, options: { startNodeId?: string } = {}): Promise<{ instance: any; task: any; confirmation?: string }> {
         return this.client.call('POST', `/processes/${enc(name)}/start`, { body: { data, ...options } });
     }
 }
@@ -216,8 +216,8 @@ class Tasks3 extends Area3 {
     get(id: string): Promise<any> { return this.client.call('GET', `/tasks/${enc(id)}`); }
     /** The task becomes this user's: { task }. */
     claim(id: string): Promise<{ task: any }> { return this.client.call('POST', `/tasks/${enc(id)}/claim`); }
-    /** Complete the task, recording this user: { task, instance }. */
-    complete(id: string, data: object = {}): Promise<{ task: any; instance: any }> {
+    /** Complete the task, recording this user: { task, instance, confirmation? } (confirmation: the model's ## Confirmation, Markdown, filled in; absent when it has none). */
+    complete(id: string, data: object = {}): Promise<{ task: any; instance: any; confirmation?: string }> {
         return this.client.call('POST', `/tasks/${enc(id)}/complete`, { body: { data } });
     }
 }
@@ -337,9 +337,9 @@ class Tokens3 extends Area3 {
     }
 }
 
-/** What a handoff opens: a task's form, or a process's start form (POST /handoffs). */
-type HandoffPage = { type: 'task'; id: string } | { type: 'start'; process: string; startNodeId?: string };
-interface HandoffOptions { /** where the person goes when the page is done: an http(s) address of the application, or a path */ returnTo?: string; /** how long the link lasts: default 1, at most 5 */ minutes?: number }
+/** What a handoff opens: a task's form, a process's start form, or a case (POST /handoffs). */
+type HandoffPage = { type: 'task'; id: string } | { type: 'start'; process: string; startNodeId?: string } | { type: 'instance'; id: string };
+interface HandoffOptions { /** where the person goes when the page is done: an http(s) address of the application, or a path */ returnTo?: string; /** the application's own stylesheet for the page: an http(s) address on the same site as returnTo; the page loads it after its own, so it has the application's look */ stylesheet?: string; /** how long the link lasts: default 1, at most 5 */ minutes?: number }
 interface Handoff { handoff: string; url: string; expiresAt: string; userName: string; page: HandoffPage }
 
 /**
@@ -357,6 +357,13 @@ class Handoffs3 extends Area3 {
     /** A handoff to a task's form, for this person. */
     task(userName: string, groups: string[], taskId: string, options: HandoffOptions = {}): Promise<Handoff> {
         return this.issue(userName, groups, { type: 'task', id: taskId }, options);
+    }
+    /**
+     * A handoff to a case, for this person: its page as OWF draws it (diagram, Simulate with its close-ups, the steps), read-only, with
+     * no logs, tokens or actions, and its data as the case's policy lets them read it. For a frame: `returnTo`'s origin may frame it.
+     */
+    instance(userName: string, groups: string[], instanceId: string, options: HandoffOptions = {}): Promise<Handoff> {
+        return this.issue(userName, groups, { type: 'instance', id: instanceId }, options);
     }
     /** A handoff to a process's start form, for this person (`startNodeId`: its start event; none: the first they may use). */
     start(userName: string, groups: string[], process: string, options: HandoffOptions & { startNodeId?: string } = {}): Promise<Handoff> {

@@ -146,6 +146,9 @@ nav:
   - Scripts and expressions: scripting.md
   - Decisions (DMN): decisions.md
   - Labels: labels.md
+  - Documentation, instructions and confirmation: documentation.md
+  - Showing a field only when it has something to show: form-fields.md
+  - A model's own case ID: case-id.md
   - Form rules: form-rules.md
   - Lists and lookups in forms: form-lookups.md
   - A process explained: process-guide.md

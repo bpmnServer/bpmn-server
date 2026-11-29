@@ -29,6 +29,8 @@ interface IDataStore {
     logger: any;
     /** The data store's own lock adapter; the engine uses the server's (`server.locker`), which is this one unless the configuration supplies another. */
     locker: ILockManager;
+    /** The next number of a counter, by a name and a key (an application's `newCaseId`: its prefix and year): never one twice, also when cases start at once or on several servers. Optional. */
+    nextSequence?(name: string, key: string): Promise<number>;
     save(instance:any,options:any): Promise<void>;
     saveInstance(instance:any,options?:any): Promise<void>;
     /** Replaces a saved instance's definition source (upgrading it to a newer model); the caller holds the instance's lock. */

@@ -9,4 +9,6 @@ block content
 		h3 Start <strong>#{start.name || processName}</strong>
 		if !start.fields.length
 			p.dash-muted It asks for nothing: press Start.
+		if start.instructionsHtml
+			.owf-instructions!= start.instructionsHtml
 		+startForm(start, formAction, choicesBase)

@@ -10,6 +10,8 @@ export * from './SandboxScriptHandler.js';
 export * from './DataHandler.js';
 export * from './TestStubs.js';
 export * from './DataPaths.js';
+export * from './Documentation.js';
+export * from './ShowIf.js';
 export * from './ListColumns.js';
 export * from './DecisionContext.js';
 export * from './Roles.js';

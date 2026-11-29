@@ -8,7 +8,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Changed
+- **`documentation` in API v3 and the process guide is what an element is**: for a start event and a user task, the text before `## Instructions` and `## Confirmation`; documentation without those headings is returned as before.
 ### Added
+- **The pages show instructions and confirmation** (docs/docs/documentation.md): a task's form and a start form show the element's Instructions above them, and the page after a start or a completion shows its Confirmation once. Markdown is made into HTML that the case's values can't change (`routes/markdown.ts`: everything escaped first; links http, https and mailto only).
+- **A handoff may name the application's own stylesheet** (`stylesheet`, an http or https address on the same site as `returnTo`; `BPMNClient3.handoffs` options too): the page loads it after its own `embed.css`, so a task's or start form looks like the application. A task's page for a person names the task and the case (its label) and no longer shows the item's id and the case's data table.
+- **The pages an application hands a person to look like pages**: no OWF header bar, and a stylesheet of their own (`embed.css`: a label above each field, the instructions in a callout, a clear button); the body has the classes `framed embed` for a host's own styles. Before, the start form's fields ran together on one line.
+- **Form fields with `owf:showIf`** (docs/docs/form-fields.md): a task's form and a startable process's give only the fields that are there for the data the person may read, each with its `showIf`; the model's element description gives all. The model editor keeps `owf:showIf` on a form field.
+- **Documentation, instructions and confirmation** (docs/docs/documentation.md): API v3 gives `instructions` (and the general `documentation`) with `GET /processes/startable` and `GET /tasks/{id}`, filled in from the data the person may read, and the `confirmation` in the answer of `POST /processes/{name}/start` and `POST /tasks/{id}/complete`, as Markdown; a part the model did not write is absent, and a failed call has none. `GET /models/{name}/elements/{id}` gives the three as written.
 - **The console's `sv <service> [JSON input] [user]`** takes the user the service runs as (empty: `SYSTEM`); connector calls carry that user in
   `X-OWF-On-Behalf-Of` (docs/docs/connectors.md, *Who each request is for*).
 - **The console's `sv <service> [JSON input]`** calls one of the application's services on its own (no model, no case) and prints its answer,
@@ -68,6 +75,12 @@ and here
   play the Rationale on it in its own page. The model's own colours, never a run's; no script, event handler, `javascript:` address or
   foreignObject in it. For whoever sees the case fully (a summary or none: the 404 of no such case). `BPMNClient3.instances.diagram(id)`.
   Test: `apps/testSampleApp/test/web/instance-diagram.test.mjs`.
+- **A handoff to a case** (docs/docs/handoffs.md): `POST /api/v3/handoffs` takes `page: { type: 'instance', id }`, and the link opens
+  `/owf/instance/<id>`, the instance page for an end user, for a frame of the application: the diagram and Simulate (with its
+  close-ups), the Rationale and the items; **no logs, no tokens, no actions on items, no model report**, and its data (the case's, each
+  item's, each step's) only as the case's security policy lets that person read it. A case seen as a line is that line. The page may be
+  framed by the origin of the handoff's `returnTo` only (`frame-ancestors`); with none it is not framed. Test:
+  `apps/testSampleApp/test/web/embed-instance.test.mjs`.
 - **`bpmn-web-e2e`: the browser test of an integrated application** (docs/docs/e2e.md): replays the models' `.feature` scenarios in a
   real browser through the application's own pages, as ordinary people, and writes its evidence (a log, a screenshot after each step,
   the servers' log). Everything about the application is in `e2e.config.json`. A scenario that stubs services is not called a failure

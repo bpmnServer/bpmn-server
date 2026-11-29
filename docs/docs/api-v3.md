@@ -115,7 +115,7 @@ Body (JSON):
 
 | Answer | Means | Body |
 |---|---|---|
-| 201 | The instance, and this user's first task in it | { instance: [Instance](#instance), task: [Task](#task) or null } |
+| 201 | The instance, and this user's first task in it | { instance: [Instance](#instance), task: [Task](#task) or null, confirmation } |
 | 400 | The input is not right | [Error](#error) |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
@@ -240,7 +240,7 @@ Body (JSON):
 
 | Answer | Means | Body |
 |---|---|---|
-| 200 | The task and its instance | { task: [Task](#task), instance: [Instance](#instance) } |
+| 200 | The task and its instance | { task: [Task](#task), instance: [Instance](#instance), confirmation } |
 | 400 | The input is not right | [Error](#error) |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
 | 403 | Not this user's to do | [Error](#error) |
@@ -525,7 +525,7 @@ One element: its type, name, documentation, lane, assignment and form.
 
 | Answer | Means | Body |
 |---|---|---|
-| 200 | The element | { id, type, name, documentation, lane, assignment, form: [Form](#form) } |
+| 200 | The element | { id, type, name, documentation, instructions, confirmation, lane, assignment, form: [Form](#form) } |
 | 400 | The input is not right | [Error](#error) |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
@@ -804,8 +804,9 @@ Body (JSON):
 |---|---|---|---|
 | `userName` | string | yes |  |
 | `groups` | list of string |  | The groups the application gives the user: not SYSTEM, ADMIN or DESIGNER |
-| `page` | { type, id, process, startNodeId } | yes | A task's form ({ type: 'task', id }) or a process's start form ({ type: 'start', process, startNodeId }) |
+| `page` | { type, id, process, startNodeId } | yes | A task's form ({ type: 'task', id }), a process's start form ({ type: 'start', process, startNodeId }) or a case ({ type: 'instance', id }) |
 | `returnTo` | string |  | Where the person goes when done: an http or https address of the application, or a path |
+| `stylesheet` | string |  | The application's own stylesheet for the page: an http or https address on the same site as returnTo (which then is an address). The page loads it after its own, so it has the application's look |
 | `minutes` | number |  | default 1, at most 5 |
 
 | Answer | Means | Body |
@@ -897,7 +898,8 @@ The application's contract (app-contract.json): the functions (appServices) an e
 | `processName` | string |  |  |
 | `startNodeId` | string |  |  |
 | `name` | string |  |  |
-| `documentation` | string |  |  |
+| `documentation` | string |  | What the process is (the documentation before the Instructions), Markdown |
+| `instructions` | string |  | The Instructions (## Instructions), Markdown; placeholders read the person only (no case yet) |
 | `form` | [Form](#form) |  |  |
 
 ### Task
@@ -956,6 +958,8 @@ Everything of [Task](#task), and:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
+| `documentation` | string |  | What the task is (its documentation before its Instructions), Markdown |
+| `instructions` | string |  | Its Instructions (## Instructions in its documentation), Markdown, filled in from the data this user may read; absent when the model has none |
 | `data` | object |  |  |
 | `form` | [Form](#form) |  |  |
 

@@ -63,6 +63,10 @@ test('the person opens the link and fills in the start form: no sign-in, no menu
     assert.match(page.text, new RegExp(`name="${name.replace('.', '\\.')}"`), name);
   assert.match(page.text, new RegExp(`action="/owf/start/${MODEL}"`), 'it is started here');
   assert.doesNotMatch(page.text, /Workbench|Sign out/, 'no menu');
+  // a clean page of its own: no OWF header bar, the embed stylesheet, a class a host's own stylesheet can use
+  assert.doesNotMatch(page.text, /navbar-brand|omniworkflow_icon/, 'no OWF header');
+  assert.match(page.text, /<body class="framed embed">/);
+  assert.match(page.text, /<link rel="stylesheet" href="\/stylesheets\/embed\.css/);
   assert.ok([302, 401, 403].includes((await browser.get('/dashboard')).status), 'nothing else is opened');
   assert.equal((await browser.get('/owf/start/other-process')).status, 401, 'a session is for its one process');
 });
@@ -74,7 +78,13 @@ test('submitting starts the process as that person, and sends them back with the
   await browser.get(`/owf/start/${MODEL}`);                                  // for the CSRF token
   const sent = await browser.post(`/owf/start/${MODEL}`, { processName: MODEL, startNodeId: 'Begin', 'field.days': '3', 'field.kind': 'Sick', 'field.reason': 'flu', 'field.ignored': '' });
   assert.equal(sent.status, 302, why(sent));
-  const back = new URL(sent.location);
+  // the person's next step of the case that is theirs is where they go: a task of their own, then back to the application
+  assert.match(sent.location, /^\/owf\/task\/[^/?]+$/, 'their next task, not the application');
+  const toDo = await browser.get(sent.location);
+  assert.equal(toDo.status, 200, why(toDo));
+  const finished = await browser.post(sent.location, {});
+  assert.equal(finished.status, 302, why(finished));
+  const back = new URL(finished.location);
   assert.equal(`${back.origin}${back.pathname}`, 'http://app.example/hr/work');
   assert.equal(back.searchParams.get('from'), 'start', 'the address\'s own query is kept');
   const instanceId = back.searchParams.get('instance');

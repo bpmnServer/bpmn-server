@@ -5,6 +5,10 @@ if info
 if successes
   for success in successes
     div.alert.alert-success= success.msg
+//- what the model confirms after a start or a completion (routes/markdown.ts made it safe HTML)
+if confirmations
+  for html in confirmations
+    div.alert.alert-success.owf-confirmation!= html
 if errors
   for error in errors
     div.alert.alert-danger= error.msg

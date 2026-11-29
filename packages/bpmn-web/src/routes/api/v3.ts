@@ -129,8 +129,8 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     // a process explained, for whoever may start it or works in it (guide.ts)
     router.get('/processes/:name/guide', handler((req, user) => guides.guide(user, req.params.name)));
     router.post('/processes/:name/start', handler(async (req, user) => {
-        const { instance, task } = await tasks.start(user, req.params.name, { data: req.body?.data ?? {}, startNodeId: req.body?.startNodeId });
-        return { instance: (await labeledInstances(server, [instance]))[0], task: task ? (await labeledTasks(server, [task]))[0] : null };
+        const { instance, task, confirmation } = await tasks.start(user, req.params.name, { data: req.body?.data ?? {}, startNodeId: req.body?.startNodeId });
+        return { instance: (await labeledInstances(server, [instance]))[0], task: task ? (await labeledTasks(server, [task]))[0] : null, ...(confirmation ? { confirmation } : {}) };
     }, 201));
     // a start form's field with a list or a lookup: its choices, for { text, data, startNodeId } (docs/design/form-lookups.md)
     router.post('/processes/:name/choices/:field', handler(async (req, user) => tasks.startChoices(user, req.params.name, req.params.field, req.body ?? {})));
@@ -158,8 +158,8 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     router.post('/tasks/:id/choices/:field', handler(async (req, user) => tasks.choices(user, req.params.id, req.params.field, req.body ?? {})));
     router.post('/tasks/:id/claim', handler(async (req, user) => ({ task: await oneTask((await tasks.claim(user, req.params.id)).task) })));
     router.post('/tasks/:id/complete', handler(async (req, user) => {
-        const { task, instance } = await tasks.complete(user, req.params.id, req.body?.data ?? {});
-        return { task: await oneTask(task), instance: (await labeledInstances(server, [instance]))[0] };
+        const { task, instance, confirmation } = await tasks.complete(user, req.params.id, req.body?.data ?? {});
+        return { task: await oneTask(task), instance: (await labeledInstances(server, [instance]))[0], ...(confirmation ? { confirmation } : {}) };
     }));
 
     // ---- instances: those this user may see; one; why it went the way it did; what moves it on

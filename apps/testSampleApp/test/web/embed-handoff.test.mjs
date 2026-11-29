@@ -68,7 +68,7 @@ test('what is refused: a person\'s token, no credential, groups the application 
   assert.equal((await new WebClient(web.base).request('POST', '/api/v3/handoffs', { json: body })).status, 401, 'no credential');
   for (const [change, status, code] of [
     [{ groups: ['ADMIN'] }, 403, 'GROUP_REFUSED'], [{ groups: ['designer'] }, 403, 'GROUP_REFUSED'], [{ groups: 'staff' }, 400, 'BAD_GROUPS'],
-    [{ userName: '' }, 400, 'BAD_USER'], [{ page: { type: 'instance', id: task.id } }, 400, 'BAD_PAGE'], [{ page: { type: 'task', id: '../x' } }, 400, 'BAD_PAGE'],
+    [{ userName: '' }, 400, 'BAD_USER'], [{ page: { type: 'diagram', id: task.id } }, 400, 'BAD_PAGE'], [{ page: { type: 'task', id: '../x' } }, 400, 'BAD_PAGE'],
     [{ returnTo: 'javascript:alert(1)' }, 400, 'BAD_RETURN'], [{ returnTo: '//evil.example/x' }, 400, 'BAD_RETURN'], [{ minutes: 60 }, 400, 'BAD_MINUTES'], [{ minutes: 0 }, 400, 'BAD_MINUTES'],
   ]) {
     const res = await service('POST', '/handoffs', { ...body, ...change });
@@ -167,4 +167,24 @@ test('a task that has a form of the application\'s own is the application\'s to 
   const browser = new WebClient(web.base);
   await browser.get(path(url));
   assert.equal((await browser.get(`/owf/task/${task.id}`)).status, 409);
+});
+
+test('the page is the application\'s look: its stylesheet (on its own site), the task and the case named, no item id and no data table', async () => {
+  const { task } = await startFor('cy');
+  // a stylesheet is on returnTo's site, as an address: another site, a path or no returnTo is refused
+  for (const stylesheet of ['http://evil.example/x.css', '/x.css', 'javascript:alert(1)'])
+    assert.equal((await handoffFor('cy', task.id, { stylesheet })).body?.error?.code, 'BAD_STYLESHEET', stylesheet);
+  assert.equal((await handoffFor('cy', task.id, { returnTo: '/hr/', stylesheet: 'http://app.example/x.css' })).status, 400, 'returnTo a path: no site to compare');
+
+  const given = await handoffFor('cy', task.id, { stylesheet: 'http://app.example/hr/owf-theme.css' });
+  assert.equal(given.status, 201, why(given));
+  const browser = new WebClient(web.base);
+  const arrived = await browser.get(path(given.body.url));
+  const page = await browser.get(arrived.location);
+  assert.equal(page.status, 200, why(page));
+  assert.match(page.text, /<link rel="stylesheet" href="http:\/\/app\.example\/hr\/owf-theme\.css">/, 'the application\'s look, after OWF\'s own');
+  assert.ok(page.text.indexOf('embed.css') < page.text.indexOf('owf-theme.css'), 'after');
+  assert.match(page.text, /<h3>Ask for leave<\/h3>/, 'what the task is');
+  assert.match(page.text, /class="owf-case-label">handoff-leave/, 'which case it is');
+  assert.doesNotMatch(page.text, /Item Id|Invoking Item|table-striped/, 'not the item\'s id nor the data table');
 });

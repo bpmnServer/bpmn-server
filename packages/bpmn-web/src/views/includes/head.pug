@@ -26,3 +26,9 @@ link(rel="stylesheet" type="text/css" href=asset("/stylesheets/app.css"))
 link(rel="stylesheet" type="text/css" href=asset("/stylesheets/jquery-ui.css"))
 link(rel="stylesheet" type="text/css" href=asset("/stylesheets/jquery-ui.theme.css"))
 link(rel="stylesheet" href="//code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css")
+//- the pages an application hands a person to (routes/embed.ts): a clean page of their own, after the rest
+if typeof embed !== 'undefined' && embed
+  link(rel="stylesheet" href=asset("/stylesheets/embed.css"))
+  //- the application's own look for these pages (given with the handoff, on its own site)
+  if typeof stylesheet !== 'undefined' && stylesheet
+    link(rel="stylesheet" href=stylesheet)

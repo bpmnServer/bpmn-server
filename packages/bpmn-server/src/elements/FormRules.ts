@@ -14,6 +14,7 @@
  */
 import { registrationsOf } from '../engine/AddOns.js';
 import { formContext } from '../engine/Context.js';
+import { showIfHolds, showIfOf } from '../engine/ShowIf.js';
 
 export interface IFormProblem {
     field: string;
@@ -105,6 +106,8 @@ export async function formProblems(server, fields: any[], sent: Record<string, a
     const data = { ...current, ...sent };
     for (const field of fields ?? []) {
         if (!field?.id) continue;
+        // a field that is not there (its owf:showIf, engine/ShowIf.ts) has no rules to keep: its value is not asked
+        if (!showIfHolds(showIfOf(field), { data })) continue;
         const wasSent = Object.prototype.hasOwnProperty.call(sent, field.id);
         const value = wasSent ? sent[field.id] : current[field.id];
         const own = fieldProblems(field, value, { sent: wasSent, current: current[field.id] });

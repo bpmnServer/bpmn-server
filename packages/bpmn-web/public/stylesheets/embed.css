@@ -1,0 +1,37 @@
+/* The pages an application hands a person to (routes/embed.ts; docs/docs/handoffs.md): a task's form and a process's start form
+   in a clean, light page of their own, with no menu and no OWF header: they sit in the application's frame or follow its page.
+   A host that wants its own look adds a stylesheet after this one. */
+body.embed { background: #fff; color: #1e293b; font-family: -apple-system, 'Segoe UI', Inter, Roboto, 'Helvetica Neue', sans-serif; font-size: 14px; }
+body.embed > .container { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
+body.embed h3 { font-size: 22px; font-weight: 600; margin: 0 0 14px; }
+body.embed h4 { font-size: 15px; font-weight: 600; color: #475569; margin: 20px 0 8px; }
+body.embed p { color: #475569; }
+body.embed .dash-muted { color: #64748b; }
+
+/* what to do before: the model's Instructions (Markdown made safe HTML by routes/markdown.ts) */
+body.embed .owf-instructions { background: #f1f5f9; border-left: 4px solid #3b82f6; border-radius: 4px; padding: 10px 14px; margin: 12px 0 20px; color: #1e293b; }
+body.embed .owf-instructions p { margin: 0 0 8px; color: inherit; }
+body.embed .owf-instructions > :last-child { margin-bottom: 0; }
+body.embed .owf-instructions ul, body.embed .owf-instructions ol { margin: 4px 0 8px 18px; }
+
+/* the form: a label above each field */
+body.embed form label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 4px; color: #334155; }
+body.embed form .form-group label { margin-top: 0; }
+body.embed form input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=submit]), body.embed form select, body.embed form textarea {
+  display: block; width: 100%; max-width: 420px; padding: 8px 10px; font: inherit; color: #1e293b; background: #fff;
+  border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: none; height: auto; }
+body.embed form input:focus, body.embed form select:focus, body.embed form textarea:focus { outline: 2px solid #93c5fd; outline-offset: 0; border-color: transparent; }
+body.embed form input[readonly], body.embed form input:disabled, body.embed form select:disabled { background: #f1f5f9; color: #475569; }
+body.embed form button[type=submit], body.embed form .btn-primary { margin-top: 18px; padding: 8px 20px; font: inherit; font-weight: 600; color: #fff;
+  background: #2563eb; border: 1px solid #2563eb; border-radius: 6px; text-shadow: none; background-image: none; box-shadow: none; cursor: pointer; }
+body.embed form button[type=submit]:hover, body.embed form .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+
+/* the case's data, above a task's form */
+body.embed table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 13px; }
+body.embed table td, body.embed table th { padding: 6px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+body.embed .alert { border-radius: 6px; padding: 10px 14px; margin: 12px 0; }
+
+/* OWF's workbench styles draw a dotted frame around each field and a grey box behind the form: not on these pages */
+body.embed .form-group { border: 0; padding: 0; margin: 0 0 12px; background: none; }
+body.embed .form-container { background: none; border: 0; padding: 0; }
+body.embed .owf-case-label { color: #64748b; margin: -6px 0 8px; }

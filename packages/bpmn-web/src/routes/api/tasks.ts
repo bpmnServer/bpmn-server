@@ -1,4 +1,4 @@
-import { BPMNAPI, SecureUser, formFieldLookup, filterValue, columnRaw, columnValues, sortOrder, sortRecords, ListColumnError, isLabelPath } from '../../index.js';
+import { BPMNAPI, SecureUser, documentationOf, fillDocumentation, visibleFields, showIfOf, formFieldLookup, filterValue, columnRaw, columnValues, sortOrder, sortRecords, ListColumnError, isLabelPath } from '../../index.js';
 import type { IListColumn, ILabelField } from '../../index.js';
 import { CaseAccess } from '../caseAccess.js';
 import { hasFormKey, formKeyAddress } from '../formKey.js';
@@ -53,6 +53,8 @@ function asField(field) {
     const lookup = formFieldLookup(field);
     return {
         id: field.id, label: field.label ?? field.id, type: field.type, defaultValue: field.defaultValue,
+        // when the field is there (owf:showIf): a field whose condition is false is already left out of `fields`; a client that shows the form as it is filled in evaluates it itself
+        ...(showIfOf(field) ? { showIf: showIfOf(field) } : {}),
         ...(values.length ? { values: values.map(v => ({ id: v.id, name: v.name ?? v.id })) } : {}),
         ...(validation.length ? { validation: validation.map(c => ({ name: c.name, config: c.config })) } : {}),
         // its choices come from a source (addons/forms/FormLookup.ts): list, a drop-down; lookup, a search. Its label is saved as <id>Display
@@ -61,9 +63,27 @@ function asField(field) {
 }
 
 /** An element's form: its fields, and the application's own form when the model names one (formKey). */
-export function formOf(definition, elementId: string) {
+export function formOf(definition, elementId: string, scope?: { data?: Record<string, any>; assignee?: string | null }) {
     const { node, fields, formKey } = definition.getNodeInfo(elementId);
-    return node ? { fields: (fields ?? []).map(asField), formKey } : { fields: [] };
+    // with a person's data: the fields that are there; a field whose owf:showIf is false for it is not mentioned. Without (the model described): all, with their conditions
+    return node ? { fields: (scope ? visibleFields(fields, scope) : fields ?? []).map(asField), formKey } : { fields: [] };
+}
+
+/**
+ * What an element tells the person (engine/Documentation.ts): its general documentation, its Instructions filled in from
+ * the data they may read (before they act), or its Confirmation (after). As Markdown; each only when the model wrote it.
+ */
+export function guidanceOf(definition, elementId: string, type: string, scope: { data?: Record<string, any>; assignee?: string | null; completedBy?: string | null }, parts: ('documentation' | 'instructions' | 'confirmation')[]) {
+    const def = definition?.getNodeById?.(elementId)?.def;
+    const sections = documentationOf(def, type);
+    const out: Record<string, string> = {};
+    for (const part of parts) {
+        const text = sections[part];
+        if (!text) continue;
+        const shown = part === 'documentation' ? text : fillDocumentation(text, scope).trim();
+        if (shown) out[part] = shown;
+    }
+    return out;
 }
 
 /** Where a task is in the list, by when it started: a page's bookmark. */
@@ -230,7 +250,8 @@ export class TaskOperations {
         if (decided?.access.complete === false) throw notFound();
         const data = decided ? this.access.data({ ...decided.instance, data: (item as any).instanceData }, decided.access, item.elementId) : (item as any).instanceData;
         const definition = await this.server.definitions.load(item.processName).catch(() => null);
-        return { ...asTask(item), data, form: definition ? formOf(definition, item.elementId) : { fields: [] } };
+        const guidance = definition ? guidanceOf(definition, item.elementId, 'bpmn:UserTask', { data: data ?? {}, assignee: item.assignee }, ['documentation', 'instructions']) : {};
+        return { ...asTask(item), ...guidance, data, form: definition ? formOf(definition, item.elementId, { data, assignee: item.assignee }) : { fields: [] } };
     }
 
     /**
@@ -298,7 +319,22 @@ export class TaskOperations {
         }
     }
 
-    /** Completes the task with this data, recording this user: { task, instance }. */
+    /**
+     * What the model says once an element is done (its Confirmation, engine/Documentation.ts), filled in from the resulting
+     * data as this person may read it: { confirmation } or nothing. Never what could not be read, and never a failure: a
+     * confirmation that can't be made is left out, the action is done.
+     */
+    private async confirmation(user: SecureUser, instance, done): Promise<{ confirmation?: string }> {
+        try {
+            const definition = await this.server.definitions.loadFromInstance(instance);
+            const decided = this.access.on ? await this.access.decide(user, instance, { elementId: done.elementId, itemId: done.id }) : null;
+            const data = decided ? this.access.data(instance, decided, done.elementId) : instance.data;
+            const { confirmation } = guidanceOf(definition, done.elementId, done.type ?? 'bpmn:UserTask', { data: data ?? {}, assignee: done.assignee, completedBy: user.userName }, ['confirmation']);
+            return confirmation ? { confirmation } : {};
+        } catch { return {}; }
+    }
+
+    /** Completes the task with this data, recording this user: { task, instance, confirmation? } (confirmation: the model's, Markdown). */
     async complete(user: SecureUser, id: string, data = {}) {
         assertData(data);
         const item = await this.find(id, user);
@@ -308,9 +344,11 @@ export class TaskOperations {
             throw new TaskError(403, 'The task is assigned to someone else', 'TASK_ASSIGNED');
         const { instance } = await this.api.engine.invoke({ id: item.instanceId, 'items.id': id }, data, user);
         const done = instance.items.find(i => i.id === id);
+        const confirmation = await this.confirmation(user, instance, done);
         return {
             task: asTask({ ...done, instanceId: instance.id, processName: instance.name }),
             instance: { id: instance.id, name: instance.name, status: instance.status, data: instance.data },
+            ...confirmation,
         };
     }
 
@@ -332,7 +370,9 @@ export class TaskOperations {
         return {
             task: item,
             instance: { id: instance.id, name: instance.name, status: instance.status, startedAt: instance.startedAt, endedAt: instance.endedAt, data: data ?? {}, items: instance.items ?? [] },
-            node, fields: fields ?? [], formKey,
+            node, fields: visibleFields(fields, { data: data ?? {}, assignee: item.assignee }), formKey,
+            // what to do before (Markdown), filled in from the data they may read; absent when the model wrote none
+            instructions: guidanceOf(definition, item.elementId, 'bpmn:UserTask', { data: data ?? {}, assignee: item.assignee }, ['instructions']).instructions as string | undefined,
         };
     }
 
@@ -358,7 +398,7 @@ export class TaskOperations {
                 forms.set(event.modelName, await this.server.definitions.load(event.modelName).catch(() => null));
             const definition = forms.get(event.modelName);
             if (!definition) continue;
-            starts.push({ processName: event.modelName, startNodeId: event.elementId, name: event.name || event.elementId, documentation: event.documentation, form: formOf(definition, event.elementId) });
+            starts.push({ processName: event.modelName, startNodeId: event.elementId, name: event.name || event.elementId, ...guidanceOf(definition, event.elementId, 'bpmn:StartEvent', { data: {}, assignee: user.userName }, ['documentation', 'instructions']), form: formOf(definition, event.elementId, { data: {}, assignee: user.userName }) });
         }
         return starts.sort((a, b) => a.processName.localeCompare(b.processName) || a.startNodeId.localeCompare(b.startNodeId));
     }
@@ -372,7 +412,7 @@ export class TaskOperations {
         return start;
     }
 
-    /** Starts a process as this user, at a start event they may use: { instance, task } (task: their first, or null). */
+    /** Starts a process as this user, at a start event they may use: { instance, task, confirmation? } (task: their first, or null; confirmation: the start event's, Markdown). */
     async start(user: SecureUser, name: string, { data = {}, startNodeId }: { data?: any, startNodeId?: string } = {}) {
         assertData(data);
         const start = await this.startOf(user, name, startNodeId);
@@ -380,9 +420,11 @@ export class TaskOperations {
         const first = instance.items
             .filter(item => item.status === 'wait' && item.type === 'bpmn:UserTask' && hasPart(item, user))
             .map(item => asTask({ ...item, instanceId: instance.id, processName: instance.name }))[0];
+        const confirmation = await this.confirmation(user, instance, { elementId: start.elementId, id: undefined, type: 'bpmn:StartEvent', assignee: undefined });
         return {
             instance: { id: instance.id, name: instance.name, status: instance.status, data: instance.data },
             task: first ?? null,
+            ...confirmation,
         };
     }
 }

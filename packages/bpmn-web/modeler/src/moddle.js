@@ -75,6 +75,13 @@ export const owf = {
             ]
         },
         {
+            // when a form field is there (engine/ShowIf.ts): its condition, e.g. data.reason; false leaves the field out
+            name: 'FormFieldCondition',
+            isAbstract: true,
+            extends: ['camunda:FormField'],
+            properties: [{ name: 'showIf', isAttr: true, type: 'String' }]
+        },
+        {
             name: 'Choices',
             isAbstract: true,
             properties: [
