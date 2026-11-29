@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
+import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -485,6 +485,30 @@ export class Dashboards extends Common {
             saveContractRoles(store.file!, roles);
             SecureUser.granted = new Map(roles.map((r: any) => [r.name, r.permissions]));
             back('Saved to ' + store.where + '. What each role is allowed to do applies now.');
+        }));
+        /**
+         * The application to integrate (the contract card): its name and the address of its OpenAPI document. The document's path goes to
+         * the contract as an API of that name; its host to `.env` as `<NAME>_URL` (an address is environment, not contract), and
+         * applies now. The connector is made from it next, in the card.
+         */
+        router.post('/settings/contract/application', this.isAdmin, handler(async (req, res) => {
+            const back = (message: string) => res.redirect('/dashboard/settings/contract?message=' + encodeURIComponent(message));
+            const file = server.configuration?.appContract ?? path.resolve(APP_CONTRACT_FILE);
+            const described: any = (server.appDelegate as any)?.describe?.();
+            if (described && !readAppContract(file).contract)
+                return back("The contract comes from the delegate's describe(), which this page can not change.");
+            const id = String(req.body?.name ?? '').trim();
+            if (!/^[A-Za-z][A-Za-z0-9-]{0,30}$/.test(id))
+                return back('Nothing saved. The name of the application is letters, digits and dashes, beginning with a letter (hr, erp).');
+            let address: URL;
+            try { address = new URL(String(req.body?.document ?? '').trim()); } catch { address = null as any; }
+            if (!address || !/^https?:$/.test(address.protocol) || address.pathname === '/')
+                return back('Nothing saved. Give the address of its OpenAPI document, such as http://localhost:5000/api/openapi.json (its Swagger address).');
+            const envName = `${id.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_URL`;
+            this.envFile().write({ [envName]: address.origin });
+            process.env[envName] = address.origin;
+            saveContractApi(file, { id, openapi: address.pathname + address.search });
+            back(`Saved: the application ${id} is at ${address.origin} (${envName} in .env), its document ${address.pathname}. Make its connector next.`);
         }));
         /**
          * The models the application implements (the contract card of the Settings): the ticked ones, each with who draws its

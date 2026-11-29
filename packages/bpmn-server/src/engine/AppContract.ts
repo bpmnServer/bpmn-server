@@ -154,6 +154,20 @@ export function saveContractModels(file: string, models: { name: string; forms?:
     return contract.models;
 }
 
+/**
+ * An API the application publishes, written to `app-contract.json`: `openapi` is the path of its document (the host is in `.env`, as
+ * `<ID>_URL`). The API of that id is replaced, the others kept. The file is made when there is none. Returns the entry written.
+ */
+export function saveContractApi(file: string, api: { id: string; openapi: string }): { id: string; openapi: string } {
+    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}';
+    const contract = JSON.parse(text);
+    const entry = { id: String(api.id).trim(), openapi: String(api.openapi).trim() };
+    contract.apis = [...(Array.isArray(contract.apis) ? contract.apis : []).filter((a: any) => a.id !== entry.id), entry];
+    fs.writeFileSync(file, JSON.stringify(contract, null, 2) + '\n');
+    cache.delete(file);
+    return entry;
+}
+
 /** The flows to replay in a browser, written back to `app-contract.json`; a pair twice is kept once. Returns what was written. */
 export function saveContractTests(file: string, tests: { model: string; scenario: string }[]): { model: string; scenario: string }[] {
     const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}';

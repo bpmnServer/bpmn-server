@@ -57,7 +57,19 @@ mixin contract(info)
                   button.btn.btn-default.btn-sm(type='submit', title='Call one of its operations that needs no input') Test
       p.dash-muted An API in the contract is made a connector here, with its key: Settings, Connectors.
     else
-      p.dash-muted The contract declares no APIs.
+      p.dash-muted The contract declares no APIs: no application is connected yet.
+    if isAdmin
+      form.integration-application(method='post', action='/dashboard/settings/contract/application')
+        input(type='hidden', name='_csrf', value=_csrf)
+        h4 Application to integrate
+        p.dash-muted Its name here, and the address of its OpenAPI document (its Swagger address). The address is kept in .env, the document's path in the contract; the connector is made from it next, here.
+        label Name&nbsp;
+          input(type='text', name='name', value='app', size='10', pattern='[A-Za-z][A-Za-z0-9-]*', required)
+        | &nbsp;
+        label OpenAPI document&nbsp;
+          input(type='url', name='document', placeholder='http://localhost:5000/api/openapi.json', size='45', required)
+        | &nbsp;
+        button.btn.btn-primary.btn-sm(type='submit') Save
     h3 Pages
     if info.pages.length
       table

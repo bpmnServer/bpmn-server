@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Added
+- `saveContractApi(file, { id, openapi })`: writes an API to `app-contract.json` (the one of that id replaced, the others kept); the Settings contract card's *Application to integrate* uses it.
+
 ### Changed
 - `init` at a terminal no longer asks what to start from (the sample application or the HR demo): it starts from the sample application; `--minimal` and `--hrdemo` still choose the others.
 

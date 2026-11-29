@@ -224,6 +224,47 @@ test('ticking models on the card writes them to the contract with who draws thei
   finally { fs.rmSync(file, { force: true }); }
 });
 
+test('the application to integrate is asked on the card: its name and its document address make the contract API and the .env address, and the card then says what is next', async () => {
+  const file = path.join(web.definitionsPath, 'app-contract.json');
+  fs.writeFileSync(file, JSON.stringify({ name: 'x', roles: [{ name: 'Employee' }] }));
+  const admin = await web.login('admin');
+  const before = process.env.HRX_URL;
+  try {
+    const page = (await admin.get('/dashboard/settings/contract')).text;
+    assert.ok(page.includes('Application to integrate') && page.includes('name="document"'), 'the card asks for it');
+    assert.ok(page.includes('no application is connected yet'));
+
+    const bad = await admin.post('/dashboard/settings/contract/application', { name: 'hrx', document: 'http://localhost:5000/' });
+    assert.match(decodeURIComponent(bad.location), /Nothing saved\. Give the address of its OpenAPI document/);
+    const badName = await admin.post('/dashboard/settings/contract/application', { name: '1 x', document: 'http://localhost:5000/api/openapi.json' });
+    assert.match(decodeURIComponent(badName.location), /Nothing saved\. The name of the application/);
+
+    const saved = await admin.post('/dashboard/settings/contract/application', { name: 'hrx', document: 'http://localhost:5000/api/openapi.json' });
+    assert.equal(saved.status, 302, why(saved));
+    assert.match(decodeURIComponent(saved.location), /Saved: the application hrx is at http:\/\/localhost:5000 \(HRX_URL in \.env\)/);
+    const written = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(written.apis, [{ id: 'hrx', openapi: '/api/openapi.json' }], 'a path, never the address');
+    assert.deepEqual(written.roles, [{ name: 'Employee' }], 'the rest of the contract is kept');
+    assert.equal(process.env.HRX_URL, 'http://localhost:5000', 'applies now');
+
+    const after = (await admin.get('/dashboard/settings/contract')).text;
+    assert.ok(after.includes('no connector made'), 'the card says what is next');
+    assert.ok(after.includes('value="http://localhost:5000/api/openapi.json"'), 'Make connector reads that document');
+
+    // the same name again replaces its entry; another name is another API
+    await admin.post('/dashboard/settings/contract/application', { name: 'hrx', document: 'http://localhost:5001/swagger/v1/swagger.json' });
+    await admin.post('/dashboard/settings/contract/application', { name: 'pay', document: 'http://localhost:6000/openapi.json' });
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).apis, [
+      { id: 'hrx', openapi: '/swagger/v1/swagger.json' }, { id: 'pay', openapi: '/openapi.json' }]);
+    const designer = await web.login('designer');
+    assert.equal((await designer.post('/dashboard/settings/contract/application', { name: 'a', document: 'http://x.example/openapi.json' })).status, 403, 'an administrator change');
+  }
+  finally {
+    fs.rmSync(file, { force: true });
+    if (before === undefined) { delete process.env.HRX_URL; delete process.env.PAY_URL; } else process.env.HRX_URL = before;
+  }
+});
+
 const BPMN = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn"><bpmn:process id="p">
   <bpmn:laneSet><bpmn:lane id="l1" name="Employee"/><bpmn:lane id="l2" name="HR Clerk"/></bpmn:laneSet>
   <bpmn:userTask id="a" camunda:candidateGroups="Manager, \${boss}" camunda:formKey="app:assignment"/>
