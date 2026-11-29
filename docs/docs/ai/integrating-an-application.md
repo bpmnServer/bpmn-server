@@ -86,6 +86,10 @@ and services each model asks for and which of them the application already offer
 
 - Make sure the application **publishes an OpenAPI document** (usually `/api/<name>/openapi.json`) with an `operationId` on each
   operation a model will call. If it does not, add one: a model names an operation as `<connector>/<operationId>`.
+  The document must be **readable by OWF with no credential** (OWF reads it to make the connector, before it has a key): an
+  application whose every route needs a sign-in (a fallback authorization policy) answers `401` for it, so allow that one route
+  anonymously (the document describes the API, it holds no data). A call to the document's address with no credentials must
+  return it (`curl`), following a redirect.
 - Declare it in the OWF host's `app-contract.json`: `"apis": [{ "id": "hr", "openapi": "/api/hr/openapi.json" }]` (a path: the host
   is in `.env`, see [An address is never written in the contract](#an-address-is-never-written-in-the-contract)).
 - Make the connector from that document: the Settings page's **contract card** has *Make connector* and *Test* buttons; in the OWF
