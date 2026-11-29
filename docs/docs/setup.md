@@ -26,7 +26,7 @@ models.
 npx bpmn-server setup owf-app     # a new application, then its settings; in an application's folder: npx bpmn-server setup
 ```
 
-`init`, at a terminal, asks the folder and what to start from (the sample application, or the HR demo), then the same steps
+`init`, at a terminal, asks the folder, then the same steps
 as `setup`. `setup` asks for the settings in `.env` step by step, and only what a server needs to start:
 
 1. **The database**: MongoDB, a MongoDB in memory (nothing to install; the data goes when the server stops), or a SQLite

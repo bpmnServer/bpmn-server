@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Changed
+- `init` at a terminal no longer asks what to start from (the sample application or the HR demo): it starts from the sample application; `--minimal` and `--hrdemo` still choose the others.
+
 ### Added
 - **`init --local <repo>`**: installs bpmn-server, bpmn-web, bpmn-client and bpmn-mcp from a checkout of the OWF repository (packed from `<repo>/packages`, built first, kept in the application's `vendor/`), not from npm: to try code that is not published yet. A folder that is no built checkout is refused before anything is made.
 - **Documentation, instructions and confirmation** (docs/docs/documentation.md): the one `bpmn:documentation` of a start event and a user task may hold `## Instructions` (before) and `## Confirmation` (after), Markdown, with `${data.x}`, `${assignee}` and `${completedBy}` placeholders read by the safe data paths. `engine/Documentation.ts`: `parseDocumentation`, `documentationOf`, `fillDocumentation`, `documentationProblems`. `verifyModel` checks the placeholders (`documentation-placeholder`, `documentation-section-twice`, `documentation-section-ignored`). Nothing is stored; documentation without the headings reads as before.

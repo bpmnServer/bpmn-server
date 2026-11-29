@@ -75,10 +75,9 @@ test('setup: the answers are written; comments and other settings kept; secrets 
   assert.equal(fs.readFileSync(path.join(dir, '.env.bak'), 'utf8').includes('old-admin'), true);
 });
 
-test('init, asked: what to start from, then the same steps as setup; the next steps follow the answers', async () => {
+test('init, asked: the folder, then the same steps as setup; the next steps follow the answers', async () => {
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-setup-')), 'app');
   const { io, out } = scripted([
-    '1',                        // start from: 1 the sample application
     '2',                        // the database: 2 in memory
     '3200', '',                 // port, address
     '',                         // write

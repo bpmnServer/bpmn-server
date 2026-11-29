@@ -24,7 +24,7 @@ built.
 Enough to start the server, and nothing else. Four questions:
 
 1. **Where** — the folder.
-2. **What to start from** — the sample application, or the HR demo.
+2. **What to start from** — the sample application, or the HR demo. *(Not asked any more: `init` starts from the sample application; `--minimal` and `--hrdemo` choose the others.)*
 3. **The database** — the one thing with no safe default.
 4. **The port.**
 

@@ -158,25 +158,13 @@ async function ask(options: InitOptions, folderGiven: boolean, flags: Map<string
 
 /** Before setup's steps: what shapes the files, the folder and what the application serves. */
 /**
- * Before setup's steps: the folder, and what the application is started from (docs/design/setup-dialog.md §3.2).
- * What it serves is not asked — both, unless --api-only or --ui-only says otherwise.
+ * Before setup's steps: the folder. What it starts from is not asked (the sample application; --minimal, --hrdemo say otherwise),
+ * nor what it serves — both, unless --api-only or --ui-only says otherwise.
  */
-async function askShape(io: SetupIO, options: InitOptions, folderGiven: boolean, flags: Map<string, string | true>) {
+async function askShape(io: SetupIO, options: InitOptions, folderGiven: boolean) {
     const question = async (q: string, def: string) => (await io.question(`${q} [${def}]: `)).trim() || def;
     if (!folderGiven)
         options.folder = await question('  Folder', options.folder);
-    if (flags.has('--minimal') || flags.has('--hrdemo')) return;
-    // what it starts from: the HR demo only where this installation has it
-    const hrdemo = templateFolder('hrdemo');
-    io.print('');
-    io.print('Start from');
-    io.print('  1) Sample application  a few models, the services they call, no pages of its own');
-    if (hrdemo) {
-        io.print('  2) HR demo             an HR application with its own pages, users and API, and');
-        io.print('                         the workflows that call them');
-    }
-    const said = await question('  ' + (hrdemo ? '1 or 2' : '1'), '1');
-    options.from = hrdemo && said.startsWith('2') ? 'hrdemo' : 'sample';
 }
 
 const dbName = (folder: string) => path.basename(path.resolve(folder)).replace(/[^A-Za-z0-9_-]/g, '_') || 'bpmn';
@@ -393,7 +381,7 @@ export async function init(argv: string[], { quiet = false, io: given }: { quiet
     const io = interactive && findSchema(path.resolve(options.folder)) ? given ?? terminalIO() : null;
     try {
         if (io)
-            await askShape(io, options, positional.length > 0, flags);
+            await askShape(io, options, positional.length > 0);
         else if (interactive)
             await ask(options, positional.length > 0, flags);
         options.mongo ||= `mongodb://localhost:27017/${dbName(options.folder)}`;
