@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import readline from 'node:readline/promises';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { configure, findSchema, terminalIO, type SetupIO } from './setup.js';
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, '..');
@@ -67,6 +67,9 @@ export const INIT_USAGE = `usage: bpmn-server init [folder] [options]
   --no-auth        no sign-in and no security rules (development only); the APIs
                    still need their keys
   --no-install     do not run npm install
+  --local <repo>   install bpmn-server, bpmn-web, bpmn-client and bpmn-mcp from a checkout of the OWF
+                   repository (packed from <repo>/packages, built first), not from npm: to try code
+                   that is not published yet. They are kept in the application's vendor/ folder
   --yes            ask nothing; use the defaults`;
 
 /** The in-process MongoDB of --memory. */
@@ -82,6 +85,8 @@ interface InitOptions {
     api: boolean; ui: boolean; auth: boolean; install: boolean; minimal: boolean;
     /** What the application is started from (docs/design/setup-dialog.md §3.2). */
     from: StartFrom;
+    /** --local: a checkout of the OWF repository the packages are installed from, packed, not from npm. */
+    local?: string;
 }
 
 function parse(argv: string[]) {
@@ -89,7 +94,7 @@ function parse(argv: string[]) {
     const positional: string[] = [];
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];
-        if (arg === '--mongo' || arg === '--port')
+        if (arg === '--mongo' || arg === '--port' || arg === '--local')
             flags.set(arg, argv[++i] ?? '');
         else if (arg.startsWith('--'))
             flags.set(arg, true);
@@ -199,6 +204,41 @@ function copyTemplate(from: string, to: string, values: Record<string, string>) 
     }
 }
 
+const LOCAL_PACKAGES = ['bpmn-server', 'bpmn-client', 'bpmn-web', 'bpmn-mcp'];
+
+/** --local's checkout is one, and built: said before anything is made. */
+export function checkLocal(repo: string): string[] {
+    const packages = path.resolve(repo, 'packages');
+    const found = LOCAL_PACKAGES.filter(name => fs.existsSync(path.join(packages, name, 'package.json')));
+    if (!found.includes('bpmn-server') || !found.includes('bpmn-web'))
+        throw new Error(`--local ${repo}: no packages/bpmn-server and packages/bpmn-web there: it is a checkout of the OWF repository`);
+    for (const name of found)
+        if (name !== 'bpmn-mcp' && !fs.existsSync(path.join(packages, name, 'dist')))
+            throw new Error(`--local ${repo}: ${name} is not built: run npm run build there first`);
+    return found;
+}
+
+/**
+ * --local: packs the OWF packages of a checkout into `<app>/vendor` (npm pack), so the application runs on real copies and not on
+ * links into the checkout (a recursive delete through a link wipes the source). Returns the dependency each package name gets.
+ */
+export function packLocal(repo: string, dir: string): Record<string, string> {
+    const packages = path.resolve(repo, 'packages');
+    const vendor = path.join(dir, 'vendor');
+    const found = checkLocal(repo);
+    fs.mkdirSync(vendor, { recursive: true });
+    const dependencies: Record<string, string> = {};
+    for (const name of found) {
+        const cwd = path.join(packages, name);
+        const args = ['pack', '--silent', '--pack-destination', vendor];
+        const out = process.platform === 'win32'
+            ? execFileSync('cmd.exe', ['/d', '/s', '/c', ['npm', ...args].map(a => /\s/.test(a) ? `"${a}"` : a).join(' ')], { cwd, encoding: 'utf8' })
+            : execFileSync('npm', args, { cwd, encoding: 'utf8' });
+        dependencies[name] = `file:vendor/${out.trim().split(/\r?\n/).pop()}`;
+    }
+    return dependencies;
+}
+
 function writeApplication(options: InitOptions) {
     const dir = path.resolve(options.folder);
     const name = path.basename(dir);
@@ -239,6 +279,7 @@ function writeApplication(options: InitOptions) {
     // bpmn-mcp talks to the REST APIs: without them it has nothing to do
     const { mcp, ...scripts } = from.scripts;
     const { 'bpmn-mcp': _, ...dependencies } = from.dependencies;
+    const local = options.local ? packLocal(options.local, dir) : {};
     const pkg = {
         name: name.toLowerCase().replace(/[^a-z0-9._-]/g, '-'),
         version: '1.0.0',
@@ -251,6 +292,8 @@ function writeApplication(options: InitOptions) {
             'bpmn-web': bpmnWebVersion(),
             ...(options.api ? { 'bpmn-mcp': bpmnWebVersion() } : {}),
             ...(options.memory ? { 'mongodb-memory-server': MEMORY_SERVER_VERSION } : {}),
+            // --local: the checkout's packages, in place of the published ones
+            ...Object.fromEntries(Object.entries(local).filter(([n]) => n !== 'bpmn-mcp' || options.api || dependencies[n])),
         },
         devDependencies: from.devDependencies ?? {},
     };
@@ -336,7 +379,15 @@ export async function init(argv: string[], { quiet = false, io: given }: { quiet
         minimal: flags.has('--minimal'),
         // --minimal wins, as it always did; --hrdemo starts from the HR demo
         from: flags.has('--minimal') ? 'minimal' : flags.has('--hrdemo') ? 'hrdemo' : 'sample',
+        local: flags.has('--local') ? String(flags.get('--local')) : undefined,
     };
+    if (options.local) {
+        try { checkLocal(options.local); } catch (error) { console.error((error as Error).message); return 2; }
+    }
+    if (flags.has('--local') && !options.local) {
+        console.error('--local needs the folder of a checkout of the OWF repository');
+        return 2;
+    }
     // asked: setup's steps (setup.ts), from bpmn-web's settings schema; without the schema, init's own questions
     const interactive = !!given || (!flags.has('--yes') && !!process.stdin.isTTY);
     const io = interactive && findSchema(path.resolve(options.folder)) ? given ?? terminalIO() : null;

@@ -241,3 +241,19 @@ test('setup makes SECRETS_KEY once: kept where it is set, and not made where CON
   assert.equal(old.SECRETS_KEY, undefined, 'a key under the old name is still the key: a new one would hide what it encrypted');
   assert.equal(old.CONNECTORS_KEY, 'the-old-name');
 });
+
+test('init --local <repo>: the OWF packages come from a checkout, packed into vendor/, not from npm; a folder that is no checkout is refused', async () => {
+  const repo = fileURLToPath(new URL('../../..', import.meta.url));
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-local-')), 'my-app');
+  assert.equal(await init([dir, '--yes', '--memory', '--no-install', '--local', repo], { quiet: true }), 0);
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+  for (const name of ['bpmn-server', 'bpmn-web', 'bpmn-mcp']) {
+    assert.match(pkg.dependencies[name], /^file:vendor\/.+\.tgz$/, name);
+    assert.ok(fs.existsSync(path.join(dir, pkg.dependencies[name].slice(5))), `${name} packed`);
+  }
+  // not a checkout: nothing is made
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-nolocal-'));
+  assert.equal(await init([path.join(empty, 'a'), '--yes', '--no-install', '--local', empty], { quiet: true }), 2);
+  assert.ok(!fs.existsSync(path.join(empty, 'a')), 'nothing made');
+  assert.equal(await init([path.join(empty, 'b'), '--no-install', '--local'], { quiet: true }), 2, 'a folder is needed');
+});
