@@ -3,8 +3,8 @@
 ## An application on bpmn-server and bpmn-web
 
 ```sh
-npx bpmn-server init my-app      # asks the folder, what to start from and the settings; --memory --yes to try it without MongoDB
-cd my-app
+npx bpmn-server init owf-app      # asks the folder, what to start from and the settings; --memory --yes to try it without MongoDB
+cd owf-app
 npm start                        # http://localhost:3000: sign in as admin, with the password it prints the first time
 ```
 
@@ -23,7 +23,7 @@ models.
 ### The settings, step by step
 
 ```sh
-npx bpmn-server setup my-app     # a new application, then its settings; in an application's folder: npx bpmn-server setup
+npx bpmn-server setup owf-app     # a new application, then its settings; in an application's folder: npx bpmn-server setup
 ```
 
 `init`, at a terminal, asks the folder and what to start from (the sample application, or the HR demo), then the same steps

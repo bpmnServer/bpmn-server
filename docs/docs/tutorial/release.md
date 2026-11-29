@@ -32,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/bpmnServer/bpmn-server/main/deploy/
 ```
 
 With `--domain`, it is served over HTTPS as soon as the domain points at the server. Then put your application on it
-(your `processes/`, `connectors/`, `delegates/` and `settings/`, from Git), in `/opt/owf/my-app`, and
+(your `processes/`, `connectors/`, `delegates/` and `settings/`, from Git), in `/opt/owf/owf-app`, and
 `owf restart`. Docker, and other ways: [Installation](../setup.md).
 
 ## Production settings

@@ -33,7 +33,7 @@ To run it from a copy of this repository, use `packages/bpmn-mcp/src/index.mjs` 
 ### Claude Code
 
 ```shell
-claude mcp add bpmn --env BPMN_ENV_FILE=/path/to/my-app/.env -- node /path/to/my-app/node_modules/bpmn-mcp/src/index.mjs
+claude mcp add bpmn --env BPMN_ENV_FILE=/path/to/owf-app/.env -- node /path/to/owf-app/node_modules/bpmn-mcp/src/index.mjs
 ```
 
 `/mcp` in Claude Code shows whether it connected.
@@ -41,7 +41,7 @@ claude mcp add bpmn --env BPMN_ENV_FILE=/path/to/my-app/.env -- node /path/to/my
 ### Codex
 
 ```shell
-codex mcp add bpmn --env BPMN_ENV_FILE=/path/to/my-app/.env -- node /path/to/my-app/node_modules/bpmn-mcp/src/index.mjs
+codex mcp add bpmn --env BPMN_ENV_FILE=/path/to/owf-app/.env -- node /path/to/owf-app/node_modules/bpmn-mcp/src/index.mjs
 ```
 
 Or in `~/.codex/config.toml`:
@@ -49,8 +49,8 @@ Or in `~/.codex/config.toml`:
 ```toml
 [mcp_servers.bpmn]
 command = "node"
-args = ["/path/to/my-app/node_modules/bpmn-mcp/src/index.mjs"]
-env = { BPMN_ENV_FILE = "/path/to/my-app/.env" }
+args = ["/path/to/owf-app/node_modules/bpmn-mcp/src/index.mjs"]
+env = { BPMN_ENV_FILE = "/path/to/owf-app/.env" }
 ```
 
 ### Claude Desktop, and clients with a JSON configuration
@@ -60,14 +60,14 @@ env = { BPMN_ENV_FILE = "/path/to/my-app/.env" }
   "mcpServers": {
     "bpmn": {
       "command": "node",
-      "args": ["/path/to/my-app/node_modules/bpmn-mcp/src/index.mjs"],
-      "env": { "BPMN_ENV_FILE": "/path/to/my-app/.env" }
+      "args": ["/path/to/owf-app/node_modules/bpmn-mcp/src/index.mjs"],
+      "env": { "BPMN_ENV_FILE": "/path/to/owf-app/.env" }
     }
   }
 }
 ```
 
-On Windows, write the paths in JSON and TOML with forward slashes, such as `C:/apps/my-app/...`.
+On Windows, write the paths in JSON and TOML with forward slashes, such as `C:/apps/owf-app/...`.
 
 ## Use
 

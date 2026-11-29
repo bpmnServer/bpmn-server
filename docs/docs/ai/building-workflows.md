@@ -140,8 +140,8 @@ Feature: approval
 No server to run, no database:
 
 ```sh
-npx bpmn-server init my-app --memory          # an application with the sample models
-cd my-app
+npx bpmn-server init owf-app --memory          # an application with the sample models
+cd owf-app
 # write processes/<Name>.bpmn and processes/<Name>.feature
 npx bpmn-server verify processes/ --json      # errors and warnings, as JSON
 npm test                                      # every model's .feature, in memory; exit code 1 when one fails

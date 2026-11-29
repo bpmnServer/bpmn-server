@@ -48,7 +48,7 @@ it can.
 
 | Ask | Default | Writes |
 |---|---|---|
-| Folder | `my-app` | the folder it creates |
+| Folder | `owf-app` | the folder it creates |
 
 `init` only: an existing application is its folder.
 
@@ -175,7 +175,7 @@ replaced.
 ```
 bpmn-server 3.7.5 from C:\...\packages\bpmn-server
 
-  Folder [my-app]: orders
+  Folder [owf-app]: orders
 
 Start from
   1) Sample application  a few models, the services they call, no pages of its own

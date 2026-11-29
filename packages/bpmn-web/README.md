@@ -46,8 +46,8 @@ privileged API-key interface.
 
 Create an application, with bpmn-web as its dependency:
 ```bash
-npx bpmn-server init my-app      # asks for the database; --memory to try it without MongoDB
-cd my-app
+npx bpmn-server init owf-app      # asks for the database; --memory to try it without MongoDB
+cd owf-app
 npm start                        # http://localhost:3000: sign in as admin, with the password printed the first time
 ```
 

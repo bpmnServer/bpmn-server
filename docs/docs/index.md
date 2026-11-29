@@ -128,8 +128,8 @@ and OmniWorkflow is built so that it can check its own output instead of guessin
 With Node.js 20 or later:
 
 ```sh
-npx bpmn-server init my-app --memory
-cd my-app
+npx bpmn-server init owf-app --memory
+cd owf-app
 npm start
 ```
 

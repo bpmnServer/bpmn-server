@@ -8,13 +8,13 @@ This guide follows the **3.5 monorepo** and its [sample application](https://git
 
 | Option | When to choose it | Entry point |
 | --- | --- | --- |
-| Use the starter | You want a complete web application with tasks, modeling, and admin | `npx bpmn-server init my-app` |
+| Use the starter | You want a complete web application with tasks, modeling, and admin | `npx bpmn-server init owf-app` |
 | Embed the engine | You already have a Node.js server/UI and want to control its lifecycle | `BPMNServer.create(...)`, `BPMNAPI` |
 | Run the engine apart | Production: the host serves pages and APIs, and the engine holds your code | [Ways to run it](setup.md#ways-to-run-it) |
 | Call a remote host | Another application already runs OmniWorkflow and exposes its API | `bpmn-client` |
 | Integrate an external HTTP service | A BPMN task must call a REST service described by OpenAPI | [Connectors](connectors.md) |
 
-Start with [Installation](setup.md). For a local evaluation without MongoDB, `npx bpmn-server init my-app --memory` creates a starter that uses in-memory storage.
+Start with [Installation](setup.md). For a local evaluation without MongoDB, `npx bpmn-server init owf-app --memory` creates a starter that uses in-memory storage.
 
 ## Component responsibilities
 
@@ -58,7 +58,7 @@ A process can store a business identifier such as `claimId` and call the applica
 The source is at [`apps/sampleApp/`](https://github.com/bpmnServer/bpmn-server/tree/main/apps/sampleApp). The starter command copies its application structure:
 
 ```text
-my-app/
+owf-app/
 ├── processes/                 # BPMN and DMN definitions
 ├── connectors/
 │   └── *.json                 # Editor element templates

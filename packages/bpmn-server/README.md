@@ -18,8 +18,8 @@ The following diagram illustrates the core components of `bpmn-server` and how t
 ### Create an application
 
 ```sh
-npx bpmn-server init my-app --memory   # trial without external MongoDB
-cd my-app
+npx bpmn-server init owf-app --memory   # trial without external MongoDB
+cd owf-app
 npm start                        # http://localhost:3000
 ```
 
@@ -30,7 +30,7 @@ Open your browser to [http://localhost:3000](http://localhost:3000). Sign in as 
 instead. `init` ships with bpmn-server 3.5.
 
 ```
-my-app/
+owf-app/
   package.json      deps: bpmn-server, bpmn-web; scripts: start, dev, setup, cli, verify
   .env              generated keys, the database URL, what is served
   index.ts          starts bpmn-web with the settings, delegate and connectors below
@@ -169,8 +169,8 @@ This package requires Node.js 20 or later and MongoDB (or `--memory`, to try it 
 If MongoDB is not installed, you can [create a free cloud account](http://bit.ly/cyd-atlas), [install it locally](https://www.mongodb.com/docs/manual/installation/), or run the one `init` puts in the application (`docker compose up -d`).
 
 ```sh
-npx bpmn-server init my-app --mongo mongodb://localhost:27017/my-app
-cd my-app
+npx bpmn-server init owf-app --mongo mongodb://localhost:27017/owf-app
+cd owf-app
 docker compose up -d             # a MongoDB on this machine, if you do not have one
 npm run setup                    # the database's indexes
 npm start

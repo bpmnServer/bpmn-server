@@ -366,7 +366,7 @@ export async function init(argv: string[], { quiet = false, io: given }: { quiet
         return 2;
     }
     const options: InitOptions = {
-        folder: positional[0] ?? 'my-app',
+        folder: positional[0] ?? 'owf-app',
         mongo: (flags.get('--mongo') as string) || '',
         memory: flags.has('--memory'),
         // --sqlite, or --sqlite=<file>: the database is a file of its own (DATABASE=sqlite:<file>)

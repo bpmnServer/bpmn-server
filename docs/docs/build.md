@@ -12,8 +12,8 @@ Administration behind it, and its model editor as a stand-alone design server: s
 Install Node.js 20 or later. To avoid database setup for a first run:
 
 ```sh
-npx bpmn-server init my-app --memory
-cd my-app
+npx bpmn-server init owf-app --memory
+cd owf-app
 npm start
 ```
 

@@ -51,8 +51,8 @@ An employee asks for leave. Before it is used for real:
 You need Node.js 20 or later.
 
 ```sh
-npx bpmn-server init my-app
-cd my-app
+npx bpmn-server init owf-app
+cd owf-app
 npm start
 ```
 

@@ -31,12 +31,12 @@ Either way the models, their tests and the workflows' own code live in one folde
 Start from the HR demo, the worked example of this way:
 
 ```sh
-npx bpmn-server init my-app --hrdemo
+npx bpmn-server init owf-app --hrdemo
 ```
 
 It copies the HR demo (its own pages, users and API, and the workflows that call them) as your starting point, and asks
 for the database and the site ([Installation](../setup.md)). The published package does not carry the HR demo yet: from a
-clone of the repository, run `node packages/bpmn-server/dist/cli.js init my-app --hrdemo` instead.
+clone of the repository, run `node packages/bpmn-server/dist/cli.js init owf-app --hrdemo` instead.
 
 To add OmniWorkflow to an application you already have, install the two packages:
 

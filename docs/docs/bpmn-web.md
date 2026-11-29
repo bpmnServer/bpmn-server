@@ -23,16 +23,16 @@ are also supported.
 Create an application with the setup wizard:
 
 ```sh
-npx bpmn-server init my-app      # creates the application and asks for its settings
-cd my-app
+npx bpmn-server init owf-app      # creates the application and asks for its settings
+cd owf-app
 npm start
 ```
 
 For a quick local run without MongoDB:
 
 ```sh
-npx bpmn-server init my-app --memory
-cd my-app
+npx bpmn-server init owf-app --memory
+cd owf-app
 npm start
 ```
 
@@ -44,7 +44,7 @@ The application's `.env` holds machine-specific values and secrets. A typical pr
 
 ```env
 PORT=3000
-MONGO_DB_URL=mongodb://localhost:27017/my-app
+MONGO_DB_URL=mongodb://localhost:27017/owf-app
 API_KEY=...                      # generated; callers of the REST APIs send it
 ```
 
