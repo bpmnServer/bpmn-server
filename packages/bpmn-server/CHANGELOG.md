@@ -11,6 +11,9 @@ and here
 ### Added
 - `saveContractApi(file, { id, openapi })`: writes an API to `app-contract.json` (the one of that id replaced, the others kept); the Settings contract card's *Application to integrate* uses it.
 
+### Added
+- `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
+
 ### Fixed
 - A connector made from an address worked out from where its document is (the contract card's Make connector) no longer doubles a segment the document's own paths begin with: `http://h/hr/api/openapi.json` with paths `/api/employees` is based at `http://h/hr`, not `http://h/hr/api` (`withoutOverlap`). The error for a document with no `operationId` says the application's API must give each operation one.
 

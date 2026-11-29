@@ -542,6 +542,32 @@ test('what can not be added: no document, one that can not be fetched, no operat
   await server.shutdown();
 });
 
+test('a document that needs a key: refused with what to do; read with the key given, and read again with the connector own key', async () => {
+  const doc = JSON.stringify({ openapi: '3.0.0', info: { title: 'Closed' }, paths: { '/ping': { get: { operationId: 'ping', responses: { 200: { description: 'ok' } } } } } });
+  const seen = [];
+  const closed = http.createServer((req, res) => {
+    seen.push(req.headers['x-api-key'] ?? null);
+    if (req.headers['x-api-key'] !== 'doc-key-1234') { res.writeHead(401); return res.end('no'); }
+    res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(doc);
+  });
+  await new Promise(resolve => closed.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${closed.address().port}`;
+  const { server } = await keyedServer();
+  const { connectors } = server;
+  try {
+    await assert.rejects(connectors.add({ id: 'closed', source: base + '/openapi.json', baseUrl: base }), /HTTP 401: it needs a key: give the key and its header/);
+    await assert.rejects(connectors.add({ id: 'closed', source: base + '/openapi.json', baseUrl: base, documentKey: { name: 'x-api-key', key: 'wrong' } }), /HTTP 401 \(the key was refused\)/);
+    const added = await connectors.add({ id: 'closed', source: base + '/openapi.json', baseUrl: base, documentKey: { name: 'x-api-key', key: 'doc-key-1234' } });
+    assert.deepEqual(Object.keys(added.operations), ['ping']);
+    // the same key, as the connector's own: the document is read again with it
+    await connectors.setKey('closed', 'doc-key-1234', { type: 'apiKey', in: 'header', name: 'x-api-key' });
+    assert.deepEqual(await connectors.refresh('closed'), { added: [], removed: [] });
+    assert.equal(seen.at(-1), 'doc-key-1234', 'refresh sent the key');
+    assert.ok(!JSON.stringify(await connectors.get('closed')).includes('doc-key-1234'), 'the key is never in what is read');
+  }
+  finally { closed.close(); await server.shutdown(); }
+});
+
 test('OpenAPI documents: what is refused, references with siblings, in a loop and along a chain', () => {
   assert.throws(() => parseDocument('7'), /is not an object/);
   assert.throws(() => parseDocument({ openapi: '2.0' }), /Not an OpenAPI 3\.0 or 3\.1 document/);

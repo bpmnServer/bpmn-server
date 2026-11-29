@@ -47,6 +47,15 @@ mixin contract(info)
                   input(type='hidden', name='source', value=a.resolved)
                   input(type='hidden', name='baseUrl', value=a.baseUrl)
                   button.btn.btn-primary.btn-sm(type='submit', title='Read its document and make the connector') Make connector
+                  details(style='margin-top:6px')
+                    summary.dash-muted Its document needs a key
+                    span.dash-muted The key OWF sends to the application (it is also kept as the connector's key). Leave empty when the document is open.
+                    br
+                    label Header&nbsp;
+                      input(type='text', name='keyHeader', value='x-api-key', size='14', autocomplete='off')
+                    | &nbsp;
+                    label Key&nbsp;
+                      input(type='password', name='key', size='22', autocomplete='new-password')
               if a.connector && isAdmin
                 | &nbsp;
                 a(href=`/dashboard/admin/connectors/${encodeURIComponent(a.id)}`) open

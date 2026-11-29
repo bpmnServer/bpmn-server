@@ -175,6 +175,40 @@ test("Make connector on the card: the contract's API is read from its address an
   }
 });
 
+test('Make connector with a key: the document that needs one is read with it, and the key is then the connector key', async () => {
+  process.env.SECRETS_KEY ??= 'a test encryption key';
+  const doc = { openapi: '3.0.3', info: { title: 'Closed' }, paths: { '/api/ping': { get: { operationId: 'ping', responses: { 200: { description: 'OK' } } } } } };
+  const api = http.createServer((req, res) => {
+    if (req.headers['x-hr-key'] !== 'secret-1234') { res.writeHead(401); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(req.url === '/hr/api/openapi.json' ? doc : { ok: true }));
+  });
+  await new Promise(resolve => api.listen(0, '127.0.0.1', resolve));
+  const root = `http://127.0.0.1:${api.address().port}/hr`;
+  try {
+    fs.writeFileSync(path.join(web.definitionsPath, 'app-contract.json'), JSON.stringify({ name: 'x', apis: [{ id: 'closed', openapi: `${root}/api/openapi.json` }] }));
+    const card = (await admin.get('/dashboard/settings/contract')).text;
+    assert.ok(card.includes('Its document needs a key') && card.includes('name="keyHeader"') && card.includes('type="password"'), 'the card offers it');
+
+    const refused = await admin.post('/dashboard/admin/connectors', { id: 'closed', source: `${root}/api/openapi.json`, baseUrl: `${root}/api`, returnTo: '/dashboard/settings/contract' });
+    assert.match(decodeURIComponent(refused.location), /HTTP 401: it needs a key/);
+    const made = await admin.post('/dashboard/admin/connectors', { id: 'closed', source: `${root}/api/openapi.json`, baseUrl: `${root}/api`, key: 'secret-1234', keyHeader: 'x-hr-key', returnTo: '/dashboard/settings/contract' });
+    assert.equal(made.status, 302, why(made));
+    assert.match(decodeURIComponent(made.location), /Connector 'closed' added: 1 operations\. Its key is set \(header x-hr-key, ending 1234\)/);
+    const connector = await web.bpmnServer.connectors.get('closed');
+    assert.equal(connector.baseUrl, root, 'the paths begin with /api: the address is not doubled');
+    assert.deepEqual({ type: connector.auth.type, in: connector.auth.in, name: connector.auth.name, last4: connector.auth.last4 }, { type: 'apiKey', in: 'header', name: 'x-hr-key', last4: '1234' });
+    assert.ok(!JSON.stringify((await admin.get('/dashboard/settings/contract')).text).includes('secret-1234'), 'the key is on no page');
+    const bad = await admin.post('/dashboard/admin/connectors', { id: 'other', source: `${root}/api/openapi.json`, key: 'k', keyHeader: 'bad header!', returnTo: '/dashboard/settings/contract' });
+    assert.match(decodeURIComponent(bad.location), /header of the key is a name/);
+  }
+  finally {
+    api.close();
+    web.bpmnServer.connectors.removeFile('closed'); await web.bpmnServer.engine.connectorRemoved('closed').catch(() => { });
+    fs.rmSync(path.join(web.definitionsPath, 'app-contract.json'), { force: true });
+  }
+});
+
 test('the card lists the models, says which the application implements and who draws their forms, and writes the prompt for an AI agent', () => {
   const contract = { ...CONTRACT, models: [{ name: 'Leave Application' }, { name: 'Assign Employee', forms: 'owf' }, { name: 'Gone' }] };
   const card = contractCard(contract, [], [], { env: ENV, origin: 'http://owf', folder: 'C:/work/host', modelNames: ['Assign Employee', 'Hello', 'Leave Application'] });

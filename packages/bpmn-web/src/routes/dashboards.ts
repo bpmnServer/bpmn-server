@@ -640,9 +640,14 @@ export class Dashboards extends Common {
         router.post('/admin/connectors', this.isAdmin, action(async (req, res) => {
             const { id, name, source, document, baseUrl } = req.body;
             const back = settingsReturn(req.body.returnTo);
+            // a key, with the header it goes in: the document is read with it, and it is then the connector's own key
+            const key = String(req.body.key ?? '').trim();
+            const keyHeader = String(req.body.keyHeader ?? '').trim() || 'x-api-key';
             let added;
             try {
+                if (key && !/^[A-Za-z0-9-]{1,60}$/.test(keyHeader)) throw new Error('The header of the key is a name such as x-api-key');
                 added = await connectors().add({
+                    ...(key ? { documentKey: { name: keyHeader, key } } : {}),
                     id: String(id ?? '').trim(), name: name?.trim() || undefined, baseUrl: baseUrl?.trim() || undefined,
                     ...(document?.trim() ? { document } : { source: source?.trim() }),
                 }, req.user?.userName);
@@ -651,7 +656,13 @@ export class Dashboards extends Common {
                 if (back) return res.redirect(`${back}?message=` + encodeURIComponent(exc.message));
                 throw exc;
             }
-            const said = `Connector '${added.id}' added: ${Object.keys(added.operations).length} operations.`;
+            let said = `Connector '${added.id}' added: ${Object.keys(added.operations).length} operations.`;
+            if (key) {
+                // how it is sent, into the file (model access); the key to the engine, which encrypts it
+                await connectors().setScheme(added.id, { type: 'apiKey', in: 'header', name: keyHeader } as any, key);
+                const keyed = await server.engine.setConnectorKey(added.id, key, req.user?.userName);
+                said += ` Its key is set (header ${keyHeader}, ending ${keyed.auth.last4}).`;
+            }
             if (back) return res.redirect(`${back}?message=` + encodeURIComponent(said));
             backToConnectors(res, said, added.id);
         }));

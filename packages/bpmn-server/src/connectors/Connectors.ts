@@ -112,6 +112,8 @@ export interface ConnectorInput {
     document?: string | object;
     /** default: the document's first server */
     baseUrl?: string;
+    /** the key a document that needs one is fetched with (sent in the header `name`); the connector's own key is set separately */
+    documentKey?: { name: string; key: string };
     /** default: every operation */
     operations?: Record<string, boolean>;
     groups?: string[];
@@ -339,7 +341,7 @@ export class Connectors {
             throw new Error(`'${input.id}' can not be a connector id: letters, digits, - and _, starting with a letter or digit`);
         if (await this.load(input.id))
             throw new Error(`A connector '${input.id}' exists`);
-        const document = await this.readDocument(input);
+        const document = await this.readDocument(input, input.documentKey ? { [input.documentKey.name]: input.documentKey.key } : undefined);
         const { operations } = listOperations(document);
         if (!operations.size)
             throw new Error('The OpenAPI document has no operation with an operationId: a model names operations by it, so the API of the application must give each operation one');
@@ -385,7 +387,9 @@ export class Connectors {
      */
     async refresh(id: string, document?: string | object): Promise<{ added: string[]; removed: string[] }> {
         const connector = await this.required(id);
-        const fresh = await this.readDocument(document ? { id, document } : { id, source: connector.openapi.source });
+        // a document that needs the connector's key is read with it, where this server holds it
+        const held = document ? undefined : await this.load(id);
+        const fresh = await this.readDocument(document ? { id, document } : { id, source: connector.openapi.source }, held?.auth?.secret ? documentHeaders(held.auth, decrypt(held.auth.secret)) : undefined);
         const before = new Set(Object.keys(connector.operations));
         const after = [...listOperations(fresh).operations.keys()];
         const operations = Object.fromEntries(after.map(op => [op, connector.operations[op] ?? true]));
@@ -712,17 +716,19 @@ export class Connectors {
 
     // ---- documents and addresses
 
-    private async readDocument(input: { id: string; source?: string; document?: string | object }) {
+    private async readDocument(input: { id: string; source?: string; document?: string | object }, headers?: Record<string, string>) {
         if (input.document !== undefined) return parseDocument(input.document);
         if (!input.source) throw new Error('Give the OpenAPI document, or its URL');
         let response: Response;
         try {
-            response = await fetch(input.source, { signal: AbortSignal.timeout(this.settings.timeout ?? 30_000) });
+            response = await fetch(input.source, { headers, signal: AbortSignal.timeout(this.settings.timeout ?? 30_000) });
         }
         catch (error) {
             throw new Error(`The OpenAPI document could not be fetched from ${input.source}: ${error?.cause?.message ?? error.message}`);
         }
-        if (!response.ok) throw new Error(`The OpenAPI document could not be fetched from ${input.source}: HTTP ${response.status}`);
+        if (!response.ok)
+            throw new Error(`The OpenAPI document could not be fetched from ${input.source}: HTTP ${response.status}`
+                + (response.status === 401 || response.status === 403 ? (headers ? ' (the key was refused)' : ': it needs a key: give the key and its header, or let the application serve its document with no credential') : ''));
         return parseDocument(await response.text());
     }
 
@@ -749,6 +755,14 @@ export class Connectors {
         if (!allowed.some(a => a === host || (a.startsWith('*.') && host.endsWith(a.slice(1)))))
             throw new Error(`${host} is not in CONNECTORS_ALLOW_HOSTS`);
     }
+}
+
+/** The headers a connector's key makes for reading its document: bearer, basic, or an apiKey in a header (not in a query or a cookie). */
+function documentHeaders(auth: ConnectorAuth, key: string): Record<string, string> | undefined {
+    if (auth.type === 'bearer') return { Authorization: `Bearer ${key}` };
+    if (auth.type === 'basic') return { Authorization: `Basic ${Buffer.from(key, 'utf8').toString('base64')}` };
+    if (auth.type === 'apiKey' && (auth.in ?? 'header') === 'header' && auth.name) return { [auth.name]: key };
+    return undefined;
 }
 
 /**
