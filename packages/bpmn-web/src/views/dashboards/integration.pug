@@ -55,6 +55,11 @@ mixin contract(info)
                   input(type='hidden', name='returnTo', value='/dashboard/settings/contract')
                   | &nbsp;
                   button.btn.btn-default.btn-sm(type='submit', title='Call one of its operations that needs no input') Test
+                form.integration-test(method='post', action=`/dashboard/admin/connectors/${encodeURIComponent(a.id)}/delete`, style='display:inline', onsubmit="return confirm('Delete the connector? Its key is deleted with it.')")
+                  input(type='hidden', name='_csrf', value=_csrf)
+                  input(type='hidden', name='returnTo', value='/dashboard/settings/contract')
+                  | &nbsp;
+                  button.btn.btn-default.btn-sm(type='submit', title='Delete the connector and its key') Delete
       p.dash-muted An API in the contract is made a connector here, with its key: Settings, Connectors.
     else
       p.dash-muted The contract declares no APIs: no application is connected yet.
@@ -63,11 +68,12 @@ mixin contract(info)
         input(type='hidden', name='_csrf', value=_csrf)
         h4 Application to integrate
         p.dash-muted Its name here, and the address of its OpenAPI document (its Swagger address). The address is kept in .env, the document's path in the contract; the connector is made from it next, here.
+        - var first = info.apis[0]
         label Name&nbsp;
-          input(type='text', name='name', value='app', size='10', pattern='[A-Za-z][A-Za-z0-9-]*', required)
+          input(type='text', name='name', value=(first ? first.id : 'app'), size='10', pattern='[A-Za-z][A-Za-z0-9\-]*', required)
         | &nbsp;
         label OpenAPI document&nbsp;
-          input(type='url', name='document', placeholder='http://localhost:5000/api/openapi.json', size='45', required)
+          input(type='text', name='document', value=(first && first.resolved ? first.resolved : ''), placeholder='address of its OpenAPI (Swagger) document', size='50', required)
         | &nbsp;
         button.btn.btn-primary.btn-sm(type='submit') Save
     h3 Pages

@@ -342,8 +342,10 @@ export class Connectors {
         const document = await this.readDocument(input);
         const { operations } = listOperations(document);
         if (!operations.size)
-            throw new Error('The OpenAPI document has no operation with an operationId: a model names operations by it');
-        const baseUrl = this.checkBaseUrl(input.baseUrl ?? document.servers?.[0]?.url, input.source);
+            throw new Error('The OpenAPI document has no operation with an operationId: a model names operations by it, so the API of the application must give each operation one');
+        const given = this.checkBaseUrl(input.baseUrl ?? document.servers?.[0]?.url, input.source);
+        // an address worked out from where the document is (…/api/openapi.json) is the API's, unless the document's own paths already begin with it
+        const baseUrl = input.baseUrl ? withoutOverlap(given, Object.keys(document.paths ?? {})) : given;
         const connector: Connector = {
             id: input.id,
             name: input.name || document.info?.title || input.id,
@@ -747,6 +749,19 @@ export class Connectors {
         if (!allowed.some(a => a === host || (a.startsWith('*.') && host.endsWith(a.slice(1)))))
             throw new Error(`${host} is not in CONNECTORS_ALLOW_HOSTS`);
     }
+}
+
+/**
+ * A base address whose last segment the document's paths all begin with is that segment twice: `http://h/hr/api` with `/api/employees` calls
+ * `/hr/api/api/employees`. The segment is taken off once (`http://h/hr`). Paths that do not all begin with it leave the address as given.
+ */
+export function withoutOverlap(base: string, paths: string[]): string {
+    if (!paths.length) return base;
+    const url = new URL(base);
+    const last = url.pathname.replace(/\/+$/, '').split('/').pop();
+    if (!last || !paths.every(p => p === '/' + last || p.startsWith('/' + last + '/'))) return base;
+    url.pathname = url.pathname.replace(/\/+$/, '').slice(0, -(last.length + 1));
+    return url.href.replace(/\/+$/, '');
 }
 
 /** An input's value by its name, a dotted one (body.employeeId) read inside it. */

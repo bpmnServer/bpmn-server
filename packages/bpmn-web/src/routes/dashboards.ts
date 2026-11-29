@@ -501,7 +501,9 @@ export class Dashboards extends Common {
             if (!/^[A-Za-z][A-Za-z0-9-]{0,30}$/.test(id))
                 return back('Nothing saved. The name of the application is letters, digits and dashes, beginning with a letter (hr, erp).');
             let address: URL;
-            try { address = new URL(String(req.body?.document ?? '').trim()); } catch { address = null as any; }
+            // an address typed without its scheme (localhost:3005/hr/api/openapi.json) is http
+            const typed = String(req.body?.document ?? '').trim();
+            try { address = new URL(/^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(typed) ? typed : 'http://' + typed); } catch { address = null as any; }
             if (!address || !/^https?:$/.test(address.protocol) || address.pathname === '/')
                 return back('Nothing saved. Give the address of its OpenAPI document, such as http://localhost:5000/api/openapi.json (its Swagger address).');
             const envName = `${id.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_URL`;
@@ -750,7 +752,10 @@ export class Dashboards extends Common {
             // its file (model access), then its key and test (the engine's)
             const removed = connectors().removeFile(req.params.id);
             await server.engine.connectorRemoved(req.params.id);
-            backToConnectors(res, removed ? `Connector '${req.params.id}' deleted.` : `No connector '${req.params.id}'.`);
+            const said = removed ? `Connector '${req.params.id}' deleted.` : `No connector '${req.params.id}'.`;
+            const to = settingsReturn(req.body?.returnTo);
+            if (to) return res.redirect(`${to}?message=` + encodeURIComponent(said));
+            backToConnectors(res, said);
         }));
 
         router.get('/admin/backup', this.isAdmin, handler(async (req, res) => this.backup(res)));

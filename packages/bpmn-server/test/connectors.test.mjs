@@ -529,6 +529,11 @@ test('what can not be added: no document, one that can not be fetched, no operat
   await assert.rejects(connectors.add({ id: 'a', source: `${echoBase}/notfound` }), /could not be fetched from .*HTTP 500/);
   await assert.rejects(connectors.add({ id: 'a', document: { openapi: '3.0.0', paths: { '/x': { get: {} } } }, baseUrl: echoBase }), /no operation with an operationId/);
   await assert.rejects(connectors.add({ id: 'a', document: keyed }), /Give the base URL/);
+  // an address worked out from the document's place: its last segment is taken off when the paths already begin with it
+  const under = paths => ({ openapi: '3.0.0', info: { title: 'U' }, paths: Object.fromEntries(paths.map(p => [p, { get: { operationId: 'op' + p.replace(/\W/g, '_'), responses: { 200: { description: 'ok' } } } }])) });
+  assert.equal((await connectors.add({ id: 'dotnet', document: under(['/api/employees', '/api/health']), baseUrl: 'http://127.0.0.1:3005/hr/api' })).baseUrl, 'http://127.0.0.1:3005/hr', 'paths begin with /api: not /hr/api/api/...');
+  assert.equal((await connectors.add({ id: 'plain', document: under(['/employees']), baseUrl: 'http://127.0.0.1:3005/api/hr' })).baseUrl, 'http://127.0.0.1:3005/api/hr', 'paths that do not begin with it: as given');
+  assert.equal((await connectors.add({ id: 'mixed', document: under(['/api/a', '/b']), baseUrl: 'http://127.0.0.1:3005/hr/api' })).baseUrl, 'http://127.0.0.1:3005/hr/api', 'not all: as given');
   await assert.rejects(connectors.add({ id: 'a', document: keyed, baseUrl: 'http://[bad' }), /is not a URL/);
   await assert.rejects(connectors.add({}), /can not be a connector id/);
   assert.equal((await connectors.add({ id: 'named', document: { ...keyed, info: {} }, baseUrl: echoBase })).name, 'named', 'no title: named by its id');

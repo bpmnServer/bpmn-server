@@ -9,7 +9,7 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
-- **The contract card asks for the application to integrate** (Settings → Contract, administrators): its name and the address of its OpenAPI document. The document's path is written to `app-contract.json` as an API of that name, its host to `.env` as `<NAME>_URL` (and applies at once); the card then says `no connector made` and offers Make connector. `POST /dashboard/settings/contract/application`.
+- **The contract card asks for the application to integrate** (Settings → Contract, administrators): its name and the address of its OpenAPI document. The document's path is written to `app-contract.json` as an API of that name, its host to `.env` as `<NAME>_URL` (and applies at once); the card then says `no connector made` and offers Make connector. `POST /dashboard/settings/contract/application`. The form shows what is saved (the API's name and address), takes an address typed without `http://`, and has no example address that looks like a value. Each API's row has a **Delete** (the connector and its key), back to the card.
 
 ### Changed
 - **`documentation` in API v3 and the process guide is what an element is**: for a start event and a user task, the text before `## Instructions` and `## Confirmation`; documentation without those headings is returned as before.

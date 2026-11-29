@@ -155,6 +155,13 @@ test("Make connector on the card: the contract's API is read from its address an
     assert.match(decodeURIComponent(ran.location), /Test of payroll\/ping: OK/);
     assert.match((await admin.get('/dashboard/settings/contract')).text, /connected/);
 
+    // the card deletes it too, and comes back to the card
+    assert.match((await admin.get('/dashboard/settings/contract')).text, /connectors\/payroll\/delete/, 'a Delete button on the row');
+    const gone = await admin.post('/dashboard/admin/connectors/payroll/delete', { returnTo: '/dashboard/settings/contract' });
+    assert.match(decodeURIComponent(gone.location), /^\/dashboard\/settings\/contract\?message=Connector 'payroll' deleted/);
+    assert.equal(await web.bpmnServer.connectors.get('payroll'), undefined);
+    await admin.post('/dashboard/admin/connectors', { id: 'payroll', source: `${root}/openapi.json`, baseUrl: root, returnTo: '/dashboard/settings/contract' });
+
     // a failure comes back to the card too, with what went wrong; a return address that is not the Settings goes to the connector pages
     const failed = await admin.post('/dashboard/admin/connectors', { id: 'elsewhere', source: 'https://nowhere.invalid/spec.yaml', returnTo: '/dashboard/settings/contract' });
     assert.match(failed.location, /^\/dashboard\/settings\/contract\?message=/);
@@ -249,8 +256,14 @@ test('the application to integrate is asked on the card: its name and its docume
 
     const after = (await admin.get('/dashboard/settings/contract')).text;
     assert.ok(after.includes('no connector made'), 'the card says what is next');
+    assert.ok(after.includes('name="name" value="hrx"') && after.includes('name="document" value="http://localhost:5000/api/openapi.json"'), 'the form shows what is saved, not a placeholder that looks like a value');
+    assert.ok(!after.includes('placeholder="http://'), 'no example address that can be mistaken for the saved one');
     assert.ok(after.includes('value="http://localhost:5000/api/openapi.json"'), 'Make connector reads that document');
 
+    // an address typed without its scheme is http
+    await admin.post('/dashboard/settings/contract/application', { name: 'hrx', document: 'localhost:3005/hr/api/openapi.json' });
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).apis, [{ id: 'hrx', openapi: '/hr/api/openapi.json' }]);
+    assert.equal(process.env.HRX_URL, 'http://localhost:3005');
     // the same name again replaces its entry; another name is another API
     await admin.post('/dashboard/settings/contract/application', { name: 'hrx', document: 'http://localhost:5001/swagger/v1/swagger.json' });
     await admin.post('/dashboard/settings/contract/application', { name: 'pay', document: 'http://localhost:6000/openapi.json' });

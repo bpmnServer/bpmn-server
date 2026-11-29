@@ -11,6 +11,9 @@ and here
 ### Added
 - `saveContractApi(file, { id, openapi })`: writes an API to `app-contract.json` (the one of that id replaced, the others kept); the Settings contract card's *Application to integrate* uses it.
 
+### Fixed
+- A connector made from an address worked out from where its document is (the contract card's Make connector) no longer doubles a segment the document's own paths begin with: `http://h/hr/api/openapi.json` with paths `/api/employees` is based at `http://h/hr`, not `http://h/hr/api` (`withoutOverlap`). The error for a document with no `operationId` says the application's API must give each operation one.
+
 ### Changed
 - `init` at a terminal no longer asks what to start from (the sample application or the HR demo): it starts from the sample application; `--minimal` and `--hrdemo` still choose the others.
 
