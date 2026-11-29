@@ -218,10 +218,11 @@ export function packLocal(repo: string, dir: string): Record<string, string> {
     const dependencies: Record<string, string> = {};
     for (const name of found) {
         const cwd = path.join(packages, name);
-        const args = ['pack', '--silent', '--pack-destination', vendor];
+        // the destination goes by npm's environment, not the command line: cmd.exe (Windows) breaks on a path with a space
+        const env = { ...process.env, npm_config_pack_destination: vendor };
         const out = process.platform === 'win32'
-            ? execFileSync('cmd.exe', ['/d', '/s', '/c', ['npm', ...args].map(a => /\s/.test(a) ? `"${a}"` : a).join(' ')], { cwd, encoding: 'utf8' })
-            : execFileSync('npm', args, { cwd, encoding: 'utf8' });
+            ? execFileSync('cmd.exe', ['/d', '/s', '/c', 'npm pack --silent'], { cwd, env, encoding: 'utf8' })
+            : execFileSync('npm', ['pack', '--silent'], { cwd, env, encoding: 'utf8' });
         dependencies[name] = `file:vendor/${out.trim().split(/\r?\n/).pop()}`;
     }
     return dependencies;

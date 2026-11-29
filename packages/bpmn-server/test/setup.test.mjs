@@ -243,7 +243,7 @@ test('setup makes SECRETS_KEY once: kept where it is set, and not made where CON
 
 test('init --local <repo>: the OWF packages come from a checkout, packed into vendor/, not from npm; a folder that is no checkout is refused', async () => {
   const repo = fileURLToPath(new URL('../../..', import.meta.url));
-  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-local-')), 'owf-app');
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-local-')), 'owf app');
   assert.equal(await init([dir, '--yes', '--memory', '--no-install', '--local', repo], { quiet: true }), 0);
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
   for (const name of ['bpmn-server', 'bpmn-web', 'bpmn-mcp']) {
