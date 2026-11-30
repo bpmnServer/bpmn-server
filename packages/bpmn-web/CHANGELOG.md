@@ -9,6 +9,7 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Rename a group the models use to the application's role** (Roles card of an integrated application: `HR` to `HR Administrator`, `POST /dashboard/admin/roles/rename`): the models' lanes and candidate groups follow, the policies that name it are listed to change by hand.
 - **The contract card asks for the application to integrate** (Settings → Contract, administrators): its name and the address of its OpenAPI document. The document's path is written to `app-contract.json` as an API of that name, its host to `.env` as `<NAME>_URL` (and applies at once); the card then says `no connector made` and offers Make connector. `POST /dashboard/settings/contract/application`. The form shows what is saved (the API's name and address), takes an address typed without `http://`, and has no example address that looks like a value. *Make connector* has **Its document needs a key** (a header and a key, for an application that does not serve its document with no credential): the document is read with it and it is kept as the connector's key. Each API's row has a **Delete** (the connector and its key), back to the card.
 
 ### Changed

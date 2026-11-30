@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
+import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -567,6 +567,26 @@ export class Dashboards extends Common {
                 .filter(x => x && typeof x.model === 'string' && typeof x.scenario === 'string');
             const saved = saveContractTests(file, tests);
             back(`Saved to ${APP_CONTRACT_FILE}: ${saved.length} flow${saved.length === 1 ? '' : 's'} to replay in the browser.`);
+        }));
+        /**
+         * Renames a group the models use to one of the application's roles (`HR` to `HR Administrator`): the models' lanes and
+         * candidate groups follow, so the models speak the application's names. The policies that name it are listed, not changed.
+         */
+        router.post('/admin/roles/rename', this.isAdmin, handler(async (req, res) => {
+            const from = String(req.body.name ?? '').trim();
+            const to = String(req.body.to ?? '').trim();
+            let store: ReturnType<typeof rolesStore>;
+            try { store = rolesStore(); }
+            catch (exc) { return rolesBack(res, `The roles can not be read: ${exc.message}`); }
+            if (!from || !to || from === to) return rolesBack(res, 'Nothing renamed: choose the role it becomes.');
+            if (!store.names.includes(to)) return rolesBack(res, `'${to}' is not a role: choose one of the application's.`);
+            if (store.names.includes(from)) return rolesBack(res, `'${from}' is a role of ${store.where}: only a group the models use can be renamed.`);
+            const uses = (await roleUses(folder())).get(from) ?? [];
+            const done = renameRole(folder(), from, to);
+            const policies = uses.filter(u => u.startsWith('policy '));
+            rolesBack(res, done.models.length || policies.length
+                ? `'${from}' is now '${to}' in ${done.models.length ? done.models.join(', ') : 'no model'}.` + (policies.length ? ` Still named by ${policies.join('; ')}: change it in the policy.` : '')
+                : `'${from}' is not used by a model.`);
         }));
         router.post('/admin/roles/delete', this.isAdmin, handler(async (req, res) => {
             const name = String(req.body.name ?? '').trim();

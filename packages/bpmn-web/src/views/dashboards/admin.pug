@@ -181,6 +181,14 @@ block dash
 												input(type='hidden', name='_csrf', value=_csrf)
 												input(type='hidden', name='name', value=role.name)
 												button.btn.btn-default.btn-xs(type='submit') Add
+										if roles.writable !== false && roles.integrated && roles.list.length
+											form.inline(method='post', action='/dashboard/admin/roles/rename', style='margin-left:8px')
+												input(type='hidden', name='_csrf', value=_csrf)
+												input(type='hidden', name='name', value=role.name)
+												select(name='to', aria-label=`Rename ${role.name} to`)
+													each r in roles.list
+														option(value=r.name)= r.name
+												button.btn.btn-default.btn-xs(type='submit', title="The models that use it follow the application's name") Rename to
 					if roles.writable === false
 						p.dash-muted(style='margin-top:18px') The roles come from #{roles.where}, which this page can not change: add and remove them there.
 					else

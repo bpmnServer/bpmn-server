@@ -9,6 +9,7 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- `renameRole(definitionsPath, from, to)` (assignment add-on): renames a role in a folder's models (lanes and candidate groups), for the Roles card's rename.
 - `saveContractApi(file, { id, openapi })`: writes an API to `app-contract.json` (the one of that id replaced, the others kept); the Settings contract card's *Application to integrate* uses it.
 
 ### Added

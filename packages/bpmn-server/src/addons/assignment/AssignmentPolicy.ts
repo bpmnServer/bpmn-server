@@ -163,3 +163,26 @@ export async function roleUses(definitionsPath: string): Promise<Map<string, str
     }
     return uses;
 }
+
+/**
+ * Renames a role in the models of a folder, so a model's group follows the application's name for it (`HR` to `HR Administrator`):
+ * the lanes named so, and the names in `candidateGroups` (a comma list). Returns the models changed and the policies that still
+ * name it (their literals are the policy's to change, in its table). A name already used by the lanes is not merged: `to` must be
+ * the name the model should have now.
+ */
+export function renameRole(definitionsPath: string, from: string, to: string): { models: string[]; policies: string[] } {
+    const models: string[] = [];
+    if (!definitionsPath || !fs.existsSync(definitionsPath)) return { models, policies: [] };
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    for (const file of fs.readdirSync(definitionsPath).filter(f => /\.bpmn$/i.test(f))) {
+        const full = path.join(definitionsPath, file);
+        const source = fs.readFileSync(full, 'utf8');
+        let changed = source.replace(/(<(?:\w+:)?lane\b[^>]*?\bname=")([^"]*)(")/g, (all, a, name, z) => name.trim() === from ? a + esc(to) + z : all);
+        changed = changed.replace(/(\bcandidateGroups=")([^"]*)(")/g, (all, a, list, z) => {
+            const groups = list.split(',');
+            return groups.some(g => g.trim() === from) ? a + groups.map(g => g.trim() === from ? esc(to) : g).join(',') + z : all;
+        });
+        if (changed !== source) { fs.writeFileSync(full, changed); models.push(file.replace(/\.bpmn$/i, '')); }
+    }
+    return { models, policies: [] };
+}

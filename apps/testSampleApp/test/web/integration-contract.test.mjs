@@ -435,3 +435,24 @@ test('the Roles card of an integrated application (its contract declares an API)
   }
   finally { fs.rmSync(file, { force: true }); }
 });
+
+test('a group the models use is renamed to the application\'s role (HR to HR Administrator): its lanes and candidate groups follow', async () => {
+  const file = path.join(web.definitionsPath, 'app-contract.json');
+  const model = path.join(web.definitionsPath, 'RenameRole.bpmn');
+  fs.writeFileSync(file, JSON.stringify({ ...CONTRACT, roles: [{ name: 'Employee' }, { name: 'HR Administrator' }] }));
+  fs.writeFileSync(model, '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d"><bpmn:process id="R" isExecutable="true"><bpmn:laneSet id="ls"><bpmn:lane id="l1" name="HR"/></bpmn:laneSet><bpmn:userTask id="t" camunda:candidateGroups="Employee, HR"/></bpmn:process></bpmn:definitions>');
+  try {
+    const page = (await admin.get('/dashboard/admin')).text;
+    assert.ok(page.includes('/dashboard/admin/roles/rename'), 'a rename on the group used and not listed');
+    const refused = await admin.post('/dashboard/admin/roles/rename', { name: 'HR', to: 'Nobody' });
+    assert.match(decodeURIComponent(refused.location), /'Nobody' is not a role/);
+    const done = await admin.post('/dashboard/admin/roles/rename', { name: 'HR', to: 'HR Administrator' });
+    assert.match(decodeURIComponent(done.location), /'HR' is now 'HR Administrator' in RenameRole/);
+    const text = fs.readFileSync(model, 'utf8');
+    assert.match(text, /lane id="l1" name="HR Administrator"/);
+    assert.match(text, /candidateGroups="Employee,HR Administrator"/);
+    const own = await admin.post('/dashboard/admin/roles/rename', { name: 'Employee', to: 'HR Administrator' });
+    assert.match(decodeURIComponent(own.location), /is a role of/);
+  }
+  finally { fs.rmSync(file, { force: true }); fs.rmSync(model, { force: true }); }
+});
