@@ -68,8 +68,18 @@ function init(...args) {
   return { dir, r, read, exists: file => fs.existsSync(path.join(dir, file)) };
 }
 
-test('init: the sample application, on MongoDB with sign-in, by default', () => {
+test('init: the Hello application by default, with no application of anyone in it', () => {
   const app = init('--port', '3050');
+  assert.ok(app.exists('processes/Hello.bpmn'));
+  for (const gone of ['hr', 'processes/Leave Application.bpmn', 'delegates/appServices.ts', 'app-contract.json'])
+    assert.ok(!app.exists(gone), `not in a new application: ${gone}`);
+  const files = fs.readdirSync(app.dir, { recursive: true }).map(String).filter(f => !/node_modules/.test(f));
+  const text = files.filter(f => /\.(ts|js|json|bpmn|md|env)$/.test(f) && fs.statSync(path.join(app.dir, f)).isFile()).map(f => app.read(f)).join(' ');
+  assert.ok(!/HR_URL|hrConnector|HR application/.test(text), 'no HR in it');
+});
+
+test('init --sample: the sample application, on MongoDB with sign-in', () => {
+  const app = init('--sample', '--port', '3050');
   for (const file of ['package.json', '.env', '.gitignore', 'README.md', 'docker-compose.yml', 'tsconfig.json', 'index.ts',
     'settings/config.ts', 'delegates/appDelegate.ts', 'delegates/appServices.ts', 'connectors/echo.json',
     'processes/Hello.bpmn', 'processes/Buy Used Car.bpmn', 'processes/Leave Application.bpmn'])

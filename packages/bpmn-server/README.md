@@ -25,8 +25,8 @@ npm start                        # http://localhost:3000
 
 Open your browser to [http://localhost:3000](http://localhost:3000). Sign in as `admin`, with the password the server prints when it first starts.
 
-`init` creates the sample application, with `bpmn-server` and `bpmn-web` as its dependencies;
-`npx bpmn-server init --help` lists its options, and `--minimal` creates a one-model Hello application
+`init` creates a one-model Hello application, with `bpmn-server` and `bpmn-web` as its dependencies;
+`npx bpmn-server init --help` lists its options, and `--sample` creates the sample application
 instead. `init` ships with bpmn-server 3.5.
 
 ```

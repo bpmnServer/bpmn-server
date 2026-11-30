@@ -12,7 +12,7 @@ npm start                        # http://localhost:3000: sign in as admin, with
 employee-onboarding, Business Rules, GitHub repository),
 `connectors/` (the editor's element templates), `delegates/` (the app delegate, on bpmn-web's `WebAppDelegate`,
 and the services the models call, `appServices.ts`), `settings/config.ts` (the settings
-you change), `index.ts` (starts bpmn-web) and `.env`. `--minimal` creates a one-model Hello application instead, and `--hrdemo` starts from the HR demo (its own pages, users and
+you change), `index.ts` (starts bpmn-web) and `.env`. A new application is a one-model Hello application (`--minimal`, the default: no application's code in it); `--sample` creates the sample application (its models, services, an HR stand-in and connectors) instead, and `--hrdemo` starts from the HR demo (its own pages, users and
 API, and the workflows that call them; from the repository only, so far). The HR demo `init` makes signs people in for
 real: its home page lists the accounts and their password, and `HR_DEMO_SIGN_IN_AS=false` in its `.env` leaves out the
 one-click "Sign in as" buttons the public demo has.

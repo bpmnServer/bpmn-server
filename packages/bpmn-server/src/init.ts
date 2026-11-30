@@ -54,7 +54,8 @@ export const INIT_USAGE = `usage: bpmn-server init [folder] [options]
   At a terminal it asks the folder and what to serve, then the settings step
   by step, as bpmn-server setup does. The options below are for scripts.
 
-  --minimal        a Hello application instead: one model, one service
+  --minimal        a Hello application: one model, one service (the default)
+  --sample         the sample application instead: its models, services, an HR stand-in and connectors
   --hrdemo         start from the HR demo: its pages, users and API, and the
                    workflows that call them (the repository only, so far)
   --sqlite [file]  the database is a file, nothing to install (default data/bpmn.sqlite)
@@ -365,9 +366,9 @@ export async function init(argv: string[], { quiet = false, io: given }: { quiet
         ui: !flags.has('--api-only'),
         auth: !flags.has('--no-auth'),
         install: !flags.has('--no-install'),
-        minimal: flags.has('--minimal'),
-        // --minimal wins, as it always did; --hrdemo starts from the HR demo
-        from: flags.has('--minimal') ? 'minimal' : flags.has('--hrdemo') ? 'hrdemo' : 'sample',
+        minimal: !flags.has('--hrdemo') && !flags.has('--sample'),
+        // the Hello application is the default (no application's code in it); --sample is the sample application, --hrdemo the HR demo
+        from: flags.has('--hrdemo') ? 'hrdemo' : flags.has('--sample') ? 'sample' : 'minimal',
         local: flags.has('--local') ? String(flags.get('--local')) : undefined,
     };
     if (options.local) {

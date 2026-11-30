@@ -62,8 +62,8 @@ systems:
 
 ![bpmn-web Test tab](tutorial/design/tests.png)
 
-`init` creates the sample application: a few models, the services they call, the app delegate and settings
-(`--minimal`: a one-model Hello application). The repository,
+`init` creates a one-model Hello application, with the app delegate and settings
+(`--sample`: the sample application, a few models and the services they call). The repository,
 [bpmnServer/bpmn-server](https://github.com/bpmnServer/bpmn-server), has it as `sampleApp`, and the working
 application with more models and the tests as `testSampleApp`: see [Installation](setup.md).
 

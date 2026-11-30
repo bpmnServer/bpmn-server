@@ -57,8 +57,8 @@ npm start                        # http://localhost:3000
 Open your browser to [http://localhost:3000](http://localhost:3000). Sign in as `admin`, with the password the server prints when it first starts.
 
 `init` installs the application dependencies, including `bpmn-server`, `bpmn-web`, and `bpmn-mcp`;
-`npx bpmn-server init --help` lists its options (`--local <checkout>` installs the packages from a checkout of this repository, to try code that is not published yet), and `--minimal` creates a one-model Hello application
-instead. For a persistent MongoDB installation, use `npx bpmn-server init owf-app --mongo mongodb://localhost:27017/owf-app`, start MongoDB if needed, and run `npm run setup` before `npm start`.
+`npx bpmn-server init --help` lists its options (`--local <checkout>` installs the packages from a checkout of this repository, to try code that is not published yet), and `--sample` creates the sample application
+instead (the default is a one-model Hello application). For a persistent MongoDB installation, use `npx bpmn-server init owf-app --mongo mongodb://localhost:27017/owf-app`, start MongoDB if needed, and run `npm run setup` before `npm start`.
 
 ```
 owf-app/
