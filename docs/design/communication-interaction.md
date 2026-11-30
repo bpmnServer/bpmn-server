@@ -5,7 +5,7 @@ decides *what* is where: the engine executes workflows, the host application man
 This document says how that is done on what OWF has today, in what order, and what is still open.
 
 It is the "outbox, later" that [roadmap-3.8.md](roadmap-3.8.md) left for after the integration work. It is **not** the engine's
-lifecycle-event feed an application would read by cursor (that stays out of scope, see §11; the replication of tasks, §10, is what the outbox makes of it): this moves messages and invitations
+lifecycle-event feed an application would read by cursor (that stays out of scope, see §11): this moves messages and invitations
 *between* OWF and other systems, and it lives in the host.
 
 ## 1. What exists today
@@ -63,8 +63,8 @@ transaction, in the same database, as the process state.** That is the architect
 | `correlationId` | The trace of the request that made the entry (§9): never the key |
 
 **Writing.** The standard delegate overrides `messageThrown`: it lets the engine try first (another process may receive the
-message: the existing behaviour, unchanged); when none does, it **stages** the entry on the execution (§8: `stage`). Nothing is
-written yet. The entry is written **by the instance's own save, in its transaction**, or not at all: if the step fails and the
+message: the existing behaviour, unchanged); when none does, it **notes** the entry for the save (§8). Nothing is
+written yet. The entry is written **by a trigger of the instance's own save, in its transaction**, or not at all: if the step fails and the
 state is not saved, no entry exists, and a message is never sent for a state that was not kept.
 
 **Routing** is a small table in the application's contract (`app-contract.json`), because the contract is already where the
@@ -204,15 +204,15 @@ useful to any host:
    all of `fn`'s writes or none. SQLite has it already (its private `write` is `BEGIN IMMEDIATE`/`COMMIT`/`ROLLBACK`; it is made
    public on the port); the memory store buffers the writes and applies them whole (or restores a snapshot); MongoDB uses a
    session (`withTransaction`).
-2. **Documents saved with the instance:** `execution.stage(write)`, where a write is
-   `{ collection, insert: doc }` or `{ collection, update: { query, set } }`. `Execution.save()` hands the staged writes to
-   `DataStore.saveInstance`, which runs the instance's insert/update **and** the writes in one `transaction`, then clears them. A
-   staged write belongs to an item: it is saved with the instance only if its item ended (a throw whose step then failed leaves
-   nothing behind). The engine does not look inside them.
+2. **A save trigger**, registered by the host: `server.onSave(trigger)`. `DataStore.saveInstance` runs the instance's insert or
+   update **and** every trigger in one `transaction`; a trigger is called `(tx, state, execution)` and writes through `tx`. That is
+   all the engine does: it calls what the host registered, inside its transaction, and knows nothing of what the trigger writes. A
+   trigger that throws rolls the whole save back, which the host wants: an outbox entry that cannot be written means the state is
+   not kept either, and the step fails and shows.
 
-The standard delegate stages `{ collection: 'wf_outbox', insert: entry }` from `messageThrown`. The inbox processor (§4) stages
-`{ collection: 'wf_inbox', update: { query: { id }, set: { status: 'done', result } } }` from the call it makes, so a message is
-**marked processed in the transaction that applied it**: processed exactly once, whatever fails around it.
+The standard delegate notes each thrown message while the step runs (`messageThrown`); its trigger writes them to `wf_outbox` through `tx`. The inbox
+processor (§4) makes its engine call and the same kind of trigger marks the entry `done`, so a message is **marked processed in the
+transaction that applied it**: processed exactly once, whatever fails around it. A replica (§10) is one more trigger.
 
 **Same database.** The outbox and inbox are collections of the **engine's own store** (the one `dataStore.db` writes the instances
 to). A separate database cannot share the transaction, so it is not offered: a host that wants messages in another system gets
@@ -244,8 +244,8 @@ its entries then carry the deterministic key (`instanceId:itemId:messageId`) for
 
 **What to check before building.**
 
-* **V1.** That `Execution.save()` is the only place an instance's state is written for a step, and the items of the throwing step
-  are known there (so a staged write can be tied to its item). Read of the code: `save()` runs `process_saving`, then
+* **V1.** That `Execution.save()` is the only place an instance's state is written for a step, and that a trigger, given the
+  execution, can tell which of the notes it holds belong to items that ended (a throw whose step then failed leaves nothing behind). Read of the code: `save()` runs `process_saving`, then
   `saveInstance`, one document; a test that fails the save and finds no entry proves the rule.
 * **V2.** That the engine's answer to a message nobody is waiting for can be told from a refusal on its merits (§4 retries the
   first, not the second). The delegate's default path suggests it answers nothing in that case.
@@ -307,65 +307,46 @@ traces here: OWF records the id where it records anything, and the lookup is a s
 
 ## 10. Replicating items to another database
 
-**The need.** An application may want the user tasks (and, as it chooses, other items and the case headers) in **its own relational
-database**: to list "my work" with its own filters, join them to its own tables, report on them, and keep its screens fast, without
-asking OWF for each page. The data stays OWF's; the application holds a copy it can query as it likes.
+**The capability, and no more.** An application may want its user tasks (or other items) in its own relational database. OWF does not
+design that replica. It gives the host **the place to do it**: a **save trigger** (§8), the same one the outbox uses, called inside
+the save's transaction with the execution in hand, and the **item events** that say what changed. What the application writes, in
+what shape, to which database, who may read it and how it is kept true are **the application's**: no schema, no security rules, no
+consumer contract and no resync in OWF. The engine knows nothing of it; the engine is the only writer of workflow state, and a
+replica is the application's copy.
 
-**It is a projection, and the engine stays the only writer.** The replica is a read-only copy of workflow state. The architecture's
-"do not duplicate workflow state or lifecycle management" is kept by one rule: **nothing writes workflow state in the replica.** A
-claim, an assignment, a completion goes to OWF's API (the engine decides), and reaches the replica as the next change. What the
-application adds (its own columns, notes, flags) goes in **its own tables keyed by the task's id**, never in the replica's rows, so
-a resync can overwrite the replica whole without losing what the application owns.
+**What changes an item's state is already an event.** The engine fires an item event, awaited, for each change, before the save:
 
-**It rides on the outbox, not beside it.** The replica is another database, so the transaction of §8 cannot reach it. It does not
-need to: the instance's save stages a **change event** in `wf_outbox`, in the instance's own transaction (§8), and the dispatcher
-delivers it. A change is never lost, and never sent for a state that was not kept; the replica catches up, **eventually
-consistent**.
+| Event | When | Details |
+|---|---|---|
+| `enter`, `start`, `wait` | The item is reached, begins, waits (a user task waits for its person) | |
+| `assign` | Who works on it changes: a claim, a reassignment, an assignment policy as the task starts | `before`, `assignment`, `changed` (whether who works on it changed), `by`, `why` |
+| `end`, `terminated` | The item finishes, or is cancelled | |
 
-| | |
-|---|---|
-| Who stages | The host's delegate, from the engine's existing `process_saving` event (it runs just before the save): for each item **this save touched** (started, waiting, assigned, ended, failed) it stages `{ kind: 'item', key, payload }` with `execution.stage` (§8). The engine knows nothing of replicas |
-| The payload | A **full snapshot** of the item, not a delta: `{ itemId, instanceId, instanceVersion, processName, elementId, name, type, status, assignee, candidateUsers, candidateGroups, dueDate, priority, startedAt, endedAt, caseLabel, data: <chosen fields> }`. A snapshot makes a lost or repeated event harmless |
-| Order | `instanceVersion` is the instance's save counter (`DataStore.saveInstance` adds one on each save). The consumer applies a change only if its version is **at or above** the row's (`UPDATE ... WHERE version <= :v`), so a late or duplicated event cannot undo a newer one |
-| Deletion | A tombstone event (`status: deleted`) when an instance is deleted or an item is removed; the consumer deletes or marks the row |
-| Which items | User tasks by default. `replicate` in the contract names more: other item types (service tasks, for monitoring), and the instance's header. Fewer is cheaper: only what the application reads |
-| Which data | The fields the application names (`replicate.data: ["days", "requester"]`), never the whole `data`: personal data leaves OWF only when someone asked for that field |
+They reach the server's listeners (`'all'`) and the delegate's `executionEvent`, each with the item (its id, status, assignee,
+candidates, due date, data). So **no new event is needed** to see an item's status change. A host listener notes the items touched
+during the step; the trigger writes them at the save.
 
-**Where it goes.** Two ways, both through the outbox adapters of §3:
+**Two ways to write, the application's choice.**
 
-1. **To the application, which writes its own database** (the default). The dispatcher posts the snapshot (webhook) or publishes it (a
-   queue, §6); the application's code upserts into its tables with the version guard. The application owns the schema, the
-   language and the driver (.NET, its ORM): OWF delivers a stable event contract with the outbox's guarantees and brings no database
-   driver. The docs carry a reference consumer for .NET and a reference table.
-2. **Straight into a relational database** (a later adapter, `sql`): OWF's dispatcher upserts the rows itself into a table of a fixed shape
-   (a few core columns and a JSON column for `data`), for an application that would rather have a view over it than write a consumer.
-   The driver is the host's to bring, as a broker's is (§6). Not before the first way has been used.
+1. **Through the outbox** (reliable): the trigger writes the changed item, as the application shapes it, to `wf_outbox` in the
+   save's transaction (§8). The dispatcher delivers it (a webhook, a queue, an adapter that writes the SQL) and the replica catches up. A
+   change is never lost and never sent for a state that was not kept. Delivery is at least once, so the receiver's write should be
+   repeatable; the item snapshot and the instance's version (which increases on each save) are what to use for that.
+2. **Straight to the application's database from the trigger** (simple): possible, and **not atomic**. A different database cannot be
+   in OWF's transaction, so the write can happen and the save then fail, or the reverse, and the replica can drift. An application that
+   chooses it accepts that; the docs say so in one sentence and recommend the first.
 
-A **pull** is also offered for an application that cannot take a push: `GET /api/v3/outbox?after=<cursor>&kind=item` (service
-credential) answers the entries in order with the next cursor, and the application acknowledges by advancing it. This is the
-"events read by cursor" feed the integration work left for later, made by the outbox and nothing else.
+Where the application's tables are **in the same database** as OWF's store, the trigger may write them through `tx`, and then the
+replica *is* atomic, with no outbox.
 
-**Keeping the replica true.**
+**Not in scope.** Deleting an item or an instance is not evented and is not handled now (deletion is not an issue for the first use);
+the application removes its copy when it removes the case. Who may read the replica, and what OWF's security policies would hide,
+is not OWF's concern once the data is the application's.
 
-* **A resync**: a command (and a button on the Messages page) that stages a snapshot of every item the replication covers, from the
-  engine's store, for a new replica, a lost one or a change in what is replicated. It goes through the same events, so the consumer
-  has one path.
-* **A check**: the replica's count and highest versions against OWF's, from the application's side or the Messages page, so a
-  drifting replica is seen. A mismatch is answered by a resync of the instances that differ.
-* **Reads after writes.** After the application completes a task through the API, the replica may not show it yet. The API's answers
-  already carry the instance (and so its `version`): the application's screen shows the API's answer for the case just acted on, or
-  waits until the replica's version for that instance reaches it. The replica is for lists, not for the confirmation of an action.
-
-**Who may see what.** The replica is read by the application's code, outside OWF's access rules: the engine's **security policies**
-(decision tables, decided at read time, with `ENFORCE_SECURITY`) do not run on it. The application's own queries must decide who
-sees which task. The snapshot therefore carries what a **"my work" list** needs (assignee, candidate users and groups, the instance's
-actors, the process and case label), and the design says plainly that a rule a policy computes (a manager sees their team's cases) is
-**not** in the replica: that question goes to OWF's API, or is rebuilt by the application. An application that must show only what
-OWF would show reads through the API.
-
-**Setting it up.** Replication is part of the contract (`replicate`: which items, which data fields, where it goes: a route as in
-§3), and a step on the integration card: *replication works* (the card sends a test snapshot, the consumer answers, the version guard
-is shown to hold), with its evidence, as the other steps.
+**Checks before building.** That `terminated` fires for every item of a cancelled instance (the whole-case cancel path), and that each
+way an item's state is changed (invoke, claim, reassign, a timer, a boundary event, a restart) fires one of the events above before
+its save. A test over those paths, on a trigger that records them, is the proof, and it is all of the work this section adds to the
+engine's side.
 
 ## 11. Out of scope, and kept apart
 
@@ -388,12 +369,12 @@ Each step has tests and documentation in the same change, as the repository's ru
 
 | # | Step | Proves |
 |---|---|---|
-| 0 | **The transaction**: `transaction` on the store port (SQLite, memory, MongoDB replica set), `execution.stage` and the one-transaction save, V1 to V4; the start-up refusal; the compose file and `init --memory` as replica sets | A step that throws a message and then fails leaves no entry; a crash between any two writes leaves state and entry together or neither; a store with no transaction is refused |
+| 0 | **The transaction**: `transaction` on the store port (SQLite, memory, MongoDB replica set), the save trigger and the one-transaction save, V1 to V4; the start-up refusal; the compose file and `init --memory` as replica sets | A step that throws a message and then fails leaves no entry; a crash between any two writes leaves state and entry together or neither; a store with no transaction is refused |
 | 0b | **Correlation, first slice** (§9): the edge middleware, the id in `API_TRACE` and the response, `traceparent` on connector calls, the id in the card's evidence; V3, whether the launched engine's call carries it | A request is found across the application, OWF and back; nothing here depends on the services below |
 | 1 | **Outbox**: store, dispatcher with claim and backoff, `connector` and `webhook` adapters, the delegate's `messageThrown`, the Messages page | A thrown message is delivered, survives a restart, retries, dedupes, and is visible; an unrouted one is dead with a reason |
 | 2 | **Interaction Endpoints**: `message`, `start`, `complete`; the safe GET, the POST, revocation, expiry, the 404 rule; API v3 create/list/revoke; the contract card's step "an endpoint answers" | A link works without a sign-in; a scanner's GET changes nothing; a second submission is the engine's refusal; a revoked or expired token is a 404 |
 | 3 | **Inbox**: store, processor, the race retry, `deferred` endpoints, duplicate detection | A message before its receive task is held and delivered when the process gets there; a duplicate is accepted and ignored |
-| 3b | **Item replication** (§10): the `item` events staged from `process_saving`, the version guard, tombstones, the webhook delivery and a .NET reference consumer, resync and check, the pull `GET /outbox`, the card's step | A task created, claimed, reassigned and completed reaches a relational table once each and in order; a repeated or late event changes nothing; a resync rebuilds an emptied table; a killed save leaves no event |
+| 3b | **Item replication, the capability** (§10): a test of the item events over every way an item's state changes, a sample trigger that writes changed items to the outbox, and a page of the docs | The trigger sees every status change of an item, once, before the save; a killed save leaves no row |
 | 4 | **Notifications through the outbox**, the `email` adapter, `${endpoint(...)}` in a message | A failed email is retried and shown; a link in an email completes a task |
 | 5 | **Queue contract and samples** (RabbitMQ, Azure Service Bus), a fake broker in the tests | At-least-once in, acknowledged after the inbox has it |
 
@@ -406,13 +387,15 @@ one, GETs it, and says what it would do), in the same form as the existing steps
 **Decided (2026-11-30).**
 
 * **The outbox and inbox are written in the same database transaction as the instance's state** (§8), in the engine's own store.
-  The engine gains two generic persistence additions (a transaction on the store port, and `execution.stage`) and still knows
+  The engine gains two generic persistence additions (a transaction on the store port, and a save trigger the host registers) and still knows
   nothing of outboxes. This is a change to the architecture's "no engine changes are required": it holds for the engine's logic
   and its contracts of behaviour, and not for its persistence, which the requirement itself needs.
 * **With the engine launched separately**, the engine process writes the entries in its transaction; the dispatcher reads
   committed entries, in either process.
 * **A correlation id** is carried for tracing, and is not the duplicate key (§9).
-* **Items (user tasks first) can be replicated to the application's own database** (§10): a read-only projection delivered by the outbox, in the instance's transaction, as full snapshots with the instance's version; the engine is the only writer of workflow state.
+* **Items can be replicated by the host** (§10): through the same save trigger the outbox uses, inside the transaction, writing what the
+  application needs. OWF provides the trigger and the item events (which exist already); the replica, its schema, its security and its
+  upkeep are the application's. Deletion is left out for now.
 
 **Questions.**
 
@@ -426,12 +409,6 @@ one, GETs it, and says what it would do), in the same form as the existing steps
 * **Q4. A schema per message endpoint**, so a bad external payload is refused at the door. Proposed, optional, step 3.
 * **Q5. Should a handoff become an endpoint** (a one-visit endpoint with a session presentation)? It would remove one record and
   one redeem path, but it brings back the "consumed" idea the architecture removed. Proposed: no, share the page code only.
-* **Q7. Replication: push to the application first (the plan), or OWF writing SQL itself?** And which database does the HR application
-  use (SQL Server, PostgreSQL)? It decides the reference table and consumer.
-* **Q8. What is replicated?** User tasks and the case header (the plan), and which `data` fields. Whether service tasks and the full
-  item history are wanted for monitoring.
-* **Q9. Does any list in the application need what a security policy decides** (a manager sees their team's tasks)? If so those lists
-  stay on the API, or the application rebuilds the rule; the replica cannot carry it.
 * **Q6. Start endpoints are repeatable by design**: one leaked link can start cases without end. The mitigations are expiry,
   revocation, the rate limit and the visible `uses`; the architecture rules out a use limit. Confirm that is acceptable, or allow
   an optional `maxUses` that is a *limit*, not a status.
