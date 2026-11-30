@@ -35,7 +35,10 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
 8. **Every call says who the request is for.** When OWF calls the application, the call carries the person the request is for (or
    `SYSTEM`) in `X-OWF-On-Behalf-Of`, with the connector's key: the application trusts the header only with the key, and a service method
    passes `context.user` on (`{ actingAs: context.user?.userName }`). When the application calls OWF for a person, it uses a token for the
-   person who is signed in, never the service key; the key alone is for what no person started. Nothing else about identity is
+   person who is signed in, never the service key; the key alone is for what no person started.
+   **The `userName` is the one the person signs in with** in the application (what they type to sign in; an application that signs in by
+   email has the email), and the same one its user operations return (`managerOf`, `getEmployee`): never a display name or a generated id,
+   and never a second name made for OWF. A model's `requester`, an assignee and a manager are all that one name. Nothing else about identity is
    passed (what the application records is its own business). See [Connectors](../connectors.md#who-each-request-is-for).
 
 # Part 1: the services (OWF calls the application)
