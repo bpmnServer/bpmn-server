@@ -5,7 +5,7 @@ decides *what* is where: the engine executes workflows, the host application man
 This document says how that is done on what OWF has today, in what order, and what is still open.
 
 It is the "outbox, later" that [roadmap-3.8.md](roadmap-3.8.md) left for after the integration work. It is **not** the engine's
-lifecycle-event feed an application would read by cursor (that stays out of scope, see §9): this moves messages and invitations
+lifecycle-event feed an application would read by cursor (that stays out of scope, see §10): this moves messages and invitations
 *between* OWF and other systems, and it lives in the host.
 
 ## 1. What exists today
@@ -56,6 +56,7 @@ The engine needs no change for the main path: the delegate already gets every ou
 | `status` | `pending`, `sending`, `sent`, `failed` (will retry), `dead` (gave up) |
 | `attempts`, `nextAt`, `lastError` | Retry state |
 | `createdAt`, `sentAt`, `instanceId`, `itemId` | Tracking, and the link back to the case |
+| `correlationId` | The trace of the request that made the entry (§9): never the key |
 
 **Writing.** The standard delegate overrides `messageThrown`: it lets the engine try first (another process may receive the
 message: the existing behaviour, unchanged); when none does, it enqueues and returns. **Enqueuing fails the step** when the store
@@ -94,7 +95,7 @@ for an application's own monitoring (service credential).
 
 **Entry** (`wf_inbox`): `id`, `source` (`webhook:<endpoint>`, `queue:<name>`), `externalId`, `type` (`message`, `signal`, `start`,
 `complete`, `event`), `target` (the message id, process, task), `payload`, `status` (`received`, `processing`, `done`, `failed`,
-`dead`), `attempts`, `nextAt`, `result`, `receivedAt`, `processedAt`. **Unique on `(source, externalId)`:** a second delivery of
+`dead`), `attempts`, `nextAt`, `result`, `receivedAt`, `processedAt`, `correlationId` (the sender's `traceparent` when it sent one, else made on receipt: §9). **Unique on `(source, externalId)`:** a second delivery of
 the same message is recognised, answered as accepted, and not run again. A sender with no id gets none checked, said plainly in
 the endpoint's description (`Idempotency-Key` header, or the broker's message id, is the `externalId`).
 
@@ -128,7 +129,7 @@ One concept for what was two (webhooks and pre-authorised task links): **a token
 | `presentation` | Optional: `form` (OWF's own page for that task or start form, the one the embedded pages draw), or a URL of the application's page |
 | `deferred` | §4: through the inbox or not |
 | `expiresAt`, `revokedAt` | Optional expiry (default for a link in a notification: 14 days; none for a system webhook), and revocation |
-| `createdBy`, `createdAt`, `uses`, `lastUsedAt` | Visibility only. `uses` is counted and shown, **not a limit**: no consumed status |
+| `createdBy`, `createdAt`, `uses`, `lastUsedAt` | Visibility only. The endpoint's `id` is recorded as the `via` of whatever it starts, completes or delivers (§9). `uses` is counted and shown, **not a limit**: no consumed status |
 
 **URL and behaviour.** `https://<site>/e/<token>` (the token is 256 bits of randomness):
 
@@ -205,12 +206,59 @@ outbox lives in the engine's own store, and a host that wants another must accep
 **V1 (verify before building):** that the engine really runs the delegate before `Execution.save()` for a throw event in a
 step, and that a recovered step re-runs it. The table depends on it; a test that kills a run between the two proves it.
 
+**V2:** that the engine's answer to a message nobody is waiting for can be told from a refusal on its merits (§4 retries the first, not the second). The delegate's default path suggests it answers nothing in that case. **V3:** that the engine's call, with the engine launched separately, carries the request context the correlation id rides in (§9).
+
 **Incoming.** The inbox's `(source, externalId)` key drops duplicates; a crash after `processing` and before `done` leaves an
 entry whose claim goes stale, and it is run again: the engine's own refusal (the task is done, no waiting receiver) is then the
 guard, since a second `throwMessage` for a satisfied receive task is not accepted. For a *start* message there is none: a
 repeated start starts another case, so a start that must not repeat needs its `externalId` and the inbox.
 
-## 9. Out of scope, and kept apart
+## 9. Correlation and tracing
+
+Three ids, three questions. None replaces another.
+
+| Id | Answers | Lifetime |
+|---|---|---|
+| **Instance id** | Which case? The durable business thread, across days and many requests | The life of the case |
+| **Item id** | Which step of it? | The life of the case |
+| **Correlation id** | Which request chain caused this: a person's click, the application's call to OWF, OWF's call back, the message sent after | One request chain; copied onto durable records so it can be looked up |
+
+The instance and item ids say what happened to a case; they cannot say *which request* produced it, or tie the application's log line
+to OWF's and back. The correlation id does, and it is the only one of the three that crosses systems.
+
+**It is not the duplicate key.** The outbox's guard (§3, §8) must be the same on a retried step, so it is derived from the state
+(`instanceId:itemId:messageId`); a random per-request id would differ on the re-run and let the duplicate through. The correlation
+id is for finding, never for deciding.
+
+**Format.** W3C `traceparent` (and `tracestate`), with `X-Correlation-Id` accepted where a caller has no trace context. The HR
+application is .NET, which already puts `traceparent` on its outgoing calls (and any OpenTelemetry setup joins by it), so honouring
+and passing it on gives joined traces with no custom plumbing on the application's side.
+
+**Where it is made.** At the edge: use the caller's id when there is one, else generate one, for each of API v3 and the other APIs,
+an interaction endpoint's request, the outbox dispatcher's delivery (the entry's own id carries on: the delivery continues the
+trace of the request that made the entry) and the inbox processor's run.
+
+**Where it goes.**
+
+| Place | What |
+|---|---|
+| `API_TRACE` lines | The id on every line, so one request's calls are found together |
+| Responses | Echoed as a header, and in the body of an error, so a person reporting a failure can quote it |
+| Engine calls | In the request-identity context the engine already carries for the acting user, so a delegate, a service and a connector call see it; with the engine launched separately, passed with the call (V3: confirm the call carries it) |
+| Connector and webhook calls | Sent as `traceparent` (a new span of the same trace), so the application's logs show whose call it was |
+| The instance's start | Kept once, as the instance's **origin**: `{ correlationId, via }`, `via` being the endpoint, the application's user, the timer or the message source that caused it. Not on every item: the origin and the trace log are enough, and the items stay as they are |
+| Outbox and inbox entries | The id, beside the key; shown on the Messages page and in a retry's log |
+| Interaction endpoints | The endpoint's `id` is in `via`, so every start, completion or message through a link can be traced to the link (the audit gap: a public link acts as one fixed user, and `actsAs` alone would hide which link) |
+| The integration card's evidence | Each test's request shows the id it used, so a failure there can be found in the application's own logs |
+
+**Kept small.** An incoming id is untrusted text: length-limited and restricted to safe characters (no log injection), and a
+malformed `traceparent` is replaced, not rejected. It is never used for security, ordering or deduplication. There is no store of
+traces here: OWF records the id where it records anything, and the lookup is a search of those records and of the log.
+
+**First slice, before the rest of this design.** It is useful alone and the services then inherit it: the edge middleware, the id in
+`API_TRACE` and the response header, the outgoing `traceparent` on connector calls, and the id shown in the card's evidence.
+
+## 10. Out of scope, and kept apart
 
 * **The engine's lifecycle events as a feed** an application reads by cursor: separate, and still not built. If it is, it is
   the engine's own durable record (the lifecycle docs' outbox pattern), and the **outbox here may consume it** instead of the
@@ -218,20 +266,21 @@ repeated start starts another case, so a start that must not repeat needs its `e
 * A general message broker; per-tenant outboxes (held with multi-tenant work, 3.8+); a retry policy per message (one policy for
   now); message transformation beyond a route's mapping (the application's job: `architecture §8`).
 
-## 10. Settings
+## 11. Settings
 
 Small, in `.env` (a host setting, read at start): `OUTBOX` (`on`/`off`), `OUTBOX_MAX_ATTEMPTS` (8), `OUTBOX_POLL_SECONDS` (5),
 `INBOX` (`on`/`off`), `INBOX_RACE_MINUTES` (10), `ENDPOINT_BODY_KB` (256), `ENDPOINT_LINK_DAYS` (14). The adapters' addresses and
 secrets (a webhook's URL and signing secret, a queue's connection) are connector-like keys, kept with the connectors' encrypted
 store, never in the contract. `SITE_URL` (already there) is where endpoint links point.
 
-## 11. Order of work
+## 12. Order of work
 
 Each step has tests and documentation in the same change, as the repository's rules ask.
 
 | # | Step | Proves |
 |---|---|---|
 | 0 | **Verify V1** and the `messageThrown` override on a model with a message end event | The reliability table holds; no engine change is needed |
+| 0b | **Correlation, first slice** (§9): the edge middleware, the id in `API_TRACE` and the response, `traceparent` on connector calls, the id in the card's evidence; V3, whether the launched engine's call carries it | A request is found across the application, OWF and back; nothing here depends on the services below |
 | 1 | **Outbox**: store, dispatcher with claim and backoff, `connector` and `webhook` adapters, the delegate's `messageThrown`, the Messages page | A thrown message is delivered, survives a restart, retries, dedupes, and is visible; an unrouted one is dead with a reason |
 | 2 | **Interaction Endpoints**: `message`, `start`, `complete`; the safe GET, the POST, revocation, expiry, the 404 rule; API v3 create/list/revoke; the contract card's step "an endpoint answers" | A link works without a sign-in; a scanner's GET changes nothing; a second submission is the engine's refusal; a revoked or expired token is a 404 |
 | 3 | **Inbox**: store, processor, the race retry, `deferred` endpoints, duplicate detection | A message before its receive task is held and delivered when the process gets there; a duplicate is accepted and ignored |
@@ -242,7 +291,7 @@ The contract card's integration steps (Settings → Contract) gain one for each 
 delivered* (the card sends a test message to the route and shows the receiver's answer) and *an endpoint answers* (the card makes
 one, GETs it, and says what it would do), in the same form as the existing steps, with their evidence.
 
-## 12. Questions that need a decision
+## 13. Questions that need a decision
 
 * **Q1. One package or three?** Outbox, inbox and endpoints in `bpmn-web/src/services/` (the plan), or the outbox and inbox as a
   separate optional package so a host that wants neither carries no code? The plan favours one place until a host objects.
