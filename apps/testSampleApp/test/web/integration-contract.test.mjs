@@ -219,7 +219,7 @@ test('the card lists the models, says which the application implements and who d
     { name: 'Leave Application', selected: true, forms: 'application' },
   ], 'every model of the server, and one the contract names that the server lacks');
   assert.equal(card.prompt.split('\n').length, 3, 'three lines: the guide, the contract, the folders');
-  for (const text of ['Read host/guide/integrating-an-application.md and follow Part 1 (the services).', 'The decisions are in host/app-contract.json.', 'The folders: host'])
+  for (const text of ['Read host/node_modules/bpmn-web/ai/integrating-an-application.md and follow Part 1 (the services).', 'The decisions are in host/app-contract.json.', 'The folders: host'])
     assert.ok(card.prompt.includes(text), text);
   for (const repeated of ['Employee, Manager', 'hr (http://hr.example', 'Models to implement', 'http://owf'])
     assert.equal(card.prompt.includes(repeated), false, `the contract has it, the prompt does not repeat it: ${repeated}`);

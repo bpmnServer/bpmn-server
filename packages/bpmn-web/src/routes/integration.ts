@@ -392,7 +392,7 @@ export function agentPrompt({ name, folder, models }: {
     const chosen = models.filter(m => m.selected);
     const host = folder ? path.basename(folder) : 'the OWF host';
     const lines: (string | undefined)[] = [
-        `Read ${host}/guide/integrating-an-application.md and follow ${part === 1 ? 'Part 1 (the services)' : part === 2 ? 'Part 2 (the screens)' : 'Part 1 (the services), then Part 2 (the screens)'}.`,
+        `Read ${host}/node_modules/bpmn-web/ai/integrating-an-application.md and follow ${part === 1 ? 'Part 1 (the services)' : part === 2 ? 'Part 2 (the screens)' : 'Part 1 (the services), then Part 2 (the screens)'}.`,
         chosen.length ? `The decisions are in ${host}/app-contract.json.` : `The decisions are in ${host}/app-contract.json, but no models are chosen yet: ask which, or choose them in the contract card (Settings, Contract).`,
         `The folders: ${host} (the OWF host, not the OWF packages) and the application's own. Change nothing else.`,
     ];
