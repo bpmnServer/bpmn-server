@@ -543,7 +543,7 @@ export class Dashboards extends Common {
                 return back("The contract comes from the delegate's describe(), which this page can not change.");
             const body = req.body ?? {};
             const ticked = new Set(Object.keys(body).filter(k => k.startsWith('role:') && body[k]).map(k => k.slice(5)));
-            const kept = existing.filter(r => ticked.has(r.name) || r.permissions?.length);
+            const kept = existing;                       // the application's roles stay: this form only adds
             const added = [...ticked].filter(name => !existing.some(r => r.name === name)).map(name => ({ name }));
             const bad = added.map(r => roleNameProblem(r.name)).find(Boolean);
             if (bad) return back('Nothing saved. ' + bad + '.');

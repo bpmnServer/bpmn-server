@@ -346,16 +346,16 @@ test('what a model needs is read from its source, and the card says what the con
   ], 'the contract roles and the groups of the models chosen, ticked when they are roles');
 });
 
-test('ticking roles on the card writes them to the contract; a role with permissions stays, the rest of the contract is kept', async () => {
+test('the roles card only adds: the application roles stay, the rest of the contract is kept', async () => {
   const file = path.join(web.definitionsPath, 'app-contract.json');
   fs.writeFileSync(file, JSON.stringify({ ...CONTRACT, roles: [{ name: 'Employee' }, { name: 'Boss', permissions: ['administrator'] }, { name: 'Old' }] }));
   try {
     const page = (await admin.get('/dashboard/settings/contract')).text;
-    assert.ok(page.includes('Roles to integrate') && page.includes('name="role:Employee"'));
+    assert.ok(page.includes('App roles') && !page.includes('name="role:Employee"'));
     const saved = await admin.post('/dashboard/settings/contract/roles', { 'role:Employee': '1', 'role:HR Clerk': '1' });
     assert.equal(saved.status, 302, why(saved));
     const written = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert.deepEqual(written.roles, [{ name: 'Employee' }, { name: 'Boss', permissions: ['administrator'] }, { name: 'HR Clerk' }], 'Old is unticked and gone; Boss has permissions and stays; HR Clerk is added');
+    assert.deepEqual(written.roles, [{ name: 'Employee' }, { name: 'Boss', permissions: ['administrator'] }, { name: 'Old' }, { name: 'HR Clerk' }], 'the application roles all stay; HR Clerk is added');
     assert.deepEqual(written.apis, CONTRACT.apis, 'the rest is kept');
     assert.equal((await designer.post('/dashboard/settings/contract/roles', { 'role:X': '1' })).status, 403);
   }

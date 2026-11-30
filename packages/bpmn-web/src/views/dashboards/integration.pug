@@ -147,23 +147,28 @@ mixin contract(info)
           button.btn.btn-primary.btn-sm(type='submit') Save the flows
     else
       p.dash-muted The chosen models have no #[code .feature] file with scenarios, or no models are chosen yet.
-    h3 Roles to integrate
+    h3 App roles
     if info.roleChoices && info.roleChoices.length
-      p.dash-muted The roles whose people work through the application: the contract's roles, and the groups the models chosen give work to. Work given to a role not ticked is not seen in the application (its people use OWF's own pages).
+      p.dash-muted The application's roles (the contract's, always kept) and the groups the models chosen give work to. Tick Add to make a group an application role; work given to a group that is not one is not seen in the application (its people use OWF's own pages).
       form(method='post', action='/dashboard/settings/contract/roles')
         input(type='hidden', name='_csrf', value=_csrf)
         table
           tr
-            th Integrate
+            th Application role
             th Role
             th Given work by
           each r in info.roleChoices
             tr
-              td: input(type='checkbox', name=`role:${r.name}`, value='1', checked=r.integrated, disabled=!isAdmin)
+              td
+                if r.integrated
+                  input(type='checkbox', checked, disabled, title='An application role stays')
+                else
+                  label: input(type='checkbox', name=`role:${r.name}`, value='1', disabled=!isAdmin)
+                  |  Add
               td= r.name
               td.dash-muted= r.usedBy.join(', ')
         if isAdmin
-          button.btn.btn-primary.btn-sm(type='submit') Save the roles
+          button.btn.btn-primary.btn-sm(type='submit') Add the roles
     else
       p.dash-muted No roles yet: choose models above, and the groups they give work to are offered here.
     h3 Prompt for your AI agent
