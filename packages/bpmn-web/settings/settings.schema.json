@@ -797,6 +797,41 @@
       "x-where": "config",
       "x-group": "models",
       "x-restart": true
+    },
+    "OUTBOX_MAX_ATTEMPTS": {
+      "description": "The messaging add-on: how many times a message is delivered before it is given up (dead, kept with its error). Default `8`",
+      "x-where": "env",
+      "x-group": "api",
+      "type": "integer",
+      "minimum": 1,
+      "x-restart": true,
+      "default": 8
+    },
+    "OUTBOX_POLL_SECONDS": {
+      "description": "The messaging add-on: how often the outbox and the inbox look for work, in seconds. Default `5`",
+      "x-where": "env",
+      "x-group": "api",
+      "type": "integer",
+      "minimum": 1,
+      "x-restart": true,
+      "default": 5
+    },
+    "INBOX_RACE_MINUTES": {
+      "description": "The messaging add-on: how long a message that arrives before its receiver is waiting is tried again, in minutes. Default `10`",
+      "x-where": "env",
+      "x-group": "api",
+      "type": "integer",
+      "minimum": 1,
+      "x-restart": true,
+      "default": 10
+    },
+    "OUTBOX_WEBHOOK_SECRET": {
+      "description": "The messaging add-on: the secret that signs the webhooks it sends (`X-OWF-Signature`, an HMAC-SHA256 of the body). **A secret**; a route's own `<NAME>_SECRET` is read first",
+      "x-where": "env",
+      "x-group": "api",
+      "type": "string",
+      "x-secret": true,
+      "x-restart": true
     }
   }
 }

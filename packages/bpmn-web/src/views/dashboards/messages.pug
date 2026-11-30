@@ -1,0 +1,95 @@
+extends layout
+
+//- The Messaging add-on's page (routes/dashboards.ts): the outbox (messages a model threw for others, written in the instance's
+//- transaction, delivered with retries) and the inbox (what came in, applied to the engine). Administrators'.
+
+mixin status(s)
+  span.dash-badge(class=s === 'sent' || s === 'done' ? 'is-success' : (s === 'failed' || s === 'dead' ? 'is-warning' : ''))= s
+
+block intro
+  p.dash-intro What the server sends and receives on a model's behalf: kept in the same transaction as the instance, delivered or applied by a background pass, retried when it fails.
+  if message
+    p.integration-attention= message
+
+block dash
+  form.dash-form(method='get', action='/dashboard/messages')
+    label
+      | Status
+      select.form-control(name='status')
+        option(value='', selected=!filter.status) any
+        each s in ['pending', 'received', 'sending', 'processing', 'failed', 'dead', 'sent', 'done']
+          option(value=s, selected=filter.status === s)= s
+    button.btn.btn-default.btn-sm(type='submit') Show
+  section.dash-card#outbox
+    h2 Outbox
+      span.count= outbox.length
+    p.dash-muted
+      | pending #{counts.pending} · sending #{counts.sending} · sent #{counts.sent} · failed #{counts.failed} · dead #{counts.dead}
+    if outbox.length
+      .instance-table-scroll
+        table
+          tr
+            th Created
+            th Kind
+            th Message
+            th To
+            th Status
+            th Tries
+            th Case
+            th Error
+            th
+          each e in outbox
+            tr
+              td= e.createdAt
+              td= e.kind
+              td: code= e.payload && e.payload.id
+              td #{e.adapter}: #{e.target}
+              td: +status(e.status)
+              td= e.attempts
+              td
+                if e.instanceId
+                  a(href='/instanceDetails?id=' + e.instanceId)= e.instanceId.slice(0, 8)
+              td.dash-muted= e.lastError
+              td
+                if e.status === 'failed' || e.status === 'dead'
+                  form(method='post', action='/dashboard/messages/outbox/' + e.id + '/retry', style='display:inline')
+                    input(type='hidden', name='_csrf', value=_csrf)
+                    button.btn.btn-default.btn-xs(type='submit') Retry
+                if e.status === 'pending' || e.status === 'failed'
+                  |
+                  form(method='post', action='/dashboard/messages/outbox/' + e.id + '/discard', style='display:inline')
+                    input(type='hidden', name='_csrf', value=_csrf)
+                    button.btn.btn-default.btn-xs(type='submit') Discard
+    else
+      p.dash-empty Nothing in the outbox.
+  section.dash-card#inbox
+    h2 Inbox
+      span.count= inbox.length
+    if inbox.length
+      .instance-table-scroll
+        table
+          tr
+            th Received
+            th From
+            th Type
+            th Target
+            th Status
+            th Tries
+            th Error
+            th
+          each e in inbox
+            tr
+              td= e.receivedAt
+              td #{e.source}#{e.externalId ? ' ' + e.externalId : ''}
+              td= e.type
+              td: code= e.target
+              td: +status(e.status)
+              td= e.attempts
+              td.dash-muted= e.lastError
+              td
+                if e.status === 'failed' || e.status === 'dead'
+                  form(method='post', action='/dashboard/messages/inbox/' + e.id + '/retry', style='display:inline')
+                    input(type='hidden', name='_csrf', value=_csrf)
+                    button.btn.btn-default.btn-xs(type='submit') Retry
+    else
+      p.dash-empty Nothing in the inbox.

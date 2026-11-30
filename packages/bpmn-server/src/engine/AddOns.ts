@@ -181,6 +181,12 @@ export interface IDeliveryAdapter {
 }
 
 export class Registrations {
+    /** Work an add-on does as the server starts (after the delegate's start-up): it may refuse to start by throwing. `options.cron === false`: no background work. */
+    readonly startups: ((server: any, options: Record<string, any>) => Promise<void> | void)[] = [];
+    addStartup(fn: (server: any, options: Record<string, any>) => Promise<void> | void) { this.startups.push(fn); }
+    /** Work an add-on does as the server stops (its loops, its connections). */
+    readonly shutdowns: ((server: any) => Promise<void> | void)[] = [];
+    addShutdown(fn: (server: any) => Promise<void> | void) { this.shutdowns.push(fn); }
     /** What runs inside an instance's save, in its transaction (see {@link SaveTrigger}). */
     readonly saveTriggers: SaveTrigger[] = [];
     addSaveTrigger(trigger: SaveTrigger) { this.saveTriggers.push(trigger); }

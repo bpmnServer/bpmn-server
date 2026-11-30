@@ -1,0 +1,15 @@
+{
+  "name": "messaging",
+  "title": "Messaging",
+  "brief": "Messages in and out that are kept, retried and shown: an outbox and an inbox.",
+  "description": "Reliable messages. A BPMN message or signal a model throws that no process receives is kept in an outbox, written in the same transaction as the instance's state, and delivered by a background dispatcher (a connector's operation, a webhook, a queue's adapter) with retries; what comes in from outside (a webhook, a queue) can be kept in an inbox first, with duplicates dropped, and applied to the engine later, marked done in the transaction that applied it. Needs a store with transactions (SQLite, memory, MongoDB on a replica set).",
+  "docs": "add-ons/messaging/",
+  "defaultOn": false,
+  "attributes": [],
+  "settings": [
+    { "name": "OUTBOX_MAX_ATTEMPTS", "label": "Attempts before a message is given up", "main": true },
+    { "name": "OUTBOX_POLL_SECONDS", "label": "How often the outbox looks for work (seconds)", "main": true },
+    { "name": "INBOX_RACE_MINUTES", "label": "How long a message waits for its receiver (minutes)", "main": true },
+    { "name": "OUTBOX_WEBHOOK_SECRET", "label": "Secret that signs webhooks (a secret)" }
+  ]
+}
