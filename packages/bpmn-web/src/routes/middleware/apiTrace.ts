@@ -4,7 +4,8 @@ import fs from 'node:fs';
  * API_TRACE=<file>: every call to the APIs, one JSON line each, to replay what a client (an AI agent, an
  * application) sent and got back: when, how long, the method and path, which credential (its kind, never its value),
  * the acting user, the status, and the request and response bodies, cut at API_TRACE_MAX characters (default 4000),
- * with the values of any field named like a password, key, token or secret replaced. Off without API_TRACE.
+ * with the values of any field named like a password, key, token or secret replaced. Each line has the request's
+ * correlationId (the caller's traceparent or X-Correlation-Id, or one made here), the same the answer's header says. Off without API_TRACE.
  */
 // a field named as a secret: password, apiKey, x-api-key, accessToken, ... (not "passed", not "tokenId")
 const SECRET = /(^|[-_])?(pass(word)?|passwd|secret|token|api[-_]?key|key|authorization)$/i;
@@ -35,7 +36,7 @@ export function apiTrace() {
             const credential = req.get('x-api-key') ? 'x-api-key' : req.get('authorization') ? 'authorization' : 'none';
             const multipart = /multipart/i.test(req.get('content-type') ?? '');
             const line = {
-                at: new Date(began).toISOString(), ms: Date.now() - began,
+                at: new Date(began).toISOString(), ms: Date.now() - began, correlationId: req.correlation?.id,
                 method: req.method, path: req.originalUrl, status: res.statusCode,
                 credential, actingUser: req.get('x-acting-user') ?? undefined,
                 request: multipart ? '(multipart)' : cut(req.body && Object.keys(req.body).length ? req.body : undefined, max),

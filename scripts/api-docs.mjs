@@ -97,7 +97,8 @@ export function render(document) {
         ...Object.entries(document.components.securitySchemes).map(([name, s]) =>
             `- \`${name}\`: ${s.description} (${s.type === 'http' ? `\`Authorization: ${s.scheme === 'bearer' ? 'Bearer <token>' : s.scheme}\`` : `header \`${s.name}\``}).`),
         '',
-        'Errors are `{ "error": { "code", "message" } }`, with the status the error\'s kind gives. Lists are `{ "items", "next" }`: ask for the next page with `?cursor=<next>`; `next` is absent on the last page.', '',
+        'Errors are `{ "error": { "code", "message", "correlationId" } }`, with the status the error\'s kind gives. Lists are `{ "items", "next" }`: ask for the next page with `?cursor=<next>`; `next` is absent on the last page.', '',
+        '**Tracing a request.** Every answer has an `X-Correlation-Id` header: the request\'s `traceparent` (W3C trace context: .NET and OpenTelemetry send it on their own) or its `X-Correlation-Id`, if it had one, else one made here. An error body has the same id as `correlationId`, `API_TRACE` writes it on each line, and what this server calls for the request (an application\'s API, by a connector) carries it on as `traceparent` and `X-Correlation-Id`, so one request is found in the application\'s logs, here, and back. An id the caller names is letters, digits and `._:=+/-`, at most 64 characters; anything else is replaced. It identifies a request: it decides nothing and is not a duplicate key.', '',
     ];
     const byArea = new Map();
     for (const [route, ops] of Object.entries(document.paths)) {

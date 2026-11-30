@@ -235,7 +235,11 @@ Nothing is kept beyond the request.
   service key, `{ userName, groups }`) and call with it: OWF acts as that person. With the service key alone the call is the
   service's, the system's: for what no person started.
 
-In the console, `sv <service> [JSON input] [user]` runs a service as that user (empty: `SYSTEM`). The name is a method of the application's services (`managerOf`, `hr.managerOf`) or a connector's operation (`hr/listEmployees`), which calls the API as that user. An application made by `init` has `test/services/services.feature`, Gherkin scenarios that call one service each (`@call service:managerOf as :manager`) and check what comes back (`@check :manager output.userName is "..."`), and `test/services.test.ts`, the same in TypeScript.
+In the console, `sv <service> [JSON input] [user]` runs a service as that user (empty: `SYSTEM`).
+
+### Which request a call is for
+
+A call made while a request is being served carries that request's correlation id: `traceparent` (the same trace, a new span for each call) and `X-Correlation-Id`, beside `X-OWF-On-Behalf-Of`. The application's logs and its tracing show whose call it was, and the id is the one in this server's `API_TRACE` and in the answer's header. A call made by a timer or at start-up, with no request behind it, carries none. See [API v3](api-v3.md). The name is a method of the application's services (`managerOf`, `hr.managerOf`) or a connector's operation (`hr/listEmployees`), which calls the API as that user. An application made by `init` has `test/services/services.feature`, Gherkin scenarios that call one service each (`@call service:managerOf as :manager`) and check what comes back (`@check :manager output.userName is "..."`), and `test/services.test.ts`, the same in TypeScript.
 
 ## Settings
 

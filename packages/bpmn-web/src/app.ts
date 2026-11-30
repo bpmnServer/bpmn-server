@@ -3,6 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import { levelsFor, issueAiLink, aiLinkHolder, revokeAiLinks } from './routes/aiAccess.js';
 import { originOf } from './routes/modelApi.js';
 import { apiTrace } from './routes/middleware/apiTrace.js';
+import { correlation } from './routes/middleware/correlation.js';
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -139,6 +140,8 @@ export class WebApp {
 			addOnsOn ??= new Set(addOnsOf(this.bpmnServer).map(a => a.name));
 			return name === 'policies' ? ['assignment', 'notification', 'security'].some(n => addOnsOn.has(n)) : addOnsOn.has(name);
 		};
+		// first: every request has a correlation id, for what it logs and calls (routes/middleware/correlation.ts)
+		app.use(correlation());
 		app.use(compression());
 		// Security headers. CSP is disabled because the modeler/UI loads inline scripts
 		// and a CDN; HSTS only takes effect over HTTPS (harmless over HTTP).

@@ -10,6 +10,7 @@
  * `get`; a call only puts it in the request it sends. A connector kept whole in the collection before (3.6) is written
  * out to its file the first time it is read, its key kept in the collection.
  */
+import { correlationHeaders } from '../common/correlation.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -685,6 +686,8 @@ export class Connectors {
         if (cookies.length) headers.Cookie = cookies.join('; ');
         // who the request is for: the person, or SYSTEM; never a business value (the Test button's call has none either: SYSTEM)
         if (connector.actingHeader !== false) headers[connector.actingHeader || 'X-OWF-On-Behalf-Of'] = String(actingAs || 'SYSTEM');
+        // which request this call is for: the application's logs and tracing can tie it to ours (common/correlation.ts)
+        Object.assign(headers, correlationHeaders());
 
         const base = new URL(connector.baseUrl);
         this.checkHost(base);

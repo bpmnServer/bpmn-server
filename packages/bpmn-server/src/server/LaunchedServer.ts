@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { correlationHeaders } from '../common/correlation.js';
 import { moddleOptions as defaultModdleOptions } from '../elements/js-bpmn-moddle.js';
 import type { BPMNServer } from './BPMNServer.js';
 import { engineCalls } from './EngineService.js';
@@ -30,7 +31,7 @@ function remoteCall(at: string, key: string, timeout = ENGINE_TIMEOUT): EngineCa
         while (args.length && args[args.length - 1] === undefined) args = args.slice(0, -1);
         let response;
         try {
-            response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-engine-key': key ?? '' }, body: JSON.stringify({ method, args }), signal: AbortSignal.timeout(timeout) });
+            response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-engine-key': key ?? '', ...correlationHeaders() }, body: JSON.stringify({ method, args }), signal: AbortSignal.timeout(timeout) });
         }
         catch (error) {
             if (error?.name === 'TimeoutError') throw timedOut(at, timeout);

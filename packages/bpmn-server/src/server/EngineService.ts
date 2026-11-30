@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { correlationFrom, runWithCorrelation } from '../common/correlation.js';
 import http from 'node:http';
 import path from 'node:path';
 import { DMNEngine } from '../dmn/DMNEngine.js';
@@ -283,7 +284,8 @@ export function startEngineService(server: BPMNServer, { port = 3001, host = '12
             }
             if (!Object.hasOwn(calls, method) || !Array.isArray(args)) return send(response, 404, { error: { message: `No call '${method}'` } });
             try {
-                send(response, 200, { result: await calls[method](...args) });
+                // the host's request chain, as it sent it: what the engine does and calls goes on under it (common/correlation.ts)
+                send(response, 200, { result: await runWithCorrelation(correlationFrom(request.headers), () => calls[method](...args)) });
             }
             catch (error) {
                 send(response, 200, { error: { name: error?.name, message: error?.message ?? String(error), code: error?.code, status: error?.status, ...(error?.details ? { details: error.details } : {}) } });

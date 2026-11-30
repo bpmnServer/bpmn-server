@@ -637,6 +637,13 @@ features:
     docs: [docs/docs/testing.md, docs/docs/tutorial/tutorial-testing.md]
     code: [packages/bpmn-web/src/testing/gherkin.ts, packages/bpmn-web/src/testing/featureFiles.ts, packages/bpmn-web/src/testing/scenarios.ts, packages/bpmn-server/src/engine/TestStubs.ts]
     tests: [apps/testSampleApp/test/web/gherkin.test.mjs, apps/testSampleApp/test/web/gherkin-sandbox.test.mjs, apps/testSampleApp/test/web/feature-files.test.mjs]
+  - id: correlation-id
+    area: api
+    name: "Correlation id of a request"
+    what: "Every request has a correlation id: the caller's traceparent (W3C trace context) or X-Correlation-Id, else one made here; a malformed or unsafe one is replaced, never refused. It is the answer's X-Correlation-Id header, an API v3 error's correlationId, and a field of each API_TRACE line; what the request calls carries it on, as traceparent (the same trace, a new span for each call) and X-Correlation-Id: a connector's call to the application, and, with the engine launched separately, the host's call to it. The contract card's evidence says which request made its probes, to find them in the application's logs. For finding a request across the application, this server and back; it decides nothing and is not the outbox's duplicate key. A call with no request behind it (a timer) carries none."
+    docs: [docs/docs/api-v3.md, docs/docs/connectors.md, docs/docs/ai/integrating-an-application.md]
+    code: [packages/bpmn-server/src/common/correlation.ts, packages/bpmn-web/src/routes/middleware/correlation.ts, packages/bpmn-web/src/routes/middleware/apiTrace.ts, packages/bpmn-server/src/connectors/Connectors.ts, packages/bpmn-server/src/server/EngineService.ts, packages/bpmn-server/src/server/LaunchedServer.ts, packages/bpmn-web/src/routes/integrationSteps.ts]
+    tests: [apps/testSampleApp/test/web/correlation.test.mjs]
   - id: ai-remote-development
     area: pages
     name: "Models and their tests over the API"

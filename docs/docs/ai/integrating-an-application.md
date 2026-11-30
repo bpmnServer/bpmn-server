@@ -40,6 +40,10 @@ Read [Building workflows with an AI agent](building-workflows.md) for the models
    email has the email), and the same one its user operations return (`managerOf`, `getEmployee`): never a display name or a generated id,
    and never a second name made for OWF. A model's `requester`, an assignee and a manager are all that one name. Nothing else about identity is
    passed (what the application records is its own business). See [Connectors](../connectors.md#who-each-request-is-for).
+   **Pass the request's trace on.** Each call OWF makes to the application carries `traceparent` and `X-Correlation-Id` (.NET's activity picks `traceparent`
+   up by itself): keep it in the application's logs. When the application calls OWF it sends the same two on the call it is serving (a .NET `HttpClient` does
+   with tracing on), and puts OWF's `X-Correlation-Id` response header, and an error's `error.correlationId`, in its own error messages: a failure is then
+   one id to look up on both sides. The id only identifies a request; it decides nothing.
 
 # Part 1: the services (OWF calls the application)
 

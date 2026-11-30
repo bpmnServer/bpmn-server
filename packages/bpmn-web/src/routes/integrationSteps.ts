@@ -1,3 +1,4 @@
+import { correlationHeaders, currentCorrelation } from 'bpmn-server';
 import type { ContractCard } from './integration.js';
 
 /*
@@ -43,7 +44,9 @@ const received: Received[] = [];
 const stamp = () => new Date().toISOString();
 export function evidenceOf(api: string, step: string): Evidence | undefined { return evidence.get(`${api}:${step}`); }
 export function keepEvidence(api: string, step: string, ok: boolean, lines: string[]): Evidence {
-    const kept = { ok, at: stamp(), lines };
+    // the request that ran the test: the application's own logs show it as the X-Correlation-Id and traceparent of the calls below
+    const request = currentCorrelation();
+    const kept = { ok, at: stamp(), lines: request ? [...lines, `correlation id ${request.id}: sent with these calls, to find them in the application's logs`] : lines };
     evidence.set(`${api}:${step}`, kept);
     return kept;
 }
@@ -74,7 +77,7 @@ export async function testWhere(api: string, address: string, doFetch: Fetch = f
     try { origin = new URL(address).origin; } catch { return keepEvidence(api, 'where', false, [`'${address}' is not an address`]); }
     const started = Date.now();
     try {
-        const r = await doFetch(origin, { redirect: 'manual', signal: within() });
+        const r = await doFetch(origin, { redirect: 'manual', headers: correlationHeaders(), signal: within() });
         return keepEvidence(api, 'where', true, [`GET ${origin} answered ${r.status} in ${Date.now() - started} ms`]);
     } catch (e) {
         return keepEvidence(api, 'where', false, [`GET ${origin} got no answer (${plainError(e)})`, 'Is the application running, and is that its address and port?']);
@@ -84,7 +87,7 @@ export async function testWhere(api: string, address: string, doFetch: Fetch = f
 /** 2: its OpenAPI document is read, and what it says of its operations, its security and a health address. */
 export async function testDocument(api: string, address: string, doFetch: Fetch = fetch): Promise<Evidence> {
     let r: Response;
-    try { r = await doFetch(address, { redirect: 'follow', headers: { Accept: 'application/json' }, signal: within() }); }
+    try { r = await doFetch(address, { redirect: 'follow', headers: { Accept: 'application/json', ...correlationHeaders() }, signal: within() }); }
     catch (e) { return keepEvidence(api, 'api', false, [`GET ${address} got no answer (${plainError(e)})`]); }
     const lines = [`GET ${address} answered ${r.status}${r.redirected ? ` (redirected to ${new URL(r.url).pathname})` : ''}`];
     if (r.status === 401 || r.status === 403) return keepEvidence(api, 'api', false, [...lines, 'Its document needs a key: give it when the connector is made (the document needs a key box).']);
@@ -118,7 +121,7 @@ export async function testKeyOut(api: string, server: any, doFetch: Fetch = fetc
     const url = String(connector.baseUrl).replace(/\/+$/, '') + op.path;
     let refused = false;
     try {
-        const r = await doFetch(url, { redirect: 'manual', headers: { Accept: 'application/json' }, signal: within() });
+        const r = await doFetch(url, { redirect: 'manual', headers: { Accept: 'application/json', ...correlationHeaders() }, signal: within() });
         refused = r.status === 401 || r.status === 403;
         lines.push(`${op.operationId}, no key: ${r.status} ${refused ? '(refused: right)' : r.status === 503 ? '(its key is not set on its side)' : r.ok ? '(answered: anyone can call it)' : ''}`.trim());
         if (r.status === 503) lines.push('The application has no key of its own set yet: give it the same key (its environment).');
@@ -139,7 +142,7 @@ export async function testCase(api: string, { origin, key, model, userName, grou
     const lines: string[] = [];
     const fail = (...more: string[]) => keepEvidence(api, 'case', false, [...lines, ...more]);
     const call = async (method: string, url: string, credential: Record<string, string>, json?: any) => {
-        const r = await doFetch(origin + '/api/v3' + url, { method, redirect: 'manual', signal: within(15000), headers: { Accept: 'application/json', ...(json ? { 'Content-Type': 'application/json' } : {}), ...credential }, ...(json ? { body: JSON.stringify(json) } : {}) });
+        const r = await doFetch(origin + '/api/v3' + url, { method, redirect: 'manual', signal: within(15000), headers: { Accept: 'application/json', ...(json ? { 'Content-Type': 'application/json' } : {}), ...correlationHeaders(), ...credential }, ...(json ? { body: JSON.stringify(json) } : {}) });
         let body: any = null; try { body = await r.json(); } catch { /* no body */ }
         return { status: r.status, body };
     };
