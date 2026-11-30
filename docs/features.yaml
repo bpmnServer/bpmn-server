@@ -747,10 +747,10 @@ features:
   - id: service-call
     area: cli
     name: "An application service called on its own"
-    what: "The console's sv <service> [JSON input] (and engine.callService) calls one of the application's services the way a service task does, with no model and no case: the delegate's services provider, the service by its dotted name. It answers ok or failed with the output or the error (code and message) and the time; a service that raises a BPMN error (RecordFailed) is shown as failed with that code, not passed; a service that is not there, or that needs a case's item, says so. To test an integration point (managerOf, recordLeave, notifyUsers) before any model, in a test environment where what it writes is test data. Exit 1 on a failure."
+    what: "The console's sv <service> [JSON input] (and engine.callService) calls one of the application's services (or a connector's operation, `hr/listEmployees`, as that user) the way a service task does, with no model and no case; an application made by init has test/services.test.ts, a list of scenarios (a service, its input, who it is for, what must come back) run with node --test: the delegate's services provider, the service by its dotted name. It answers ok or failed with the output or the error (code and message) and the time; a service that raises a BPMN error (RecordFailed) is shown as failed with that code, not passed; a service that is not there, or that needs a case's item, says so. To test an integration point (managerOf, recordLeave, notifyUsers) before any model, in a test environment where what it writes is test data. Exit 1 on a failure."
     docs: [docs/docs/connectors.md, docs/docs/ai/integrating-an-application.md]
-    code: [packages/bpmn-server/src/server/EngineService.ts, packages/bpmn-server/src/server/LaunchedServer.ts, packages/bpmn-web/src/console.ts]
-    tests: [packages/bpmn-server/test/call-service.test.mjs, apps/testSampleApp/test/web/service-call-sample.test.mjs]
+    code: [packages/bpmn-server/src/server/EngineService.ts, packages/bpmn-server/src/server/LaunchedServer.ts, packages/bpmn-web/src/console.ts, packages/bpmn-server/templates/minimal/test/services.test.ts]
+    tests: [packages/bpmn-server/test/call-service.test.mjs, packages/bpmn-server/test/cli.test.mjs, apps/testSampleApp/test/web/service-call-sample.test.mjs]
   - id: acting-user
     area: connectors
     name: "Who each request is for travels with every call"

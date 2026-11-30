@@ -9,6 +9,7 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Services tried one at a time, with scenarios**: an application made by `init` has `test/services.test.ts`, a list of scenarios that each call one service with no model and no case (`callService`): its input, who it is for, and what must come back (ok, the error code, what the output holds). Run with `node --import tsx --test test/services.test.ts` (`--test-name-pattern <service>` for one). `callService` and the console's `sv` also take a connector's operation (`hr/listEmployees`), called as that user. The Hello application's `greet` no longer needs a case.
 - `renameRole(definitionsPath, from, to)` (assignment add-on): renames a role in a folder's models (lanes and candidate groups), for the Roles card's rename.
 - `saveContractApi(file, { id, openapi })`: writes an API to `app-contract.json` (the one of that id replaced, the others kept); the Settings contract card's *Application to integrate* uses it.
 

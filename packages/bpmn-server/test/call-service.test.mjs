@@ -47,3 +47,28 @@ test('a service is called as the user it is told, or as SYSTEM: who the request 
     assert.equal(seenUser.userName, 'sarah.chen');
     assert.equal((await callService(s, 'whoAmI', {})).output, 'SYSTEM');
 });
+
+test('a connector operation (connector/operationId) is called the same way, as the user it is told; its failure is the code HTTP_<status>', async () => {
+    const seen = [];
+    const withConnectors = {
+        appDelegate: { getServicesProvider: async () => ({}) }, configuration: {},
+        connectors: { async call(ref, input, options) {
+            seen.push({ ref, input, as: options.actingAs });
+            if (ref === 'hr/refused') throw Object.assign(new Error('hr: HTTP 403'), { code: 'HTTP_403' });
+            return { status: 200, output: [{ userName: 'a' }] };
+        } },
+    };
+    const ok = await callService(withConnectors, 'hr/listEmployees', { team: 'x' }, 'sarah.chen@example.test');
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.output, [{ userName: 'a' }]);
+    assert.deepEqual(seen[0], { ref: 'hr/listEmployees', input: { team: 'x' }, as: 'sarah.chen@example.test' });
+    const none = await callService(withConnectors, 'hr/listEmployees');
+    assert.equal(seen[1].as, null, 'no user: the call is made by the server itself (SYSTEM)');
+    assert.equal(none.ok, true);
+    const refused = await callService(withConnectors, 'hr/refused', {}, 'nobody');
+    assert.equal(refused.ok, false);
+    assert.equal(refused.error.code, 'HTTP_403');
+    // a method of the services wins over a connector of that name; a name with no slash never reaches a connector
+    assert.equal((await callService({ ...withConnectors, appDelegate: { getServicesProvider: async () => ({ hr: { listEmployees: async () => 'own' } }) } }, 'hr.listEmployees')).output, 'own');
+    assert.equal((await callService(withConnectors, 'nope')).error.code, 'NO_SERVICE');
+});

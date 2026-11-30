@@ -6,7 +6,8 @@ import { WebAppDelegate } from 'bpmn-web';
 class AppServices {
     /** Hello.bpmn's Greet task: input { name }, the result stored as data.greeting. */
     async greet({ name }, context) {
-        return `Hello ${name || 'there'}, from ${context.instance.name}`;
+        // context.instance is the case: there is none when the service is tried on its own (test/services.test.ts)
+        return `Hello ${name || 'there'}, from ${context.instance?.name ?? 'a call with no case'}`;
     }
 }
 

@@ -161,6 +161,8 @@ may be tried. Do it for every service the models name, with an input that works 
 `bpmnError` such as `RecordFailed`, shown as failed with that code), then run the models. A service that checks its input itself
 before calling the application hides what the application would say: let the application decide. Exit code 1 when it failed.
 
+**Keep those tries as scenarios.** The host has `test/services.test.ts`: a list of scenarios, each one service (a method of the services, or a connector's operation as `hr/listEmployees`), its input, who it is for (`as`: the userName the person signs in with; none: SYSTEM) and what must come back (ok, or the error code, and what the output holds). Add one for each try above, the input that works and the one that is refused, and run `node --import tsx --test test/services.test.ts` (`--test-name-pattern <service>` for one). A service that reads `context.instance` fails there: it is called with no case, so it must not need one. Report which scenarios passed, failed or were not run.
+
 ### 5. Check it works
 
 `npm run verify` reports no errors and `npm test` passes. Then start both servers (the application first: the connector is made from its

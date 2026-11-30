@@ -9,7 +9,7 @@ import { Definition } from '../elements/Definition.js';
 import type { IExecutionResult } from '../interfaces/engine.js';
 import type { BPMNServer } from './BPMNServer.js';
 
-/** A service by its name (`managerOf`, `hr.managerOf`), called with this input and no case, as the user `as` (none: SYSTEM). */
+/** A service by its name (`managerOf`, `hr.managerOf`), or a connector's operation (`hr/listEmployees`), called with this input and no case, as the user `as` (none: SYSTEM). */
 export async function callService(server: any, name: string, input: Record<string, any> = {}, as?: string) {
     const started = Date.now();
     const done = (answer: Record<string, any>) => ({ ...answer, ms: Date.now() - started });
@@ -25,6 +25,16 @@ export async function callService(server: any, name: string, input: Record<strin
         for (const part of String(name).split('.')) {
             if (typeof obj?.[part] === 'function') { method = obj[part]; owner = obj; }
             else if (typeof obj?.[part] === 'object') obj = obj[part];
+        }
+        // a connector's operation (`hr/listEmployees`): the call a service task makes for camunda:connector, as that user
+        if (typeof method !== 'function' && String(name).indexOf('/') > 0 && typeof server.connectors?.call === 'function') {
+            try {
+                const { status, output } = await server.connectors.call(name, input, { actingAs: as ?? null });
+                return done({ ok: true, output, status });
+            }
+            catch (error: any) {
+                return done({ ok: false, error: { code: error?.code ?? 'CONNECTOR_FAILED', message: error?.message ?? String(error) } });
+            }
         }
         if (typeof method !== 'function') return done({ ok: false, error: { code: 'NO_SERVICE', message: `The application has no service '${name}'` } });
         const output = await method.call(owner, input, context);

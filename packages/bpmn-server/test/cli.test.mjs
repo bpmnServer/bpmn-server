@@ -1,4 +1,4 @@
-// @features: bpmn-server-cli, new-app
+// @features: bpmn-server-cli, new-app, service-call
 // The command line: `bpmn-server verify <file-or-folder>... [--json]`, run as a user would run it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -132,6 +132,9 @@ test('init --minimal: a Hello application', () => {
     'src/index.ts', 'src/config.ts', 'src/appDelegate.ts', 'processes/Hello.bpmn'])
     assert.ok(app.exists(file), file);
   assert.ok(!app.exists('connectors'), 'not the sample application');
+  assert.ok(app.exists('test/services.test.ts'), 'the sample that tries one service at a time, with no case');
+  assert.match(app.read('test/services.test.ts'), /callService/);
+  assert.match(app.read('README.md'), /test\/services\.test\.ts/);
   assert.equal(JSON.parse(app.read('package.json')).scripts.start, 'tsx src/index.ts');
   assert.equal(JSON.parse(app.read('package.json')).dependencies['bpmn-mcp'], undefined, '--ui-only: no REST APIs for it');
   assert.equal(JSON.parse(app.read('package.json')).scripts.mcp, undefined);
