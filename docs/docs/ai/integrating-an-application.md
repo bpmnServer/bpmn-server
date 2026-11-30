@@ -93,12 +93,36 @@ and services each model asks for and which of them the application already offer
   A call to the document's address must return it, following a redirect (`curl`, with the key if it needs one).
 - Declare it in the OWF host's `app-contract.json`: `"apis": [{ "id": "hr", "openapi": "/api/hr/openapi.json" }]` (a path: the host
   is in `.env`, see [An address is never written in the contract](#an-address-is-never-written-in-the-contract)).
-- Make the connector from that document: the Settings page's **contract card** has *Make connector* and *Test* buttons; in the OWF
-  host's console (`npm run cli`) `coa` adds one and `cot` tests it; or write the start-up code that reads the document from the
-  application's own address and makes the connector once (`sampleApp2/integration/hrConnector.ts` if the host has it). If the
-  application is down at start-up, warn and go on: the host must not crash.
-- The application must **accept the connector's key** (for example header `x-hr-key`, `HR_SERVICE_KEY`) on its API, from the OWF host
-  only. Tell the person which `.env` lines to set in both folders.
+- Make the connector from that document with the Settings page's **contract card**: *Application to integrate* (its name and its
+  document's address), then *Make connector* and *Test*. In the OWF host's console (`npm run cli`) `coa` adds one and `cot` tests it.
+  **Do not write start-up code in the host that makes or refreshes the connector**: it is a second way that disagrees with the card
+  (a different address, a different key) and hides which one is wrong. The connector is made once, by the card.
+- The application must **accept the connector's key** (for example header `x-hr-key`, `HR_SERVICE_KEY`) on the operations OWF calls,
+  from the OWF host only, and the person gives that key on the card. Tell the person which `.env` lines to set in both folders.
+
+**Where it went wrong before: check each of these, with a command, before you say Part 1 works.** Run them against the running
+application; put the key in an environment variable of your shell by reading it from `.env`, never print it.
+
+1. **The document is open and has the operations.** `curl -i <host>/<path of the document>` answers `200` and JSON with no key and
+   no sign-in (not a redirect to a sign-in page, not `401`). List its `operationId`s: every operation a model will call has one, and
+   they are unique. An application's own generated document often has none: add them (in .NET, `.WithName("listEmployees")` on the
+   endpoint, or serve a document of the operations OWF may call).
+2. **The path is the whole path, the host is only a host.** An application served under a path (`/hr`, a base path) has the document
+   at `/hr/api/openapi.json`: that is what the contract's `openapi` holds. `<ID>_URL` in `.env` is the host alone,
+   `http://localhost:3005`, with no path: a path in both is joined twice (`/hr/api/hr/api/...`). The connector's base address is the
+   operations' root (`http://localhost:3005/hr/api`), which *Make connector* works out from the document's address.
+3. **The key is checked, and a missing key is loud.** The operations OWF calls (a route group of their own, such as `/api/owf/...`,
+   apart from the application's signed-in API) answer `401` with no key or a wrong one, and `200` with the right one. Test all three
+   with `curl`. If the application's key is not set it must say so at start-up (and answer `503` naming the missing setting), and its
+   start script must load `.env`: an unset key reads as a silent `503` on every call. The same value is in the application's `.env`
+   and the OWF host's `.env`, and the card holds it as the connector's key.
+4. **One connector, the right one.** A connector file left from an earlier try (another address, another port) answers with that
+   server's errors (a `302` to a sign-in page, a `401`): delete it on the card and make it again from the document.
+5. **The application's names are the models' names.** Lanes, candidate groups and `roles` in the contract are the application's own
+   role names; do not make aliases in the application. If a model uses another name, rename the model's group to the application's
+   role (the Roles page: *Add*, *Rename to*), then change the `.feature` files that log in with the old name.
+6. **The order.** The application is up before *Make connector*; after any change to its operations, *Refresh* the connector, then
+   *Test* each operation the models call.
 
 ### 3. The models and the contract
 
