@@ -563,7 +563,7 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
 
         await this.doExecutionEvent(this,EXECUTION_EVENT.process_saving);
 
-        await this.server.dataStore.saveInstance(state,this.options);
+        await this.server.dataStore.saveInstance(state,this.options,this);
 
         await this.server.logger.saveForInstance(this.instance.id);
 

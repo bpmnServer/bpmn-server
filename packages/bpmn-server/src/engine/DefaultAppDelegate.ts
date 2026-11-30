@@ -70,8 +70,12 @@ class DefaultAppDelegate implements IAppDelegate {
         if (resp && resp.instance) {
             item.log(" invoked another process " + resp.instance.id + " for " + resp.instance.name);
         }
-        else
-            await this.issueMessage(messageId, data);
+        else {
+            // an outbox, when one is registered, keeps it for delivery (docs/design/communication-interaction.md); else the delegate's own hook
+            const outgoing = this.server?.registrations?.outgoing;
+            if (outgoing) await outgoing({ kind: 'message', id: messageId, data, matchingKey: messageMatchingKey, item });
+            else await this.issueMessage(messageId, data);
+        }
     }
     /**
      * 
@@ -97,8 +101,11 @@ class DefaultAppDelegate implements IAppDelegate {
         if (reached.length) {
             item.log(" signal " + signalId + " reached " + reached.length + " instance(s)");
         }
-        else
-            await this.issueSignal(signalId, data);
+        else {
+            const outgoing = this.server?.registrations?.outgoing;
+            if (outgoing) await outgoing({ kind: 'signal', id: signalId, data, matchingKey: messageMatchingKey, item });
+            else await this.issueSignal(signalId, data);
+        }
     }
     async serviceCalled(serviceName, data, item: Item) {
         item.log("Service called:"+serviceName+data);

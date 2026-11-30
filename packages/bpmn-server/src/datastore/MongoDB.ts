@@ -1,6 +1,6 @@
 import { MongoClient, ObjectId } from 'mongodb';
 import { DuplicateKeyError } from '../interfaces/storage.js';
-import type { IDocumentStore } from '../interfaces/storage.js';
+import type { IDocumentStore, IDocumentTransaction } from '../interfaces/storage.js';
 
 /*
  * mongodb 6/7 driver migration notes (was written against the 3.x callback API):
@@ -145,6 +145,34 @@ class MongoDB implements IDocumentStore {
         } finally {
             this.profilerEnd();
         }
+    }
+
+    /** Transactions need a replica set (or a sharded cluster): a standalone server refuses them. */
+    async transactionsSupported(): Promise<boolean> {
+        const client = await this.getClient();
+        const hello: any = await client.db('admin').command({ hello: 1 });
+        return !!hello.setName || hello.msg === 'isdbgrid';
+    }
+
+    /** One transaction on a session: the writes through `tx` commit together or not at all (the driver retries a transient failure, so `fn` must be repeatable). */
+    async transaction<T>(fn: (tx: IDocumentTransaction) => Promise<T>): Promise<T> {
+        const client = await this.getClient();
+        const session = client.startSession();
+        try {
+            const tx: IDocumentTransaction = {
+                find: (db, coll, query, projection, sort, limit) => this.find(db, coll, query, projection, sort, limit),
+                insert: async (db, coll, docs) => {
+                    try { return (await client.db(db).collection(coll).insertMany(docs, { session })).insertedCount; }
+                    catch (err: any) { if (err && err.code === 11000) throw new DuplicateKeyError(err.message); throw err; }
+                },
+                update: async (db, coll, query, update, options = {}) => (await client.db(db).collection(coll).updateOne(query, update, { ...options, session })).modifiedCount,
+                remove: async (db, coll, query) => ({ deletedCount: (await client.db(db).collection(coll).deleteMany(query, { session })).deletedCount }),
+            };
+            let result: T;
+            await session.withTransaction(async () => { result = await fn(tx); });
+            return result!;
+        }
+        finally { await session.endSession(); }
     }
 
     async removeById(dbName, collName, id) {

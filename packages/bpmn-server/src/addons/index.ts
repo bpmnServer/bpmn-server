@@ -79,7 +79,7 @@ export function addOnManifests(): IAddOnManifest[] {
  */
 export function enabledAddOns(file?: string, warn: (message: string) => void = console.warn): IAddOn[] {
     const said = readAppConfig(file)?.addOns;
-    if (!said) return AVAILABLE.filter(a => optionOn(a.manifest)).map(a => a.addOn);
+    if (!said) return AVAILABLE.filter(a => optionOn(a.manifest) && a.manifest.defaultOn !== false).map(a => a.addOn);
     const names = addOnNames(said);
     for (const name of names.filter(n => !AVAILABLE.some(a => a.manifest.name === n)))
         warn(`[add-ons] ${APP_CONFIG_FILE} names '${name}', which is not an add-on (${AVAILABLE.map(a => a.manifest.name).join(', ')})`);

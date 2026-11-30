@@ -1,3 +1,4 @@
+import { BufferedTransaction, type IDocumentTransaction } from '../interfaces/storage.js';
 import { createRequire } from 'node:module';
 import { orderedId } from './orderedId.js';
 import { DuplicateKeyError } from '../interfaces/storage.js';
@@ -151,43 +152,63 @@ export class SqliteDocumentStore implements IDocumentStore {
     }
 
     async insert(database: string, collection: string, documents: any[]): Promise<number> {
+        return this.write(() => this.insertNow(collection, documents));
+    }
+    private insertNow(collection: string, documents: any[]): number {
         const table = this.table(collection);
-        return this.write(() => {
-            for (const document of documents) {
-                const doc = { _id: document._id ?? orderedId(), ...document };
-                this.run(`INSERT INTO ${table} (_id, doc) VALUES (?, ?)`, [String(doc._id), JSON.stringify(doc, replacer)]);
-            }
-            return documents.length;
-        });
+        for (const document of documents) {
+            const doc = { _id: document._id ?? orderedId(), ...document };
+            this.run(`INSERT INTO ${table} (_id, doc) VALUES (?, ?)`, [String(doc._id), JSON.stringify(doc, replacer)]);
+        }
+        return documents.length;
     }
 
     async update(database: string, collection: string, query: StorageQuery, update: Record<string, any>, options: { upsert?: boolean } = {}): Promise<number> {
+        return this.write(() => this.updateNow(collection, query, update, options));
+    }
+    private updateNow(collection: string, query: StorageQuery, update: Record<string, any>, options: { upsert?: boolean } = {}): number {
         const table = this.table(collection);
-        return this.write(() => {
-            const [found] = this.matching(collection, query);
-            if (!found) {
-                if (!options.upsert) return 0;
-                const doc = DocumentQuery.apply(DocumentQuery.seed(query), update);
-                doc._id ??= orderedId();
-                this.run(`INSERT INTO ${table} (_id, doc) VALUES (?, ?)`, [String(doc._id), JSON.stringify(doc, replacer)]);
-                return 1;
-            }
-            const updated = DocumentQuery.apply(found.doc, update);
-            this.run(`UPDATE ${table} SET doc = ? WHERE _id = ?`, [JSON.stringify(updated, replacer), found._id]);
+        const [found] = this.matching(collection, query);
+        if (!found) {
+            if (!options.upsert) return 0;
+            const doc = DocumentQuery.apply(DocumentQuery.seed(query), update);
+            doc._id ??= orderedId();
+            this.run(`INSERT INTO ${table} (_id, doc) VALUES (?, ?)`, [String(doc._id), JSON.stringify(doc, replacer)]);
             return 1;
-        });
+        }
+        const updated = DocumentQuery.apply(found.doc, update);
+        this.run(`UPDATE ${table} SET doc = ? WHERE _id = ?`, [JSON.stringify(updated, replacer), found._id]);
+        return 1;
     }
 
     async remove(database: string, collection: string, query: StorageQuery): Promise<{ deletedCount: number }> {
+        return this.write(() => this.removeNow(collection, query));
+    }
+    private removeNow(collection: string, query: StorageQuery): { deletedCount: number } {
         const table = this.table(collection);
-        return this.write(() => {
-            if (!query || Object.keys(query).length === 0)
-                return { deletedCount: Number(this.run(`DELETE FROM ${table}`, []).changes) };
-            const ids = this.matching(collection, query).map(r => r._id);
-            const remove = this.open().prepare(`DELETE FROM ${table} WHERE _id = ?`);
-            for (const id of ids) remove.run(id);
-            return { deletedCount: ids.length };
+        if (!query || Object.keys(query).length === 0)
+            return { deletedCount: Number(this.run(`DELETE FROM ${table}`, []).changes) };
+        const ids = this.matching(collection, query).map(r => r._id);
+        const remove = this.open().prepare(`DELETE FROM ${table} WHERE _id = ?`);
+        for (const id of ids) remove.run(id);
+        return { deletedCount: ids.length };
+    }
+
+    /**
+     * A transaction: what `fn` writes is kept, and run together at its end under one `BEGIN IMMEDIATE` ... `COMMIT`, so all of it
+     * happens or none (a unique-index conflict in any one rolls the rest back). Nothing is held open while `fn` waits.
+     */
+    async transaction<T>(fn: (tx: IDocumentTransaction) => Promise<T>): Promise<T> {
+        const tx = new BufferedTransaction(this);
+        const result = await fn(tx);
+        this.write(() => {
+            for (const { op, args } of tx.ops) {
+                if (op === 'insert') this.insertNow(args[1], args[2]);
+                else if (op === 'update') this.updateNow(args[1], args[2], args[3], args[4]);
+                else this.removeNow(args[1], args[2]);
+            }
         });
+        return result;
     }
 
     async createIndex(database: string, collection: string, index: Record<string, 1 | -1>, options: { unique?: boolean } = {}): Promise<string | null> {
