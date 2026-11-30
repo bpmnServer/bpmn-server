@@ -18,10 +18,11 @@ __SIGNIN__
 | `src/appDelegate.ts` | Your services (what service tasks call) and engine events. |
 | `src/config.ts` | bpmn-server settings that replace bpmn-web's defaults. |
 | `src/index.ts` | Starts bpmn-web: the APIs, the web pages, or both. |
-| `test/services.test.ts` | Your services one at a time, with no model and no case: a list of scenarios (a service, its input, who it is for, what must come back). |
+| `test/services/*.feature` | Your services one at a time, with no model and no case, as Gherkin scenarios: `@call service:<name>`, then `@check` what came back. Run by `test/services.features.ts`. |
+| `test/services.test.ts` | The same in TypeScript: a list of scenarios (a service, its input, who it is for, what must come back). |
 | `.env` | The database, the port and the generated keys. Not committed. |
 
-To try a service without running a case, add a scenario to `test/services.test.ts` and run `node --import tsx --test test/services.test.ts` (add `--test-name-pattern <service>` for one). A service is a method of `src/appDelegate.ts`, or a connector's operation as `connector/operationId`.
+To try a service without running a case, add a scenario to `test/services/services.feature` and run `node --import tsx --test test/services.features.ts` (add `--test-name-pattern <words>` for some). Or, in TypeScript, add one to `test/services.test.ts` and run that. A service is a method of `src/appDelegate.ts`, or a connector's operation as `connector/operationId`.
 
 `npm run verify` checks the models in `processes/`. `npm run cli` opens the console: start processes,
 list and complete tasks, check locks, recover hung items, list users and set passwords (`spw`).

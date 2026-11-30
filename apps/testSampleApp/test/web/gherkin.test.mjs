@@ -272,3 +272,16 @@ test('a model\'s own .feature file runs by its name; only designers ask', async 
   const staff = await web.login('staff');
   assert.equal((await staff.request('POST', '/model/test/feature', { json: { processName: 'order-approval' } })).status, 403);
 });
+
+test('@call: one service on its own, with no model and no case; its answer is checked by name', async () => {
+  // a table or a doc string of JSON is the input; ok, output.x, error.code are read from the answer
+  await passes('When @call service:add as :sum', '  | v1 | 2 |', '  | v2 | 3 |', 'Then @check :sum ok is true', 'And @check :sum output is 5');
+  await passes('When @call service:add as :sum', '  """', '  {"v1": 4, "v2": 5}', '  """', 'Then @check :sum output is 9');
+  // a service that is not there is said, and not passed; the answer is kept as :answer when it has no name
+  await passes('When @call service:no-such-service', 'Then @check :answer ok is false', 'And @check :answer error.code is "NO_SERVICE"');
+  await fails(/ok is true: ok is false/, 'When @call service:no-such-service', 'Then @check :answer ok is true');
+  await fails(/@call: @call service:<name>/, 'When @call nonsense');
+  await fails(/the input is not JSON/, 'When @call service:add', '  """', '  {not json', '  """');
+  // as the user of @login: who the call is for
+  await passes('Given user:sarah.chen @login', 'When @call service:add as :who', '  | v1 | 1 |', '  | v2 | 1 |', 'Then @check :who output is 2');
+});

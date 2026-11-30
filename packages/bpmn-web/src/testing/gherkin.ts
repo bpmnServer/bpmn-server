@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin';
 import { IdGenerator } from '@cucumber/messages';
-import { runSandboxed, SandboxScriptHandler, SecureUser, notificationsOf, invokeDecision, type StubSet } from 'bpmn-server';
+import { runSandboxed, SandboxScriptHandler, SecureUser, notificationsOf, invokeDecision, callService, type StubSet } from 'bpmn-server';
 import { matched, outputAt } from './decisionTests.js';
 import { compare, valueAt } from './scenarios.js';
 
@@ -32,7 +32,7 @@ async function runCode(server, values: Record<string, any>, body: string, name: 
 }
 
 class Scenario {
-    names: Record<string, { instanceId?: string; itemId?: string; model?: string; result?: any; evaluated?: boolean }> = {};
+    names: Record<string, { instanceId?: string; itemId?: string; model?: string; result?: any; evaluated?: boolean; called?: boolean }> = {};
     context = {};
     /** who the steps act as; with a role, the engine's rules for that user apply too */
     user: { userName: string; secure?: any } | null = null;
@@ -189,7 +189,8 @@ class Scenario {
         const path = written.replace(/"/g, '');
         const op = { is: '=', 'is not': '<>' }[words] ?? words;
         const held = this.names[name];
-        const actual = held?.evaluated
+        // a service's answer ({ ok, output, error }): read as it is
+        const actual = held?.called ? valueAt(held.result, path) : held?.evaluated
             ? path === 'rules' ? matched(held.result) : outputAt(held.result, path.replace(/^output\./, ''))
             : valueAt(await this.read(name), path);
         return { ok: compare(actual, op, await this.value(text)), said: `${path} is ${JSON.stringify(actual)}` };
@@ -243,6 +244,21 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
         // in the engine, where the scenario runs: the decision of its models folder (EngineService's invokeDecision)
         const { result } = await invokeDecision(server, unquoted(match[1]), await scenario.table(rows));
         scenario.names[match[2]] = { result, evaluated: true };
+    },
+
+    /**
+     * One service, on its own, with no model and no case: a method of the application's services (`managerOf`, `hr.managerOf`)
+     * or a connector's operation (`hr/listEmployees`), as the user of @login (none: SYSTEM). The input is the table, or a JSON
+     * doc string; the answer is kept by name for @check: `ok`, `output.x`, `error.code`, `error.message`, `ms`.
+     */
+    async call(server, scenario, { rest, rows, doc }) {
+        const match = new RegExp(`^service:${NAME}(?: as :(\\w+))?$`).exec(rest);
+        if (!match) throw new Error('@call: @call service:<name> as :<name>, its input a table or a doc string of JSON');
+        let input;
+        try { input = doc !== undefined ? JSON.parse(doc) : await scenario.table(rows); }
+        catch (error) { throw new Error(`@call: the input is not JSON (${error.message})`); }
+        const answer = await callService(server, unquoted(match[1]), input, scenario.user?.userName);
+        scenario.names[match[2] ?? 'answer'] = { result: answer, called: true };
     },
 
     async find(_server, scenario, { rest, rows }) {

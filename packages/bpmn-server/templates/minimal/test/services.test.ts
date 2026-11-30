@@ -1,3 +1,4 @@
+// The same in TypeScript (the Gherkin way is test/services/services.feature, run by services.features.ts).
 // Your services, one at a time, with no model and no case: each scenario calls ONE service with an input, as a person
 // (or as nobody: SYSTEM), and says what must come back. Try a service here before a model calls it, and again when it changes.
 //
@@ -13,9 +14,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { callService } from 'bpmn-server';
-import { BPMNServer, Logger, MemoryDocumentStore, webConfiguration } from 'bpmn-web';
-import { config } from '../src/config.js';
-import { AppDelegate } from '../src/appDelegate.js';
+import type { BPMNServer } from 'bpmn-server';
+import { startApp } from './app.js';
 
 interface Scenario {
     /** What it shows, in a sentence: it is the test's name. */
@@ -44,15 +44,7 @@ const scenarios: Scenario[] = [
 // ---------------------------------------------------------------------------------------------------------------------
 
 let server: BPMNServer;
-before(async () => {
-    const store = new MemoryDocumentStore();
-    const logger = () => new Logger({ toConsole: false });
-    const configuration = webConfiguration({ ...config, timers: { precision: 1000, pollInterval: 0 }, documentStore: () => store, logger }, AppDelegate);
-    server = new BPMNServer(configuration, logger(), { cron: false });
-    await server.ready;
-    await server.dataStore.install();
-    await server.definitions.rebuild();
-});
+before(async () => { server = await startApp(); });
 after(async () => { await server?.shutdown(); setImmediate(() => process.exit(0)); });
 
 for (const scenario of scenarios) {

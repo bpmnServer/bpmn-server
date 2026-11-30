@@ -134,6 +134,8 @@ test('init --minimal: a Hello application', () => {
   assert.ok(!app.exists('connectors'), 'not the sample application');
   assert.ok(app.exists('test/services.test.ts'), 'the sample that tries one service at a time, with no case');
   assert.match(app.read('test/services.test.ts'), /callService/);
+  for (const file of ['test/app.ts', 'test/services.features.ts', 'test/services/services.feature']) assert.ok(app.exists(file), file);
+  assert.match(app.read('test/services/services.feature'), /@call service:greet/);
   assert.match(app.read('README.md'), /test\/services\.test\.ts/);
   assert.equal(JSON.parse(app.read('package.json')).scripts.start, 'tsx src/index.ts');
   assert.equal(JSON.parse(app.read('package.json')).dependencies['bpmn-mcp'], undefined, '--ui-only: no REST APIs for it');

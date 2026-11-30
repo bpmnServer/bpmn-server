@@ -76,6 +76,7 @@ The first set, kept small on purpose:
 | `@check` | Fails the scenario unless a statement holds | None: reads the instance |
 | `@wait` | Waits until a statement holds, for what happens later | None: reads the instance |
 | `@stub` | Replaces a service or a timer for this scenario | None: see [Stubs](#stubs) |
+| `@call` | Calls one service on its own, with no model and no case: `@call service:<name> as :<answer>`, the input a table or a JSON doc string; `@check :answer ok`, `output.x`, `error.code`. A service is a method of the application's services (`managerOf`, `hr.managerOf`) or a connector's operation (`hr/listEmployees`), called as the user of `@login` (none: SYSTEM) | `callService` |
 | `@script` | Runs JavaScript statements from a doc string | None |
 
 `@login` does not sign in to the site: there is no session or password. Steps go through the engine's API layer as that user, so the same assignment rules apply as for a real user.
