@@ -19,9 +19,13 @@ lifecycle-event feed an application would read by cursor (that stays out of scop
 | Calling an outside API | Connectors (`connectors.call('hr/op')`) | Used by service tasks only; nothing queues a call |
 | Claiming work across servers | The lock port (`timer:<item>:<due>`; a claim goes stale and the work is tried again) | Not yet used outside timers |
 
-The engine needs no change for the main path: the delegate already gets every outgoing message with its **item** and **matching key**
-(what an idempotency key needs), and every incoming operation is an existing engine call. One thing to confirm before building
-(§8, V1) is the order in which the engine saves a step and the delegate's work.
+**The engine's logic needs no change, but its persistence needs one small, generic addition (§8).** The delegate already gets every
+outgoing message with its item and matching key, and every incoming operation is an existing engine call. What the existing
+contracts do **not** give is an outbox entry written **in the same transaction as the instance's state**: the engine saves an
+instance as one document (`DataStore.saveInstance`: an insert, or an update of that one document), after the delegate has run, and
+the document-store port has no transaction. The requirement (decided 2026-11-30): **the outbox entry is written in the same
+transaction, in the same database, as the process state.** That is the architecture's §9 met as written, not approximated, and
+§8 below is the design of it.
 
 ## 2. The pieces and where they live
 
@@ -59,8 +63,9 @@ The engine needs no change for the main path: the delegate already gets every ou
 | `correlationId` | The trace of the request that made the entry (§9): never the key |
 
 **Writing.** The standard delegate overrides `messageThrown`: it lets the engine try first (another process may receive the
-message: the existing behaviour, unchanged); when none does, it enqueues and returns. **Enqueuing fails the step** when the store
-refuses it (the delegate is awaited), so a message is never silently lost: the item fails and shows in the instance, as any step does.
+message: the existing behaviour, unchanged); when none does, it **stages** the entry on the execution (§8: `stage`). Nothing is
+written yet. The entry is written **by the instance's own save, in its transaction**, or not at all: if the step fails and the
+state is not saved, no entry exists, and a message is never sent for a state that was not kept.
 
 **Routing** is a small table in the application's contract (`app-contract.json`), because the contract is already where the
 application's decisions live:
@@ -186,32 +191,74 @@ Unchanged in what it decides (the policy: when, who, what, which channel). Chang
 
 An application that wants its own delivery overrides `notify` as today, and the outbox is not involved.
 
-## 8. Reliability
+## 8. Reliability: one transaction
 
-**Outgoing.** The honest guarantee is **at least once, with a key the receiver can use to be exactly once.** The outbox entry is
-written inside the step, before the engine saves the instance. Three crash points:
+**The rule.** An outgoing message's outbox entry, and an incoming message's inbox update, are written **in the same database
+transaction as the instance's state**. Same store, same transaction, one commit: the state and the message exist together or
+neither does. There is no window to reason about, no duplicate to deduplicate on the sending side, no phantom message.
 
-| Crash | Result |
-|---|---|
-| Before the entry is written | The step did not finish: it is run again, writes the entry |
-| After the entry, before the instance is saved | The step runs again on recovery and writes the **same key**: the unique index makes it a no-op, so one entry, one delivery |
-| After the instance is saved | Entry exists, dispatcher delivers it |
+**What the engine gains (generic, not messaging).** The engine learns nothing of outboxes. Two additions to its persistence, each
+useful to any host:
 
-What this does **not** give is the atomic persistence the architecture (§9) names for a *transactional* outbox: the entry and the
-instance are two writes, in the same store but not one transaction. For a host whose store supports it (MongoDB in a replica set,
-SQLite) a later step can write both under one transaction; where it does not, the table above is the guarantee. Writing the
-outbox into **a separate database** would lose the guarantee the table gives (the key is only unique within one store), so the
-outbox lives in the engine's own store, and a host that wants another must accept at-least-once with duplicates.
+1. **A transaction on the document-store port**, optional: `transaction(fn: (tx: IDocumentStore) => Promise<T>): Promise<T>`,
+   all of `fn`'s writes or none. SQLite has it already (its private `write` is `BEGIN IMMEDIATE`/`COMMIT`/`ROLLBACK`; it is made
+   public on the port); the memory store buffers the writes and applies them whole (or restores a snapshot); MongoDB uses a
+   session (`withTransaction`).
+2. **Documents saved with the instance:** `execution.stage(write)`, where a write is
+   `{ collection, insert: doc }` or `{ collection, update: { query, set } }`. `Execution.save()` hands the staged writes to
+   `DataStore.saveInstance`, which runs the instance's insert/update **and** the writes in one `transaction`, then clears them. A
+   staged write belongs to an item: it is saved with the instance only if its item ended (a throw whose step then failed leaves
+   nothing behind). The engine does not look inside them.
 
-**V1 (verify before building):** that the engine really runs the delegate before `Execution.save()` for a throw event in a
-step, and that a recovered step re-runs it. The table depends on it; a test that kills a run between the two proves it.
+The standard delegate stages `{ collection: 'wf_outbox', insert: entry }` from `messageThrown`. The inbox processor (§4) stages
+`{ collection: 'wf_inbox', update: { query: { id }, set: { status: 'done', result } } }` from the call it makes, so a message is
+**marked processed in the transaction that applied it**: processed exactly once, whatever fails around it.
 
-**V2:** that the engine's answer to a message nobody is waiting for can be told from a refusal on its merits (§4 retries the first, not the second). The delegate's default path suggests it answers nothing in that case. **V3:** that the engine's call, with the engine launched separately, carries the request context the correlation id rides in (§9).
+**Same database.** The outbox and inbox are collections of the **engine's own store** (the one `dataStore.db` writes the instances
+to). A separate database cannot share the transaction, so it is not offered: a host that wants messages in another system gets
+them by the dispatcher delivering to it, which is what the adapters are for.
 
-**Incoming.** The inbox's `(source, externalId)` key drops duplicates; a crash after `processing` and before `done` leaves an
-entry whose claim goes stale, and it is run again: the engine's own refusal (the task is done, no waiting receiver) is then the
-guard, since a second `throwMessage` for a satisfied receive task is not accepted. For a *start* message there is none: a
-repeated start starts another case, so a start that must not repeat needs its `externalId` and the inbox.
+**Stores.**
+
+| Store | Transaction | Notes |
+|---|---|---|
+| SQLite | Yes, in the adapter | A single writer; fine for the file-database use it is for |
+| Memory | Yes (writes applied whole) | Tests and a host's local tries |
+| MongoDB | Yes, **only on a replica set** (or sharded cluster) | A standalone `mongod` refuses a transaction. Production deployments (Atlas, a managed or self-run replica set) have one. The template's `docker-compose.yml` becomes a one-node replica set, and `init --memory` starts the in-memory server as one |
+| An application's own adapter | Only if it implements `transaction` | |
+
+**No quiet downgrade.** With `OUTBOX` or `INBOX` on and a store with no transaction, the server **refuses to start**, naming the
+cause and the fix (a replica set), rather than running with a weaker guarantee that nobody asked for. An application that accepts
+at-least-once with duplicates may say so (`OUTBOX_TRANSACTIONAL=false`), which is its decision, shown in the Messages page, and
+its entries then carry the deterministic key (`instanceId:itemId:messageId`) for the receiver to deduplicate on.
+
+**What the transaction does and does not cover.**
+
+* It covers: the instance's state, the messages thrown in that save, the inbox entries applied in it.
+* It does not cover the **delivery**: the dispatcher sends after the commit and marks the entry `sent` in its own write. A crash
+  between the send and the mark delivers **again**: delivery is at least once. The receiver deduplicates on the entry's key (sent
+  as `X-OWF-Key`), which is stable across the retries. That is the one place a duplicate is possible, and it is the standard
+  outbox contract.
+* A save is one transaction per instance. A message thrown in a child instance (a call activity) is saved with that instance's
+  own save, in its own transaction.
+
+**What to check before building.**
+
+* **V1.** That `Execution.save()` is the only place an instance's state is written for a step, and the items of the throwing step
+  are known there (so a staged write can be tied to its item). Read of the code: `save()` runs `process_saving`, then
+  `saveInstance`, one document; a test that fails the save and finds no entry proves the rule.
+* **V2.** That the engine's answer to a message nobody is waiting for can be told from a refusal on its merits (§4 retries the
+  first, not the second). The delegate's default path suggests it answers nothing in that case.
+* **V3.** That the engine's call, with the engine launched separately, carries the request context the correlation id rides in
+  (§9). With the engine launched separately the transaction is the engine's own (it holds the store), and the dispatcher, in either
+  process, reads committed entries only.
+* **V4.** That MongoDB's driver session works through the port's adapter, on a one-node replica set in the tests
+  (`mongodb-memory-server` can start one).
+
+**Incoming, in short.** The `(source, externalId)` key drops a second delivery before it is processed; the processor claims an
+entry (the lock port), makes the engine call, and the entry's `done` is written in the **instance's** transaction (above), so there
+is no state in which the message was applied and the entry says it was not, or the reverse. A start message that must not repeat
+needs its `externalId` and the inbox, because a repeated start starts another case.
 
 ## 9. Correlation and tracing
 
@@ -279,7 +326,7 @@ Each step has tests and documentation in the same change, as the repository's ru
 
 | # | Step | Proves |
 |---|---|---|
-| 0 | **Verify V1** and the `messageThrown` override on a model with a message end event | The reliability table holds; no engine change is needed |
+| 0 | **The transaction**: `transaction` on the store port (SQLite, memory, MongoDB replica set), `execution.stage` and the one-transaction save, V1 to V4; the start-up refusal; the compose file and `init --memory` as replica sets | A step that throws a message and then fails leaves no entry; a crash between any two writes leaves state and entry together or neither; a store with no transaction is refused |
 | 0b | **Correlation, first slice** (§9): the edge middleware, the id in `API_TRACE` and the response, `traceparent` on connector calls, the id in the card's evidence; V3, whether the launched engine's call carries it | A request is found across the application, OWF and back; nothing here depends on the services below |
 | 1 | **Outbox**: store, dispatcher with claim and backoff, `connector` and `webhook` adapters, the delegate's `messageThrown`, the Messages page | A thrown message is delivered, survives a restart, retries, dedupes, and is visible; an unrouted one is dead with a reason |
 | 2 | **Interaction Endpoints**: `message`, `start`, `complete`; the safe GET, the POST, revocation, expiry, the 404 rule; API v3 create/list/revoke; the contract card's step "an endpoint answers" | A link works without a sign-in; a scanner's GET changes nothing; a second submission is the engine's refusal; a revoked or expired token is a 404 |
@@ -291,7 +338,20 @@ The contract card's integration steps (Settings → Contract) gain one for each 
 delivered* (the card sends a test message to the route and shows the receiver's answer) and *an endpoint answers* (the card makes
 one, GETs it, and says what it would do), in the same form as the existing steps, with their evidence.
 
-## 13. Questions that need a decision
+## 13. Decided, and questions that need a decision
+
+**Decided (2026-11-30).**
+
+* **The outbox and inbox are written in the same database transaction as the instance's state** (§8), in the engine's own store.
+  The engine gains two generic persistence additions (a transaction on the store port, and `execution.stage`) and still knows
+  nothing of outboxes. This is a change to the architecture's "no engine changes are required": it holds for the engine's logic
+  and its contracts of behaviour, and not for its persistence, which the requirement itself needs.
+* **With the engine launched separately**, the engine process writes the entries in its transaction; the dispatcher reads
+  committed entries, in either process.
+* **A correlation id** is carried for tracing, and is not the duplicate key (§9).
+
+**Questions.**
+
 
 * **Q1. One package or three?** Outbox, inbox and endpoints in `bpmn-web/src/services/` (the plan), or the outbox and inbox as a
   separate optional package so a host that wants neither carries no code? The plan favours one place until a host objects.
