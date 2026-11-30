@@ -13,9 +13,25 @@ mixin names(list)
   else
     span.dash-muted none
 
+mixin applicationForm(info)
+  if isAdmin
+    form.integration-application(method='post', action='/dashboard/settings/contract/application')
+      input(type='hidden', name='_csrf', value=_csrf)
+      h4 Application to integrate
+      p.dash-muted Its name here, and the address of its OpenAPI document (its Swagger address). The address is kept in .env, the document's path in the contract; the connector is made from it next, here.
+      - var first = info.apis[0]
+      label Name&nbsp;
+        input(type='text', name='name', value=(first ? first.id : 'app'), size='10', pattern='[A-Za-z][A-Za-z0-9\-]*', required)
+      | &nbsp;
+      label OpenAPI document&nbsp;
+        input(type='text', name='document', value=(first && first.resolved ? first.resolved : ''), placeholder='address of its OpenAPI (Swagger) document', size='50', required)
+      | &nbsp;
+      button.btn.btn-primary.btn-sm(type='submit') Save
+
 mixin contract(info)
   if !info.found
-    p.dash-muted The application publishes no contract. Put an #[code app-contract.json] in its folder (or have its delegate answer #[code describe()]): its APIs, pages, roles and functions are then shown here, and models are checked against them.
+    p.dash-muted The application publishes no contract. Name the application to integrate below (that makes its #[code app-contract.json]), or put one in its folder (or have its delegate answer #[code describe()]): its APIs, pages, roles and functions are then shown here, and models are checked against them.
+    +applicationForm(info)
   else
     if info.description
       p= info.description
@@ -72,19 +88,7 @@ mixin contract(info)
       p.dash-muted An API in the contract is made a connector here, with its key: Settings, Connectors.
     else
       p.dash-muted The contract declares no APIs: no application is connected yet.
-    if isAdmin
-      form.integration-application(method='post', action='/dashboard/settings/contract/application')
-        input(type='hidden', name='_csrf', value=_csrf)
-        h4 Application to integrate
-        p.dash-muted Its name here, and the address of its OpenAPI document (its Swagger address). The address is kept in .env, the document's path in the contract; the connector is made from it next, here.
-        - var first = info.apis[0]
-        label Name&nbsp;
-          input(type='text', name='name', value=(first ? first.id : 'app'), size='10', pattern='[A-Za-z][A-Za-z0-9\-]*', required)
-        | &nbsp;
-        label OpenAPI document&nbsp;
-          input(type='text', name='document', value=(first && first.resolved ? first.resolved : ''), placeholder='address of its OpenAPI (Swagger) document', size='50', required)
-        | &nbsp;
-        button.btn.btn-primary.btn-sm(type='submit') Save
+    +applicationForm(info)
     h3 Pages
     if info.pages.length
       table

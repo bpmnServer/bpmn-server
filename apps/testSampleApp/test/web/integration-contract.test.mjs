@@ -456,3 +456,22 @@ test('a group the models use is renamed to the application\'s role (HR to HR Adm
   }
   finally { fs.rmSync(file, { force: true }); fs.rmSync(model, { force: true }); }
 });
+
+test('an application with no contract file still asks for the application to integrate, and saving makes the file', async () => {
+  const file = path.join(web.definitionsPath, 'app-contract.json');
+  fs.rmSync(file, { force: true });
+  const admin = await web.login('admin');
+  const before = process.env.NEWAPP_URL;
+  try {
+    const page = (await admin.get('/dashboard/settings/contract')).text;
+    assert.ok(page.includes('publishes no contract'), 'it says there is none');
+    assert.ok(page.includes('Application to integrate') && page.includes('name="document"'), 'and asks for the application');
+    const saved = await admin.post('/dashboard/settings/contract/application', { name: 'newapp', document: 'http://localhost:3005/hr/api/openapi.json' });
+    assert.equal(saved.status, 302, why(saved));
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).apis, [{ id: 'newapp', openapi: '/hr/api/openapi.json' }], 'the contract file is made');
+  }
+  finally {
+    fs.rmSync(file, { force: true });
+    if (before === undefined) delete process.env.NEWAPP_URL; else process.env.NEWAPP_URL = before;
+  }
+});
