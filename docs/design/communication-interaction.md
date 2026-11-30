@@ -5,7 +5,7 @@ decides *what* is where: the engine executes workflows, the host application man
 This document says how that is done on what OWF has today, in what order, and what is still open.
 
 It is the "outbox, later" that [roadmap-3.8.md](roadmap-3.8.md) left for after the integration work. It is **not** the engine's
-lifecycle-event feed an application would read by cursor (that stays out of scope, see §10): this moves messages and invitations
+lifecycle-event feed an application would read by cursor (that stays out of scope, see §11; the replication of tasks, §10, is what the outbox makes of it): this moves messages and invitations
 *between* OWF and other systems, and it lives in the host.
 
 ## 1. What exists today
@@ -305,7 +305,69 @@ traces here: OWF records the id where it records anything, and the lookup is a s
 **First slice, before the rest of this design.** It is useful alone and the services then inherit it: the edge middleware, the id in
 `API_TRACE` and the response header, the outgoing `traceparent` on connector calls, and the id shown in the card's evidence.
 
-## 10. Out of scope, and kept apart
+## 10. Replicating items to another database
+
+**The need.** An application may want the user tasks (and, as it chooses, other items and the case headers) in **its own relational
+database**: to list "my work" with its own filters, join them to its own tables, report on them, and keep its screens fast, without
+asking OWF for each page. The data stays OWF's; the application holds a copy it can query as it likes.
+
+**It is a projection, and the engine stays the only writer.** The replica is a read-only copy of workflow state. The architecture's
+"do not duplicate workflow state or lifecycle management" is kept by one rule: **nothing writes workflow state in the replica.** A
+claim, an assignment, a completion goes to OWF's API (the engine decides), and reaches the replica as the next change. What the
+application adds (its own columns, notes, flags) goes in **its own tables keyed by the task's id**, never in the replica's rows, so
+a resync can overwrite the replica whole without losing what the application owns.
+
+**It rides on the outbox, not beside it.** The replica is another database, so the transaction of §8 cannot reach it. It does not
+need to: the instance's save stages a **change event** in `wf_outbox`, in the instance's own transaction (§8), and the dispatcher
+delivers it. A change is never lost, and never sent for a state that was not kept; the replica catches up, **eventually
+consistent**.
+
+| | |
+|---|---|
+| Who stages | The host's delegate, from the engine's existing `process_saving` event (it runs just before the save): for each item **this save touched** (started, waiting, assigned, ended, failed) it stages `{ kind: 'item', key, payload }` with `execution.stage` (§8). The engine knows nothing of replicas |
+| The payload | A **full snapshot** of the item, not a delta: `{ itemId, instanceId, instanceVersion, processName, elementId, name, type, status, assignee, candidateUsers, candidateGroups, dueDate, priority, startedAt, endedAt, caseLabel, data: <chosen fields> }`. A snapshot makes a lost or repeated event harmless |
+| Order | `instanceVersion` is the instance's save counter (`DataStore.saveInstance` adds one on each save). The consumer applies a change only if its version is **at or above** the row's (`UPDATE ... WHERE version <= :v`), so a late or duplicated event cannot undo a newer one |
+| Deletion | A tombstone event (`status: deleted`) when an instance is deleted or an item is removed; the consumer deletes or marks the row |
+| Which items | User tasks by default. `replicate` in the contract names more: other item types (service tasks, for monitoring), and the instance's header. Fewer is cheaper: only what the application reads |
+| Which data | The fields the application names (`replicate.data: ["days", "requester"]`), never the whole `data`: personal data leaves OWF only when someone asked for that field |
+
+**Where it goes.** Two ways, both through the outbox adapters of §3:
+
+1. **To the application, which writes its own database** (the default). The dispatcher posts the snapshot (webhook) or publishes it (a
+   queue, §6); the application's code upserts into its tables with the version guard. The application owns the schema, the
+   language and the driver (.NET, its ORM): OWF delivers a stable event contract with the outbox's guarantees and brings no database
+   driver. The docs carry a reference consumer for .NET and a reference table.
+2. **Straight into a relational database** (a later adapter, `sql`): OWF's dispatcher upserts the rows itself into a table of a fixed shape
+   (a few core columns and a JSON column for `data`), for an application that would rather have a view over it than write a consumer.
+   The driver is the host's to bring, as a broker's is (§6). Not before the first way has been used.
+
+A **pull** is also offered for an application that cannot take a push: `GET /api/v3/outbox?after=<cursor>&kind=item` (service
+credential) answers the entries in order with the next cursor, and the application acknowledges by advancing it. This is the
+"events read by cursor" feed the integration work left for later, made by the outbox and nothing else.
+
+**Keeping the replica true.**
+
+* **A resync**: a command (and a button on the Messages page) that stages a snapshot of every item the replication covers, from the
+  engine's store, for a new replica, a lost one or a change in what is replicated. It goes through the same events, so the consumer
+  has one path.
+* **A check**: the replica's count and highest versions against OWF's, from the application's side or the Messages page, so a
+  drifting replica is seen. A mismatch is answered by a resync of the instances that differ.
+* **Reads after writes.** After the application completes a task through the API, the replica may not show it yet. The API's answers
+  already carry the instance (and so its `version`): the application's screen shows the API's answer for the case just acted on, or
+  waits until the replica's version for that instance reaches it. The replica is for lists, not for the confirmation of an action.
+
+**Who may see what.** The replica is read by the application's code, outside OWF's access rules: the engine's **security policies**
+(decision tables, decided at read time, with `ENFORCE_SECURITY`) do not run on it. The application's own queries must decide who
+sees which task. The snapshot therefore carries what a **"my work" list** needs (assignee, candidate users and groups, the instance's
+actors, the process and case label), and the design says plainly that a rule a policy computes (a manager sees their team's cases) is
+**not** in the replica: that question goes to OWF's API, or is rebuilt by the application. An application that must show only what
+OWF would show reads through the API.
+
+**Setting it up.** Replication is part of the contract (`replicate`: which items, which data fields, where it goes: a route as in
+§3), and a step on the integration card: *replication works* (the card sends a test snapshot, the consumer answers, the version guard
+is shown to hold), with its evidence, as the other steps.
+
+## 11. Out of scope, and kept apart
 
 * **The engine's lifecycle events as a feed** an application reads by cursor: separate, and still not built. If it is, it is
   the engine's own durable record (the lifecycle docs' outbox pattern), and the **outbox here may consume it** instead of the
@@ -313,14 +375,14 @@ traces here: OWF records the id where it records anything, and the lookup is a s
 * A general message broker; per-tenant outboxes (held with multi-tenant work, 3.8+); a retry policy per message (one policy for
   now); message transformation beyond a route's mapping (the application's job: `architecture §8`).
 
-## 11. Settings
+## 12. Settings
 
 Small, in `.env` (a host setting, read at start): `OUTBOX` (`on`/`off`), `OUTBOX_MAX_ATTEMPTS` (8), `OUTBOX_POLL_SECONDS` (5),
 `INBOX` (`on`/`off`), `INBOX_RACE_MINUTES` (10), `ENDPOINT_BODY_KB` (256), `ENDPOINT_LINK_DAYS` (14). The adapters' addresses and
 secrets (a webhook's URL and signing secret, a queue's connection) are connector-like keys, kept with the connectors' encrypted
 store, never in the contract. `SITE_URL` (already there) is where endpoint links point.
 
-## 12. Order of work
+## 13. Order of work
 
 Each step has tests and documentation in the same change, as the repository's rules ask.
 
@@ -331,6 +393,7 @@ Each step has tests and documentation in the same change, as the repository's ru
 | 1 | **Outbox**: store, dispatcher with claim and backoff, `connector` and `webhook` adapters, the delegate's `messageThrown`, the Messages page | A thrown message is delivered, survives a restart, retries, dedupes, and is visible; an unrouted one is dead with a reason |
 | 2 | **Interaction Endpoints**: `message`, `start`, `complete`; the safe GET, the POST, revocation, expiry, the 404 rule; API v3 create/list/revoke; the contract card's step "an endpoint answers" | A link works without a sign-in; a scanner's GET changes nothing; a second submission is the engine's refusal; a revoked or expired token is a 404 |
 | 3 | **Inbox**: store, processor, the race retry, `deferred` endpoints, duplicate detection | A message before its receive task is held and delivered when the process gets there; a duplicate is accepted and ignored |
+| 3b | **Item replication** (§10): the `item` events staged from `process_saving`, the version guard, tombstones, the webhook delivery and a .NET reference consumer, resync and check, the pull `GET /outbox`, the card's step | A task created, claimed, reassigned and completed reaches a relational table once each and in order; a repeated or late event changes nothing; a resync rebuilds an emptied table; a killed save leaves no event |
 | 4 | **Notifications through the outbox**, the `email` adapter, `${endpoint(...)}` in a message | A failed email is retried and shown; a link in an email completes a task |
 | 5 | **Queue contract and samples** (RabbitMQ, Azure Service Bus), a fake broker in the tests | At-least-once in, acknowledged after the inbox has it |
 
@@ -338,7 +401,7 @@ The contract card's integration steps (Settings → Contract) gain one for each 
 delivered* (the card sends a test message to the route and shows the receiver's answer) and *an endpoint answers* (the card makes
 one, GETs it, and says what it would do), in the same form as the existing steps, with their evidence.
 
-## 13. Decided, and questions that need a decision
+## 14. Decided, and questions that need a decision
 
 **Decided (2026-11-30).**
 
@@ -349,6 +412,7 @@ one, GETs it, and says what it would do), in the same form as the existing steps
 * **With the engine launched separately**, the engine process writes the entries in its transaction; the dispatcher reads
   committed entries, in either process.
 * **A correlation id** is carried for tracing, and is not the duplicate key (§9).
+* **Items (user tasks first) can be replicated to the application's own database** (§10): a read-only projection delivered by the outbox, in the instance's transaction, as full snapshots with the instance's version; the engine is the only writer of workflow state.
 
 **Questions.**
 
@@ -362,6 +426,12 @@ one, GETs it, and says what it would do), in the same form as the existing steps
 * **Q4. A schema per message endpoint**, so a bad external payload is refused at the door. Proposed, optional, step 3.
 * **Q5. Should a handoff become an endpoint** (a one-visit endpoint with a session presentation)? It would remove one record and
   one redeem path, but it brings back the "consumed" idea the architecture removed. Proposed: no, share the page code only.
+* **Q7. Replication: push to the application first (the plan), or OWF writing SQL itself?** And which database does the HR application
+  use (SQL Server, PostgreSQL)? It decides the reference table and consumer.
+* **Q8. What is replicated?** User tasks and the case header (the plan), and which `data` fields. Whether service tasks and the full
+  item history are wanted for monitoring.
+* **Q9. Does any list in the application need what a security policy decides** (a manager sees their team's tasks)? If so those lists
+  stay on the API, or the application rebuilds the rule; the replica cannot carry it.
 * **Q6. Start endpoints are repeatable by design**: one leaked link can start cases without end. The mitigations are expiry,
   revocation, the rate limit and the visible `uses`; the architecture rules out a use limit. Confirm that is acceptable, or allow
   an optional `maxUses` that is a *limit*, not a status.
