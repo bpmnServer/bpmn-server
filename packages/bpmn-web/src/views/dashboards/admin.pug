@@ -138,7 +138,7 @@ block dash
 		//- roles: none passed (an older route) shows nothing; the Policies add-on's: off, not shown
 		if typeof roles !== 'undefined' && roles
 			section.dash-card#roles
-				h2 Roles
+				h2 #{roles.integrated ? 'App roles' : 'Roles'}
 					span.count= roles.list.length
 				p.dash-muted A role is the user group of the same name. The models' lanes and the assignment policies name them; the models' checks warn about one that isn't here (#{roles.where || 'app-contract.json'}).
 				if roles.error
@@ -161,7 +161,7 @@ block dash
 											span.dash-muted not used yet
 									td= role.members === null ? '' : role.members
 									td
-										if roles.writable !== false
+										if roles.writable !== false && !roles.integrated
 											form.inline(method='post', action='/dashboard/admin/roles/delete', onsubmit=`return confirm(${JSON.stringify(role.uses.length ? `Remove the role '${role.name}'? It is used by: ${role.uses.join('; ')}` : `Remove the role '${role.name}'?`)})`)
 												input(type='hidden', name='_csrf', value=_csrf)
 												input(type='hidden', name='name', value=role.name)
@@ -169,7 +169,7 @@ block dash
 					else
 						p.dash-muted= roles.writable === false ? (roles.where || 'The application') + ' declares no roles.' : 'No roles yet: add the first one, and ' + (roles.where || 'app-contract.json') + ' is written.'
 					if roles.unlisted.length
-						h2(style='margin-top:18px') Used, not listed
+						h2(style='margin-top:18px') #{roles.integrated ? 'Add' : 'Used, not listed'}
 						table
 							each role in roles.unlisted
 								tr

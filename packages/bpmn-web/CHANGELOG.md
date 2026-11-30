@@ -12,6 +12,7 @@ and here
 - **The contract card asks for the application to integrate** (Settings → Contract, administrators): its name and the address of its OpenAPI document. The document's path is written to `app-contract.json` as an API of that name, its host to `.env` as `<NAME>_URL` (and applies at once); the card then says `no connector made` and offers Make connector. `POST /dashboard/settings/contract/application`. The form shows what is saved (the API's name and address), takes an address typed without `http://`, and has no example address that looks like a value. *Make connector* has **Its document needs a key** (a header and a key, for an application that does not serve its document with no credential): the document is read with it and it is kept as the connector's key. Each API's row has a **Delete** (the connector and its key), back to the card.
 
 ### Changed
+- **The Roles card of an integrated application** (its contract declares an API) is titled App roles: no Remove button, and a removal is refused (the roles are the application's); the groups used but not listed are under Add. Any other server is as it was.
 - **The contract card's roles are the application's**: the section is "App roles"; a role of the contract can not be removed there (the form only adds, for the groups the models chosen give work to).
 - **`documentation` in API v3 and the process guide is what an element is**: for a start event and a user task, the text before `## Instructions` and `## Confirmation`; documentation without those headings is returned as before.
 ### Added

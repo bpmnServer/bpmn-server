@@ -145,6 +145,8 @@ export class Dashboards extends Common {
             // none anywhere: a first role goes where roles belong now
             return { kind: 'contract' as const, names: [], roles: [], writable: true, where: APP_CONTRACT_FILE, file: contractFile };
         };
+        /** An application is integrated when its contract declares an API: its roles are the application's, so this page only adds. */
+        const integrated = () => (readAppContract(server.configuration?.appContract ?? path.resolve(APP_CONTRACT_FILE)).contract?.apis?.length ?? 0) > 0;
         const writeRoles = (store: ReturnType<typeof rolesStore>, roles: { name: string; title?: string; description?: string }[]) => {
             if (store.kind === 'legacy') saveRoleNames(folder(), roles.map(r => r.name));
             else saveContractRoles(store.file!, roles);
@@ -396,7 +398,7 @@ export class Dashboards extends Common {
             const connectorList = await server.connectors.list();
             render(req, res, 'admin', {
                 title: 'Administration', counts, locks, hung, users, connectors: connectorList, canEncrypt: await keysSettable(),
-                roles: await this.roles(folder(), users, rolesStore()),
+                roles: { ...await this.roles(folder(), users, rolesStore()), integrated: integrated() },
                 serverInfo: {
                     bpmnWeb: this.webApp.packageJson?.version ?? packageVersion('bpmn-web'),
                     bpmnServer: packageVersion('bpmn-server'),
@@ -573,6 +575,8 @@ export class Dashboards extends Common {
             catch (exc) { return rolesBack(res, `The roles can not be read: ${exc.message}`); }
             if (!store.writable)
                 return rolesBack(res, `The roles come from ${store.where}, which this page can not change: remove '${name}' there.`);
+            if (integrated())
+                return rolesBack(res, `'${name}' stays: the roles of an integrated application are the application's. Remove it in ${store.where}.`);
             if (!store.names.includes(name))
                 return rolesBack(res, `'${name}' is not a role.`);
             writeRoles(store, store.roles.filter(r => r.name !== name));

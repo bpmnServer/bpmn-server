@@ -419,3 +419,19 @@ test('an address is environment: a path in the contract is joined to the host .e
   assert.equal(unset.apis[0].state, 'set HR_URL in .env', 'it says what to set');
   assert.equal(contractCard({ apis: [{ id: 'pay-roll', openapi: '/x' }] }, [], [], { env: {} }).apis[0].state, 'set PAY_ROLL_URL in .env');
 });
+
+test('the Roles card of an integrated application (its contract declares an API) is App roles: no Remove, and a removal is refused', async () => {
+  const file = path.join(web.definitionsPath, 'app-contract.json');
+  fs.writeFileSync(file, JSON.stringify({ ...CONTRACT, roles: [{ name: 'Employee' }, { name: 'Boss' }] }));
+  try {
+    const page = (await admin.get('/dashboard/admin')).text;
+    assert.ok(page.includes('App roles'), 'titled for the application');
+    assert.ok(!page.includes('/dashboard/admin/roles/delete'), 'no Remove button');
+    const refused = await admin.post('/dashboard/admin/roles/delete', { name: 'Boss' });
+    assert.match(decodeURIComponent(refused.location), /stays: the roles of an integrated application/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).roles.map(r => r.name), ['Employee', 'Boss'], 'nothing removed');
+    assert.equal((await admin.post('/dashboard/admin/roles', { name: 'Clerk' })).status, 302);
+    assert.ok(JSON.parse(fs.readFileSync(file, 'utf8')).roles.some(r => r.name === 'Clerk'), 'adding still works');
+  }
+  finally { fs.rmSync(file, { force: true }); }
+});
