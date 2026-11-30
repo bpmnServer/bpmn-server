@@ -1,4 +1,5 @@
 import express from 'express';
+import { receivedFromApp } from '../integrationSteps.js';
 import { accessDirectory } from '../caseAccess.js';
 import { door } from './door.js';
 import { Tokens, TokenError } from './tokens.js';
@@ -249,11 +250,20 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     const ownTokens = (req, res, next) => hostUserManager(req)
         ? res.status(409).json({ error: { code: 'TOKENS_ELSEWHERE', message: 'The application issues the credentials: ask it' } })
         : next();
-    router.post('/tokens', serviceOnly, ownTokens, handler(async req => tokens.issue(req.body ?? {}, req.apiUser.userName), 201));
+    router.post('/tokens', serviceOnly, ownTokens, handler(async req => {
+        const issued = await tokens.issue(req.body ?? {}, req.apiUser.userName);
+        receivedFromApp('token', { userName: req.body?.userName, groups: req.body?.groups, issuedBy: req.apiUser.userName });
+        return issued;
+    }, 201));
 
     // a handoff: a one-visit link that opens one page of this server for one of the application's users, with no second
     // sign-in: { userName, groups, page: { type: 'task', id }, returnTo, minutes } (routes/embed.ts)
-    router.post('/handoffs', serviceOnly, ownTokens, handler(async req => handoffs.issue(req.body ?? {}, req.apiUser.userName, process.env.SITE_URL || originOf(req)), 201));
+    router.post('/handoffs', serviceOnly, ownTokens, handler(async req => {
+        const issued = await handoffs.issue(req.body ?? {}, req.apiUser.userName, process.env.SITE_URL || originOf(req));
+        // what arrived is shown on the contract card (the step: the key, the application to OWF)
+        receivedFromApp('handoff', { userName: issued.userName, groups: req.body?.groups, page: issued.page, issuedBy: req.apiUser.userName });
+        return issued;
+    }, 201));
 
     // revoke a user's tokens: ?userName=
     router.delete('/tokens', serviceOnly, ownTokens, handler(async req => {

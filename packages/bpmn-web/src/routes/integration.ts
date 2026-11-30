@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 import { parseEnv, renderEnv, settingProblem } from 'bpmn-server';
 import type { IModelNeeds } from 'bpmn-server';
 import { settingsSchema } from './api/settings.js';
+import { stepsOf, type Step } from './integrationSteps.js';
 
 export type Editor = 'admin' | 'designer';
 
@@ -296,6 +297,8 @@ export interface ContractCard {
     bothPrompt: string;
     functions: number;
     problems: string[];
+    /** the integration as steps, each with its test and the evidence of its last run (integrationSteps.ts) */
+    steps: Step[];
     /** how the application and this server reach each other */
     connection: { api: string; serviceKey: boolean; siteAddress: string; signIn: string };
 }
@@ -313,7 +316,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
         siteAddress: String(env.SITE_URL ?? '').trim() || 'not set: links begin with the address a request came to',
         signIn: hostUsers ? 'the application signs its people in (its user manager)' : "this server's own users",
     };
-    if (!contract) return { found: false, apis: [], pages: [], roles: [], models: [], roleChoices: [], startFolder: '', prompt: '', screensPrompt: '', bothPrompt: '', functions: 0, problems: [], connection };
+    if (!contract) { const none = { found: false, apis: [], pages: [], roles: [], models: [], roleChoices: [], startFolder: '', prompt: '', screensPrompt: '', bothPrompt: '', functions: 0, problems: [], connection }; return { ...none, steps: stepsOf(none) }; }
     const apis: ContractApi[] = (Array.isArray(contract.apis) ? contract.apis : []).map(a => {
         const connector = connectors.find(c => c.id === a.id);
         // an address is environment, not contract: a path in the contract is joined to the host `.env` gives (HR_URL for the API `hr`)
@@ -358,7 +361,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
             if (page && !known.pages.has(page)) m.gaps.push(`names the form 'app:${page}': the contract declares no page '${page}'`);
         }
     }
-    return {
+    const card = {
         found: true, name: contract.name, description: contract.description, apis,
         models, roleChoices: roleChoicesOf(roles, models),
         startFolder: folder ? path.dirname(folder) : '',
@@ -370,6 +373,7 @@ export function contractCard(contract: any, problems: string[], connectors: any[
         functions: (Array.isArray(contract.expressions) ? contract.expressions : []).filter(e => e.kind === 'function').length,
         problems, connection,
     };
+    return { ...card, steps: stepsOf(card) };
 }
 
 /** The roles to tick: the contract's own, and the groups the models chosen give work to (the server's own groups need none). */

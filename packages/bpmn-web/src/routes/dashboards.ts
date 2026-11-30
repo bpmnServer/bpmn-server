@@ -36,6 +36,7 @@ import { bpmnToSvg } from './bpmnToSvg.js';
 import crypto from 'node:crypto';
 import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
 import { INTEGRATION_POINTS, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
+import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
 import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
 import type { IAddOnManifest } from '../index.js';
 import { markdownHtml } from './markdown.js';
@@ -513,6 +514,37 @@ export class Dashboards extends Common {
             process.env[envName] = address.origin;
             saveContractApi(file, { id, openapi: address.pathname + address.search });
             back(`Saved: the application ${id} is at ${address.origin} (${envName} in .env), its document ${address.pathname}. Make its connector next.`);
+        }));
+        /**
+         * Runs one step's test (the contract card's steps) and keeps its evidence: `step` is where, api or key-out, for the
+         * API named. The evidence is shown on the card; the answer here is only that it ran.
+         */
+        router.post('/settings/contract/step', this.isAdmin, handler(async (req, res) => {
+            const back = (message: string) => res.redirect('/dashboard/settings/contract?message=' + encodeURIComponent(message));
+            const file = server.configuration?.appContract ?? path.resolve(APP_CONTRACT_FILE);
+            const step = String(req.body?.step ?? '');
+            if (step === 'case') {
+                // a case end to end: this server is called as the application calls it (its service key, then the person's token)
+                let data: any = {};
+                if (String(req.body?.data ?? '').trim()) { try { data = JSON.parse(req.body.data); } catch (exc) { return back(`case: the data is not JSON (${exc.message})`); } }
+                const done = await testCase('case', {
+                    origin: `${req.protocol}://${req.get('host')}`, key: String(process.env.API_KEY ?? '').trim(),
+                    model: String(req.body?.model ?? ''), userName: String(req.body?.userName ?? ''),
+                    groups: String(req.body?.groups ?? '').split(',').map(g => g.trim()).filter(Boolean), data,
+                });
+                return back(`case: ${done.ok ? 'proved' : 'failed'}.`);
+            }
+            const api = (readAppContract(file).contract?.apis ?? []).find((a: any) => a.id === String(req.body?.api ?? ''));
+            if (!api) return back('That application is not in the contract.');
+            const host = String(process.env[`${api.id.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_URL`] ?? '').trim().replace(/\/+$/, '');
+            const address = String(api.openapi).startsWith('/') ? (host ? host + api.openapi : '') : String(api.openapi);
+            if (step !== 'key-out' && !address) return back(`Set its address first (${api.id.toUpperCase()}_URL in .env).`);
+            const result = step === 'where' ? await testWhere(api.id, address)
+                : step === 'api' ? await testDocument(api.id, address)
+                : step === 'key-out' ? await testKeyOut(api.id, server)
+                : null;
+            if (!result) return back(`'${step}' has no test to run.`);
+            back(`${step}: ${result.ok ? 'proved' : 'failed'}.`);
         }));
         /**
          * The models the application implements (the contract card of the Settings): the ticked ones, each with who draws its

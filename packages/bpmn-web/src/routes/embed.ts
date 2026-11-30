@@ -1,4 +1,5 @@
 import express from 'express';
+import { handoffOpened } from './integrationSteps.js';
 import { SecureUser } from '../index.js';
 import { answerMessage } from './common.js';
 import { ViewHelper } from './ViewHelper.js';
@@ -80,6 +81,7 @@ export function embedRouter() {
                 const meant = taken && taken.page.type === type && (taken.page.type === 'start' ? taken.page.process : taken.page.id) === name;
                 if (!taken || !meant)
                     return answerMessage(req, res, 403, 'This link has been used, or has expired: open the page again from the application');
+                handoffOpened(taken.userName);
                 (req.session as any).embed = {
                     userName: taken.userName, groups: taken.groups, page: taken.page, returnTo: taken.returnTo, stylesheet: taken.stylesheet, expiresAt: Date.now() + SESSION_MINUTES * 60_000,
                 } as EmbedSession;

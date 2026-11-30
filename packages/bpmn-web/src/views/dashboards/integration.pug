@@ -28,7 +28,54 @@ mixin applicationForm(info)
       | &nbsp;
       button.btn.btn-primary.btn-sm(type='submit') Save
 
+//- the integration as steps (integrationSteps.ts): each says what it proves, the last test's evidence, and what is next
+mixin integrationSteps(info)
+  if info.steps && info.steps.length
+    h3 The integration, step by step
+    ol.integration-steps
+      each step in info.steps
+        li(data-step=step.id, data-status=step.status)
+          b= step.title
+          | &nbsp;
+          span.dash-badge(class=step.status === 'done' ? 'is-success' : step.status === 'failed' ? 'is-warning' : '')= step.status === 'done' ? 'proved' : step.status === 'failed' ? 'failed' : step.status === 'waiting' ? 'waiting' : step.status === 'later' ? 'later' : 'to do'
+          if step.ask && isAdmin
+            form.integration-test(method='post', action='/dashboard/settings/contract/step', style='margin-top:6px')
+              input(type='hidden', name='_csrf', value=_csrf)
+              input(type='hidden', name='step', value='case')
+              label Model&nbsp;
+                select(name='model')
+                  each m in step.ask.models
+                    option(value=m)= m
+              | &nbsp;
+              label Person&nbsp;
+                input(type='text', name='userName', value=step.ask.userName, size='22', placeholder='the userName the application signs in', required)
+              | &nbsp;
+              label Groups&nbsp;
+                input(type='text', name='groups', value=step.ask.groups, size='18', placeholder='their roles, comma between')
+              | &nbsp;
+              label Data&nbsp;
+                input(type='text', name='data', size='18', placeholder='{} for its start form')
+              | &nbsp;
+              button.btn.btn-default.btn-sm(type='submit', title='Start a case as that person, read it, list it, try a stranger') Test
+          if step.test && isAdmin && info.apis.length
+            | &nbsp;
+            form.integration-test(method='post', action='/dashboard/settings/contract/step', style='display:inline')
+              input(type='hidden', name='_csrf', value=_csrf)
+              input(type='hidden', name='api', value=info.apis[0].id)
+              input(type='hidden', name='step', value=step.test)
+              button.btn.btn-default.btn-sm(type='submit', title='Run the test of this step and keep what it shows') Test
+          div.dash-muted= step.about
+          each fact in step.facts
+            div.dash-muted= fact
+          if step.evidence
+            ul.integration-evidence(class=step.evidence.ok ? '' : 'integration-attention')
+              each line in step.evidence.lines
+                li= line
+          if step.next && step.status !== 'done'
+            div: i= step.next
+
 mixin contract(info)
+  +integrationSteps(info)
   if !info.found
     p.dash-muted The application publishes no contract. Name the application to integrate below (that makes its #[code app-contract.json]), or put one in its folder (or have its delegate answer #[code describe()]): its APIs, pages, roles and functions are then shown here, and models are checked against them.
     +applicationForm(info)
