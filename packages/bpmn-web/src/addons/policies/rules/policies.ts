@@ -133,6 +133,23 @@ export function attachedOfInstance(folder: string | null | undefined, instance: 
     return { task: elementId ? found.task.get(elementId) ?? [] : [], process: found.process };
 }
 
+/** The application's services the policies need: their resource terms answered by a service (asked of the application). */
+export function servicesNeeded(folder: string | null | undefined, names: string[]): string[] {
+    const found = new Set<string>();
+    const walk = (x: any) => {
+        if (!x || typeof x !== 'object') return;
+        if ((x.c === 'prop' || 'prop' in x) && typeof x.service === 'string') found.add(x.service);
+        for (const v of Object.values(x)) if (v && typeof v === 'object') walk(v);
+    };
+    for (const name of names) {
+        const set = policySet(folder, name);
+        if (!set) continue;
+        walk(set.rules);
+        walk([...set.definitions.values()]);
+    }
+    return [...found].sort();
+}
+
 /** Whether a models folder has any policy (or common.rules): with none, the rules do nothing. */
 export function anyPolicies(folder: string | null | undefined): boolean {
     return !!folder && (rulePolicyNames(folder).length > 0 || mtimeOf(path.join(folder, COMMON_RULES)) >= 0);

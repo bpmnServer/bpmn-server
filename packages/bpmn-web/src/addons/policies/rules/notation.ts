@@ -641,6 +641,18 @@ export function compileNotation(text: string, file = 'policy', common?: RuleSet 
             rules.push({ name: m.name, line: r.line, file, common: /(^|[\\/])common\.rules$/i.test(file), when: when!, conditions: m.conditions, conditionTexts: m.texts, actions: m.actions });
         }
     }
+    // a ${data.x} that none of the models attaching the policy knows (a typo, most often): a warning on its line
+    const known = folder ? vocabularyOf(folder, file).caseFields : new Map();
+    if (known.size) {
+        const lines = String(text ?? '').replace(/\r\n/g, '\n').split('\n');
+        lines.forEach((line, i) => {
+            for (const t of tokenize(line))
+                if (t.t === 'var' && /^(data|case)\.\w+/.test(varName(t)) && !/^case\.id$/.test(varName(t))) {
+                    const name = varName(t).replace(/^(data|case)\./, '').split('.')[0];
+                    if (!known.has(name)) say(i + 1, `\${data.${name}} is in none of the models that attach this policy, nor declared${suggest(name, [...known.keys()], '${data.', '}')}`, 'warning');
+                }
+        });
+    }
     // a definition no rule uses (its own)
     const used = JSON.stringify(rules) + JSON.stringify([...definitions.values()].map(d => ({ ...d, term: undefined })));
     for (const term of own)

@@ -36,6 +36,7 @@ import { bpmnToSvg } from './bpmnToSvg.js';
 import crypto from 'node:crypto';
 import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
 import { policySummaries, runPolicyTests } from './policyView.js';
+import { attachedInSource, servicesNeeded } from '../index.js';
 import { INTEGRATION_POINTS, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
 import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
@@ -935,7 +936,15 @@ export class Dashboards extends Common {
             const needs: Record<string, any> = {};
             const scenarios: Record<string, string[]> = {};
             if (contract) for (const name of modelNames) {
-                try { needs[name] = modelNeeds(await server.definitions.getSource(name)); } catch { /* no source: no needs shown */ }
+                try {
+                    const source = await server.definitions.getSource(name);
+                    needs[name] = modelNeeds(source);
+                    // the services its policies ask of the application (resource terms a service answers)
+                    const attached = attachedInSource(source);
+                    const asked = servicesNeeded(server.configuration.definitionsPath, [...attached.process, ...[...attached.task.values()].flat()]);
+                    if (asked.length) needs[name].services = [...new Set([...needs[name].services, ...asked])].sort();
+                }
+                catch { /* no source: no needs shown */ }
                 try { scenarios[name] = featureScenarios(FS.readFileSync(path.join(server.configuration.definitionsPath, name + '.feature'), 'utf8')); } catch { /* no .feature file: none to replay */ }
             }
             const connectorList = (await server.connectors.list()).map(c => ({ ...c, models: used.get(c.id) ?? [] }));

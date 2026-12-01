@@ -12,7 +12,7 @@ import { layoutModel } from './layout.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 
 import { attachingModels, notationLines } from './policyView.js';
-import { vocabularyOf, CONNECTIVES } from '../index.js';
+import { vocabularyOf, vocabularyTree, requestTerm, CONNECTIVES } from '../index.js';
 import { movePolicyFolder, rulePolicyNames, policyFileOf, testRules, compileRules, commonRules, POLICY_POOL } from '../index.js';
 import type { PolicyKind } from '../index.js';
 import { BPMNServer, BPMNAdminAPI, verifyModel, Definition, policyNames, evaluatePolicy, isExpression, POLICIES_FOLDER, POLICY_FIELDS, SecurityPolicy, SECURITY_FOLDER, decisionContext, actorsOf, NOTIFICATION_FOLDER, notificationPolicyNames } from '../index.js';
@@ -737,16 +737,38 @@ export class Model extends Common {
         /** Runs the policy's tests: what it has saved, or { text, feature } given. */
         // the editor's help (docs/design/policy-language.md §9): the vocabulary to insert from, and a policy checked as it is
         // typed: its problems by line, and how a reader sees it
+        /** The application's services, by name: whether a requested resource term is implemented yet. */
+        const serviceNames = async (): Promise<string[]> => {
+            try {
+                const services = await bpmnServer.appDelegate?.getServicesProvider?.();
+                const names = new Set<string>();
+                for (let o = services; o && o !== Object.prototype; o = Object.getPrototypeOf(o))
+                    for (const n of Object.getOwnPropertyNames(o)) if (n !== 'constructor' && typeof services[n] === 'function') names.add(n);
+                return [...names];
+            }
+            catch { return []; }
+        };
         router.get('/rules-policy-vocabulary', awaitHandlerFactory(async (request, response) => {
-            const vocabulary = vocabularyOf(bpmnServer.configuration.definitionsPath);
+            const policy = typeof request.query.policy === 'string' && isSafeModelName(request.query.policy) ? request.query.policy : null;
+            const vocabulary = vocabularyOf(bpmnServer.configuration.definitionsPath, policy);
             const constructs = [...vocabulary.constructs.values()].map(c => ({ name: c.name, kind: c.kind, owner: c.owner, help: c.help, example: c.example ?? null }));
             response.json({
                 constructs,
                 properties: [...vocabulary.properties.values()].map(p => ({ name: p.name, owner: p.owner, help: p.help })),
                 variables: ['${data.<field>}', '${actors.initiator}', '${actors.<name>}', '${actors.assignee}', '${actors.candidate}', '${task.priority}', '${task.dueDate}', '${case.id}', '${user}'],
-                caseFields: [...vocabulary.caseFields.entries()].map(([name, type]) => ({ name, type })),
+                caseFields: [...vocabulary.caseFields.values()],
                 connectives: [...CONNECTIVES].sort(),
+                tree: vocabularyTree(vocabulary, await serviceNames()),
             });
+        }));
+        /** A designer's term: a resource term (for the application to implement, as a service) or a case field. */
+        router.post('/rules-policy-vocabulary/term', awaitHandlerFactory(async (request, response) => {
+            const { kind, name, takes, type, help } = request.body ?? {};
+            if (kind !== 'property' && kind !== 'data') return response.status(400).json({ error: 'kind: property or data' });
+            try { requestTerm(bpmnServer.configuration.definitionsPath, { kind, name: String(name ?? ''), takes, type, help }); }
+            catch (error) { return response.status(400).json({ error: error.message }); }
+            response.json({ saved: kind === 'property' ? `@${name}` : `\${data.${name}}`,
+                implement: kind === 'property' ? `appServices.${name}(resource, value): boolean` : null });
         }));
         router.post('/rules-policy/:policy/check', awaitHandlerFactory(async (request, response) => {
             const name = request.params.policy;

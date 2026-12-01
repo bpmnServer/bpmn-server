@@ -168,6 +168,8 @@ export function vocabularyOf(folder?: string | null, policy?: string | null): Vo
         else caseFields.set(name, { name, owner, where: [where], ...(type ? { type } : {}) });
     };
 
+    // what OWF gives the rules of a hung case
+    field('hungStep', 'OWF core', 'a hung case: the step that hung');
     const declared = readJson(contract)?.vocabulary ?? {};
     for (const [name, def] of Object.entries<any>(declared.properties ?? {})) {
         const d = typeof def === 'string' ? { takes: def } : def ?? {};

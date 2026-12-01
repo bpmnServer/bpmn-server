@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="Definitions_leave_by_department" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="Definitions_leave_by_department" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="LeaveByDepartment" name="Leave by Department" isExecutable="true">
     <bpmn:startEvent id="Start" name="Leave requested" owf:actor="requestor">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="days" label="Days" type="long" /><camunda:formField id="department" label="Department" type="string" /></camunda:formData></bpmn:extensionElements>
       <bpmn:outgoing>Flow_1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:userTask id="Approve" name="Approve" owf:policy="Who approves">
+      <bpmn:extensionElements><camunda:formData><camunda:formField id="decision" label="Decision" type="string" /></camunda:formData></bpmn:extensionElements>
       <bpmn:incoming>Flow_1</bpmn:incoming>
       <bpmn:outgoing>Flow_2</bpmn:outgoing>
     </bpmn:userTask>
