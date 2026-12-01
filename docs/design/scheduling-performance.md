@@ -1,163 +1,185 @@
-# Scheduling, performance and monitoring
+# Scheduling, monitoring and performance
 
-**Status:** design, not built (2026-11-30, branch `scheduling-performance`). Three add-ons beside Assignment and Notification:
-**Scheduling** says when a task is due and what happens when it is not done in time; **Performance** says how long the work takes;
-**Monitoring** is the live view of what is late or stuck now. Each is off until `app-config.json` names it, and each depends on
-the engine only ([add-ons.md](add-ons.md)).
+**Status:** design, not built (2026-11-30, branch `scheduling-performance`; revised 2026-12-01).
 
-| Add-on | Question it answers | Its data |
+* **Scheduling is part of Assignment:** the assignment policy says who works on a task **and by when** (due date, follow-up,
+  priority).
+* **Monitoring** is an add-on with its own policies: **when** to remind, when a task is overdue, when to escalate. An escalation
+  **changes the assignment** by asking the assignment policy again, at the next escalation level.
+* **Notification** stays the messages: Monitoring's events are told by the notification policy, as the others are.
+* **Performance** is an add-on and a dashboard: how long cases and tasks take, waiting and working.
+
+Each add-on is off until `app-config.json` names it, and depends on the engine only ([add-ons.md](add-ons.md)).
+
+| Policy | Says | Asked |
 |---|---|---|
-| Assignment (built) | who works on a task | the item's `assignee`, `candidateUsers`, `candidateGroups` |
-| Notification (built) | who is told what | `wf_notifications` |
-| **Scheduling** | when it is due; what happens if it is late | the item's `dueDate`, `followUpDate`, `priority`; `wf_schedule` |
-| **Performance** | how long cases and tasks take, where the time goes | read from the instances; nothing of its own |
-| **Monitoring** | what is late or stuck now | read from the instances, `wf_schedule`, the outbox |
+| Assignment | who works on a task, **and by when** | as a task starts; again at each escalation |
+| Notification | who is told, with what message | on each event: assigned, completed, ended, **reminder, overdue, escalated** |
+| **Monitoring** | when to remind, when it is overdue, when to escalate | as a waiting task's times pass |
+| Security | who may see and do what | on each access |
 
 ## 1. What there is today
 
-* A user task has `dueDate`, `followUpDate` and `priority`, kept with the item (the storage and API contract). The model can set them
-  with an attribute (`owf:dueDate="${...}"`, `elements/Tasks.ts`, `UserTask.start`). Nothing else sets them, and nothing acts on them.
-* An item keeps `startedAt` and `endedAt`; an instance the same. The engine raises `assign` (details `before`, `assignment`,
-  `changed`, `by`, `why`) when a task's people are set and when a person changes them (a claim, a reassignment), **but the time is
-  not kept**: so how long a task waited for someone cannot be told from how long it was worked on.
-* A reminder can be drawn in the model (a timer boundary event, non-interrupting), as the HR demo's *The managers are reminded while
-  Approve waits*. That stays: scheduling is for what a business wants to change without changing the model.
-* The notification policy plans `overdue` (and `started`) events, not built ([notification-policies.md](notification-policies.md)).
+* A user task has `dueDate`, `followUpDate` and `priority`, kept with the item (the storage and API contract). The model can set
+  them with an attribute (`elements/Tasks.ts`, `UserTask.start`). Nothing else sets them, and nothing acts on them.
+* The assignment policy (DMN, hit policy FIRST, [assignment.md](assignment.md)) is asked as a user task starts; its outputs are
+  `assignee`, `candidateUsers`, `candidateGroups`; a field a rule leaves empty keeps what the model said.
+* An item keeps `startedAt` and `endedAt`. The engine raises `assign` when a task's people are set or changed, **but the time is not
+  kept**: how long a task waited for someone cannot be told from how long it was worked on.
+* A reminder can be drawn in the model (a non-interrupting timer boundary event), as the HR demo's *The managers are reminded while
+  Approve waits*. That stays: Monitoring is for what a business wants to change without changing the model.
+* The notification policy plans an `overdue` event, not built ([notification-policies.md](notification-policies.md)).
 
-## 2. Scheduling
+## 2. Scheduling, in the assignment policy
+
+Three more outputs an assignment policy may have, beside `assignee`, `candidateUsers`, `candidateGroups`:
+
+| task | data.days | escalation | candidateGroups | dueDate | followUpDate | priority |
+|---|---|---|---|---|---|---|
+| `"Approve"` | `> 10` | `0` | `"HR"` | `"P1D"` | | `"high"` |
+| `"Approve"` | - | `0` | `actors.manager` | `"P2D"` | `"P1D"` | `"normal"` |
+| `"Approve"` | - | `1` | `"People Manager"` | | | `"high"` |
+| `"Approve"` | - | `>= 2` | `"HR"` | | | `"urgent"` |
+
+* **`dueDate`, `followUpDate`:** an ISO 8601 duration from the task's start (`"P2D"`, `"PT4H"`), or a date (FEEL
+  `date and time(...)`, or a model expression `$(...)`).
+* **`priority`:** as given (a word or a number; what it means is the application's).
+* As for the people: a rule's value replaces the model's, an empty cell keeps the model's. Policies without these columns are
+  unchanged.
+* **`escalation`** is a new name a policy can read: `0` as the task starts, `1`, `2`, ... at each escalation (§3). A policy that does
+  not read it answers the same at every level.
+* An escalation does not move the dates unless its rule gives new ones.
+
+Durations are **calendar time** in the first slice. A business calendar (working hours, weekends, holidays) is a later step: `"P2D"`
+then counts two working days. *Proposed; to confirm.*
+
+`verifyModel` (the assignment policy's checks, extended): `assignment-policy-output` accepts the three; `assignment-duration-invalid`
+(error) for a date cell that is neither a duration nor a date.
+
+## 3. Monitoring
 
 ### The policy
 
-A process's or a user task's scheduling policy, as assignment and notification have theirs:
-
 ```xml
-<bpmn:process id="Leave" owf:schedulingPolicy="LeaveTimes">
-  <bpmn:userTask id="Approve" owf:schedulingPolicy="ApprovalTimes" />
+<bpmn:process id="Leave" owf:monitoringPolicy="LeaveWatch">
+  <bpmn:userTask id="Approve" owf:monitoringPolicy="ApprovalWatch" />
 ```
 
-`scheduling/<name>.dmn.xml`, hit policy **FIRST** (one answer per task), reading the names every policy reads (`task`, `item`,
-`data`, `actors`; [expressions.md](expressions.md)). It is asked **as a user task starts**, after its assignment.
+`monitoring/<name>.dmn.xml`, hit policy FIRST, reading the names every policy reads and `escalation`. It is asked as a user task
+starts and after each escalation, and says when the next things happen:
 
-| task | data.days | due | followUp | priority | remind | escalate | escalateTo |
-|---|---|---|---|---|---|---|---|
-| `"Approve"` | `> 10` | `"P1D"` | | `"high"` | `"PT4H"` | `"P1D"` | `"HR"` |
-| `"Approve"` | - | `"P2D"` | `"P1D"` | `"normal"` | `"P1D"` | `"P2D"` | `actors.manager` |
-| `"Record*"` | - | `"PT8H"` | | | | | |
+| task | data.days | escalation | remind | overdue | escalate |
+|---|---|---|---|---|---|
+| `"Approve"` | `> 10` | `0` | `"-PT4H"` | `true` | `"P1D"` |
+| `"Approve"` | - | `0` | `"-P1D"` | `true` | `"P2D"` |
+| `"Approve"` | - | `1` | `"-PT4H"` | | `"P1D"` |
+| `"Approve"` | - | `>= 2` | | | |
 
-* **`due`, `followUp`:** an ISO 8601 duration from the task's start (`"P2D"`, `"PT4H"`), or a date (FEEL `date and time(...)`, or a
-  model expression `$(...)`). Sets `dueDate`, `followUpDate`.
-* **`priority`:** as given (a word or a number; what it means is the application's).
-* **`remind`:** a duration **before** the due date: the people on the task are reminded then (a notification `reminder` event).
-* **`escalate`:** a duration **after** the due date: the task is escalated then. **`escalateTo`:** the users or groups it is offered
-  to then (the assignment is changed through `engine.assign`, by `system`, with `why: "escalated"`); empty, it is only notified.
-* At the due date itself a notification **`overdue`** event is raised (the event notification-policies.md planned).
-* **The model's own attribute wins:** a task whose model sets `owf:dueDate` keeps it; the policy fills what the model left empty.
-* A reassignment does not move the dates (a claim is not a new start).
+* **`remind`:** when the people on the task are reminded: a duration from the due date (`"-P1D"`: a day before it), or from the
+  start when the task has none.
+* **`overdue`:** `true` to mark the task overdue at its due date (a task with no due date is never overdue).
+* **`escalate`:** when it escalates: a duration after the due date (or after the start when it has none). Empty: never.
+* The last rule matching (`>= 2`, all empty) stops the escalations.
 
-### Days: calendar first
+### What an escalation does
 
-Durations are **calendar time** in the first slice. A business calendar (working hours, weekends, holidays: a `calendar` setting
-and a file of holidays) is the second slice: `"P2D"` then counts two working days. *Proposed; to confirm.*
+1. `escalation` goes up by one (kept on the item: `escalation`, `escalatedAt`).
+2. **The assignment policy is asked again** at that level, and its answer **changes the assignment** (through the engine's
+   assignment, by `system`, with `why: "escalated"`), and its dates if it gives new ones. Without an assignment policy, or with no
+   rule for that level, the people stay and the escalation is still recorded and told.
+3. The monitoring policy is asked again at that level, for the next reminder and escalation.
+4. `escalated` is raised; the Notification add-on, when it is on, tells whom its policy says (the new people, the old, a manager).
+
+A person can still reassign or complete the task at any time; an escalation pending for a task that has ended is dropped.
 
 ### Acting on time
 
-The add-on keeps what is due to happen in its own collection, **`wf_schedule`**: `{ itemId, instanceId, action: reminder | overdue
-| escalate, at, status: pending | done | skipped, doneAt }`, written when the task starts (and removed, `skipped`, when it ends). A
-pass every minute (setting `SCHEDULE_POLL_SECONDS`, the same claim as the messaging dispatcher's so two servers do not both act):
+The add-on keeps what is due to happen in its own collection, **`wf_monitor`**: `{ itemId, instanceId, action: reminder | overdue |
+escalate, at, escalation, status: pending | done | dropped, doneAt }`. A pass every minute (setting `MONITOR_POLL_SECONDS`; the claim
+of the lock port, so two servers do not both act):
 
-1. finds the entries whose `at` has passed and whose task still waits;
-2. loads the case (`engine.get`) and dispatches the event on the server's bus (`reminder`, `overdue`) with that task: the
-   Notification add-on, when it is on, answers it with its policy (it subscribes; scheduling does not call it);
-3. for `escalate`, changes the assignment (`engine.assign`, by `system`), which raises `assign` as any reassignment does;
+1. finds the entries whose `at` has passed;
+2. drops them if their task no longer waits;
+3. loads the case and does the action: raises `reminder` or `overdue` on the server's bus with that task, or escalates (above);
 4. marks the entry `done`.
 
-Without the Notification add-on, a reminder or an overdue is recorded in `wf_schedule` and nothing is sent. A server that was down
-acts on what it missed when it starts, once.
+Without the Notification add-on, a reminder or an overdue is recorded and nothing is sent. A server that was down acts on what it
+missed when it starts, once.
 
-### Checks
+### The Monitor page
 
-`verifyModel`: `scheduling-policy-not-found` (error), `scheduling-policy-invalid` (error), `scheduling-policy-output` (warning: an
-output that is not one of the above), `scheduling-duration-invalid` (error: a cell that is neither a duration nor a date).
+**Dashboard ▸ Monitor**, what needs attention now, each a link to the case:
 
-## 3. Performance
+* tasks **overdue**, and **escalated** (with their level);
+* tasks **waiting with nobody on them** longer than a setting (`MONITOR_UNASSIGNED_HOURS`, default 24);
+* cases **stuck**: an item failed (the Retry list), or running with nothing waiting on a person, a timer or a message;
+* with the messaging add-on on: messages dead or failing.
 
-### The one engine change: when a task was assigned and claimed
+Counts at the top, the same as `GET /api/v3/monitor`, for an application's own alerting.
 
-Two fields on the item, set by the engine as it raises `assign` (plain facts about the task, as `startedAt` is; kept whether or not
-an add-on is on, so a task done before Performance was turned on still counts):
+`verifyModel`: `monitoring-policy-not-found`, `monitoring-policy-invalid` (errors), `monitoring-policy-output` (warning),
+`monitoring-duration-invalid` (error).
 
-* **`assignedAt`**: when it last got an assignee (by a policy, a claim or a reassignment);
+## 4. Performance
+
+### The engine change: when a task was assigned
+
+Two fields on the item, set by the engine as it raises `assign` (plain facts about the task, as `startedAt` is, kept whether or not
+an add-on is on):
+
+* **`assignedAt`**: when it last got an assignee (a policy, a claim, a reassignment, an escalation);
 * **`firstAssignedAt`**: when it first did.
 
-From these: **waiting** = `startedAt` → `firstAssignedAt` (in the queue, nobody on it), **working** = `firstAssignedAt` →
-`endedAt`, **total** = `startedAt` → `endedAt`. A task assigned as it starts has no waiting. Optional fields: older items have
-none, and count in the totals only. *Backwards compatible: new optional fields, no change to existing ones.*
+**Waiting** = `startedAt` → `firstAssignedAt`, **working** = `firstAssignedAt` → `endedAt`, **total** = `startedAt` → `endedAt`.
+Older items have neither, and count in the totals only. *Backwards compatible: new optional fields.*
 
-### What it shows: Dashboard ▸ Performance
+### Dashboard ▸ Performance
 
-Filters: a time range (default the last 30 days, by when the task or case **ended**), a model; test runs left out.
+Filters: a time range (default the last 30 days, by when the task or case ended), a model; test runs left out.
 
-* **Per model:** cases started, finished, running; how long a case takes: the **median** and the **90th percentile** (not the
-  average, which hides the slow ones); a weekly trend.
-* **Per task step** (model + element): how many done; total, waiting and working time (median, 90th percentile); open now and the
-  age of the oldest; **on time / late** where a due date was set. This is where the bottleneck shows.
-* **Per person and per group:** done, open, median time. **Off by default** (setting `PERFORMANCE_BY_PERSON`): measuring people is
-  a decision for the organisation, not a default of ours.
+* **Per model:** cases started, finished, running; how long a case takes: the **median** and the **90th percentile**; a weekly trend.
+* **Per task step:** how many done; total, waiting and working time (median, 90th percentile); open now and the oldest; **on time /
+  late** where a due date was set; how many escalated.
+* **Per person and per group:** done, open, median time. **Off by default** (setting `PERFORMANCE_BY_PERSON`).
 
 Who sees it: administrators, and the groups of a setting `PERFORMANCE_GROUPS`.
 
 ### How it is computed
 
-On request, from MongoDB, with an aggregation over the instances' items (`$unwind` items, `$match` by end time and model, `$group` by
-model and element). Percentiles with `$percentile` (MongoDB 7.0 and later); on an older server, in the server over at most a capped
-number of rows. Nothing is stored of its own: no second copy to keep right. An index on `items.endedAt` (and `endedAt`) is created by
-the add-on. If a large deployment makes this slow, a nightly summary collection is the next step; not before it is needed.
+On request, from MongoDB: an aggregation over the instances' items (`$unwind`, `$match` by end time and model, `$group` by model and
+element); percentiles with `$percentile` (MongoDB 7.0 and later), otherwise in the server over a capped number of rows. Nothing of its
+own is stored. The add-on creates an index on `items.endedAt`. A nightly summary only if a large deployment needs it.
 
-### API v3
-
-`GET /api/v3/performance/processes?from=&to=` and `GET /api/v3/performance/tasks?process=&from=&to=` (and `/people` when it is on),
-the same figures as the page, for the application's own screens. Same access as the page.
-
-## 4. Monitoring
-
-What needs someone's attention **now**, on a page **Dashboard ▸ Monitor**, newest problem first, each a link to the case:
-
-* tasks **overdue** (past their due date), and those **escalated**;
-* tasks **waiting with nobody on them** longer than a setting (`MONITOR_UNASSIGNED_HOURS`, default 24);
-* cases **stuck**: an item failed (the Retry list), or running with nothing waiting on a person, a timer or a message;
-* with messaging on: messages **dead** or failing (from the outbox).
-
-Counts at the top, the same as `GET /api/v3/monitor` (for an application's own alerting). Monitoring stores nothing; it reads.
-
-*To confirm:* whether Monitoring is its own add-on or the "Now" tab of Performance. Proposed: its own add-on, since an operations team
-wants it without the analytics, and the analytics without it is a valid choice too.
+`GET /api/v3/performance/processes`, `/performance/tasks`, `/performance/people` (when on), the same figures, the same access.
 
 ## 5. Boundaries
 
-* **The engine** gains `assignedAt` and `firstAssignedAt` on the item (§3) and nothing else. It calls no add-on.
-* **Scheduling** knows the engine only: it sets the item's dates as the task starts, keeps `wf_schedule`, dispatches `reminder` and
-  `overdue` on the bus, and reassigns through `engine.assign`. It does not call Notification or Assignment.
-* **Notification** gains two events, `reminder` and `overdue`, which it answers with its policy like the others; it does not know
-  Scheduling exists.
-* **Performance** and **Monitoring** only read.
-* **The application** can do all of this itself instead (the item's fields are in the API; `appDelegate` stays the escape hatch).
+* **The engine** gains `assignedAt`, `firstAssignedAt` (§4) and, for escalation, a way to ask an item's assignment again at a level
+  (the assignment hook it already has, given `escalation`). It calls no add-on.
+* **Assignment** gains three outputs and the `escalation` input.
+* **Monitoring** knows the engine only: it keeps `wf_monitor`, raises `reminder`, `overdue`, `escalated` on the bus, and escalates
+  through the engine's assignment (which runs the assignment add-on's hook if that is on). It does not call Notification or Assignment.
+* **Notification** answers three more events with its policy; it does not know Monitoring exists.
+* **Performance** only reads.
+* **The application** can do all of this itself (the item's fields are in the API; `appDelegate` stays the escape hatch).
 
 ## 6. Order of work
 
 | Step | What | Proved by |
 |---|---|---|
 | 1 | `assignedAt`, `firstAssignedAt` on the item (engine) | a policy assignment, a claim and a reassignment each set them; older items still load |
-| 2 | Scheduling: the policy, dates and priority as the task starts, the model's attribute winning, the checks | a task starts with the policy's due date; a model's own date is kept |
-| 3 | Scheduling: `wf_schedule` and its pass; `reminder`, `overdue`, `escalate`; Notification's two events | with time moved on, a reminder and an overdue are notified once, an escalation reassigns, a finished task gets nothing |
-| 4 | Performance: the aggregation, the page, API v3, the settings | figures over a known set of finished cases match what was counted by hand |
+| 2 | Assignment: `dueDate`, `followUpDate`, `priority` outputs; `escalation` input; checks | a task starts with the policy's due date; an empty cell keeps the model's |
+| 3 | Monitoring: the policy, `wf_monitor`, the pass; `reminder`, `overdue`; Notification's events | with time moved on, a reminder and an overdue are told once; a task that ended gets nothing |
+| 4 | Monitoring: escalation through the assignment policy, levels | level 1 goes to the managers, level 2 to HR, then it stops; `escalated` is told |
 | 5 | Monitoring: the page and `GET /monitor` | an overdue, an unassigned and a failed task each appear, and leave when dealt with |
-| 6 | Business calendar | `"P2D"` started on a Friday is due on Tuesday |
+| 6 | Performance: the aggregation, the page, API v3, the settings | figures over a known set of finished cases match a count by hand |
+| 7 | Business calendar | `"P2D"` started on a Friday is due on Tuesday |
 
 Each step: tests, docs, `features.yaml`, changelogs, as AGENTS.md says.
 
 ## 7. To confirm
 
-1. Reminders and escalation in Scheduling (as here), rather than in Monitoring.
-2. Calendar time first, a business calendar second.
-3. Monitoring its own add-on, not a tab of Performance.
-4. Per-person figures off by default.
+1. Calendar time first, a business calendar later.
+2. Per-person figures off by default.
+3. A default for every task (for example, escalate one day after due to the manager) that a task's own rules override: a process's
+   monitoring policy already is that default for its tasks; is more needed?
