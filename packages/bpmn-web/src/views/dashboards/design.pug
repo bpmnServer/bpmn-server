@@ -40,6 +40,8 @@ block intro
 		a#test-cases-link(href='/test-cases') Test cases
 
 block dash
+	//- the policies since 3.8 (a route of before them gives none)
+	- const rulePolicies = (policies && rulePolicies) || []
 	.dash-grid
 		section.dash-card.wide#overview
 			h2 Overview
@@ -64,7 +66,7 @@ block dash
 					span decisions
 				if typeof addOnOn === 'undefined' || addOnOn('policies')
 					.dash-stat
-						b= policies.rules.length + policies.assignment.length + policies.security.length + policies.notification.length
+						b= rulePolicies.length + policies.assignment.length + policies.security.length + policies.notification.length
 						span policies
 				if templatesOn
 					.dash-stat
@@ -124,14 +126,14 @@ block dash
 				//- the policies (docs/docs/add-ons/policies.md): policies/<Name>.rules, attached with owf:policy; each read here
 				//- (View), opened in its editor with its tests, its tests run; the decision tables of before 3.8 below
 				h2#policies(style='margin-top:18px') Policies
-					span.count= policies.rules.length
+					span.count= rulePolicies.length
 				.policy-new
 					form.inline#policy-new(onsubmit="event.preventDefault(); const n = this.elements.name.value.trim(); if (n) location.href = '/model/rules-policy/' + encodeURIComponent(n);")
 						input.form-control.input-sm(name='name', placeholder='New policy name', style='width:200px;display:inline-block')
 						button.btn.btn-default.btn-xs(type='submit') New policy
-				if policies.rules.length
+				if rulePolicies.length
 					table.policies
-						each p in policies.rules
+						each p in rulePolicies
 							tr(data-policy=p.name)
 								td: a(href=`/model/rules-policy/${encodeURIComponent(p.name)}`, title='Open it in its editor, with its tests')= p.name
 								td.dash-muted
@@ -152,7 +154,7 @@ block dash
 									else
 										span.dash-muted no tests
 								td
-									+run(runs.policies && runs.policies[p.name])
+									+run(runs && runs.policies && runs.policies[p.name])
 								td
 									if p.tests
 										+runButton('policy', p.name)
