@@ -54,12 +54,41 @@ The shape of a rule:
 
 ```gherkin
 Rule: <a name>
-  When <an event or a time>
+  When <an event>
+    or When <a delay> after <an event>
+    or When <a time> before due
+    or When <a specific date and time>   (e.g. month end)
   And <a condition>            (as many as needed; all must hold; If reads the same)
   Then <an action>
   And <another action>
-  But after 3 failures <an action instead>
 ```
+
+The core has four actions: **Assign**, **Notify**, **Set due date**, **Set priority**. And two sets of events:
+
+- **Case:** started, ended, cancelled, hung, error.
+- **Task:** created, assigned, claimed, released, reassigned, completed, cancelled.
+
+Wording under consideration for the actions: `set dueDate to 2 working days`, `set priority to "high"`.
+
+What of this shape is built on the branch:
+
+| Part | Sentence today | Built |
+| --- | --- | --- |
+| Task events (all 7) | `When the task "Approve" is claimed` | Yes |
+| Case started, ended | `When a case starts`, `When the case completes` | Yes |
+| Case cancelled | — | No; the engine emits `process.terminated`, not yet wired |
+| Case error | — | No; the engine emits `process.error` / `process.exception`, not yet wired |
+| Case hung | — | No; there is no engine event, so "hung" needs a definition (no progress for a set time?) |
+| A delay after an event | `the task "Approve" is still not done 2 days after it was created` | Partly: only after created or escalated (tasks) and after it started (case) |
+| A time before due | `the task "Approve" is due in 1 day` | Yes; also `is due`, `is 2 days overdue` |
+| A specific date and time | `it is 2 days before the date in "startDate"` | Partly: dates in the case only; fixed times such as month end are not built |
+| Assign | `assign it to …` (also offer, give, escalate) | Yes |
+| Notify | `tell … "message"`, `remind …` | Yes |
+| Set due date | `it is due in 2 working days` | Yes; `set dueDate to …` is not parsed yet |
+| Set priority | `it is high` | Yes; `set priority to "high"` is not parsed yet |
+
+The branch also has actions beyond these four (set a field, record, mark late, follow up, `But after N failures`, send back,
+try again, cancel, hold). Whether they stay in the language or go is still open.
 
 The model check reports problems in a rules file: `rules-problem` for a sentence the language does not know (with its line),
 and `rules-task-unknown` for a rule on a task the model does not have.
