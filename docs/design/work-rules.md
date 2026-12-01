@@ -83,6 +83,40 @@ They combine both ways:
 
 The decision tables are not a legacy format; they are one of the two.
 
+### A table inside a rule
+
+A table can also be written **in the rule itself**, as a Gherkin data table under the step, with no separate file:
+
+```gherkin
+Rule: Who approves, and by when
+  When the task "Approve" is created
+  Then assign it by the first row that matches:
+    | days  | department | assign to               | due in          | priority |
+    | > 10  | -          | "HR"                    | 1 working day   | high     |
+    | -     | "Sales"    | "Sales Managers"        | 2 working days  | normal   |
+    | -     | -          | the requester's manager | 2 working days  | normal   |
+
+Rule: Who is told when it is approved
+  When the task "Approve" is completed
+  Then tell, for every row that matches:
+    | decision   | days | tell            | message                                |
+    | "approved" | -    | the requester   | Your leave from ${from} is approved    |
+    | "approved" | > 5  | "Team Calendar" | ${requester} is away from ${from}      |
+    | "rejected" | -    | the requester   | Your leave was not approved: ${reason} |
+```
+
+* **A column that names something of the case** (`days`, `department`, `decision`) is a condition; its cells are tests as in a DMN
+  table (`> 10`, `"Sales"`, `between 5 and 10`, `-` for any).
+* **A column that names an action** (`assign to`, `offer to`, `due in`, `priority`, `tell`, `message`) is what is done; its cells
+  are written as the action's words are (§3.3, §3.4).
+* **`by the first row that matches`**: one answer (DMN's FIRST). **`for every row that matches`**: each matching row applies (DMN's
+  COLLECT).
+* It is read exactly as a DMN table is: the same checks, the same tests, and the Rationale names the row (*row 2 of the table in rule
+  "Who approves, and by when"*).
+
+So a decision is written in one of three ways: sentences, a table in the rule, or a DMN file the rule names. A table that grows, or
+that several rules or processes share, moves to its own DMN file.
+
 ### Where the rules are
 
 * `<Model name>.rules` beside the model (as `<Model name>.feature` is): the rules of that process.
