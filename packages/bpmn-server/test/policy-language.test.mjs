@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compileRules, tokenize, vocabularyOf, testRules } from './with-addons.mjs';
 
-const policy = (body, scope = 'task') => `Policy: P\nScope: ${scope}\n\n${body}`;
+const policy = body => `Policy: P\n\n${body}`;
 const errors = set => set.problems.filter(p => p.severity === 'error').map(p => `${p.line}: ${p.message}`);
 
 test('the tokens: each element by its mark', () => {
@@ -20,20 +20,19 @@ test('a policy in the notation compiles to rules: an event, a branch each, typed
   - 'approver' : the @manager-of \${actors.requestor}
 
 Rule: Who approves
-  When <task created>
+  on <task created>
     if 'long leave'
-      Then <assign> to role "HR"
+      then <assign> to role "HR"
     else
-      Then <assign> to the 'approver'
+      then <assign> to the 'approver'
         or to role "HR" if there is none
-      And <set due date> to 2 working days
+      and <set due date> to 2 working days
 
 Rule: Late
-  When 2 days after <task created>
+  on 2 days after <task created>
     until <task claimed>
-  Then <remind> \${actors.candidate}`), 'P');
+  then <remind> \${actors.candidate}`), 'P');
     assert.deepEqual(errors(set), []);
-    assert.equal(set.scope, 'task');
     assert.deepEqual(set.rules.map(r => r.name), ['Who approves: if \'long leave\'', 'Who approves: else', 'Late']);
     const [ifLong, otherwise, late] = set.rules;
     assert.deepEqual(ifLong.conditions, [{ is: 'defined', key: 'long leave' }]);
@@ -47,29 +46,31 @@ Rule: Late
 
 test('a word that is not a keyword, a connective or a marked element is an error on its line, with the nearest construct', () => {
     const set = compileRules(policy(`Rule: R
-  When <task created>
-  Then asign to role "HR"`), 'P');
-    assert.ok(errors(set).some(e => /^6: .*"asign" is not a keyword, a connective or a marked element; did you mean <assign>\?/.test(e)), errors(set).join('\n'));
+  on <task created>
+  then asign to role "HR"`), 'P');
+    assert.ok(errors(set).some(e => /^5: .*"asign" is not a keyword, a connective or a marked element; did you mean <assign>\?/.test(e)), errors(set).join('\n'));
 });
 
 test('what is not in the vocabulary is an error, never guessed', () => {
     const cases = [
-        [`Rule: R\n  When <task creatd>\n  Then <assign> to role "HR"`, /<task creatd> is not in the vocabulary; did you mean <task created>\?/],
-        [`Rule: R\n  When <task created>\n  Then <assign> to @managr-of \${actors.requestor}`, /@managr is not a resource term of the vocabulary; did you mean @manager\?/],
-        [`Rule: R\n  When <task created>\n  Then <assign> to a 'qualified tech'`, /no resource concept 'qualified tech'/],
-        [`Rule: R\n  When <task created>\n  Then <assign> to "Dispatch"`, /a resource expected/],
-        [`Rule: R\n  When <due date>\n  Then <remind> \${actors.assignee}`, /<due date> is a date, not an event/],
-        [`Rule: R\n  When <task created>\n  And \${user} is \${actors.requestor}\n  Then <assign> to role "HR"`, /\$\{user\} exists only in a request/],
-        [`Rule: R\n  When <task created>\n  Then <deny>`, /<allow> and <deny> answer a request/],
-        [`Rule: R\n  When <completion requested>\n  Then <assign> to role "HR"`, /a request is answered with <allow> or <deny>/],
-        [`Rule: R\n  When <task created>\n  Then <set priority> to "soon"`, /<set priority> to "urgent", "high", "normal" or "low"/],
+        [`Rule: R\n  on <task creatd>\n  then <assign> to role "HR"`, /<task creatd> is not in the vocabulary; did you mean <task created>\?/],
+        [`Rule: R\n  on <task created>\n  then <assign> to @managr-of \${actors.requestor}`, /@managr is not a resource term of the vocabulary; did you mean @manager\?/],
+        [`Rule: R\n  on <task created>\n  then <assign> to a 'qualified tech'`, /no resource concept 'qualified tech'/],
+        [`Rule: R\n  on <task created>\n  then <assign> to "Dispatch"`, /a resource expected/],
+        [`Rule: R\n  on <due date>\n  then <remind> \${actors.assignee}`, /<due date> is a date, not an event/],
+        [`Rule: R\n  on <task created>\n    if \${user} is \${actors.requestor}\n      then <assign> to role "HR"`, /\$\{user\} exists only in a request/],
+        [`Rule: R\n  When <task created>\n  then <assign> to role "HR"`, /write on, not When: on <task created>/],
+        [`Rule: R\n  on <task created>\n  and \${data.days} > 1\n  then <assign> to role "HR"`, /a condition goes on an if: if … and …/],
+        [`Rule: R\n  on <task created>\n  then <deny>`, /<allow> and <deny> answer a request/],
+        [`Rule: R\n  on <completion requested>\n  then <assign> to role "HR"`, /a request is answered with <allow> or <deny>/],
+        [`Rule: R\n  on <task created>\n  then <set priority> to "soon"`, /<set priority> to "urgent", "high", "normal" or "low"/],
     ];
     for (const [body, message] of cases) {
         const set = compileRules(policy(body), 'P');
         assert.ok(errors(set).some(e => message.test(e)), `${body}\n→ ${errors(set).join('\n') || 'no error'}`);
         assert.ok(!set.rules.some(r => r.name === 'R'), 'a rule with an error is not run');
     }
-    assert.ok(errors(compileRules('Policy: P\nScope: process\n', 'P')).some(e => /Scope: task or case/.test(e)));
+    assert.ok(errors(compileRules('Policy: P\nScope: task\n', 'P')).some(e => /Scope: is not written: where the policy is attached says it/.test(e)), 'Scope: of before: an error');
 });
 
 test('a resource term (@): the directory\'s field, or the application\'s service; the application and a designer add their own', async () => {
@@ -89,14 +90,14 @@ test('a resource term (@): the directory\'s field, or the application\'s service
   - 'insured driver' : a resource whose @groups includes "Drivers" and @insuredFor includes \${data.amount} and @licensedIn includes \${data.state}
 
 Rule: R
-  When <task created>
-  Then <assign> to a 'insured driver'`), 'P', null, dir);
+  on <task created>
+  then <assign> to a 'insured driver'`), 'P', null, dir);
     assert.deepEqual(errors(set), []);
     assert.deepEqual(set.definitions.get('insured driver').criteria, [
         { c: 'in', v: 'Drivers' },
         { c: 'prop', prop: 'insuredFor', field: 'insuredFor', service: 'insuredFor', op: 'contains', v: '"${amount}"' },
         { c: 'prop', prop: 'licensedIn', field: 'licensedIn', service: 'isLicensedIn', op: 'contains', v: '"${state}"' }]);
-    assert.ok(errors(compileRules(policy(`Rule: R\n  When <task created>\n  Then <assign> to @region-of \${actors.requestor}`), 'P')).length, 'without the contract: not in the vocabulary');
+    assert.ok(errors(compileRules(policy(`Rule: R\n  on <task created>\n  then <assign> to @region-of \${actors.requestor}`), 'P')).length, 'without the contract: not in the vocabulary');
 });
 
 test('a resource term answered by the directory or, in a test, by the made-up resources: who qualifies and why not', async () => {
@@ -104,8 +105,8 @@ test('a resource term answered by the directory or, in a test, by the made-up re
   - 'qualified' : a resource whose @groups includes "Techs" and @licensedStates includes \${data.state} and @skills includes \${data.skill}
 
 Rule: R
-  When <task created>
-  Then <assign> to a 'qualified'`);
+  on <task created>
+  then <assign> to a 'qualified'`);
     const result = await testRules({ rules, file: 'P', feature: `Feature: F
   Scenario: by the attributes the test gives them
     Given the people:
@@ -129,14 +130,14 @@ test('a policy in the first plain sentences still compiles, with a warning to wr
 
 test('${…} holds any JavaScript expression, run in the sandbox: a condition, a comparison, a message; a wrong one is an error on its line', async () => {
     const rules = policy(`Rule: Big and in Europe
-  When <task created>
+  on <task created>
     if \${data.amount > 1000 && data.region === 'EU'}
-      Then <assign> to role "Controllers"
-      And <notify> role "Controllers" with "\${data.amount * 2} to check, from \${actors.requestor}"
+      then <assign> to role "Controllers"
+      and <notify> role "Controllers" with "\${data.amount * 2} to check, from \${actors.requestor}"
     else if \${data.items.length} > 3
-      Then <assign> to role "Clerks"
+      then <assign> to role "Clerks"
     else
-      Then <assign> to role "Anyone"`);
+      then <assign> to role "Anyone"`);
     const set = compileRules(rules, 'P');
     assert.deepEqual(errors(set), []);
     const result = await testRules({ rules, file: 'P', feature: `Feature: F
@@ -150,6 +151,21 @@ test('${…} holds any JavaScript expression, run in the sandbox: a condition, a
     When the task is created
     Then it is offered to "Anyone"` });
     assert.ok(result.scenarios.every(s => s.passed), JSON.stringify(result.scenarios.map(s => [s.name, s.failures])));
-    const wrong = compileRules(policy(`Rule: R\n  When <task created>\n  And \${data.amount >}\n  Then <assign> to role "HR"`), 'P');
-    assert.ok(errors(wrong).some(e => /^6: .*\$\{data\.amount >\}/.test(e)), errors(wrong).join('\n'));
+    const wrong = compileRules(policy(`Rule: R\n  on <task created>\n    if \${data.amount >}\n      then <assign> to role "HR"`), 'P');
+    assert.ok(errors(wrong).some(e => /^5: .*\$\{data\.amount >\}/.test(e)), errors(wrong).join('\n'));
+});
+
+test('KISS: on <event>[, <event>], if … and …, then … and …; a rule for each event', () => {
+    const set = compileRules(policy(`Rule: Tell HR
+  on <task created>, <task reassigned>
+    if \${data.days} > 10
+    and \${data.department} in ["Sales", "HR"]
+      then <notify> role "HR" with "A long one"
+      and <set priority> to "high"`), 'P');
+    assert.deepEqual(set.problems, []);
+    assert.deepEqual(set.rules.map(r => [r.name, r.when.on, r.when.what ?? r.when.kind]), [['Tell HR', 'task', 'created'], ['Tell HR (on <task reassigned>)', 'task', 'reassigned']]);
+    assert.equal(set.rules[0].conditions[0].is, 'all', 'the if goes on with and');
+    assert.deepEqual(set.rules[0].actions.map(a => a.verb), ['tell', 'priority']);
+    // Then, If in any case: the same keywords
+    assert.deepEqual(compileRules(policy(`Rule: R\n  On <task created>\n    If \${data.days} > 1\n      Then <assign> to role "HR"\n      And <set priority> to "high"`), 'P').problems, []);
 });

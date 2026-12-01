@@ -49,7 +49,7 @@ test('the reader\'s view: the marks hidden, each element styled; Source shows th
     await page.goto(`${web.base}/model/rules-policy/Approval`);
     await page.waitForSelector('.cm-content .pv-construct');
     const shown = await content().innerText();
-    assert.match(shown, /Then assign to role HR/);
+    assert.match(shown, /then assign to role HR/);
     assert.doesNotMatch(shown, /<assign>|role "HR"|'long leave'/);
     assert.ok(await page.locator('.cm-content .pv-var', { hasText: 'actors.requestor' }).count(), 'a variable without its ${ }');
     assert.ok(await page.locator('.cm-content .pv-concept', { hasText: 'long leave' }).count());
@@ -57,7 +57,7 @@ test('the reader\'s view: the marks hidden, each element styled; Source shows th
     await page.waitForFunction(() => /rules?, no errors/.test(document.getElementById('policy-checked').textContent));
 
     await page.check('#policy-source');
-    assert.match(await content().innerText(), /Then <assign> to role "HR"/);
+    assert.match(await content().innerText(), /then <assign> to role "HR"/);
     await page.uncheck('#policy-source');
     assert.doesNotMatch(await content().innerText(), /<assign>/);
 });
@@ -66,7 +66,7 @@ test('what may come next: only what the grammar allows there; a choice that leav
     await page.goto(`${web.base}/model/rules-policy/Approval`);
     await page.waitForSelector('.cm-content .pv-construct');
     await toEnd();
-    await page.keyboard.type('\n\nRule: Reminder\n  When ');
+    await page.keyboard.type('\n\nRule: Reminder\n  on ');
     await page.keyboard.press('Control+Space');
     await page.waitForSelector('.cm-tooltip-autocomplete');
     let list = await options();
@@ -76,15 +76,15 @@ test('what may come next: only what the grammar allows there; a choice that leav
     await page.keyboard.type('<task cr');
     await page.waitForFunction(() => document.querySelectorAll('.cm-tooltip-autocomplete li').length === 1, null, { timeout: 5000 }).catch(async () => { throw new Error('OPTIONS ' + JSON.stringify(await options()) + ' TEXT ' + JSON.stringify((await stored()).slice(-60))); });
     await page.keyboard.press('Enter');
-    assert.match(await stored(), /When <task created>$/);
+    assert.match(await stored(), /on <task created>$/);
 
     // the + of a line: the next step after it
     const lines = await page.locator('.cm-policy-plus .cm-gutterElement').count();
     await page.locator('.cm-policy-plus .cm-gutterElement').nth(lines - 1).click();
     await page.waitForSelector('.cm-tooltip-autocomplete');
     list = await options();
-    assert.ok(list.some(o => /Then …/.test(o)) && list.some(o => /if …/.test(o)), list.join(' | '));
-    await page.locator('.cm-tooltip-autocomplete li', { hasText: 'Then …' }).click();
+    assert.ok(list.some(o => /then …/.test(o)) && list.some(o => /if …/.test(o)), list.join(' | '));
+    await page.locator('.cm-tooltip-autocomplete li', { hasText: 'then …' }).click();
     // Then asks again: the actions
     await offered('remind');
     list = await options();
@@ -92,24 +92,24 @@ test('what may come next: only what the grammar allows there; a choice that leav
     await page.locator('.cm-tooltip-autocomplete li', { hasText: /^remind/ }).click();
     await offered('actors\\.requestor');
     await page.locator('.cm-tooltip-autocomplete li', { hasText: 'actors.requestor' }).click();
-    assert.match(await stored(), /Rule: Reminder\n  When <task created>\n  Then <remind> \$\{actors\.requestor\}$/);
+    assert.match(await stored(), /Rule: Reminder\n  on <task created>\n  then <remind> \$\{actors\.requestor\}$/);
     await page.waitForFunction(() => /\d+ rules, no errors/.test(document.getElementById('policy-checked').textContent));
-    assert.match(await content().innerText(), /Then remind actors\.requestor/);
+    assert.match(await content().innerText(), /then remind actors\.requestor/);
 });
 
 test('checked as it is typed: a problem on its line; the vocabulary tree inserts; New term… asks the application for a service', async () => {
     await page.goto(`${web.base}/model/rules-policy/Approval`);
     await page.waitForSelector('.cm-content .pv-construct');
     await toEnd();
-    await page.keyboard.type('\n\nRule: Typo\n  When <task created>\n  Then asign to role "HR"');
+    await page.keyboard.type('\n\nRule: Typo\n  on <task created>\n  then asign to role "HR"');
     await page.waitForFunction(() => /did you mean <assign>/.test(document.getElementById('policy-problems').textContent));
     assert.ok(await page.locator('.cm-lint-marker-error').count(), 'marked in the gutter');
     await page.keyboard.press('Shift+Home');
-    await page.keyboard.type('Then ');
+    await page.keyboard.type('then ');
     // the tree: a leaf inserts at the cursor
     await page.locator('#policy-vocabulary summary', { hasText: /^Work$/ }).click();
     await page.locator('#policy-vocabulary button', { hasText: /^assign$/ }).click();
-    assert.match(await stored(), /Then <assign>/);
+    assert.match(await stored(), /then <assign>/);
 
     // a term of our own: policies/vocabulary.json, shown requested in the tree, until the application implements it
     await page.click('#policy-new-term');

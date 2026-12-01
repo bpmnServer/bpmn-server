@@ -44,7 +44,7 @@ test('the Design page lists each policy: what it decides, its rules, tests, the 
     const view = viewOf(page, 'Approval');
     assert.match(view, /<summary>View<\/summary>/);
     assert.match(view, /<span class="pv-kw">Rule:<\/span><span class="pv-name"> Late approval goes up<\/span>/);
-    assert.match(view, /<span class="pv-kw">When<\/span><span class="pv-dsl"> <\/span><span class="pv-value" title="2 days: a value">2 days<\/span><span class="pv-dsl"> after <\/span><span class="pv-construct" title="&lt;task created&gt;: event, OWF core[^"]*">task created<\/span>/, 'a construct: its name, its kind and owner on hover');
+    assert.match(view, /<span class="pv-kw">on<\/span><span class="pv-dsl"> <\/span><span class="pv-value" title="2 days: a value">2 days<\/span><span class="pv-dsl"> after <\/span><span class="pv-construct" title="&lt;task created&gt;: event, OWF core[^"]*">task created<\/span>/, 'a construct: its name, its kind and owner on hover');
     assert.match(view, /<span class="pv-var" title="\$\{data.days\}: a context variable">data.days<\/span><span class="pv-dsl"> &gt; <\/span><span class="pv-value"[^>]*>10<\/span>/, 'a variable, a value');
     assert.match(view, /<span class="pv-prop" title="@manager-of: [^"]*">manager of<\/span><span class="pv-dsl"> <\/span><span class="pv-var"[^>]*>actors.requestor<\/span>/, 'a lookup of an actor: one piece');
     assert.match(view, /<span class="pv-concept"[^>]*>long leave<\/span>/, 'a concept');
@@ -105,17 +105,17 @@ test("the policy's editor helps: the vocabulary to insert from; the policy check
         assert.ok(vocabulary.constructs.some(c => c.name === name && c.kind === kind), `${name}: ${kind}`);
     assert.ok(vocabulary.properties.some(p => p.name === 'manager') && vocabulary.properties.some(p => p.name === 'licensedStates'), 'resource terms, predicates of before among them');
     assert.ok(vocabulary.variables.includes('${actors.<name>}'));
-    const checked = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\nScope: task\n\nRule: R\n  When <task created>\n  Then asign to role "HR"\n' } });
+    const checked = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\n\nRule: R\n  on <task created>\n  Then asign to role "HR"\n' } });
     assert.equal(checked.status, 200, why(checked));
-    assert.ok(checked.body.problems.some(p => p.line === 6 && /"asign" .* did you mean <assign>\?/.test(p.message)), JSON.stringify(checked.body.problems));
-    const fine = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\nScope: task\n\nRule: R\n  When <task created>\n  Then <assign> to role "HR"\n' } });
+    assert.ok(checked.body.problems.some(p => p.line === 5 && /"asign" .* did you mean <assign>\?/.test(p.message)), JSON.stringify(checked.body.problems));
+    const fine = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\n\nRule: R\n  on <task created>\n  then <assign> to role "HR"\n' } });
     assert.deepEqual(fine.body.problems, []);
     assert.deepEqual(fine.body.rules, ['R']);
     const line = fine.body.lines.find(l => l.pieces.some(x => x.cls === 'construct' && x.text === 'assign'));
-    assert.deepEqual(line.pieces.map(x => [x.cls, x.text]), [['kw', 'Then'], ['dsl', ' '], ['construct', 'assign'], ['dsl', ' to role '], ['value', 'HR']]);
+    assert.deepEqual(line.pieces.map(x => [x.cls, x.text]), [['kw', 'then'], ['dsl', ' '], ['construct', 'assign'], ['dsl', ' to role '], ['value', 'HR']]);
     assert.ok(!fs.existsSync(path.join(web.definitionsPath, 'policies', 'Draft.rules')), 'checking saves nothing');
     // a lookup: one piece, read "manager of"
-    const lookup = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\nScope: task\n\nRule: R\n  When <task created>\n  Then <assign> to @manager-of ${actors.initiator}\n' } });
+    const lookup = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\n\nRule: R\n  on <task created>\n  then <assign> to @manager-of ${actors.initiator}\n' } });
     assert.deepEqual(lookup.body.problems, []);
     const pieces = lookup.body.lines.find(l => l.pieces.some(x => x.cls === 'prop')).pieces;
     assert.deepEqual(pieces.find(x => x.cls === 'prop'), { cls: 'prop', text: 'manager of', title: pieces.find(x => x.cls === 'prop').title });
@@ -123,7 +123,7 @@ test("the policy's editor helps: the vocabulary to insert from; the policy check
 });
 
 test("the editor's menus: what may come next at a place, the vocabulary tree with the case's actors, a designer's new term", async () => {
-    const text = 'Policy: Approval\nScope: task\n\nRule: R\n  When <task created>\n  Then <assign> to ';
+    const text = 'Policy: Approval\n\nRule: R\n  on <task created>\n  then <assign> to ';
     const next = await designer.request('POST', '/model/rules-policy/Approval/complete', { json: { text, offset: text.length } });
     assert.equal(next.status, 200, why(next));
     const labels = next.body.options.map(o => o.label);

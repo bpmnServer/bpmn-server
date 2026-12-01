@@ -6,31 +6,30 @@ has one meaning and a machine checks every word:
 
 ```
 Policy: Approval
-Scope: task
 
 Definitions:
   - 'long leave' : when ${data.days} > 10
   - 'approver' : the @manager-of ${actors.requestor}
 
 Rule: Who approves
-  When <task created>
+  on <task created>
     if 'long leave'
-      Then <assign> to role "HR"
-      And <set priority> to "high"
+      then <assign> to role "HR"
+      and <set priority> to "high"
     else
-      Then <assign> to the 'approver'
+      then <assign> to the 'approver'
         or to role "HR" if there is none
-      And <set due date> to 2 working days
+      and <set due date> to 2 working days
 
 Rule: Late approval goes up
-  When 2 days after <task created>
-  Then <escalate> to @manager-of the 'approver'
-  And <notify> the 'approver' with "Your approval of ${actors.requestor}'s leave was passed on"
+  on 2 days after <task created>
+  then <escalate> to @manager-of the 'approver'
+  and <notify> the 'approver' with "Your approval of ${actors.requestor}'s leave was passed on"
 
 Rule: Who may complete it
-  When <completion requested>
+  on <completion requested>
     if ${user} is not ${actors.assignee} and not ${user} <member of role> "HR"
-      Then <deny>
+      then <deny>
 ```
 
 *New in 3.8.* The full grammar: [docs/design/policy-language.md](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/policy-language.md).
@@ -41,7 +40,7 @@ its line, never guessed.
 
 | Element | Written | Example | Owned by |
 |---|---|---|---|
-| Keyword | as is | `Policy:` `Scope:` `Definitions:` `Rule:` `When` `if` `else` `Then` `And` | the language |
+| Keyword | as is, any case | `Policy:` `Definitions:` `Rule:` `on` `if` `else if` `else` `then` `and` | the language |
 | Connective | as is | `to` `the` `is` `is not` `and` `or` `not` `with` `of` `until` `after` `before` | the language (a closed list) |
 | Construct | `<…>` | `<task created>` `<assign>` `<fewest open tasks>` `<licensed in>` | OWF, the Policies add-on, or the application |
 | Context variable | `${…}` | `${data.days}` `${actors.requestor}` `${task.priority}` `${user}` | the case, as the model's expressions name it |
@@ -55,7 +54,8 @@ and its hover says what it is and who owns it.
 
 ## Where policies are
 
-* `policies/<Name>.rules` in the models folder: one policy; `Scope: task` (about a task) or `Scope: case` (about the case).
+* `policies/<Name>.rules` in the models folder: one policy. Where it is attached says what it is about: a task (on a user
+  task) or the case (on a process).
 * A user task attaches policies with `owf:policy="Approval, Field service"`; a process with `owf:policy` on the process,
   for every task of it and its case's events. A policy never names a task.
 * `common.rules` in the models folder: definitions and rules for every task.
@@ -72,12 +72,14 @@ decided, the timers waiting); **Keep these** puts them in place of the `?` and r
 
 ## Rules
 
-* **When**: an event (`<task created>` … `<task completed>`, `<case started>`, `<case cancelled>`, `<case hung>`), a
+* **A rule**: `on <event>`, `if … and …` (or none), `then <action>`, `and <action>`; `else if`, `else`. Two kinds: work
+  (an event or a time; `<assign>`, `<notify>` …) and access (a request; `<allow>`, `<deny>`).
+* **on**: one or more events, comma separated: an event (`<task created>` … `<task completed>`, `<case started>`, `<case cancelled>`, `<case hung>`), a
   request (`<completion requested>`, `<view requested>` …), a time after an event (`2 working days after <task
   created>`), before a date (`1 day before <due date>`), or a calendar time (`<last working day of the month> at 17:00`),
   with `until <task claimed>` to cancel it.
-* **Conditions**: `And <condition>`, or the branches `if` / `else if` / `else` (one decision, each branch its own
-  `Then`). Comparisons `is`, `is not`, `>`, `<`, `>=`, `<=`, `includes`, `is provided`; a concept by name; `a 'x'
+* **Conditions**: on `if` (`and` on the next line goes on with it), with `else if` / `else` branches (one decision, each
+  branch its own `then`). Comparisons `is`, `is not`, `>`, `<`, `>=`, `<=`, `includes`, `is provided`; a concept by name; `a 'x'
   exists`, `no 'x' exists`; `and`, `or`, `not`, parentheses; any `${…}` expression.
 * **Actions**: `<assign>` to a resource (to a user: the assignee; to a role or group: offered to its members), `or to …
   if there is none`, then `<prefer previous handler>`, `<fewest open tasks>`; `<escalate>`; `<set due date>`,

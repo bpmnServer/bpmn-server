@@ -96,12 +96,12 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 
 /** OWF core's and the Policies add-on's constructs. */
 export const CORE_CONSTRUCTS: Construct[] = [
-    ...TASK_EVENTS.map(([name, what]) => core(name, 'event', 'Events/Task', `the task is ${what}; its date: when it was`, { task: what, example: `When <${name}>` })),
-    ...CASE_EVENTS.map(([name, what]) => core(name, 'event', 'Events/Case', name === 'case hung' ? 'a step started and did not finish (HUNG_AFTER_MINUTES); its date: when the step started' : `the case ${name.slice(5)}; its date: when it did`, { case: what, example: `When <${name}>` })),
-    ...REQUESTS.map(([name, action]) => core(name, 'request', 'Events/Requests', `someone asks to ${action === 'see' ? 'see the case' : action === 'data' ? 'see its data' : action === 'events' ? 'fire its events' : action + ' the ' + (action === 'restart' ? 'case' : 'task')}: answered with <allow> or <deny>; \${user} is who asks`, { request: action, example: `When <${name}>` })),
-    core('due date', 'date', 'Times/Dates', "the task's due date (a date, not an event)", { date: 'due', example: 'When 1 working day before <due date>' }),
+    ...TASK_EVENTS.map(([name, what]) => core(name, 'event', 'Events/Task', `the task is ${what}; its date: when it was`, { task: what, example: `on <${name}>` })),
+    ...CASE_EVENTS.map(([name, what]) => core(name, 'event', 'Events/Case', name === 'case hung' ? 'a step started and did not finish (HUNG_AFTER_MINUTES); its date: when the step started' : `the case ${name.slice(5)}; its date: when it did`, { case: what, example: `on <${name}>` })),
+    ...REQUESTS.map(([name, action]) => core(name, 'request', 'Events/Requests', `someone asks to ${action === 'see' ? 'see the case' : action === 'data' ? 'see its data' : action === 'events' ? 'fire its events' : action + ' the ' + (action === 'restart' ? 'case' : 'task')}: answered with <allow> or <deny>; \${user} is who asks`, { request: action, example: `on <${name}>` })),
+    core('due date', 'date', 'Times/Dates', "the task's due date (a date, not an event)", { date: 'due', example: 'on 1 working day before <due date>' }),
     core('follow-up date', 'date', 'Times/Dates', "the task's follow-up date", { date: 'followUp' }),
-    core('last working day of the month', 'calendar', 'Times/Calendar', 'each month, its last working day', { every: 'month-end', example: 'When <last working day of the month> at 17:00' }),
+    core('last working day of the month', 'calendar', 'Times/Calendar', 'each month, its last working day', { every: 'month-end', example: 'on <last working day of the month> at 17:00' }),
     core('first working day of the month', 'calendar', 'Times/Calendar', 'each month, its first working day', { every: 'month-start' }),
     core('every day', 'calendar', 'Times/Calendar', 'each day', { every: 'day' }),
     core('every working day', 'calendar', 'Times/Calendar', 'each working day (Monday to Friday)', { every: 'working day' }),
@@ -115,8 +115,8 @@ export const CORE_CONSTRUCTS: Construct[] = [
     addOn('remind', 'action', 'Actions/Messages', 'reminds resources of the task', { example: '<remind> ${actors.assignee}' }),
     addOn('set', 'action', 'Actions/Data', 'sets a case field', { example: '<set> ${data.charge} to 25' }),
     addOn('record', 'action', 'Actions/Data', 'writes a line in the Rationale', { example: '<record> "checked"' }),
-    addOn('allow', 'action', 'Actions/Access', 'answers a request: allowed (a deny wins)', { example: 'Then <allow>' }),
-    addOn('deny', 'action', 'Actions/Access', 'answers a request: refused, 403', { example: 'Then <deny>' }),
+    addOn('allow', 'action', 'Actions/Access', 'answers a request: allowed (a deny wins)', { example: 'then <allow>' }),
+    addOn('deny', 'action', 'Actions/Access', 'answers a request: refused, 403', { example: 'then <deny>' }),
     addOn('prefer previous handler', 'criterion', 'Choosing one', 'of those who qualify: whoever handled the task last, first'),
     addOn('fewest open tasks', 'criterion', 'Choosing one', 'of those who qualify: the one with the fewest open tasks'),
     addOn('nearest to', 'criterion', 'Choosing one', 'of those who qualify: the nearest to a place ("lat,lng")', { takes: 'place', example: '<nearest to> ${data.site}' }),

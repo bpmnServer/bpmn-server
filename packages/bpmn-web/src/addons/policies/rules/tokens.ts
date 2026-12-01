@@ -57,7 +57,10 @@ export function expressionProblem(code: string): string | null {
     catch (error) { return `\${${code}}: ${error?.message ?? error}`; }
 }
 
-export const KEYWORD = /^(Policy:|Scope:|Definitions:|Rule:|When|And|Then|But|If|if|else\s+if|else)(?=\s|$)/;
+/** A line's keyword: the policy's headings, and a rule's steps, in any case (on, if, else if, else, then, and; When and Scope: of before, to say so). */
+export const KEYWORD = /^(Policy:|Scope:|Definitions:|Rule:|[Oo]n|[Ww]hen|[Aa]nd|[Tt]hen|[Bb]ut|[Ii]f|[Ee]lse\s+if|[Ee]lse)(?=\s|$)/;
+/** A rule step's keyword, as written lower case: on, if, else if, else, then, and. */
+export const stepWord = (keyword: string) => keyword.toLowerCase().replace(/\s+/g, ' ');
 
 /** Whether a policy's text is written in the notation (it says its Scope), or in the first plain sentences. */
-export const isNotation = (text: string) => /^\s*Scope:\s*\w+/m.test(String(text ?? ''));
+export const isNotation = (text: string) => /^\s*(on\s|Scope:|When\s+<)|<[a-z][^<>]*>/m.test(String(text ?? ''));

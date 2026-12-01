@@ -5,7 +5,7 @@
  */
 import FS from 'node:fs';
 import path from 'node:path';
-import { rulePolicyNames, policySet, policyFileOf, testRules, tokenize, termName, isLookup, isNotation, vocabularyOf, type RuleSet, type Vocabulary } from '../index.js';
+import { rulePolicyNames, policySet, policyFileOf, testRules, tokenize, termName, isLookup, isNotation, KEYWORD, vocabularyOf, type RuleSet, type Vocabulary } from '../index.js';
 
 export interface PolicySummary {
     name: string;
@@ -113,7 +113,7 @@ export function policyLines(text: string, terms: string[] = []): PolicyLine[] {
     }) as PolicyLine[];
 }
 
-const NOTATION_KEYWORD = /^(Policy:|Scope:|Definitions:|Rule:|When|And|Then|But|If|if|else\s+if|else)(?=\s|$)/;
+const NOTATION_KEYWORD = KEYWORD;
 
 /**
  * A policy in the notation (docs/design/policy-language.md), line by line, as a reader sees it: each element without its

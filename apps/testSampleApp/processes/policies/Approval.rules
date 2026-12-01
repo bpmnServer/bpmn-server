@@ -2,7 +2,6 @@
 # (owf:policy="Approval"): it never names the task, so any approval task of any process can use it.
 # The requestor is the actor of the process's start event (owf:actor="requestor").
 Policy: Approval
-Scope: task
 
 # Each definition says what it is: when … a condition of the case; the … a resource (who); a resource whose … a
 # qualifier (who qualifies). A resource is used with the, a qualifier with a.
@@ -13,30 +12,30 @@ Definitions:
   - 'HR officer' : a resource whose @groups includes "HR"
 
 Rule: Who approves
-  When <task created>
+  on <task created>
     if 'long leave'
-      Then <assign> to role "HR"
-      And <set priority> to "high"
-      And <set due date> to 2 working days
+      then <assign> to role "HR"
+      and <set priority> to "high"
+      and <set due date> to 2 working days
     else
-      Then <assign> to the 'approver'
+      then <assign> to the 'approver'
         or to role "HR" if there is none
-      And <set due date> to 2 working days
+      and <set due date> to 2 working days
 
 Rule: Remind before it is due
-  When 1 day before <due date>
-  Then <remind> ${actors.assignee}
+  on 1 day before <due date>
+  then <remind> ${actors.assignee}
 
 Rule: Late approval goes up
-  When 2 days after <task created>
-  Then <escalate> to the 'senior approver'
-  And <notify> the 'approver' with "Your approval of ${actors.requestor}'s leave was passed to ${actors.assignee}"
+  on 2 days after <task created>
+  then <escalate> to the 'senior approver'
+  and <notify> the 'approver' with "Your approval of ${actors.requestor}'s leave was passed to ${actors.assignee}"
 
 Rule: Month end
-  When <last working day of the month> at 17:00
-  Then <remind> ${actors.assignee}
+  on <last working day of the month> at 17:00
+  then <remind> ${actors.assignee}
 
 Rule: Who may complete it
-  When <completion requested>
+  on <completion requested>
     if ${user} is not ${actors.assignee} and ${user} is not a 'HR officer'
-      Then <deny>
+      then <deny>

@@ -692,13 +692,12 @@ export class Model extends Common {
         // (<Name>.rules.feature), edited as text on their own page; Save checks it, Test runs its scenarios
         const featureFileOf = (name: string) => policyFileOf(bpmnServer.configuration.definitionsPath, name).replace(/\.rules$/, '.rules.feature');
         const starterPolicy = (name: string) => `Policy: ${name}
-Scope: task
 
 Rule: Who does it
-  When <task created>
-  Then <assign> to @manager-of \${actors.initiator}
+  on <task created>
+  then <assign> to @manager-of \${actors.initiator}
     or to role "Managers" if there is none
-  And <set due date> to 2 working days
+  and <set due date> to 2 working days
 `;
         const starterFeature = (name: string) => `Feature: ${name}
   Background:

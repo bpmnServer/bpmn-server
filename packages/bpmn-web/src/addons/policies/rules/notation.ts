@@ -12,8 +12,8 @@ import { vocabularyOf, type Construct, type Vocabulary } from './vocabulary.js';
 
 // ---- tokens (tokens.ts: the same in the editor's page)
 
-import { tokenize, splitLookups, termName, isLookup, CONNECTIVES, SIMPLE, expressionProblem, KEYWORD, isNotation, type PolicyToken, type PolicyTokenType } from './tokens.js';
-export { tokenize, splitLookups, termName, isLookup, CONNECTIVES, SIMPLE, expressionProblem, KEYWORD, isNotation };
+import { tokenize, splitLookups, stepWord, termName, isLookup, CONNECTIVES, SIMPLE, expressionProblem, KEYWORD, isNotation, type PolicyToken, type PolicyTokenType } from './tokens.js';
+export { tokenize, splitLookups, stepWord, termName, isLookup, CONNECTIVES, SIMPLE, expressionProblem, KEYWORD, isNotation };
 export type { PolicyToken, PolicyTokenType };
 
 // ---- reading the text into statements
@@ -40,7 +40,8 @@ function statements(text: string, problems: Problem[], file: string) {
         }
         const k = KEYWORD.exec(trimmed);
         if (k && k[1] === 'Policy:') { name = trimmed.slice(7).trim(); mode = 'none'; current = null; return; }
-        if (k && k[1] === 'Scope:') { scope = trimmed.slice(6).trim(); return; }
+        // Scope: of before: where a policy is attached says it now
+        if (k && k[1] === 'Scope:') { scope = trimmed.slice(6).trim(); problems.push({ severity: 'error', line, message: 'Scope: is not written: where the policy is attached says it (a task, or a process)', file }); return; }
         if (k && k[1] === 'Definitions:') { mode = 'definitions'; current = null; return; }
         if (k && k[1] === 'Rule:') { mode = 'rule'; current = null; rules.push({ name: trimmed.slice(5).trim(), line, steps: [] }); return; }
         if (mode === 'definitions') {
@@ -54,14 +55,16 @@ function statements(text: string, problems: Problem[], file: string) {
         }
         if (mode === 'rule') {
             const rule = rules[rules.length - 1];
-            if (k) {
-                const keyword = k[1].replace(/\s+/g, ' ');
+            const word = k ? stepWord(k[1]) : '';
+            // and: an action after then; before it, the condition above goes on
+            const continues = word === 'and' && !!current && ['if', 'else if'].includes(current.keyword);
+            if (k && !continues) {
                 const rest = trimmed.slice(k[1].length);
-                current = { keyword, tokens: tokenize(rest), text: rest.trim(), line };
+                current = { keyword: word === 'but' ? 'and' : word, tokens: tokenize(rest), text: rest.trim(), line };
                 rule.steps.push(current);
             }
             else if (current) { current.tokens.push(...tokenize(trimmed)); current.text += ' ' + trimmed; }
-            else problems.push({ severity: 'error', line, message: `a rule's line starts with When, if, else, Then or And: "${trimmed}"`, file });
+            else problems.push({ severity: 'error', line, message: `a rule's line starts with on, if, else, then or and: "${trimmed}"`, file });
             return;
         }
         problems.push({ severity: 'error', line, message: `not part of a rule or a definition: "${trimmed}"`, file });
@@ -632,8 +635,6 @@ export function compileNotation(text: string, file = 'policy', common?: RuleSet 
     const problems: Problem[] = [];
     const say = (line: number, message: string, severity: Problem['severity'] = 'error') => problems.push({ severity, line, message, file });
     const read = statements(text, problems, file);
-    if (!read.scope) say(1, 'Scope: task or case');
-    else if (!/^(task|case)$/i.test(read.scope)) say(1, `Scope: task or case, not "${read.scope}"`);
 
     // definitions: every term first (they may refer to each other), then each compiled
     const formOf = (d: RuleDefinition): Form => d.kind !== 'people' ? d.kind : (d as any).criteria ? 'qualifier' : 'resource';
@@ -677,17 +678,23 @@ export function compileNotation(text: string, file = 'policy', common?: RuleSet 
         if (names.has(r.name)) say(r.line, `two rules are named "${r.name}"`);
         names.add(r.name);
         const [first, ...rest] = r.steps;
-        if (!first || first.keyword !== 'When') { say(r.line, `rule "${r.name}": it starts with When`); continue; }
+        if (first?.keyword === 'when') { say(first.line, `rule "${r.name}": write on, not When: on ${first.text}`); continue; }
+        if (!first || first.keyword !== 'on') { say(r.line, `rule "${r.name}": it starts with on <event>`); continue; }
         let ok = true;
         const fail = (st: Statement, message: string) => { say(st.line, `rule "${r.name}": ${message}`); ok = false; };
         for (const st of r.steps) strayWords(st, vocabulary, m => fail(st, m));
-        let when: EventSpec | null = null;
-        try { when = event(new Parse(first.tokens, vocabulary, terms, m => fail(first, m))); }
+        // on <event>[, <event> …]: the rule for each
+        const whens: EventSpec[] = [];
+        const parts: PolicyToken[][] = [[]];
+        for (const t of first.tokens) if (t.t === 'punct' && t.v === ',') parts.push([]); else parts[parts.length - 1].push(t);
+        try { for (const part of parts) whens.push(event(new Parse(part, vocabulary, terms, m => fail(first, m)))); }
         catch (error) { fail(first, error.message); continue; }
+        if (new Set(whens.map(w => w.on === 'request')).size > 1) { fail(first, 'a request and an event are not answered by one rule: a rule each'); continue; }
+        const when = whens[0];
         const isRequest = when.on === 'request';
         // ${user} is the person asking: a request's only
         for (const st of r.steps)
-            if (!isRequest && st.tokens.some(t => t.t === 'var' && varName(t) === 'user')) fail(st, '${user} exists only in a request (When <… requested>)');
+            if (!isRequest && st.tokens.some(t => t.t === 'var' && varName(t) === 'user')) fail(st, '${user} exists only in a request (on <… requested>)');
 
         const common_: CondSpec[] = [], commonTexts: string[] = [];
         const branches: { cond?: CondSpec; text: string; label: string; actions: ActionSpec[] }[] = [];
@@ -695,7 +702,7 @@ export function compileNotation(text: string, file = 'policy', common?: RuleSet 
         for (const st of rest) {
             const p = new Parse(st.tokens, vocabulary, terms, m => fail(st, m));
             try {
-                if (st.keyword === 'if' || st.keyword === 'If' || st.keyword === 'else if') {
+                if (st.keyword === 'if' || st.keyword === 'else if') {
                     if ((st.keyword === 'else if') !== (branches.length > 0)) throw new Error(st.keyword === 'else if' ? 'else if follows an if' : 'one if per rule; then else if');
                     const cond = condition(p); p.end();
                     branches.push({ cond, text: st.text, label: `${st.keyword.toLowerCase()} ${st.text}`, actions: [] });
@@ -707,17 +714,15 @@ export function compileNotation(text: string, file = 'policy', common?: RuleSet 
                     branches.push({ text: '', label: 'else', actions: [] });
                     actions = null;
                 }
-                else if (st.keyword === 'Then') {
+                else if (st.keyword === 'then') {
                     actions = branches.length ? branches[branches.length - 1].actions : (actions ?? []);
                     if (!branches.length && !rules.some(() => false)) (actions as any).__top = true;
                     actions.push(action(p, st.text, st.line, st.table));
                     if (!branches.length) (branches as any).top = actions;
                 }
-                else if (st.keyword === 'And' || st.keyword === 'But') {
+                else if (st.keyword === 'and') {
                     if (actions) { actions.push(action(p, st.text, st.line, st.table)); continue; }
-                    if (branches.length) throw new Error('a condition of a branch goes on its if');
-                    const cond = condition(p); p.end();
-                    common_.push(cond); commonTexts.push(st.text);
+                    throw new Error('and adds an action after then; a condition goes on an if: if … and …');
                 }
                 else throw new Error(`"${st.keyword}" is not expected here`);
             }
@@ -735,11 +740,12 @@ export function compileNotation(text: string, file = 'policy', common?: RuleSet 
         }
         else made.push({ name: r.name, conditions: common_, texts: commonTexts, actions: top ?? [] });
         for (const m of made) {
-            if (!m.actions.length) { say(r.line, `rule "${m.name}": it does nothing (no Then)`); continue; }
+            if (!m.actions.length) { say(r.line, `rule "${m.name}": it does nothing (no then)`); continue; }
             const answers = m.actions.filter(a => a.verb === 'allow' || a.verb === 'deny');
             if (isRequest && !answers.length) { say(r.line, `rule "${m.name}": a request is answered with <allow> or <deny>`); continue; }
-            if (!isRequest && answers.length) { say(answers[0].line, `rule "${m.name}": <allow> and <deny> answer a request (When <… requested>)`); continue; }
-            rules.push({ name: m.name, line: r.line, file, common: /(^|[\\/])common\.rules$/i.test(file), when: when!, conditions: m.conditions, conditionTexts: m.texts, actions: m.actions });
+            if (!isRequest && answers.length) { say(answers[0].line, `rule "${m.name}": <allow> and <deny> answer a request (on <… requested>)`); continue; }
+            whens.forEach((w, i) => rules.push({ name: whens.length > 1 && i ? `${m.name} (on ${parts[i].map(t => t.v).join(' ')})` : m.name, line: r.line, file,
+                common: /(^|[\\/])common\.rules$/i.test(file), when: w, conditions: m.conditions, conditionTexts: m.texts, actions: m.actions }));
         }
     }
     // a ${data.x} that none of the models attaching the policy knows (a typo, most often): a warning on its line

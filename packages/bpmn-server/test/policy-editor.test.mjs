@@ -20,7 +20,7 @@ const MODEL = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/201005
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'owf-editor-'));
 fs.writeFileSync(path.join(folder, 'Leave.bpmn'), MODEL);
 const vocabulary = vocabularyOf(folder, 'Approval');
-const head = "Policy: Approval\nScope: task\n\nDefinitions:\n  - 'long leave' : when ${data.days} > 10\n\nRule: Who approves\n";
+const head = "Policy: Approval\n\nDefinitions:\n  - 'long leave' : when ${data.days} > 10\n\nRule: Who approves\n";
 /** The labels offered at the end of `text`. */
 const at = text => completionsAt(text, text.length, vocabulary, compileRules(text, 'Approval', null, folder)).options.map(o => o.label);
 
@@ -49,66 +49,66 @@ test('the vocabulary as a tree: Case data holds the fields and the actors, by wh
 
 test('what may come next: only what the grammar allows at the place', () => {
     assert.deepEqual(at(''), ['Policy: …']);
-    assert.deepEqual(at('Policy: X\n'), ['Scope: task', 'Scope: case']);
-    const afterWhen = at(head + '  When ');
+    assert.deepEqual(at('Policy: X\n'), ['Definitions:', 'Rule: …']);
+    const afterWhen = at(head + '  on ');
     assert.ok(afterWhen.includes('task created') && afterWhen.includes('completion requested') && afterWhen.includes('every monday'));
-    assert.ok(!afterWhen.includes('assign'), 'no action after When');
-    assert.deepEqual(at(head + '  When 2 days '), ['after', 'before']);
-    assert.deepEqual(at(head + '  When <task created>\n  '), ['And … (a condition)', 'if …', 'Then …', 'Rule: …']);
-    assert.deepEqual(at(head + '  When 2 days after <task created>\n  ')[0], 'until …');
+    assert.ok(!afterWhen.includes('assign'), 'no action after on');
+    assert.deepEqual(at(head + '  on 2 days '), ['after', 'before']);
+    assert.deepEqual(at(head + '  on <task created>\n  '), ['if …', 'then …', 'Rule: …']);
+    assert.deepEqual(at(head + '  on 2 days after <task created>\n  ')[0], 'until …');
     // conditions: the case's data, the resource terms, the concepts, the actors; then a comparison; then a value
-    const condition = at(head + '  When <task created>\n  if ');
+    const condition = at(head + '  on <task created>\n  if ');
     for (const x of ['${data.days}', '@manager-of …', "'long leave'", '${actors.requestor}', 'not']) assert.ok(condition.includes(x), x);
-    assert.ok(at(head + '  When <task created>\n  And ${data.days} ').includes('>'));
-    assert.ok(at(head + '  When <task created>\n  And ${data.days} > ').includes('a number'));
-    assert.deepEqual(at(head + "  When <task created>\n  if 'long leave' "), ['and', 'or']);
+    assert.ok(at(head + '  on <task created>\n  if ${data.days} ').includes('>'));
+    assert.ok(at(head + '  on <task created>\n  if ${data.days} > ').includes('a number'));
+    assert.deepEqual(at(head + "  on <task created>\n  if 'long leave' "), ['and', 'or']);
     // actions: not allow or deny outside a request; to whom; how one is chosen
-    const actions = at(head + '  When <task created>\n  Then ');
+    const actions = at(head + '  on <task created>\n  then ');
     assert.ok(actions.includes('assign') && !actions.includes('allow'));
-    assert.ok(at(head + '  When <completion requested>\n  Then ').includes('deny'));
-    assert.deepEqual(at(head + '  When <task created>\n  Then <assign> '), ['to']);
-    const to = at(head + '  When <task created>\n  Then <assign> to ');
+    assert.ok(at(head + '  on <completion requested>\n  then ').includes('deny'));
+    assert.deepEqual(at(head + '  on <task created>\n  then <assign> '), ['to']);
+    const to = at(head + '  on <task created>\n  then <assign> to ');
     for (const x of ['role "…"', '${actors.approver}', '@manager-of …']) assert.ok(to.includes(x), x);
     assert.ok(!to.includes('${user}'), '${user}: a request\'s only');
-    assert.deepEqual(at(head + '  When <task created>\n  Then <assign> to role "HR" '), ['prefer previous handler', 'fewest open tasks', 'nearest to', 'or to … if there is none']);
+    assert.deepEqual(at(head + '  on <task created>\n  then <assign> to role "HR" '), ['prefer previous handler', 'fewest open tasks', 'nearest to', 'or to … if there is none']);
     // a definition: after its colon, the resource terms
     // a definition: after its colon, what it is; then, by that, what its meaning may hold
-    assert.deepEqual(at("Policy: A\nScope: task\nDefinitions:\n  - 'x' : "), ['when … (a condition)', 'the … (a resource)', 'a resource whose … (a qualifier)']);
-    assert.ok(at("Policy: A\nScope: task\nDefinitions:\n  - 'x' : a resource whose ").includes('@skills includes …'));
-    assert.ok(at("Policy: A\nScope: task\nDefinitions:\n  - 'x' : when ").includes('${data.days}'));
-    assert.ok(!at("Policy: A\nScope: task\nDefinitions:\n  - 'x' : when ").includes('@skills includes …'), 'a condition is of the case');
-    assert.ok(at("Policy: A\nScope: task\nDefinitions:\n  - 'x' : the ").includes('@manager-of …'));
+    assert.deepEqual(at("Policy: A\nDefinitions:\n  - 'x' : "), ['when … (a condition)', 'the … (a resource)', 'a resource whose … (a qualifier)']);
+    assert.ok(at("Policy: A\nDefinitions:\n  - 'x' : a resource whose ").includes('@skills includes …'));
+    assert.ok(at("Policy: A\nDefinitions:\n  - 'x' : when ").includes('${data.days}'));
+    assert.ok(!at("Policy: A\nDefinitions:\n  - 'x' : when ").includes('@skills includes …'), 'a condition is of the case');
+    assert.ok(at("Policy: A\nDefinitions:\n  - 'x' : the ").includes('@manager-of …'));
 });
 
 test('the + of a line follows the rule: a branch has its own Then; an assignment goes on on the next line', () => {
-    const branch = head + "  When <task created>\n    if 'long leave'\n";
-    assert.deepEqual(at(branch), ['Then …', 'Rule: …']);
-    assert.deepEqual(at(branch + '      Then <assign> to role "HR"\n'),
-        ['prefer previous handler', 'fewest open tasks', 'nearest to', 'or to … if there is none', 'And … (an action)', 'else if …', 'else', 'Rule: …']);
-    assert.deepEqual(at(branch + '      Then <notify> role "HR" with "x"\n    else\n      Then <record> "y"\n'), ['And … (an action)', 'Rule: …']);
+    const branch = head + "  on <task created>\n    if 'long leave'\n";
+    assert.deepEqual(at(branch), ['and … (more of the condition)', 'then …', 'Rule: …']);
+    assert.deepEqual(at(branch + '      then <assign> to role "HR"\n'),
+        ['prefer previous handler', 'fewest open tasks', 'nearest to', 'or to … if there is none', 'and … (an action)', 'else if …', 'else', 'Rule: …']);
+    assert.deepEqual(at(branch + '      then <notify> role "HR" with "x"\n    else\n      then <record> "y"\n'), ['and … (an action)', 'Rule: …']);
 });
 
 test('the element being typed is replaced by the choice; a closed one is not', () => {
-    assert.equal(partialAt('  When <task cr'), '<task cr');
+    assert.equal(partialAt('  on <task cr'), '<task cr');
     assert.equal(partialAt('  if ${data.da'), '${data.da');
     assert.equal(partialAt("  if 'long le"), "'long le");
     assert.equal(partialAt("  if 'long leave' "), '');
-    assert.equal(partialAt('  Then <assign> to role "HR" '), '');
-    assert.equal(partialAt('  Then <assign> to @mana'), '@mana');
+    assert.equal(partialAt('  then <assign> to role "HR" '), '');
+    assert.equal(partialAt('  then <assign> to @mana'), '@mana');
     assert.equal(partialAt('  Then ass'), 'ass');
-    assert.equal(completionsAt(head + '  When <task cr', (head + '  When <task cr').length, vocabulary, null).partial, '<task cr');
+    assert.equal(completionsAt(head + '  on <task cr', (head + '  on <task cr').length, vocabulary, null).partial, '<task cr');
 });
 
 test('a lookup is one element, @manager-of; the spaced form of before reads the same', () => {
-    const lookup = "Policy: P\nScope: task\n\nDefinitions:\n  - 'approver' : the @manager-of ${actors.requestor}\n\nRule: R\n  When <task created>\n  Then <assign> to @manager-of the 'approver'\n";
+    const lookup = "Policy: P\n\nDefinitions:\n  - 'approver' : the @manager-of ${actors.requestor}\n\nRule: R\n  on <task created>\n  then <assign> to @manager-of the 'approver'\n";
     const spaced = lookup.replace(/-of /g, ' of ');
     const a = compileRules(lookup, 'P'), b = compileRules(spaced, 'P');
     assert.deepEqual(a.problems, []);
     assert.deepEqual(a.definitions.get('approver').who, b.definitions.get('approver').who);
     assert.deepEqual(a.rules[0].actions.map(x => x.who), b.rules[0].actions.map(x => x.who));
     assert.deepEqual(a.definitions.get('approver').who, [{ kind: 'of', rel: 'manager', of: { kind: 'actor', name: 'requestor' } }]);
-    assert.equal(partialAt('  Then <assign> to @manager-'), '@manager-');
-    assert.ok(at(head + '  When <task created>\n  Then <assign> to @manager-of ').includes('${actors.requestor}'), 'after a lookup: a resource');
+    assert.equal(partialAt('  then <assign> to @manager-'), '@manager-');
+    assert.ok(at(head + '  on <task created>\n  then <assign> to @manager-of ').includes('${actors.requestor}'), 'after a lookup: a resource');
 });
 
 test("a designer's term: policies/vocabulary.json; a resource term the application is to implement, a case field", () => {
@@ -128,15 +128,14 @@ test("a designer's term: policies/vocabulary.json; a resource term the applicati
 
 test("a test's steps, for a reader: each by its rule's number and name; a timer says what its time is counted from", async () => {
     const rules = `Policy: Watch
-Scope: case
 
 Rule: A cancelled case
-  When <case cancelled>
-  Then <record> "cancelled"
+  on <case cancelled>
+  then <record> "cancelled"
 
 Rule: A case open too long
-  When 5 days after <case started>
-  Then <record> "still open"
+  on 5 days after <case started>
+  then <record> "still open"
 `;
     const feature = `Feature: Watch
   Scenario: Cancelled before it is late
@@ -157,7 +156,7 @@ Rule: A case open too long
 });
 
 test('a test\'s checks: each Then step (and its And), held or not, and what was found', async () => {
-    const rules = 'Policy: P\nScope: task\n\nRule: R\n  When <task created>\n  Then <assign> to role "HR"\n  And <set priority> to "high"\n';
+    const rules = 'Policy: P\n\nRule: R\n  on <task created>\n  then <assign> to role "HR"\n  and <set priority> to "high"\n';
     const feature = 'Feature: P\n  Scenario: S\n    Given a task with "days" = 3\n    When the task is created\n    Then it is assigned to "HR"\n    And it is low\n';
     const [s] = (await testRules({ rules, feature, file: 'P' })).scenarios;
     assert.deepEqual(s.checks.map(c => [c.step, c.passed]), [['Then it is assigned to "HR"', true], ['And it is low', false]]);
@@ -167,38 +166,38 @@ test('a test\'s checks: each Then step (and its And), held or not, and what was 
 });
 
 test('a definition says what it is: when (a condition), the (a resource), a resource whose (a qualifier); each use checked', () => {
-    const defs = `Policy: P\nScope: task\n\nDefinitions:\n  - 'long leave' : when \${data.days} > 10\n  - 'approver' : the @manager-of \${actors.requestor}\n  - 'tech' : a resource whose @groups includes "Techs"\n  - 'limit' : 10\n\n`;
-    const ok = compileRules(defs + `Rule: R\n  When <task created>\n    if 'long leave' and a 'tech' exists\n      Then <assign> to a 'tech'\n    else\n      Then <assign> to the 'approver'\n\nRule: Q\n  When <completion requested>\n    if \${user} is not a 'tech' and \${user} is not the 'approver'\n      Then <deny>`, 'P');
+    const defs = `Policy: P\n\nDefinitions:\n  - 'long leave' : when \${data.days} > 10\n  - 'approver' : the @manager-of \${actors.requestor}\n  - 'tech' : a resource whose @groups includes "Techs"\n  - 'limit' : 10\n\n`;
+    const ok = compileRules(defs + `Rule: R\n  on <task created>\n    if 'long leave' and a 'tech' exists\n      then <assign> to a 'tech'\n    else\n      then <assign> to the 'approver'\n\nRule: Q\n  on <completion requested>\n    if \${user} is not a 'tech' and \${user} is not the 'approver'\n      then <deny>`, 'P');
     assert.deepEqual(ok.problems.filter(p => p.severity === 'error'), []);
     assert.equal(ok.definitions.get('tech').criteria.length, 1);
     assert.equal(ok.definitions.get('approver').who[0].rel, 'manager');
     const errors = text => compileRules(defs + text, 'P').problems.filter(p => p.severity === 'error').map(p => p.message);
-    const rule = body => `Rule: R\n  When <task created>\n${body}`;
-    assert.match(errors(rule(`  Then <assign> to the 'tech'`))[0], /'tech' is a qualifier: a 'tech'/);
-    assert.match(errors(rule(`  Then <assign> to a 'approver'`))[0], /'approver' is a resource: the 'approver'/);
-    assert.match(errors(rule(`    if 'approver'\n      Then <assign> to role "X"`))[0], /'approver' is a resource, not a condition/);
-    assert.match(errors(rule(`  Then <assign> to the 'long leave'`))[0], /'long leave' is a condition/);
+    const rule = body => `Rule: R\n  on <task created>\n${body}`;
+    assert.match(errors(rule(`  then <assign> to the 'tech'`))[0], /'tech' is a qualifier: a 'tech'/);
+    assert.match(errors(rule(`  then <assign> to a 'approver'`))[0], /'approver' is a resource: the 'approver'/);
+    assert.match(errors(rule(`    if 'approver'\n      then <assign> to role "X"`))[0], /'approver' is a resource, not a condition/);
+    assert.match(errors(rule(`  then <assign> to the 'long leave'`))[0], /'long leave' is a condition/);
     // unmarked: an error on its own line, saying how to write it; its uses not errors too
-    const unmarked = compileRules(`Policy: P\nScope: task\n\nDefinitions:\n  - 'approver' : @manager-of \${actors.requestor}\n  - 'tech' : @groups includes "Techs"\n  - 'long' : \${data.days} > 10\n\nRule: R\n  When <task created>\n    if 'long'\n      Then <assign> to a 'tech'\n    else\n      Then <assign> to the 'approver'`, 'P').problems.filter(p => p.severity === 'error');
+    const unmarked = compileRules(`Policy: P\n\nDefinitions:\n  - 'approver' : @manager-of \${actors.requestor}\n  - 'tech' : @groups includes "Techs"\n  - 'long' : \${data.days} > 10\n\nRule: R\n  on <task created>\n    if 'long'\n      then <assign> to a 'tech'\n    else\n      then <assign> to the 'approver'`, 'P').problems.filter(p => p.severity === 'error');
     assert.deepEqual(unmarked.map(p => [p.line, p.message]), [
-        [5, "say what 'approver' is: 'approver' : the …"], [6, "say what 'tech' is: 'tech' : a resource whose …"], [7, "say what 'long' is: 'long' : when …"]]);
+        [4, "say what 'approver' is: 'approver' : the …"], [5, "say what 'tech' is: 'tech' : a resource whose …"], [6, "say what 'long' is: 'long' : when …"]]);
     // a condition is of the case: a candidate's term belongs in a qualifier
-    assert.match(compileRules(`Policy: P\nScope: task\n\nDefinitions:\n  - 'skilled' : when @skills includes "x"\n\nRule: R\n  When <task created>\n    if 'skilled'\n      Then <assign> to role "X"`, 'P').problems[0].message, /@skills is a resource's: of whom .* or a qualifier/);
+    assert.match(compileRules(`Policy: P\n\nDefinitions:\n  - 'skilled' : when @skills includes "x"\n\nRule: R\n  on <task created>\n    if 'skilled'\n      then <assign> to role "X"`, 'P').problems[0].message, /@skills is a resource's: of whom .* or a qualifier/);
 });
 
 test('in [ … ]: one of a list, for case data and for who asks', () => {
-    const set = compileRules(`Policy: P\nScope: task\n\nRule: R\n  When <task created>\n    if \${data.department} in ["Sales", "HR"] and \${data.days} not in [1, 2]\n      Then <assign> to role "X"\n\nRule: Q\n  When <completion requested>\n    if \${user} not in [\${actors.assignee}, \${actors.requestor}]\n      Then <deny>`, 'P');
+    const set = compileRules(`Policy: P\n\nRule: R\n  on <task created>\n    if \${data.department} in ["Sales", "HR"] and \${data.days} not in [1, 2]\n      then <assign> to role "X"\n\nRule: Q\n  on <completion requested>\n    if \${user} not in [\${actors.assignee}, \${actors.requestor}]\n      then <deny>`, 'P');
     assert.deepEqual(set.problems, []);
     assert.deepEqual(set.rules[0].conditions[0].parts.map(c => [c.is, c.field, c.op, c.values.length]), [['field', 'department', 'is', 2], ['field', 'days', 'is not', 2]]);
     assert.deepEqual(set.rules[1].conditions[0], { is: 'askerIs', who: [{ kind: 'role', role: 'assignee' }, { kind: 'actor', name: 'requestor' }], not: true });
-    assert.match(compileRules(`Policy: P\nScope: task\n\nRule: R\n  When <task created>\n    if \${data.x} in "A"\n      Then <assign> to role "X"`, 'P').problems[0].message, /in takes a list in brackets/);
-    assert.ok(at(head + '  When <task created>\n  And ${data.days} ').includes('in […]'));
-    assert.ok(at(head + '  When <completion requested>\n  if ${user} in [').includes('${actors.approver}'), 'in a list of who asks: resources');
-    assert.deepEqual(at(head + '  When <task created>\n  if ${data.days} in [1'), [', …', ']']);
+    assert.match(compileRules(`Policy: P\n\nRule: R\n  on <task created>\n    if \${data.x} in "A"\n      then <assign> to role "X"`, 'P').problems[0].message, /in takes a list in brackets/);
+    assert.ok(at(head + '  on <task created>\n  if ${data.days} ').includes('in […]'));
+    assert.ok(at(head + '  on <completion requested>\n  if ${user} in [').includes('${actors.approver}'), 'in a list of who asks: resources');
+    assert.deepEqual(at(head + '  on <task created>\n  if ${data.days} in [1'), [', …', ']']);
 });
 
 test('Then ?: the checks that hold there, proposed; put in place, each holds', async () => {
-    const rules = `Policy: P\nScope: task\n\nRule: R\n  When <task created>\n  Then <assign> to role "HR"\n  And <set priority> to "high"\n  And <notify> role "HR" with "A new one"\n\nRule: Later\n  When 1 day after <task created>\n  Then <remind> \${actors.candidate}\n`;
+    const rules = `Policy: P\n\nRule: R\n  on <task created>\n  then <assign> to role "HR"\n  and <set priority> to "high"\n  and <notify> role "HR" with "A new one"\n\nRule: Later\n  on 1 day after <task created>\n  then <remind> \${actors.candidate}\n`;
     const feature = `Feature: P\n  Scenario: S\n    Given it is Monday 9:00\n    When the task is created\n    Then ?\n`;
     const [s] = (await testRules({ rules, feature, file: 'P' })).scenarios;
     assert.deepEqual(s.checks, [], 'Then ? is not a check');

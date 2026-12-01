@@ -3,7 +3,7 @@
  * there, from the vocabulary; on an empty line, the next whole step. The editor's completion and its + menus ask it, so
  * they offer nothing the parser would refuse.
  */
-import { tokenize, splitLookups, KEYWORD, type PolicyToken } from './tokens.js';
+import { tokenize, splitLookups, stepWord, KEYWORD, type PolicyToken } from './tokens.js';
 import type { RuleSet } from './language.js';
 import type { Vocabulary } from './vocabulary.js';
 
@@ -40,7 +40,12 @@ function contextAt(text: string, offset: number) {
         if (k?.[1] === 'Rule:') { section = 'rule'; keyword = ''; statement = ''; steps.length = 0; continue; }
         if (k?.[1] === 'Policy:' || k?.[1] === 'Scope:') { keyword = ''; statement = ''; continue; }
         if (section === 'definitions' && trimmed.startsWith('-')) { keyword = '-'; statement = trimmed.slice(1); continue; }
-        if (k) { keyword = k[1].replace(/\s+/g, ' '); statement = trimmed.slice(k[1].length); steps.push(keyword); continue; }
+        if (k) {
+            const w = stepWord(k[1]);
+            // and before then: the condition above goes on
+            if (w === 'and' && ['if', 'else if'].includes(keyword)) { statement += ' ' + trimmed; continue; }
+            keyword = w === 'but' ? 'and' : w; statement = trimmed.slice(k[1].length); steps.push(keyword); continue;
+        }
         statement += ' ' + trimmed;
     }
     const lineEmpty = !current.slice(0, current.length - partial.length).trim();
@@ -53,7 +58,7 @@ export function completionsAt(text: string, offset: number, vocabulary: Vocabula
     for (const name of more) if (!actorList.some(a => a.name === name)) actorList.push({ name, owner: 'a model', help: `the model's actor ${name} (owf:actor)`, where: [] });
     const ctx = contextAt(text, offset);
     const concepts = [...(set?.definitions.values() ?? [])];
-    const isRequest = /When\s+<[^>]*requested>/.test(lastRule(text.slice(0, offset)));
+    const isRequest = /\bon\s+<[^>]*requested>/.test(lastRule(text.slice(0, offset)));
     const opt = (label: string, insert: string, kind: string, help?: string, group?: string): Option => ({ label, insert, kind, help, group });
     const constructs = (kinds: string[], filter: (name: string) => boolean = () => true) => [...vocabulary.constructs.values()]
         .filter(c => kinds.includes(c.kind) && filter(c.name)).map(c => opt(c.name, c.kind === 'calendar' ? `<${c.name}> at 9:00` : `<${c.name}>`, c.kind, c.help, c.group));
@@ -101,19 +106,19 @@ export function completionsAt(text: string, offset: number, vocabulary: Vocabula
         options = lineOptions(ctx.section, ctx.steps, text.slice(0, offset), concepts.length > 0);
         // an assignment goes on, on the next line: how one is chosen, who if there is none
         const action = constructName(t.find(x => x.t === 'construct'));
-        if (['Then', 'And'].includes(ctx.keyword) && ['assign', 'escalate'].includes(action) && t.some(x => word(x, 'to')) && !word(last, 'to', 'or'))
+        if (['then', 'and'].includes(ctx.keyword) && ['assign', 'escalate'].includes(action) && t.some(x => word(x, 'to')) && !word(last, 'to', 'or'))
             options = [...constructs(['criterion']).map(o => o.label === 'nearest to' ? { ...o, insert: o.insert + ' ' } : o),
                 ...(t.some(x => word(x, 'none')) ? [] : [opt('or to … if there is none', 'or to ', 'connective', 'when the lookup gives no one', 'Fallback')]), ...options];
     }
-    else if (ctx.keyword === 'When') {
-        if (!last) options = [...constructs(['event', 'request']), ...constructs(['calendar']),
+    else if (ctx.keyword === 'on') {
+        if (!last || (last.t === 'punct' && last.v === ',')) options = [...constructs(['event', 'request']), ...constructs(['calendar']),
             opt('2 working days after <…>', '2 working days after ', 'time', 'a time after an event', 'Times'), opt('1 day before <due date>', '1 day before <due date>', 'time', 'a time before a date', 'Times')];
         else if (last.t === 'dur') options = [opt('after', 'after ', 'connective', 'counted after an event'), opt('before', 'before ', 'connective', 'counted before a date')];
         else if (word(last, 'after')) options = [...constructs(['event'], n => n.startsWith('task ') || n === 'case started'), ...data().filter(o => /date/i.test(o.label))];
         else if (word(last, 'before')) options = [...constructs(['date']), ...data()];
         else if (word(last, 'until')) options = constructs(['event'], n => n.startsWith('task ') || n === 'case completed' || n === 'case cancelled');
         else if (vocabulary.constructs.get(constructName(last))?.kind === 'calendar') options = [opt('at 9:00', 'at 9:00', 'time', 'at a time of day')];
-        else options = [opt('until <…>', 'until ', 'connective', 'cancelled if this event happens first')];
+        else options = [opt(', <…> (another event)', ', ', 'connective', 'the rule for this event too'), opt('until <…>', 'until ', 'connective', 'cancelled if this event happens first')];
     }
     else if (ctx.keyword === '-') {
         // a definition: after ':', what the concept is (its lead word); then what that kind of meaning may hold
@@ -150,7 +155,7 @@ export function completionsAt(text: string, offset: number, vocabulary: Vocabula
             }
         }
     }
-    else if (['And', 'If', 'if', 'else if'].includes(ctx.keyword) && !(ctx.keyword === 'And' && ctx.steps.includes('Then'))) {
+    else if (['if', 'else if'].includes(ctx.keyword)) {
         if (!last || word(last, 'and', 'or', 'not') || (last.t === 'punct' && last.v === '(')) options = conditionStarts();
         else if (word(last, 'of')) options = resources();
         else if (last.t === 'op' || word(last, 'is', 'includes', 'include')) options = [...values(), ...(word(last, 'is') ? [opt('not', 'not ', 'connective'), opt('provided', 'provided', 'connective')] : [])];
@@ -161,7 +166,7 @@ export function completionsAt(text: string, offset: number, vocabulary: Vocabula
         }
         else options = [opt('and', 'and ', 'connective'), opt('or', 'or ', 'connective')];
     }
-    else if (ctx.keyword === 'Then' || ctx.keyword === 'And' || ctx.keyword === 'But') {
+    else if (ctx.keyword === 'then' || ctx.keyword === 'and') {
         const action = t.find(x => x.t === 'construct');
         const name = constructName(action);
         // an action that takes more (all but allow and deny) leaves a space: what follows is asked next
@@ -194,28 +199,28 @@ function lastRule(before: string): string {
 /** On an empty line: the next whole step there. */
 function lineOptions(section: string, steps: string[], before: string, hasConcepts: boolean): Option[] {
     const opt = (label: string, insert: string, help: string): Option => ({ label, insert, kind: 'step', help, group: 'Steps' });
-    const rule = opt('Rule: …', 'Rule: ', 'a new rule: its name, then When, then Then');
+    const rule = opt('Rule: …', 'Rule: ', 'a new rule: its name, then on, then then');
     if (section === 'top') {
         if (!/^\s*Policy:/m.test(before)) return [opt('Policy: …', 'Policy: ', "the policy's name")];
-        if (!/^\s*Scope:/m.test(before)) return [opt('Scope: task', 'Scope: task', 'its rules apply to a task it is attached to'), opt('Scope: case', 'Scope: case', 'its rules apply to the case it is attached to')];
         return [opt('Definitions:', 'Definitions:\n  - \'', 'the policy\'s concepts'), rule];
     }
     if (section === 'definitions') return [opt("- 'concept' : …", "- '", 'a concept: its name, then its meaning'), rule];
     const out: Option[] = [];
-    const hasWhen = steps.includes('When');
-    // a branch (if / else if / else): its own Then; the steps since the last one say where the rule is
-    const lastBranch = Math.max(...['if', 'If', 'else if', 'else'].map(k => steps.lastIndexOf(k)));
+    const hasOn = steps.includes('on');
+    // a branch (if / else if / else): its own then; the steps since the last one say where the rule is
+    const lastBranch = Math.max(...['if', 'else if', 'else'].map(k => steps.lastIndexOf(k)));
     const branching = lastBranch >= 0, hadElse = steps.includes('else');
     const since = branching ? steps.slice(lastBranch + 1) : steps;
-    const hasThen = since.includes('Then');
-    if (!hasWhen) out.push(opt('When …', 'When ', 'the event, the time or the request'));
+    const hasThen = since.includes('then');
+    const lastStep = steps[steps.length - 1];
+    if (!hasOn) out.push(opt('on …', 'on ', 'the event, the time or the request'));
     else {
-        const lastStep = steps[steps.length - 1];
-        if (lastStep === 'When' && /(after|before)\s+<[^>]+>\s*$|<[^>]*>\s+at\s+\d/.test(before.trimEnd())) out.push(opt('until …', 'until ', 'cancelled if this event happens first'));
-        if (!branching && !hasThen) out.push(opt('And … (a condition)', 'And ', 'a condition: all must hold'), opt('if …', 'if ', 'a branch: one decision, its own Then'), opt('Then …', 'Then ', 'the action'));
-        else if (branching && !hasThen) out.push(opt('Then …', 'Then ', "the branch's action"));
+        if (lastStep === 'on' && /(after|before)\s+<[^>]+>\s*$|<[^>]*>\s+at\s+\d/.test(before.trimEnd())) out.push(opt('until …', 'until ', 'cancelled if this event happens first'));
+        if (lastStep === 'if' || lastStep === 'else if') out.push(opt('and … (more of the condition)', 'and ', 'the condition goes on'));
+        if (!branching && !hasThen) out.push(opt('if …', 'if ', 'a decision: its own then'), opt('then …', 'then ', 'the action'));
+        else if (branching && !hasThen) out.push(opt('then …', 'then ', "the branch's action"));
         else {
-            out.push(opt('And … (an action)', 'And ', 'another action'));
+            out.push(opt('and … (an action)', 'and ', 'another action'));
             if (branching && !hadElse) out.push(opt('else if …', 'else if ', 'another branch'), opt('else', 'else', 'the branch when no other holds'));
         }
     }

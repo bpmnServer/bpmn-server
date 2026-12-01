@@ -14,7 +14,7 @@ Every word of a policy is one of these. Anything else is an error.
 
 | Element | Written | Example | Owned by |
 |---|---|---|---|
-| Keyword | as is | `Policy:` `Scope:` `Definitions:` `Rule:` `When` `Then` `And` `if` `else` | the language |
+| Keyword | as is, any case | `Policy:` `Definitions:` `Rule:` `on` `if` `else if` `else` `then` `and` | the language |
 | Connective | as is | `to` `a` `the` `is` `is not` `and` `or` `not` `with` `of` `until` `exists` `is provided` | the language (closed list, §6) |
 | Construct | `<…>` | `<task created>` `<assign>` `<fewest open tasks>` | OWF core or an add-on (§7) |
 | Context variable | `${scope.name}` | `${data.skill}` `${actors.requestor}` `${task.priority}` `${user}` | the execution context, as the model's expressions name it (§4) |
@@ -32,7 +32,6 @@ category and its owner (§9).
 
 ```
 Policy: <name>
-Scope: task | case
 
 Definitions:
   - '<concept>' : when <condition>              a condition
@@ -42,23 +41,32 @@ Definitions:
   ...
 
 Rule: <name>
-  When <event or time>
-  [if <condition>
-     Then <action> [And <action> ...]
-   else if <condition>
-     Then ...
-   else
-     Then ...]
-  | [And <condition> ...]
-    Then <action>
-    [And <action> ...]
+  on <event>[, <event> ...]
+    [if <condition>
+     [and <condition> ...]]
+      then <action>
+      [and <action> ...]
+    [else if <condition>
+      then ...]
+    [else
+      then ...]
 ```
 
-- **Scope** says what the policy is about: `task` (attached to a user task with `owf:policy`) or `case` (attached to a
-  process). It never names a task; the model attaches the policy.
-- **One `When` per rule.** The conditions are its `And` lines, or its `if` branches.
-- **`if` / `else if` / `else`** under the `When`: one decision with its branches, each a full `Then`. Only the first
-  branch whose condition holds runs. A rule with branches has no `And` conditions of its own.
+A rule is one of two kinds, by its event:
+
+| Kind | on | then | |
+|---|---|---|---|
+| Work | an event or a time: `<task created>`, `2 days after <task created>` | `<assign>`, `<notify>`, `<set due date>` … | finds who does it, when, who is told |
+| Access | a request: `<completion requested>`, `<view requested>` | `<allow>`, `<deny>` | may `${user}`, who asks, do it |
+
+- **on** names the event; with several (`on <task created>, <task reassigned>`) the rule runs for each.
+- **if / else if / else**: one decision; each branch its own `then`. Only the first branch whose condition holds runs.
+  Without `if`, the rule always acts.
+- **and** goes on with what is above it: under an `if`, the condition; under a `then`, another action.
+- Keywords are read in any case (`then`, `Then`). Where a policy applies, a task or a case, is where it is attached
+  (`owf:policy` on a user task, or on a process); it never names a task.
+- Of before, an error saying what to write: `When` (write `on`), `Scope:` (not written), `And` as a condition of its own
+  (write `if … and …`).
 - Rule names are unique in a policy.
 
 ### Definitions: what each concept is
@@ -67,7 +75,7 @@ A definition says what its concept is by the word its meaning starts with; how t
 
 | Kind | Written | Is | Used as |
 |---|---|---|---|
-| Condition | `- 'long leave' : when ${data.days} > 10` | true or false of the case: its data, its actors, `${user}` | `if 'long leave'`, `And not 'long leave'` |
+| Condition | `- 'long leave' : when ${data.days} > 10` | true or false of the case: its data, its actors, `${user}` | `if 'long leave'`, `if not 'long leave'` |
 | Resource | `- 'approver' : the @manager-of ${actors.requestor}` | a lookup that gives who: one or more resources | `to the 'approver'`, `@manager-of the 'approver'`, `${user} is the 'approver'`, `the 'approver' exists` |
 | Qualifier | `- 'qualified technician' : a resource whose @groups includes "Technicians" and @skills includes ${data.skill}` | a test each candidate resource passes or fails | `to a 'qualified technician'` (one who qualifies, chosen), `a 'qualified technician' exists`, `no 'qualified technician' exists`, `${user} is a 'qualified technician'` |
 | Value | `- 'limit' : 10` | a number, a text, a duration or an expression | where a value goes |
@@ -80,19 +88,19 @@ A definition says what its concept is by the word its meaning starts with; how t
   ${data.language} is provided`.
 - A definition with no lead word is an error on its line, saying which to write (`'approver' : the …`).
 
-## 3. Events and dates (`When`)
+## 3. Events and dates (`on`)
 
 An **event** happens; an event also gives a **date**, when it happened. A **date** alone (no event) is a moment.
 
 | Form | Meaning |
 |---|---|
-| `When <event>` | when the event happens |
-| `When <duration> after <event or date>` | that long after its date |
-| `When <duration> before <date>` | that long before it (`<due date>`, `${data.startDate}`) |
-| `When <calendar time>` | `<last working day of month> at 17:00`, `<every> <monday> at 9:00` |
+| `on <event>` | when the event happens |
+| `on <duration> after <event or date>` | that long after its date |
+| `on <duration> before <date>` | that long before it (`<due date>`, `${data.startDate}`) |
+| `on <calendar time>` | `<last working day of month> at 17:00`, `<every> <monday> at 9:00` |
 | `... until <event>` | on its own line after a time: the time is cancelled if that event happens first |
 
-A plain date never follows `When` alone (`When <due date>` is an error; `When 0 days before <due date>` is how it is
+A plain date never follows `on` alone (`on <due date>` is an error; `on 0 days before <due date>` is how it is
 said). The events and dates are registered (§7):
 
 | Construct | Kind | Its date |
@@ -120,7 +128,7 @@ an error.
 The editor's vocabulary tree lists the actors under **Case data → Actors**: OWF's (`initiator`, `assignee`, `candidate`)
 and, under "designated by <model>", each `owf:actor` of the models that attach the policy: on a user task, who completed it; on a start event, who started the case there (on any other element it means nothing).
 
-## 5. Actions (`Then`, `And`)
+## 5. Actions (`then`, `and`)
 
 | Construct | Takes | Does |
 |---|---|---|
@@ -218,7 +226,7 @@ OWF keeps the choice: `<prefer previous handler>`, `<fewest open tasks>` (its ow
 
 ## 8. What happens exactly
 
-- **When a rule runs:** its `When` matches; its conditions (or its first branch that holds) decide; its actions run in
+- **When a rule runs:** its `on` matches; its conditions (or its first branch that holds) decide; its actions run in
   order, who first. The task's changes go through the engine; every decision goes to the case's Rationale with the
   policy, the rule, the values read and why (who qualified, who not, how one was chosen).
 - **Two rules decide the same thing** (who, the due date, the priority): the task's policy over the process's; then the
@@ -243,11 +251,11 @@ The policy's page (`/model/rules-policy/<Name>`) edits that same view: there is 
 - **What may come next.** Only what the grammar allows at that place is offered, from the vocabulary. It comes as you
   type (after `<`, `@`, `${`, a quote or two letters), with Ctrl+Space, from **+ at the cursor**, and from the **+** of
   a line, which opens a new line after it with the next step.
-  - After `When`: events, requests, calendar times, `… after` / `… before`.
+  - After `on`: events, requests, calendar times, `… after` / `… before`; then `, <…>` for another event.
   - After a duration: `after`, `before`.
-  - On the next line: `until`, `And` (a condition), `if`, `Then`.
-  - In a branch: its own `Then`, then `And` (an action), `else if`, `else`.
-  - After `Then`: the actions (`<allow>` and `<deny>` only for a request).
+  - On the next line: `until`, `if`, `then`; under an `if`, `and` (more of the condition).
+  - In a branch: its own `then`, then `and` (an action), `else if`, `else`.
+  - After `then`: the actions (`<allow>` and `<deny>` only for a request).
   - After `<assign>`: `to`, then resources (typed, actors, `@manager-of …`, concepts), then the selection criteria and
     `or to … if there is none`.
   - In a condition: values (case data, resource terms, concepts, actors), then a comparison, then a value, then `and`
@@ -268,11 +276,12 @@ The routes: `GET /model/rules-policy-vocabulary?policy=` (the vocabulary and its
 
 | Wrong | Said |
 |---|---|
-| `Then asign to role "HR"` | line 7: `asign` is not a keyword, connective or marked element; did you mean `<assign>`? |
-| `Then <assign> to "Dispatch"` | line 7: `<assign>` takes people: `role "Dispatch"`, `group "Dispatch"` or `user "Dispatch"` |
-| `When <due date>` | line 3: `<due date>` is a date, not an event: `When 0 days before <due date>` |
-| `And ${user} is ${actors.requestor}` in `When <task created>` | line 4: `${user}` exists only in a request |
-| `Then <assign> to a 'qualified tech'` | line 9: no concept `'qualified tech'` in Definitions |
+| `then asign to role "HR"` | line 7: `asign` is not a keyword, connective or marked element; did you mean `<assign>`? |
+| `then <assign> to "Dispatch"` | line 7: `<assign>` takes people: `role "Dispatch"`, `group "Dispatch"` or `user "Dispatch"` |
+| `on <due date>` | line 3: `<due date>` is a date, not an event: `on 0 days before <due date>` |
+| `if ${user} is ${actors.requestor}` in `on <task created>` | line 4: `${user}` exists only in a request |
+| `When <task created>` | line 3: write on, not When: `on <task created>` |
+| `then <assign> to a 'qualified tech'` | line 9: no concept `'qualified tech'` in Definitions |
 | `@licenced` | line 5: no property `@licenced` in the vocabulary; did you mean `@licensedStates`? |
 
 ## 11. Open
