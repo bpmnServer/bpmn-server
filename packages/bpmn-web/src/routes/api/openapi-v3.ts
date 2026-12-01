@@ -162,6 +162,32 @@ export function openApiV3(origin: string) {
                     responses: { 201: answer('The handoff: give the url to the person\'s browser', { type: 'object', properties: { handoff: { type: 'string' }, url: { type: 'string' }, expiresAt: { type: 'string', format: 'date-time' }, userName: { type: 'string' }, page: { type: 'object', properties: { type: { type: 'string' }, id: { type: 'string' }, process: { type: 'string' }, startNodeId: { type: 'string' } } } } }), ...errors(400, 401, 403) },
                 },
             },
+            '/endpoints': {
+                post: {
+                    operationId: 'issueEndpoint', summary: 'An interaction endpoint: a secret address that does one operation, with no sign-in (the service key; the endpoints add-on)', security: [{ serviceKey: [] }],
+                    description: 'The address opens the task\'s or the start\'s form (a GET changes nothing); submitting it does the operation, as the person named (a start, a completion) or as the system (a message, a signal, an event). The engine says whether the operation is still valid: a second submission of a completed task is refused. A link to a person ends (14 days unless `expiresIn` says otherwise); one to a system lasts until revoked. The token is in the `url`, given once.',
+                    requestBody: body({ type: 'object', required: ['operation'], properties: {
+                        operation: { type: 'object', description: '`{ type: \'start\', process, startNodeId? }`, `{ type: \'complete\', task }` (the item id), `{ type: \'message\', messageId, matchingKey? }`, `{ type: \'signal\', signalId, matchingKey? }` or `{ type: \'event\', instance, element }`' },
+                        actsAs: { type: 'object', description: 'For a start and a completion: `{ userName, groups }`, the person it is done as (never ADMIN, SYSTEM or DESIGNER)', properties: { userName: { type: 'string' }, groups: { type: 'array', items: { type: 'string' } } } },
+                        expiresIn: { type: 'number', description: 'Minutes until it ends' },
+                        presentation: { type: 'string', enum: ['form', 'none'], description: 'Draw the form on opening it (the default for a start and a completion)' },
+                        deferred: { type: 'boolean', description: 'Keep what comes in first (the messaging add-on\'s inbox) and answer that it was taken' },
+                    } }, true),
+                    responses: { 201: answer('The endpoint: give the url to its user, or to the sender', { type: 'object', properties: { id: { type: 'string' }, url: { type: 'string' }, expiresAt: { type: 'string', format: 'date-time' } } }), ...errors(400, 401, 403, 404) },
+                },
+                get: {
+                    operationId: 'listEndpoints', summary: 'The endpoints that exist, with no token (the service key; the endpoints add-on)', security: [{ serviceKey: [] }],
+                    parameters: ['task', 'instance', 'process', 'messageId'].map(name => ({ name, in: 'query', schema: { type: 'string' } })),
+                    responses: { 200: answer('The endpoints, newest first', { type: 'object', properties: { items: { type: 'array', items: { type: 'object' } } } }), ...errors(401, 403, 404) },
+                },
+            },
+            '/endpoints/{id}': {
+                delete: {
+                    operationId: 'revokeEndpoint', summary: 'Revoke an endpoint: its address answers not found from then on (the service key)', security: [{ serviceKey: [] }],
+                    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+                    responses: { 200: answer('Whether it was revoked', { type: 'object', properties: { revoked: { type: 'boolean' } } }), ...errors(401, 403, 404) },
+                },
+            },
             '/tokens': {
                 post: {
                     operationId: 'issueToken', summary: 'A token for one of the application\'s users (the service key)', security: [{ serviceKey: [] }],

@@ -832,6 +832,24 @@
       "type": "string",
       "x-secret": true,
       "x-restart": true
+    },
+    "ENDPOINT_LINK_DAYS": {
+      "description": "The endpoints add-on: how many days a link to a person (a start, a completion) lasts unless asked otherwise. Default `14`",
+      "x-where": "env",
+      "x-group": "api",
+      "type": "integer",
+      "minimum": 1,
+      "x-restart": true,
+      "default": 14
+    },
+    "ENDPOINT_BODY_KB": {
+      "description": "The endpoints add-on: the largest request an endpoint takes, in KB. Default `256`",
+      "x-where": "env",
+      "x-group": "api",
+      "type": "integer",
+      "minimum": 1,
+      "x-restart": true,
+      "default": 256
     }
   }
 }

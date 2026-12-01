@@ -39,7 +39,7 @@ export function pageSessions(app) {
 		cookie: { name: '_csrf' },
 		secret: process.env.SESSION_SECRET,
 	});
-	const apiPath = /^\/(admin\/)?api2?(\/|$)/;
+	const apiPath = /^\/((admin\/)?api2?|e\/bpe_[A-Za-z0-9_-]+)(\/|$)/;
 	app.use((req, res, next) => apiPath.test(req.path) ? next() : csrf(req, res, next));
 }
 

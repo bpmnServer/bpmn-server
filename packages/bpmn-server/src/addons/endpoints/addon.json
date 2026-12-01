@@ -1,0 +1,13 @@
+{
+  "name": "endpoints",
+  "title": "Interaction endpoints",
+  "brief": "A link that lets someone with no sign-in start a process, complete a task or deliver a message.",
+  "description": "An interaction endpoint binds a secret address (/e/<token>) to one engine operation: start a process, complete a user task, deliver a message or a signal, or trigger an event. It acts as the person it names (never an administrator, a designer or the system), may expire and be revoked, and may show the task's or the start's form. Opening the address changes nothing; submitting it does. The engine decides whether the operation is still valid. Made through API v3 (the service key), for a notification's link or a webhook.",
+  "docs": "add-ons/endpoints/",
+  "defaultOn": false,
+  "attributes": [],
+  "settings": [
+    { "name": "ENDPOINT_LINK_DAYS", "label": "Days a link to a person lasts", "main": true },
+    { "name": "ENDPOINT_BODY_KB", "label": "Largest request an endpoint takes (KB)", "main": true }
+  ]
+}

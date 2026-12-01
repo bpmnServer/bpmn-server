@@ -63,6 +63,9 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [POST /tokens](#post-tokens) | A token for one of the application's users (the service key) |
 | [DELETE /tokens](#delete-tokens) | Revoke every token of a user (the service key) |
 | [GET /application](#get-application) | The application's contract (app-contract.json): the functions (appServices) an expression may call, with their types; its roles, APIs and pages; and its problems |
+| [GET /endpoints](#get-endpoints) | The endpoints that exist, with no token (the service key; the endpoints add-on) |
+| [POST /endpoints](#post-endpoints) | An interaction endpoint: a secret address that does one operation, with no sign-in (the service key; the endpoints add-on) |
+| [DELETE /endpoints/{id}](#delete-endpointsid) | Revoke an endpoint: its address answers not found from then on (the service key) |
 
 ## Who am I
 
@@ -866,6 +869,67 @@ The application's contract (app-contract.json): the functions (appServices) an e
 |---|---|---|
 | 200 | The contract | { name, expressions, types, roles, apis, pages, problems } |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### GET /endpoints
+
+The endpoints that exist, with no token (the service key; the endpoints add-on).
+
+Credential: The service key (API_KEY): the service account only.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `task` | query | string |  |  |
+| `instance` | query | string |  |  |
+| `process` | query | string |  |  |
+| `messageId` | query | string |  |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The endpoints, newest first | { items } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### POST /endpoints
+
+An interaction endpoint: a secret address that does one operation, with no sign-in (the service key; the endpoints add-on).
+
+Credential: The service key (API_KEY): the service account only.
+
+Body (JSON, required):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `operation` | object | yes | `{ type: 'start', process, startNodeId? }`, `{ type: 'complete', task }` (the item id), `{ type: 'message', messageId, matchingKey? }`, `{ type: 'signal', signalId, matchingKey? }` or `{ type: 'event', instance, element }` |
+| `actsAs` | { userName, groups } |  | For a start and a completion: `{ userName, groups }`, the person it is done as (never ADMIN, SYSTEM or DESIGNER) |
+| `expiresIn` | number |  | Minutes until it ends |
+| `presentation` | `"form"` or `"none"` |  | Draw the form on opening it (the default for a start and a completion) |
+| `deferred` | boolean |  | Keep what comes in first (the messaging add-on's inbox) and answer that it was taken |
+
+| Answer | Means | Body |
+|---|---|---|
+| 201 | The endpoint: give the url to its user, or to the sender | { id, url, expiresAt } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### DELETE /endpoints/{id}
+
+Revoke an endpoint: its address answers not found from then on (the service key).
+
+Credential: The service key (API_KEY): the service account only.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `id` | path | string | yes |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | Whether it was revoked | { revoked } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
 
 ## Shapes

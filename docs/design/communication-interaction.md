@@ -1,6 +1,6 @@
 # Communication and interaction: the design
 
-**Status:** design, nothing built (2026-11-30). It follows [communication-architecture.md](communication-architecture.md), which
+**Status:** built on the `communication-interaction` branch (2026-11-30), **not tested**: the store transaction and save triggers (§8), the messaging add-on (outbox, inbox, §3, §4), interaction endpoints (§5) and replication (§10) as add-ons that are off until `app-config.json` names them. Not built: queue adapters (§6), notifications through the outbox (§7), the contract card's steps for these, the item event coverage test. The design as first written (2026-11-30): It follows [communication-architecture.md](communication-architecture.md), which
 decides *what* is where: the engine executes workflows, the host application manages communication and external interaction.
 This document says how that is done on what OWF has today, in what order, and what is still open.
 

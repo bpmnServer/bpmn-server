@@ -117,8 +117,8 @@ export class InboxProcessor {
         const engine = this.server.engine;
         const user = entry.actsAs?.userName ?? null;
         switch (entry.type) {
-            case 'message': { const r: any = await engine.throwMessage(entry.target, entry.payload ?? {}, entry.matchingKey ?? {}, user ?? undefined); return !!(r && (r.instance || r.id)); }
-            case 'signal': { const r: any = await engine.throwSignal(entry.target, entry.payload ?? {}, entry.matchingKey ?? {}, user ?? undefined); return Array.isArray(r) ? r.length > 0 : !!r; }
+            case 'message': { const r: any = await engine.throwMessage(entry.target, entry.payload ?? {}, entry.matchingKey ?? {}); return !!(r && (r.instance || r.id)); }
+            case 'signal': { const r: any = await engine.throwSignal(entry.target, entry.payload ?? {}, entry.matchingKey ?? {}); return Array.isArray(r) ? r.length > 0 : !!r; }
             case 'start': await engine.start(entry.target, entry.payload ?? {}, null, user); return true;
             case 'complete': await engine.invoke({ id: entry.instanceId, 'items.id': entry.target }, entry.payload ?? {}, user); return true;
             case 'event': await engine.startEvent(entry.instanceId, entry.target, entry.payload ?? {}, user); return true;

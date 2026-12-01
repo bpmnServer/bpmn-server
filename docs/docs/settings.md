@@ -103,6 +103,12 @@ by `npm run features`: edit the schema, not these tables.
 | `API_SERVICE_MODELS_OWNER`, `API_SERVICE_TENANT_ID` | The tenant and models owner of that account |
 | `API_SERVICE_USER_GROUPS` | The service account a key acts as (`/api`, `/api2`, a key used alone): its name. Default `integration` |
 | `API_SERVICE_USER_NAME` | The service account a key acts as (`/api`, `/api2`, a key used alone): its groups, comma separated. Default `SYSTEM` |
+| `OUTBOX_MAX_ATTEMPTS` | The messaging add-on: how many times a message is delivered before it is given up (dead, kept with its error). Default `8` |
+| `OUTBOX_POLL_SECONDS` | The messaging add-on: how often the outbox and the inbox look for work, in seconds. Default `5` |
+| `INBOX_RACE_MINUTES` | The messaging add-on: how long a message that arrives before its receiver is waiting is tried again, in minutes. Default `10` |
+| `OUTBOX_WEBHOOK_SECRET` | The messaging add-on: the secret that signs the webhooks it sends (`X-OWF-Signature`, an HMAC-SHA256 of the body). **A secret**; a route's own `<NAME>_SECRET` is read first |
+| `ENDPOINT_LINK_DAYS` | The endpoints add-on: how many days a link to a person (a start, a completion) lasts unless asked otherwise. Default `14` |
+| `ENDPOINT_BODY_KB` | The endpoints add-on: the largest request an endpoint takes, in KB. Default `256` |
 
 ### Models and connectors
 
