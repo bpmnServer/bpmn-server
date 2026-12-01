@@ -14,6 +14,7 @@ import { labelsAddOn, labelsManifest } from './labels/index.js';
 import { formsAddOn, formsManifest } from './forms/index.js';
 import { modelingAddOn, modelingManifest } from './modeling/index.js';
 import { aiAddOn, aiManifest } from './ai/index.js';
+import { rulesAddOn, rulesManifest } from './rules/index.js';
 
 export * from './assignment/index.js';
 export * from './notification/index.js';
@@ -26,6 +27,7 @@ export * from './labels/index.js';
 export * from './forms/index.js';
 export * from './modeling/index.js';
 export * from './ai/index.js';
+export * from './rules/index.js';
 
 /** The policies' three add-ons, in the order they are registered: who works on a task is decided before anyone is told. */
 export const POLICY_ADD_ONS = ['assignment', 'notification', 'security'];
@@ -55,6 +57,8 @@ const AVAILABLE: { addOn: IAddOn; manifest: IAddOnManifest }[] = [
     { addOn: formsAddOn, manifest: formsManifest },
     { addOn: modelingAddOn, manifest: modelingManifest },
     { addOn: aiAddOn, manifest: aiManifest },
+    // after assignment: a rule that decides who works on a task comes after the policy (more specific)
+    { addOn: rulesAddOn, manifest: rulesManifest },
 ];
 
 export const APP_CONFIG_FILE = 'app-config.json';

@@ -1,0 +1,9 @@
+{
+  "name": "rules",
+  "title": "Work Rules",
+  "brief": "What happens to work, in plain English: who does a task, by when, who is told, what happens when it is late.",
+  "description": "A process's rules, <Model name>.rules beside the model (and common.rules for every process): When an event or a time, if conditions hold, Then actions. They assign and offer tasks, set due dates and priority, remind, escalate, tell people, and choose people by criteria (a group, a license, a skill, an area, the fewest open tasks) from the application's directory. Definitions name terms once; a decision can be a table in the rule or a DMN file. Rules are tested on their own, with made-up people and a clock that moves (<Model name>.rules.feature). With no rules file it does nothing. The business calendar (working hours, holidays) is future: working days are Monday to Friday.",
+  "docs": "add-ons/rules/",
+  "attributes": [],
+  "settings": []
+}

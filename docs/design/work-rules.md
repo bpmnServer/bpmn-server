@@ -1,6 +1,9 @@
 # Work rules: one policy for what happens
 
-**Status:** design, not built (2026-12-01, branch `scheduling-performance`). It replaces the separate scheduling and monitoring
+**Status:** first build (2026-12-01, branch `scheduling-performance`), **tests written, not run**: the language, definitions,
+tables, named decisions, the people finder, the runner on task and case events and times, the standalone tests
+(`packages/bpmn-server/src/addons/rules/`, user doc [add-ons/rules.md](../docs/add-ons/rules.md)). Not yet at run time: services',
+messages' and people's events, schedules, and the actions the user doc marks *not carried out yet*. The business calendar is future. It replaces the separate scheduling and monitoring
 policies of [scheduling-performance.md](scheduling-performance.md) §2 and §3, and the classification of
 [work-concepts.md](work-concepts.md). Access Control stays its own ([security-policies.md](security-policies.md)).
 
