@@ -403,6 +403,14 @@ export async function holds(spec: CondSpec, scope: Scope): Promise<boolean> {
         case 'valueIs': return compare(await valueOf(spec.term, scope), '=', await valueOf(spec.value, scope));
         case 'not': return !(await holds(spec.part, scope));
         case 'compare': {
+            // a resource term the application answers: asked of each resource, with the value
+            if (spec.left?.service) {
+                const right = spec.right == null ? null : await refValue(spec.right, scope);
+                const of = await peopleOf([spec.left.of], scope);
+                let holds_ = false;
+                for (const name of of.users) if (await answers(spec.left.service, spec.left.prop, name, right, scope)) { holds_ = true; break; }
+                return /^(is not|notContains)$/.test(spec.op) ? !holds_ : holds_;
+            }
             const left = await refValue(spec.left, scope), right = spec.right == null ? null : await refValue(spec.right, scope);
             return compareOp(left, spec.op, right);
         }
@@ -592,6 +600,17 @@ async function meets(person: Person, criterion: Criterion, scope: Scope): Promis
         case 'available': return !isAway(person, toDate(await valueOf(criterion.at, scope)) ?? scope.now);
         case 'senior': return person.senior === true || /^(yes|true)$/i.test(String(person.senior ?? ''));
         case 'not': return !(await peopleOf([criterion.who], scope)).users.some(u => same(u, person.name));
+        case 'prop': {
+            const wanted = criterion.op === 'given' || criterion.op === 'notGiven' ? null : await valueOf(criterion.v, scope);
+            if (criterion.service) {
+                const yes = await answers(criterion.service, criterion.field, person.name, wanted, scope, person);
+                return /^(is not|notContains)$/.test(criterion.op) ? !yes : yes;
+            }
+            const value = person[criterion.field];
+            // an area: ranges like 75001-75099
+            if (criterion.field === 'covers' && /contains/i.test(criterion.op)) { const c = covers(listOf(value), wanted); return criterion.op === 'contains' ? c : !c; }
+            return compareOp(Array.isArray(value) || /contains/i.test(criterion.op) ? listOf(value) : value, criterion.op, wanted);
+        }
         case 'predicate': {
             const wanted = await valueOf(criterion.v, scope);
             if (criterion.service && typeof scope.directory.predicate === 'function')
@@ -625,7 +644,7 @@ export async function choose(criteria: Criterion[], scope: Scope): Promise<strin
         let ok = true;
         for (const criterion of hard) if (!(await meets(person, criterion, scope))) {
             ok = false;
-            left.push(`${person.name} is not ${await criterionText(criterion, scope)}`);
+            left.push(criterion.c === 'prop' ? `${person.name}: ${await propFailure(criterion, scope)}` : `${person.name} is not ${await criterionText(criterion, scope)}`);
             break;
         }
         if (ok) matching.push(person);
@@ -662,11 +681,30 @@ export async function choose(criteria: Criterion[], scope: Scope): Promise<strin
     return one ? sorted.slice(0, 1) : sorted;
 }
 
+/**
+ * A resource term the application answers (appServices.<service>(resource, value)); in a test, or with no application
+ * service, the resource's own attribute of that name answers (made-up resources say what they have).
+ */
+async function answers(service: string, field: string, name: string, value: any, scope: Scope, person?: Person): Promise<boolean> {
+    if (typeof scope.directory.predicate === 'function') return !!(await scope.directory.predicate(service, name, value));
+    const who = person ?? (await directoryPeople(scope)).find(p => same(p.name, name));
+    return listOf(who?.[field] ?? who?.[service]).some(v => same(v, value));
+}
+
+/** Why a resource failed a term, for the Rationale: `licensedStates does not include TX`. */
+async function propFailure(criterion: any, scope: Scope): Promise<string> {
+    const value = criterion.op === 'given' || criterion.op === 'notGiven' ? '' : ` ${String(await valueOf(criterion.v, scope) ?? '')}`;
+    const not: Record<string, string> = { contains: 'does not include', notContains: 'includes', is: 'is not', 'is not': 'is', more: 'is not more than', less: 'is not less than',
+        atLeast: 'is less than', atMost: 'is more than', given: 'is not provided', notGiven: 'is provided' };
+    return `${criterion.prop} ${not[criterion.op] ?? `fails ${criterion.op}`}${value}`;
+}
+
 /** A criterion in words, its values filled in: `licensed in "TX"`, `in "Technicians"`. */
 async function criterionText(criterion: Criterion, scope: Scope): Promise<string> {
     const v = async (text: string) => String(await valueOf(text, scope) ?? '');
     switch (criterion.c) {
         case 'in': return `in ${fill(criterion.v, scope)}`;
+        case 'prop': return await propFailure(criterion, scope);
         case 'licensed': return `licensed in ${await v(criterion.v)}`;
         case 'admitted': return `admitted to ${await v(criterion.v)}`;
         case 'certified': return `certified for ${await v(criterion.v)}`;

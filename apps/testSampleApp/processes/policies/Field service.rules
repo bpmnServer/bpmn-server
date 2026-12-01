@@ -4,10 +4,10 @@ Policy: Field service
 Scope: task
 
 Definitions:
-  - 'qualified technician' : <member of role> "Technicians"
-      with <has skill> ${data.skill}
-      and <licensed in> ${data.state}
-      and <speaks> ${data.language}
+  - 'qualified technician' : @groups includes "Technicians"
+      and @skills includes ${data.skill}
+      and @licensedStates includes ${data.state}
+      and @languages includes ${data.language}
         if ${data.language} is provided
 
 Rule: Assign the visit

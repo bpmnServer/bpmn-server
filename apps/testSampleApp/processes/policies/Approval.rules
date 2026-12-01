@@ -35,5 +35,5 @@ Rule: Month end
 
 Rule: Who may complete it
   When <completion requested>
-    if ${user} is not ${actors.assignee} and not ${user} <member of role> "HR"
+    if ${user} is not ${actors.assignee} and not @groups of ${user} includes "HR"
       Then <deny>

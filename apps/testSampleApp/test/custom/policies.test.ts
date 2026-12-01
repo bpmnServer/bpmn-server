@@ -51,8 +51,8 @@ test('a policy attached to a task assigns it; the Rationale says the policy, the
     const log = said(run);
     assert.match(log, /policy Field service, rule "Assign the visit: if a 'qualified technician' exists"/);
     assert.match(log, /qualified: tom, rosa/);
-    assert.match(log, /ana is not licensed in TX/);
-    assert.match(log, /lee is not someone who knows gas boiler/);
+    assert.match(log, /ana: licensedStates does not include TX/);
+    assert.match(log, /lee: skills does not include gas boiler/);
     assert.match(log, /fewest open tasks: tom \(0\), rosa \(0\)/);
 });
 

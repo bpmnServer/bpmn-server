@@ -25,8 +25,8 @@ Feature: Field service policy
     When the task is created
     Then it is assigned to "Tom"
     And the Rationale says "qualified: Tom, Rosa"
-    And the Rationale says "Ana is not licensed in TX"
-    And the Rationale says "Lee is not someone who knows gas boiler"
+    And the Rationale says "Ana: licensedStates does not include TX"
+    And the Rationale says "Lee: skills does not include gas boiler"
     And the Rationale says "fewest open tasks: Tom (4), Rosa (6)"
 
   Scenario: No one qualifies: Dispatch, high, and told

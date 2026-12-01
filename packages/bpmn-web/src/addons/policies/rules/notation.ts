@@ -10,57 +10,11 @@ import { parseDuration, type Duration } from './time.js';
 import type { ActionSpec, CondSpec, Criterion, EventSpec, PeopleSpec, Problem, RuleDefinition, RuleSet, WorkRule } from './language.js';
 import { vocabularyOf, type Construct, type Vocabulary } from './vocabulary.js';
 
-// ---- tokens
+// ---- tokens (tokens.ts: the same in the editor's page)
 
-export type PolicyTokenType = 'kw' | 'construct' | 'var' | 'expr' | 'prop' | 'concept' | 'lit' | 'dur' | 'time' | 'num' | 'op' | 'punct' | 'word' | 'pipe' | 'bad';
-export interface PolicyToken { t: PolicyTokenType; v: string; col: number }
-
-/** The words a policy may use unmarked, besides its keywords (§6). */
-export const CONNECTIVES = new Set(['to', 'a', 'an', 'the', 'is', 'not', 'and', 'or', 'if', 'else', 'with', 'of', 'until', 'at', 'after', 'before',
-    'by', 'exists', 'no', 'provided', 'includes', 'does', 'include', 'there', 'none', 'first', 'every', 'row', 'that', 'matches', 'for', 'user', 'role',
-    'group', 'one']);
-
-const TOKEN = /(\$\{[^}]*\}?)|(<[a-z][^<>]*>)|(@[A-Za-z]\w*)|("[^"]*"?)|('[^']*'?)|(\d+(?:\.\d+)?\s+(?:working\s+)?(?:minute|hour|day|week)s?\b)|(\d{1,2}:\d{2})|(-?\d+(?:\.\d+)?)|(>=|<=|!=|>|<|=|×|\*|\+|\/)|([,:()\-])|(\|)|([A-Za-z][A-Za-z]*)|(\S)/g;
-
-/** A line's tokens (its keyword first when it starts with one). */
-export function tokenize(text: string): PolicyToken[] {
-    const out: PolicyToken[] = [];
-    let m: RegExpExecArray | null;
-    TOKEN.lastIndex = 0;
-    while ((m = TOKEN.exec(text))) {
-        const [all, v, c, p, l, q, d, ti, n, op, pu, pipe, w] = m;
-        const col = m.index;
-        // ${data.x}, ${actors.x}, ${task.x}, ${case.id}, ${user}: a variable; anything else a JavaScript expression (the sandbox's)
-        if (v) out.push({ t: !all.endsWith('}') ? 'bad' : SIMPLE.test(all.slice(2, -1).trim()) ? 'var' : 'expr', v: all, col });
-        else if (c) out.push({ t: 'construct', v: all, col });
-        else if (p) out.push({ t: 'prop', v: all, col });
-        else if (l) out.push({ t: all.length > 1 && all.endsWith('"') ? 'lit' : 'bad', v: all, col });
-        else if (q) out.push({ t: all.length > 1 && all.endsWith("'") ? 'concept' : 'bad', v: all, col });
-        else if (d) out.push({ t: 'dur', v: all, col });
-        else if (ti) out.push({ t: 'time', v: all, col });
-        else if (n) out.push({ t: 'num', v: all, col });
-        else if (op) out.push({ t: 'op', v: all, col });
-        else if (pu) out.push({ t: 'punct', v: all, col });
-        else if (pipe) out.push({ t: 'pipe', v: all, col });
-        else if (w) out.push({ t: 'word', v: all, col });
-        else out.push({ t: 'bad', v: all, col });
-    }
-    return out;
-}
-
-/** A context variable's path: what is read directly, not run. */
-export const SIMPLE = /^(?:(?:data|case|actors|task)\.[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|user)$/;
-
-/** An expression's syntax, checked as the policy is read (not run: it runs in the sandbox, case by case). */
-export function expressionProblem(code: string): string | null {
-    try { new Function('data', 'actors', 'task', 'user', 'item', `return (${code});`); return null; }
-    catch (error) { return `\${${code}}: ${error?.message ?? error}`; }
-}
-
-const KEYWORD = /^(Policy:|Scope:|Definitions:|Rule:|When|And|Then|But|If|if|else\s+if|else)(?=\s|$)/;
-
-/** Whether a policy's text is written in the notation (it says its Scope), or in the first plain sentences. */
-export const isNotation = (text: string) => /^\s*Scope:\s*\w+/m.test(String(text ?? ''));
+import { tokenize, CONNECTIVES, SIMPLE, expressionProblem, KEYWORD, isNotation, type PolicyToken, type PolicyTokenType } from './tokens.js';
+export { tokenize, CONNECTIVES, SIMPLE, expressionProblem, KEYWORD, isNotation };
+export type { PolicyToken, PolicyTokenType };
 
 // ---- reading the text into statements
 
@@ -218,11 +172,10 @@ function one(p: Parse): PeopleSpec {
     }
     if (t.t === 'prop') {
         p.next();
-        const prop = t.v.slice(1);
-        if (!p.vocabulary.properties.has(prop)) throw new Error(`${t.v} is not a property of the vocabulary${suggest(prop, [...p.vocabulary.properties.keys()], '@')}`);
+        const prop = property(p, t);
         p.expectWord('of');
         const of = one(p);
-        return prop === 'manager' || prop === 'deputy' ? { kind: 'of', rel: prop, of } : { kind: 'prop', prop, of } as any;
+        return prop.name === 'manager' || prop.name === 'deputy' ? { kind: 'of', rel: prop.name, of } : { kind: 'prop', prop: prop.field ?? prop.name, of } as any;
     }
     p.eatWord('the') || p.eatWord('a') || p.eatWord('an');
     const c = p.next();
@@ -267,7 +220,39 @@ function criterionOf(c: Construct, arg: string): Criterion {
     return { c: 'predicate', name: c.name, service: c.service, attribute: c.attribute, v: arg } as any;
 }
 
-/** Criteria: `<predicate> value (and|with|,) <predicate> value …`, an `if <condition>` applying to the one before. */
+/** A comparison's operator, read: is, is not, >, <, >=, <=, includes, does not include, is provided. */
+function operator(p: Parse): string {
+    if (p.peek()?.t === 'op') { const v = p.next().v; const op = OPS[v]; if (!op) throw new Error(`"${v}" is not a comparison`); return op; }
+    if (p.eatWord('is', 'not', 'provided')) return 'notGiven';
+    if (p.eatWord('is', 'provided')) return 'given';
+    if (p.eatWord('is', 'not')) return 'is not';
+    if (p.eatWord('is')) return 'is';
+    if (p.eatWord('includes')) return 'contains';
+    if (p.eatWord('does', 'not', 'include')) return 'notContains';
+    throw new Error(`a comparison expected (is, is not, >, <, >=, <=, includes, does not include, is provided)${p.peek() ? `, not "${p.peek().v}"` : ''}`);
+}
+
+/** A resource term of the vocabulary, or its error with the nearest. */
+function property(p: Parse, t: PolicyToken) {
+    const prop = p.vocabulary.properties.get(t.v.slice(1));
+    if (!prop) throw new Error(`${t.v} is not a resource term of the vocabulary${suggest(t.v.slice(1), [...p.vocabulary.properties.keys()], '@')}`);
+    return prop;
+}
+
+/**
+ * A resource term compared, for a candidate (a concept's criteria): `@licensedStates includes ${data.state}`, answered by
+ * the directory's field or the application's service; `@groups includes "X"` as the role it is.
+ */
+function propertyCriterion(p: Parse): Criterion {
+    const t = p.next();
+    const prop = property(p, t);
+    const op = operator(p);
+    const v = op === 'given' || op === 'notGiven' ? '' : argText(p);
+    if (prop.name === 'groups' && op === 'contains' && !prop.service) return { c: 'in', v: v.replace(/^"|"$/g, '') };
+    return { c: 'prop', prop: prop.name, field: prop.field ?? prop.name, service: prop.source === 'directory' ? undefined : prop.service ?? prop.name, op, v } as any;
+}
+
+/** Criteria: `@term <comparison> value (and|with|,) …` (or an application's `<predicate> value`), an `if <condition>` applying to the one before. */
 function criteria(p: Parse): Criterion[] {
     const out: Criterion[] = [];
     while (!p.done) {
@@ -278,9 +263,10 @@ function criteria(p: Parse): Criterion[] {
             out[out.length - 1].if = condition(p);
             continue;
         }
+        if (p.peek()?.t === 'prop' && !p.isWord('of', 1)) { out.push(propertyCriterion(p)); continue; }
         if (p.isConstruct('predicate')) { const c = p.construct(); out.push(criterionOf(c, argText(p))); continue; }
         if (p.isConstruct('criterion')) { const c = p.construct(); out.push(c.name === 'prefer previous handler' ? { c: 'preferLast' } : c.name === 'fewest open tasks' ? { c: 'fewest' } : { c: 'nearest', v: argText(p) }); continue; }
-        throw new Error(`a <predicate> expected, not "${p.peek().v}"`);
+        throw new Error(`a resource term expected (@groups includes "…", @skills includes \${data.skill}), not "${p.peek().v}"`);
     }
     return out;
 }
@@ -321,7 +307,12 @@ function ref(p: Parse): Ref {
     if (t.t === 'lit') return { lit: litText(t) };
     if (t.t === 'num') return { num: Number(t.v) };
     if (t.t === 'dur') return { num: durationOf(t).amount };
-    if (t.t === 'prop') { p.i--; const spec = one(p) as any; return { prop: spec.prop ?? spec.rel, of: spec.of }; }
+    if (t.t === 'prop') {
+        p.i--;
+        const prop = property(p, t);
+        const spec = one(p) as any;
+        return { prop: spec.prop ?? spec.rel, of: spec.of, term: prop.name, ...(prop.source !== 'directory' ? { service: prop.service ?? prop.name } : {}) } as any;
+    }
     throw new Error(`a value expected, not "${t.v}"`);
 }
 
@@ -372,16 +363,10 @@ function atom(p: Parse): CondSpec {
         return { is: 'compare', left: { expr: varName(t) }, op: 'truthy', right: null } as any;
     }
     const left = ref(p);
-    let op: string;
-    if (p.peek()?.t === 'op') op = OPS[p.next().v] ?? (() => { throw new Error(`"${p.toks[p.i - 1].v}" is not a comparison`); })();
-    else if (p.eatWord('is', 'not', 'provided')) op = 'notGiven';
-    else if (p.eatWord('is', 'provided')) op = 'given';
-    else if (p.eatWord('is', 'not')) op = 'is not';
-    else if (p.eatWord('is')) op = 'is';
-    else if (p.eatWord('includes')) op = 'contains';
-    else if (p.eatWord('does', 'not', 'include')) op = 'notContains';
-    else throw new Error(`a comparison expected (is, is not, >, <, >=, <=, includes, is provided)${p.peek() ? `, not "${p.peek().v}"` : ''}`);
+    const op = operator(p);
     const right = op === 'given' || op === 'notGiven' ? null : ref(p);
+    if ('term' in (left as any) && (left as any).term === 'groups' && !(left as any).service && (op === 'contains' || op === 'notContains') && right && 'lit' in right)
+        return { is: 'inGroup', who: (left as any).of, group: String(right.lit).replace(/^"|"$/g, ''), not: op === 'notContains' };
     // a case field compared with a literal: the form the store's query can say too
     if ('var' in left && isData(left.var) && (!right || 'lit' in right || 'num' in right))
         return { is: 'field', field: stripCase(left.var), op: op as any, values: right ? ['lit' in right ? right.lit : String((right as any).num)] : [] };
@@ -524,7 +509,7 @@ function definition(st: Statement, vocabulary: Vocabulary, terms: Map<string, Ru
     p.next();
     const term = c.v.slice(1, -1).toLowerCase();
     const kind = terms.get(term)!;
-    if (kind === 'people' && p.isConstruct('predicate')) return { term, line: st.line, kind: 'people', criteria: criteria(p) };
+    if (kind === 'people' && (p.isConstruct('predicate') || (p.peek()?.t === 'prop' && !p.isWord('of', 1)))) return { term, line: st.line, kind: 'people', criteria: criteria(p) };
     if (kind === 'people') { const who = people(p); p.end(); return { term, line: st.line, kind: 'people', who } as any; }
     if (kind === 'condition') { const condition_ = condition(p); p.end(); return { term, line: st.line, kind: 'condition', condition: condition_ }; }
     // a value: as the runtime writes one
@@ -537,6 +522,7 @@ function kindOf(st: Statement, vocabulary: Vocabulary): RuleDefinition['kind'] {
     const toks = st.tokens.slice(2);
     const first = toks[0];
     if (first?.t === 'construct' && vocabulary.constructs.get(first.v.slice(1, -1))?.kind === 'predicate') return 'people';
+    if (first?.t === 'prop' && !(toks[1]?.t === 'word' && toks[1].v.toLowerCase() === 'of')) return 'people';
     if (toks.some(t => t.t === 'op' && /^(>=|<=|!=|>|<|=)$/.test(t.v)) || toks.some(t => t.t === 'word' && ['is', 'includes', 'not', 'exists', 'provided'].includes(t.v.toLowerCase()))
         || (first?.t === 'var' && varName(first) === 'user')) return 'condition';
     if (first?.t === 'prop' || (first?.t === 'word' && ['user', 'role', 'group'].includes(first.v.toLowerCase())) || (first?.t === 'var' && /^(task\.(assignee|candidates)|actors\.\w+)$/.test(varName(first)))) return 'people';

@@ -55,7 +55,7 @@ test('a word that is not a keyword, a connective or a marked element is an error
 test('what is not in the vocabulary is an error, never guessed', () => {
     const cases = [
         [`Rule: R\n  When <task creatd>\n  Then <assign> to role "HR"`, /<task creatd> is not in the vocabulary; did you mean <task created>\?/],
-        [`Rule: R\n  When <task created>\n  Then <assign> to @licenced of \${actors.requestor}`, /@licenced is not a property of the vocabulary/],
+        [`Rule: R\n  When <task created>\n  Then <assign> to @managr of \${actors.requestor}`, /@managr is not a resource term of the vocabulary; did you mean @manager\?/],
         [`Rule: R\n  When <task created>\n  Then <assign> to a 'qualified tech'`, /no resource concept 'qualified tech'/],
         [`Rule: R\n  When <task created>\n  Then <assign> to "Dispatch"`, /a resource expected/],
         [`Rule: R\n  When <due date>\n  Then <remind> \${actors.assignee}`, /<due date> is a date, not an event/],
@@ -72,44 +72,53 @@ test('what is not in the vocabulary is an error, never guessed', () => {
     assert.ok(errors(compileRules('Policy: P\nScope: process\n', 'P')).some(e => /Scope: task or case/.test(e)));
 });
 
-test('the application adds to the vocabulary: its properties and predicates (app-contract.json)', async () => {
+test('a resource term (@): the directory\'s field, or the application\'s service; the application and a designer add their own', async () => {
     const fs = await import('node:fs');
     const os = await import('node:os');
     const path = await import('node:path');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'owf-vocab-'));
     fs.writeFileSync(path.join(dir, 'app-contract.json'), JSON.stringify({ vocabulary: {
-        properties: { region: 'Region' }, predicates: { 'insured for': { service: 'isInsuredFor', takes: 'Amount' } } } }));
+        properties: { region: 'Region', licensedIn: { service: 'isLicensedIn', takes: 'State' } } } }));
+    fs.mkdirSync(path.join(dir, 'policies'));
+    fs.writeFileSync(path.join(dir, 'policies', 'vocabulary.json'), JSON.stringify({ properties: { insuredFor: { takes: 'Amount' } }, data: { amount: { type: 'number' } } }));
     const vocabulary = vocabularyOf(dir);
-    assert.equal(vocabulary.properties.get('region').owner, 'the application');
-    assert.equal(vocabulary.constructs.get('insured for').service, 'isInsuredFor');
+    assert.deepEqual([vocabulary.properties.get('region').source, vocabulary.properties.get('licensedIn').source, vocabulary.properties.get('insuredFor').source], ['directory', 'service', 'requested']);
+    assert.equal(vocabulary.properties.get('insuredFor').service, 'insuredFor', 'a requested term: the service of its name, for the application to implement');
+    assert.equal(vocabulary.caseFields.get('amount').owner, 'requested by the designer');
     const set = compileRules(policy(`Definitions:
-  - 'insured driver' : <member of role> "Drivers" with <insured for> \${data.amount}
+  - 'insured driver' : @groups includes "Drivers" and @insuredFor includes \${data.amount} and @licensedIn includes \${data.state}
 
 Rule: R
   When <task created>
   Then <assign> to a 'insured driver'`), 'P', null, dir);
     assert.deepEqual(errors(set), []);
-    assert.deepEqual(set.definitions.get('insured driver').criteria[1], { c: 'predicate', name: 'insured for', service: 'isInsuredFor', attribute: undefined, v: '"${amount}"' });
+    assert.deepEqual(set.definitions.get('insured driver').criteria, [
+        { c: 'in', v: 'Drivers' },
+        { c: 'prop', prop: 'insuredFor', field: 'insuredFor', service: 'insuredFor', op: 'contains', v: '"${amount}"' },
+        { c: 'prop', prop: 'licensedIn', field: 'licensedIn', service: 'isLicensedIn', op: 'contains', v: '"${state}"' }]);
     assert.ok(errors(compileRules(policy(`Rule: R\n  When <task created>\n  Then <assign> to @region of \${actors.requestor}`), 'P')).length, 'without the contract: not in the vocabulary');
 });
 
-test('a predicate the application answers: its service is asked, person by person', async () => {
+test('a resource term answered by the directory or, in a test, by the made-up resources: who qualifies and why not', async () => {
     const rules = policy(`Definitions:
-  - 'qualified' : <member of role> "Techs" with <licensed in> \${data.state}
+  - 'qualified' : @groups includes "Techs" and @licensedStates includes \${data.state} and @skills includes \${data.skill}
 
 Rule: R
   When <task created>
   Then <assign> to a 'qualified'`);
     const result = await testRules({ rules, file: 'P', feature: `Feature: F
-  Scenario: by the directory's attribute
+  Scenario: by the attributes the test gives them
     Given the people:
-      | name | groups | licensed in |
-      | Tom  | Techs  | TX          |
-      | Ann  | Techs  | NM          |
-    And a task with "state" = "TX"
+      | name | groups | licensed in | knows |
+      | Tom  | Techs  | TX          | roofs |
+      | Ann  | Techs  | NM          | roofs |
+      | Lee  | Techs  | TX          | walls |
+    And a task with "state" = "TX" and "skill" = "roofs"
     When the task is created
-    Then it is assigned to "Tom"` });
-    assert.ok(result.scenarios.every(s => s.passed), JSON.stringify(result.scenarios));
+    Then it is assigned to "Tom"
+    And the Rationale says "Ann: licensedStates does not include TX"` });
+    assert.ok(!result.problems.some(p => p.severity === 'error'), JSON.stringify(result.problems));
+    assert.ok(result.scenarios.every(s => s.passed), JSON.stringify(result.scenarios.map(s => s.failures)));
 });
 
 test('a policy in the first plain sentences still compiles, with a warning to write it in the language', () => {

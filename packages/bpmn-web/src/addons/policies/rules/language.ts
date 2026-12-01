@@ -70,7 +70,9 @@ export type Criterion = { if?: CondSpec } & (
     | { c: 'prefer'; inner: Criterion }
     | { c: 'preferLast' }
     /** a predicate the application registers (vocabulary.ts): its service answers, or the person's attribute holds it */
-    | { c: 'predicate'; name: string; service?: string; attribute?: string; v: string });
+    | { c: 'predicate'; name: string; service?: string; attribute?: string; v: string }
+    /** a resource term compared (the notation's @term): the directory's field, or the application's service, answers */
+    | { c: 'prop'; prop: string; field: string; service?: string; op: string; v: string });
 
 export type CondSpec =
     | { is: 'field'; field: string; op: 'is' | 'is not' | 'more' | 'less' | 'atLeast' | 'atMost' | 'contains' | 'notContains' | 'given' | 'notGiven'; values: string[] }

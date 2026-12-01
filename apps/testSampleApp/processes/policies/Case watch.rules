@@ -17,7 +17,7 @@ Rule: A case open too long
 
 Rule: Who sees the case
   When <view requested>
-    if ${user} <member of role> "HR"
+    if @groups of ${user} includes "HR"
       Then <allow>
     else if ${user} is ${actors.requestor}
       Then <allow>
