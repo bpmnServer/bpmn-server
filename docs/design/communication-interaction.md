@@ -307,7 +307,8 @@ traces here: OWF records the id where it records anything, and the lookup is a s
 ## 10. Replicating items to another database (the item sync add-on)
 
 Built as the **item sync** add-on (`itemsync`, contract key `itemSync`), named so to keep it apart from a MongoDB replica set
-(renamed from "replication", 2026-11-30).
+(renamed from "replication", 2026-11-30). Which items is a filter (`itemSync.items`): rules by type, model, element and
+change, any one matching (docs/docs/add-ons/item-sync.md).
 
 **The capability, and no more.** An application may want its user tasks (or other items) in its own relational database. OWF does not
 design that replica. It gives the host **the place to do it**: a **save trigger** (§8), the same one the outbox uses, called inside
