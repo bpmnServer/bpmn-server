@@ -52,7 +52,9 @@ export type PeopleSpec =
     /** the notation's (policy-language.md): a role or group by name; a person's property; one of the case's actors */
     | { kind: 'group'; name: string }
     | { kind: 'prop'; prop: string; of: PeopleSpec }
-    | { kind: 'actor'; name: string };
+    | { kind: 'actor'; name: string }
+    /** a ${…} expression giving names (the sandbox's) */
+    | { kind: 'expr'; code: string };
 
 export type Criterion = { if?: CondSpec } & (
     | { c: 'in'; v: string }

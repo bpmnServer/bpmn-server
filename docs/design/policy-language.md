@@ -1,6 +1,6 @@
 # The policy language
 
-**Status:** agreed 2026-12-01, not built yet. It replaces the plain-English sentences of the first Policies
+**Status:** agreed 2026-12-01; built on the `policies` branch (`packages/bpmn-web/src/addons/policies/rules/notation.ts`, `vocabulary.ts`), the `findResources` contract call not yet. It replaces the plain-English sentences of the first Policies
 ([docs/docs/add-ons/policies.md](../docs/add-ons/policies.md)) with a notation where every element is marked by what it
 is and who owns it. The worked examples: the artifact *Policy Notation Examples*. This page is the reference the parser,
 the vocabulary, the Design page's viewer and the editor's help are built from.
@@ -17,7 +17,7 @@ Every word of a policy is one of these. Anything else is an error.
 | Keyword | as is | `Policy:` `Scope:` `Definitions:` `Rule:` `When` `Then` `And` `if` `else` | the language |
 | Connective | as is | `to` `a` `the` `is` `is not` `and` `or` `not` `with` `of` `until` `exists` `is provided` | the language (closed list, §6) |
 | Construct | `<…>` | `<task created>` `<assign>` `<fewest open tasks>` `<licensed in>` | OWF core, an add-on, or the application (§7) |
-| Context variable | `${scope.name}` | `${case.skill}` `${task.assignee}` `${user}` | the execution context (§4) |
+| Context variable | `${scope.name}` | `${data.skill}` `${actors.requestor}` `${task.priority}` `${user}` | the execution context, as the model's expressions name it (§4) |
 | Property | `@name` | `@manager` `@licensedStates` | the application's directory (§7) |
 | Defined concept | `'…'` | `'qualified technician'` `'long leave'` | the policy, in `Definitions:` |
 | Literal | `"…"`, a number, a duration | `"Technicians"` `10` `2 working days` | the policy author |
@@ -63,7 +63,7 @@ An **event** happens; an event also gives a **date**, when it happened. A **date
 |---|---|
 | `When <event>` | when the event happens |
 | `When <duration> after <event or date>` | that long after its date |
-| `When <duration> before <date>` | that long before it (`<due date>`, `${case.startDate}`) |
+| `When <duration> before <date>` | that long before it (`<due date>`, `${data.startDate}`) |
 | `When <calendar time>` | `<last working day of month> at 17:00`, `<every> <monday> at 9:00` |
 | `... until <event>` | on its own line after a time: the time is cancelled if that event happens first |
 
@@ -79,36 +79,40 @@ said). The events and dates are registered (§7):
 
 ## 4. Context variables
 
-`${scope.name}`, where the scope is one of these; each event says which exist. Using one that does not is an error.
+`${scope.name}`, with the scopes the model's own expressions use; each event says which exist. Using one that does not is
+an error.
 
 | Variable | Is | Exists in |
 |---|---|---|
-| `${case.<field>}` | the case's data field | every event |
-| `${case.id}` `${case.requester}` | the case's id; who requested it (set when it starts, §8) | every event |
-| `${task.assignee}` `${task.candidates}` `${task.priority}` `${task.dueDate}` | the task's | a task's events and requests |
-| `${user}` | the person asking | requests only |
+| `${data.<field>}` | the case's data field (`${case.<field>}` is read the same) | every event |
+| `${actors.initiator}` | who started the case | every event |
+| `${actors.<name>}` | who completed the element the model names `owf:actor="<name>"` (a start event's: who started it there) | every event |
+| `${actors.assignee}`, `${actors.candidate}` | who the task is for, assigned or offered | a task's events and requests |
+| `${task.priority}`, `${task.dueDate}` | the task's | a task's events and requests |
+| `${case.id}` | the case's id | every event |
+| `${user}` | the resource asking | requests only |
 
 ## 5. Actions (`Then`, `And`)
 
 | Construct | Takes | Does |
 |---|---|---|
-| `<assign> to <people>` | a user: assigns it; a role or group: offers it to its members (the first to claim takes it) | who works on the task |
-| `<escalate> to <people>` | as assign | assigns, and counts an escalation |
+| `<assign> to <resources>` | a user: assigns it; a role or group: offers it to its members (the first to claim takes it) | who works on the task |
+| `<escalate> to <resources>` | as assign | assigns, and counts an escalation |
 | `<set due date> to <duration or date>` | | the task's due date |
 | `<set priority> to <literal>` | `"urgent"` `"high"` `"normal"` `"low"` | the task's priority |
-| `<notify> <people> with <literal>` | a text; `${…}` filled in | delivered by the application, kept, in the Rationale |
-| `<remind> <people>` | | a reminder of the task |
+| `<notify> <resources> with <literal>` | a text; `${…}` filled in | delivered by the application, kept, in the Rationale |
+| `<remind> <resources>` | | a reminder of the task |
 | `<allow>`, `<deny>` | (requests only) | answers the request; a deny wins (§8) |
 | `by the first row that matches:` / `for every row that matches:` | a table (§6) | the row's actions |
 
 An add-on may register more.
 
-**People** are typed: `user ${case.requester}`, `user "ann"`, `role "HR"`, `group "Dispatch"`, `${task.assignee}`,
-`${task.candidates}`, `@manager of <people>`, a `'concept'`. A lookup with no answer (no manager) is an error of the rule
-unless it says `or to <people> if there is none`; the Rationale names the step that had none.
+**Resources** (who or what does the work) are typed: `user "ann"`, `role "HR"`, `group "Dispatch"`, `${actors.requestor}`, `${actors.assignee}`, `${actors.candidate}`,
+`user ${data.<field>}`, `@manager of <resource>`, a `'concept'`. A lookup with no answer (no manager) is an error of the rule
+unless it says `or to <resources> if there is none`; the Rationale names the step that had none.
 
-**Selection criteria**, after the people of `<assign>`, choose one: `<prefer previous handler>`,
-`<fewest open tasks>`, `<nearest to> ${case.site}`.
+**Selection criteria**, after the resources of `<assign>`, choose one: `<prefer previous handler>`,
+`<fewest open tasks>`, `<nearest to> ${data.site}`.
 
 ## 6. Conditions, connectives, literals, tables
 
@@ -121,7 +125,7 @@ unless it says `or to <people> if there is none`; the Rationale names the step t
 | `includes`, `does not include` | a list |
 | `is provided`, `is not provided` | has a value |
 | `exists`, `no … exists` | a people concept finds someone |
-| `<predicate> <value>` | a registered predicate: `<licensed in> ${case.state}` |
+| `<predicate> <value>` | a registered predicate: `<licensed in> ${data.state}` |
 
 Combined with `and`, `or`, `not`, and parentheses; `and` binds before `or`. A defined condition concept is used by its
 name: `if 'long leave'`, `if not 'long leave'`.
@@ -159,6 +163,21 @@ Every construct and property is registered, with its kind, what it takes, and it
 An unknown construct, property, variable or concept is an error on its line. The same registry drives the editor's
 completion and highlighting, the Design page's viewer, and the AI helper.
 
+### Finding resources: `findResources` (to build)
+
+Today OWF asks the application for every resource (`people()`) and checks a concept's predicates itself. An application
+with many resources, or with rules of its own (a license that expires, someone off that day), answers one call instead:
+
+```js
+findResources({ role: 'Technicians',
+  predicates: [{ name: 'has skill', value: 'gas boiler' }, { name: 'licensed in', value: 'TX' }],
+  availableAt: '2026-12-02T09:00', limit: 50 })
+// → [{ name: 'tom', workload: 3 }, { name: 'rosa', workload: 5 }]   (and, for the Rationale: { name: 'ana', notBecause: 'licensed in TX' })
+```
+
+OWF keeps the choice: `<prefer previous handler>`, `<fewest open tasks>` (its own open tasks with the application's
+`workload`), and the Rationale. Without `findResources`, `people()` and the predicates' attributes, as now.
+
 ## 8. What happens exactly
 
 - **When a rule runs:** its `When` matches; its conditions (or its first branch that holds) decide; its actions run in
@@ -170,7 +189,7 @@ completion and highlighting, the Design page's viewer, and the AI helper.
   `until …`, the case's end) and its actions; a rule changed since it was set drops it.
 - **A request:** a deny wins; an allow allows unless a security table denies; no rule answers: the security tables and
   the built-in rules decide.
-- **`${case.requester}`** is set when the case starts to who started it, unless the start data gives it.
+- **`${actors.requestor}`** is set when the case starts to who started it, unless the start data gives it.
 
 ## 9. Display
 
@@ -186,7 +205,7 @@ vocabulary, and marks an error on its line as it is typed.
 | `Then asign to role "HR"` | line 7: `asign` is not a keyword, connective or marked element; did you mean `<assign>`? |
 | `Then <assign> to "Dispatch"` | line 7: `<assign>` takes people: `role "Dispatch"`, `group "Dispatch"` or `user "Dispatch"` |
 | `When <due date>` | line 3: `<due date>` is a date, not an event: `When 0 days before <due date>` |
-| `And ${user} is ${case.requester}` in `When <task created>` | line 4: `${user}` exists only in a request |
+| `And ${user} is ${actors.requestor}` in `When <task created>` | line 4: `${user}` exists only in a request |
 | `Then <assign> to a 'qualified tech'` | line 9: no concept `'qualified tech'` in Definitions |
 | `@licenced` | line 5: no property `@licenced` in the vocabulary; did you mean `@licensedStates`? |
 

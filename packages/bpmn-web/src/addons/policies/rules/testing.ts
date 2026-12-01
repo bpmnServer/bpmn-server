@@ -24,7 +24,7 @@ import { DocumentQuery } from 'bpmn-server';
 import { addDuration, parseDuration, parseMoment, DURATION } from './time.js';
 import { compileRules, type RuleSet, type Problem } from './language.js';
 import { answerRequest, applyToState, describe, fire, handle, timersFor, type Outcome, type RequestAnswer, type RuleEvent, type Timer } from './runner.js';
-import { choose, fill, listOf, toDate, valueOf, type CaseState, type Person, type Scope, type TaskState } from './evaluate.js';
+import { choose, fill, fillAsync, listOf, toDate, valueOf, type CaseState, type Person, type Scope, type TaskState } from './evaluate.js';
 import { seeQueryOfSets } from './requests.js';
 
 export interface RulesTestScenario { name: string; passed: boolean; failures: string[]; happened: string[] }
@@ -139,17 +139,17 @@ class World {
         scope.failures = failures;
         const outcomes = await handle(scope, event);
         // a due date set as the task is created is timed with its creation (timersFor 'created')
-        this.apply(scope, outcomes, task, !(event.on === 'task' && event.what === 'created'));
+        await this.apply(scope, outcomes, task, !(event.on === 'task' && event.what === 'created'));
         if (event.on === 'task' && task) {
             if (event.what === 'created') this.keep(timersFor(scope, 'created', task));
             this.keep(timersFor(scope, `event:${event.what}`, task));
         }
     }
 
-    apply(scope: Scope, outcomes: Outcome[], task: TaskState | null, retimeDue = true) {
+    async apply(scope: Scope, outcomes: Outcome[], task: TaskState | null, retimeDue = true) {
         const applied = applyToState(scope, outcomes);
         for (const o of outcomes)
-            this.happened.push({ at: this.now, outcome: o, text: describe(o), why: o.why ?? [], message: o.message ? fill(o.message, scope) : undefined });
+            this.happened.push({ at: this.now, outcome: o, text: describe(o), why: o.why ?? [], message: o.message ? await fillAsync(o.message, scope) : undefined });
         if (task && applied.escalated) { this.cancel([task.id], 'task.escalated'); this.keep(timersFor(scope, 'escalated', task)); }
         if (task && applied.dueChanged && retimeDue) { this.cancel([task.id], 'task.dueChanged'); this.keep(timersFor(scope, 'due', task)); }
     }
@@ -167,7 +167,7 @@ class World {
             const result = await fire(scope, next);
             if ('stale' in result) { this.note(`timer dropped (rule "${next.ruleId}")`, [result.stale]); continue; }
             this.note(`timer fired (rule "${next.ruleId}")`);
-            this.apply(scope, result, task);
+            await this.apply(scope, result, task);
             const rule = this.sets.flatMap(s => s.rules).find(r => r.name === next.ruleId && r.file === next.policyId);
             if (task && task.status === 'wait' && rule?.when.on === 'time' && rule.when.kind === 'schedule') this.keep(timersFor(scope, 'schedule', task, task.id, rule));
         }
@@ -335,7 +335,7 @@ async function runScenario(world: World, steps: Step[], failures: string[]) {
                 const scope = world.scope(world.task, { name: m[1], groups: world.groupsOf(m[1]) });
                 world.answer = await answerRequest(scope, REQUEST[m[2].toLowerCase()]);
                 for (const o of world.answer.outcomes)
-                    world.happened.push({ at: world.now, outcome: o, text: describe(o), why: o.why ?? [], message: o.message ? fill(o.message, scope) : undefined });
+                    world.happened.push({ at: world.now, outcome: o, text: describe(o), why: o.why ?? [], message: o.message ? await fillAsync(o.message, scope) : undefined });
                 if (!world.answer.answer) world.note(`${m[1]} asked to ${m[2]}: no rule answers`);
                 continue;
             }

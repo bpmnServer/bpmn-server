@@ -541,7 +541,7 @@ test('the sentences of a policy: case events, a delay after any event, before du
     And they are not in "HR"
     Then deny
 `, 'P');
-    assert.deepEqual(set.problems, []);
+    assert.deepEqual(set.problems.filter(p => p.severity === 'error'), [], 'the first plain sentences: a warning to write them in the policy language, no error');
     const when = Object.fromEntries(set.rules.map(r => [r.name, r.when]));
     assert.deepEqual([when.a.what, when.b.what, when.c.what], ['cancelled', 'fails', 'stuck']);
     assert.deepEqual([when.d.kind, when.d.after], ['after', { on: 'task', what: 'assigned' }]);

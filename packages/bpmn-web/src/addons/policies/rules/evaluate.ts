@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DMNEngine } from 'bpmn-server';
+import { DMNEngine, runSandboxed } from 'bpmn-server';
 import { addDuration, nextWorkingDay, parseDuration, parseMoment } from './time.js';
 import { peopleOfCell } from './notation.js';
 import { parseCondition, parsePeopleList, type CondSpec, type Criterion, type RuleDefinition, type PeopleSpec, type RuleSet } from './language.js';
@@ -156,6 +156,40 @@ export function scopedValue(name: string, scope: Scope): any {
     return undefined;
 }
 
+/** A path read directly (a context variable); anything else in ${…} is a JavaScript expression. */
+const SIMPLE_PATH = /^(?:(?:data|case|actors|task)\.[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|user)$/;
+
+/**
+ * A `${…}` expression of a policy, run in the engine's sandbox (QuickJS, its time limit) with the case's values as plain
+ * copies: data, actors, task, user, caseId; what it returns is the value. A policy's expression changes nothing.
+ */
+export async function evaluateExpression(code: string, scope: Scope): Promise<any> {
+    const task: any = scope.task ?? {};
+    const values = {
+        data: scope.case.data ?? {},
+        actors: { ...(scope.case.actors ?? {}), assignee: task.assignee ?? scope.case.actors?.assignee ?? null,
+            candidate: [...(task.candidateUsers ?? []), ...(task.candidateGroups ?? [])] },
+        task: { name: task.name, assignee: task.assignee ?? null, candidates: [...(task.candidateUsers ?? []), ...(task.candidateGroups ?? [])],
+            priority: task.priority ?? null, dueDate: task.dueDate ?? null, escalations: task.escalations ?? 0 },
+        user: scope.asker?.name ?? null, caseId: scope.case.id,
+    };
+    const { result } = await runSandboxed(values, `return (${code});`, { name: `policy expression \${${code}}` });
+    return result;
+}
+
+/** A text's `${…}` filled in, its expressions run (fill, for the texts that have one). */
+export async function fillAsync(text: string, scope: Scope): Promise<string> {
+    let out = String(text ?? '');
+    for (const [all, code] of [...out.matchAll(/\$\{([^}]+)\}/g)]) {
+        if (SIMPLE_PATH.test(code.trim()) || !/[^\w.$]/.test(code.trim())) continue;
+        let value: any;
+        try { value = await evaluateExpression(code.trim(), scope); }
+        catch (error) { value = `[${error?.message ?? error}]`; }
+        out = out.replace(all, value == null ? '' : Array.isArray(value) ? value.join(', ') : String(value));
+    }
+    return fill(out, scope);
+}
+
 export const toDate = (value: any): Date | null => {
     if (value instanceof Date) return value;
     if (value == null || value === '') return null;
@@ -186,7 +220,12 @@ export async function valueOf(text: string, scope: Scope, depth = 0): Promise<an
     }
     if (/[×*/]|\s[+-]\s/.test(value) && !/^"[^"]*"$/.test(value)) return calculate(value, scope, depth);
     if ((m = /^"([^"]*)"$/.exec(value))) return fill(m[1], scope);
-    if ((m = /^\$\{([^}]+)\}$/.exec(value))) return fieldOf(scope.case.data ?? {}, m[1].trim()) ?? (fill(value, scope) || null);
+    if ((m = /^\$\{([^}]+)\}$/.exec(value))) {
+        const code = m[1].trim();
+        // an expression: the sandbox's
+        if (!SIMPLE_PATH.test(code) && /[^\w.$]/.test(code)) return evaluateExpression(code, scope);
+        return fieldOf(scope.case.data ?? {}, code.replace(/^(data|case)\./, '')) ?? (fill(value, scope) || null);
+    }
     if (/^-?\d+(?:\.\d+)?$/.test(value)) return Number(value);
     if (/^(true|false)$/i.test(value)) return /^true$/i.test(value);
     if ((m = /^the date in "([^"]+)"$/i.exec(value))) return toDate(fieldOf(scope.case.data ?? {}, m[1]));
@@ -383,6 +422,7 @@ export async function holds(spec: CondSpec, scope: Scope): Promise<boolean> {
 async function refValue(ref: any, scope: Scope): Promise<any> {
     if (!ref) return null;
     if ('num' in ref) return ref.num;
+    if ('expr' in ref) return evaluateExpression(ref.expr, scope);
     if ('lit' in ref) return fill(String(ref.lit).replace(/^"|"$/g, ''), scope);
     if ('var' in ref) {
         const scoped = scopedValue(ref.var, scope);
@@ -407,6 +447,7 @@ function compareOp(a: any, op: string, b: any): boolean {
         case 'atMost': return compare(a, '<=', b);
         case 'contains': return list(a).some(x => same(x, b));
         case 'notContains': return !list(a).some(x => same(x, b));
+        case 'truthy': return !!a;
         case 'given': return a != null && a !== '' && !(Array.isArray(a) && !a.length);
         case 'notGiven': return a == null || a === '' || (Array.isArray(a) && !a.length);
     }
@@ -485,6 +526,7 @@ async function personOf(spec: PeopleSpec, scope: Scope): Promise<Who> {
         }
         case 'someone': return { users: await choose(spec.criteria, scope), groups: [] };
         case 'group': return { users: [], groups: [fill(spec.name, scope)] };
+        case 'expr': return { users: listOf(await evaluateExpression(spec.code, scope)), groups: [] };
         case 'actor': {
             const value = scopedValue(`actors.${spec.name}`, scope);
             return { users: listOf(value), groups: [] };

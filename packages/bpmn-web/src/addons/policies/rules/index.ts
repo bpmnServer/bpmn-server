@@ -12,7 +12,7 @@
 import crypto from 'node:crypto';
 import type { IAddOn, IAddOnManifest, IModelCheck } from 'bpmn-server';
 import { applyToState, describe, fire, handle, timersFor, timerText, CASE_ENDS, type Applied, type Outcome, type RuleEvent, type Timer } from './runner.js';
-import { fill, type Scope, type TaskState } from './evaluate.js';
+import { fillAsync, type Scope, type TaskState } from './evaluate.js';
 import {
     attachedOf, attachedOfInstance, appendRationale, caseOf, directoryOf, elementText, isStartEvent, isUserTask, policiesOf, policySet, setsFor,
     policyStateOf, storeOf, taskOf, POLICY_POOL, type RationaleEntry,
@@ -26,6 +26,8 @@ export * from './evaluate.js';
 export * from './testing.js';
 export * from './policies.js';
 export * from './requests.js';
+export * from './notation.js';
+export * from './vocabulary.js';
 
 // part of the Policies add-on (../addon.json): its own manifest kept for what named it before 3.8
 const manifest = { name: 'rules', title: 'Work Rules', brief: 'What happens to work, in plain English.', description: 'The rules of the Policies add-on.', docs: 'add-ons/policies/', attributes: ['owf:policy'], settings: [] };
@@ -57,7 +59,7 @@ export function outcomeEntry(o: Outcome, extra?: string): { action: string; why:
 async function carryOut(server: any, appDelegate: any, scope: Scope, instance: any, item: any, outcomes: Outcome[], say: Say) {
     for (const o of outcomes) {
         if (o.verb !== 'tell' && o.verb !== 'remind') { say(outcomeEntry(o, o.verb === 'other' ? 'understood; not carried out yet' : undefined)); continue; }
-        const message = fill(o.message ?? '', scope);
+        const message = await fillAsync(o.message ?? '', scope);
         const notification: any = {
             id: `r-${crypto.randomUUID()}`, createdAt: new Date(), instanceId: instance?.id, instanceName: instance?.name,
             itemId: item?.id, elementId: item?.elementId, event: o.verb === 'remind' ? 'reminder' : 'rules', policy: o.rule.file, rule: o.rule.name,

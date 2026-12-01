@@ -12,8 +12,8 @@ import { vocabularyOf, type Construct, type Vocabulary } from './vocabulary.js';
 
 // ---- tokens
 
-export type TokenType = 'kw' | 'construct' | 'var' | 'prop' | 'concept' | 'lit' | 'dur' | 'time' | 'num' | 'op' | 'punct' | 'word' | 'pipe' | 'bad';
-export interface Token { t: TokenType; v: string; col: number }
+export type PolicyTokenType = 'kw' | 'construct' | 'var' | 'expr' | 'prop' | 'concept' | 'lit' | 'dur' | 'time' | 'num' | 'op' | 'punct' | 'word' | 'pipe' | 'bad';
+export interface PolicyToken { t: PolicyTokenType; v: string; col: number }
 
 /** The words a policy may use unmarked, besides its keywords (§6). */
 export const CONNECTIVES = new Set(['to', 'a', 'an', 'the', 'is', 'not', 'and', 'or', 'if', 'else', 'with', 'of', 'until', 'at', 'after', 'before',
@@ -23,14 +23,15 @@ export const CONNECTIVES = new Set(['to', 'a', 'an', 'the', 'is', 'not', 'and', 
 const TOKEN = /(\$\{[^}]*\}?)|(<[a-z][^<>]*>)|(@[A-Za-z]\w*)|("[^"]*"?)|('[^']*'?)|(\d+(?:\.\d+)?\s+(?:working\s+)?(?:minute|hour|day|week)s?\b)|(\d{1,2}:\d{2})|(-?\d+(?:\.\d+)?)|(>=|<=|!=|>|<|=|×|\*|\+|\/)|([,:()\-])|(\|)|([A-Za-z][A-Za-z]*)|(\S)/g;
 
 /** A line's tokens (its keyword first when it starts with one). */
-export function tokenize(text: string): Token[] {
-    const out: Token[] = [];
+export function tokenize(text: string): PolicyToken[] {
+    const out: PolicyToken[] = [];
     let m: RegExpExecArray | null;
     TOKEN.lastIndex = 0;
     while ((m = TOKEN.exec(text))) {
         const [all, v, c, p, l, q, d, ti, n, op, pu, pipe, w] = m;
         const col = m.index;
-        if (v) out.push({ t: all.endsWith('}') ? 'var' : 'bad', v: all, col });
+        // ${data.x}, ${actors.x}, ${task.x}, ${case.id}, ${user}: a variable; anything else a JavaScript expression (the sandbox's)
+        if (v) out.push({ t: !all.endsWith('}') ? 'bad' : SIMPLE.test(all.slice(2, -1).trim()) ? 'var' : 'expr', v: all, col });
         else if (c) out.push({ t: 'construct', v: all, col });
         else if (p) out.push({ t: 'prop', v: all, col });
         else if (l) out.push({ t: all.length > 1 && all.endsWith('"') ? 'lit' : 'bad', v: all, col });
@@ -47,6 +48,15 @@ export function tokenize(text: string): Token[] {
     return out;
 }
 
+/** A context variable's path: what is read directly, not run. */
+export const SIMPLE = /^(?:(?:data|case|actors|task)\.[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|user)$/;
+
+/** An expression's syntax, checked as the policy is read (not run: it runs in the sandbox, case by case). */
+export function expressionProblem(code: string): string | null {
+    try { new Function('data', 'actors', 'task', 'user', 'item', `return (${code});`); return null; }
+    catch (error) { return `\${${code}}: ${error?.message ?? error}`; }
+}
+
 const KEYWORD = /^(Policy:|Scope:|Definitions:|Rule:|When|And|Then|But|If|if|else\s+if|else)(?=\s|$)/;
 
 /** Whether a policy's text is written in the notation (it says its Scope), or in the first plain sentences. */
@@ -54,7 +64,7 @@ export const isNotation = (text: string) => /^\s*Scope:\s*\w+/m.test(String(text
 
 // ---- reading the text into statements
 
-interface Statement { keyword: string; tokens: Token[]; text: string; line: number; table?: string[][]; tableLines?: number[] }
+interface Statement { keyword: string; tokens: PolicyToken[]; text: string; line: number; table?: string[][]; tableLines?: number[] }
 
 const cells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
 
@@ -109,7 +119,7 @@ function statements(text: string, problems: Problem[], file: string) {
 
 class Parse {
     i = 0;
-    constructor(public toks: Token[], public vocabulary: Vocabulary, public terms: Map<string, RuleDefinition['kind']>, public say: (message: string) => void) { }
+    constructor(public toks: PolicyToken[], public vocabulary: Vocabulary, public terms: Map<string, RuleDefinition['kind']>, public say: (message: string) => void) { }
     get done() { return this.i >= this.toks.length; }
     peek(k = 0) { return this.toks[this.i + k]; }
     next() { return this.toks[this.i++]; }
@@ -142,30 +152,30 @@ function suggest(word: string, names: string[], open = '', close = ''): string {
         return d[a.length][b.length];
     };
     const best = names.map(n => ({ n, d: distance(word.toLowerCase(), n.toLowerCase()) })).sort((a, b) => a.d - b.d)[0];
-    return best && best.d <= Math.max(2, Math.floor(word.length / 3)) ? `; did you mean ${open}${best.n}${close}?` : '';
+    return best && best.d <= Math.max(3, Math.floor(word.length / 2)) ? `; did you mean ${open}${best.n}${close}?` : '';
 }
 
-const varName = (t: Token) => t.v.slice(2, -1).trim();
+const varName = (t: PolicyToken) => t.v.slice(2, -1).trim();
 /** The case's data: `${data.x}` (as the model's expressions say it), or `${case.x}`. */
 const isData = (name: string) => /^(data|case)\./.test(name) && name !== 'case.id';
 const stripCase = (name: string) => name.replace(/^(data|case)\./, '');
 
 /** A context variable as the runtime's text: `${data.skill}` is `${skill}`; actors', task's and user's as they are. */
-const varText = (t: Token) => { const n = varName(t); return isData(n) ? '${' + stripCase(n) + '}' : '${' + n + '}'; };
+const varText = (t: PolicyToken) => { const n = varName(t); return isData(n) ? '${' + stripCase(n) + '}' : '${' + n + '}'; };
 /** A literal as the runtime's text: `"x"` (its `${data.x}` as `${x}`). */
-const litText = (t: Token) => t.v.replace(/\$\{(?:data|case)\.(?!id\})([^}]+)\}/g, '${$1}');
+const litText = (t: PolicyToken) => t.v.replace(/\$\{(?:data|case)\.(?!id\})([A-Za-z_$][\w$.]*)\}/g, '${$1}');
 
-function durationOf(t: Token): Duration {
+function durationOf(t: PolicyToken): Duration {
     const d = parseDuration(t.v);
     if (!d) throw new Error(`"${t.v}" is not a duration`);
     return d;
 }
 
-/** A person or people: typed (user, role, group), a variable, a property of people, a concept. */
+/** Resources: typed (user, role, group), an actor or variable, a property of a resource, a concept. */
 function people(p: Parse): PeopleSpec[] {
     const out: PeopleSpec[] = [one(p)];
     while (p.isWord('and') || (p.peek()?.t === 'punct' && p.peek().v === ',')) {
-        // `and` is more people only when people follow (not a condition, a predicate or a criterion)
+        // `and` is more resources only when resources follow (not a condition, a predicate or a criterion)
         const n = p.peek(1);
         const peopleNext = !!n && (['var', 'prop', 'concept'].includes(n.t) || (n.t === 'word' && ['user', 'role', 'group', 'the', 'a', 'an'].includes(n.v.toLowerCase())));
         if (!peopleNext || (n.t === 'var' && varName(n) === 'user')) break;
@@ -177,7 +187,7 @@ function people(p: Parse): PeopleSpec[] {
 
 function one(p: Parse): PeopleSpec {
     const t = p.peek();
-    if (!t) throw new Error('people expected: user …, role "…", group "…", ${task.assignee}, @manager of …, a \'concept\'');
+    if (!t) throw new Error('a resource expected: user …, role "…", group "…", ${actors.assignee}, @manager of …, a \'concept\'');
     if (p.eatWord('user')) {
         const v = p.next();
         if (v?.t === 'var') return { kind: 'name', name: varText(v), user: true };
@@ -189,15 +199,21 @@ function one(p: Parse): PeopleSpec {
         if (v?.t !== 'lit') throw new Error('role and group take a name in quotes: role "HR"');
         return { kind: 'group', name: v.v.slice(1, -1) } as any;
     }
+    if (t.t === 'expr') {
+        p.next();
+        const problem = expressionProblem(varName(t));
+        if (problem) throw new Error(problem);
+        return { kind: 'expr', code: varName(t) } as any;
+    }
     if (t.t === 'var') {
         p.next();
         const n = varName(t);
-        // the people of the case: its actors (actors.initiator, actors.assignee, actors.candidate, an owf:actor's name)
+        // the case's resources: its actors (actors.initiator, actors.assignee, actors.candidate, an owf:actor's name)
         if (n === 'task.assignee' || n === 'actors.assignee') return { kind: 'role', role: 'assignee' };
         if (n === 'task.candidates' || n === 'actors.candidate' || n === 'actors.candidates') return { kind: 'role', role: 'candidates' };
         if (/^actors\.\w+$/.test(n)) return { kind: 'actor', name: n.slice(7) } as any;
         if (n === 'user') return { kind: 'role', role: 'asker' };
-        if (!isData(n)) throw new Error(`\${${n}} is not people: \${actors.<name>}, \${data.<field>}, \${user}`);
+        if (!isData(n)) throw new Error(`\${${n}} is not a resource: \${actors.<name>}, \${data.<field>}, \${user}`);
         return { kind: 'name', name: varText(t), user: true };
     }
     if (t.t === 'prop') {
@@ -212,13 +228,13 @@ function one(p: Parse): PeopleSpec {
     const c = p.next();
     if (c?.t === 'concept') {
         const term = c.v.slice(1, -1).toLowerCase();
-        if (p.terms.get(term) !== 'people') throw new Error(`no people concept ${c.v} in Definitions${suggest(term, [...p.terms.keys()], "'", "'")}`);
+        if (p.terms.get(term) !== 'people') throw new Error(`no resource concept ${c.v} in Definitions${suggest(term, [...p.terms.keys()], "'", "'")}`);
         return { kind: 'term', term, extra: [] };
     }
-    throw new Error(`people expected, not "${c?.v ?? 'nothing'}": user …, role "…", group "…", \${task.assignee}, @manager of …, a 'concept'`);
+    throw new Error(`a resource expected, not "${c?.v ?? 'nothing'}": user …, role "…", group "…", \${actors.assignee}, @manager of …, a 'concept'`);
 }
 
-/** Selection criteria after people (`<prefer previous handler>`, `<fewest open tasks>`, `<nearest to> X`). */
+/** Selection criteria after resources (`<prefer previous handler>`, `<fewest open tasks>`, `<nearest to> X`). */
 function selection(p: Parse, who: PeopleSpec[]) {
     while (p.isConstruct('criterion')) {
         const c = p.construct();
@@ -227,7 +243,7 @@ function selection(p: Parse, who: PeopleSpec[]) {
         const last = who[who.length - 1] as any;
         if (last?.kind === 'term') last.extra.push(criterion);
         else if (last?.kind === 'someone') last.criteria.push(criterion);
-        else throw new Error(`<${c.name}> chooses among a concept's people: a 'concept'`);
+        else throw new Error(`<${c.name}> chooses among a concept's resources: a 'concept'`);
     }
 }
 
@@ -235,6 +251,7 @@ function selection(p: Parse, who: PeopleSpec[]) {
 function argText(p: Parse): string {
     const t = p.next();
     if (t?.t === 'var') return `"${varText(t)}"`;
+    if (t?.t === 'expr') { const problem = expressionProblem(varName(t)); if (problem) throw new Error(problem); return t.v; }
     if (t?.t === 'lit') return litText(t);
     if (t?.t === 'num') return t.v;
     throw new Error(`a value expected${t ? `, not "${t.v}"` : ''}`);
@@ -242,7 +259,7 @@ function argText(p: Parse): string {
 
 const ATTRIBUTE_CRITERION: Record<string, Criterion['c']> = { licensedIn: 'licensed', knows: 'knows', speaks: 'speaks', certifiedFor: 'certified', admittedTo: 'admitted', covers: 'covering' };
 
-/** A predicate on a person, as a criterion: the core's directory attributes, or the application's service. */
+/** A predicate on a resource, as a criterion: the core's directory attributes, or the application's service. */
 function criterionOf(c: Construct, arg: string): Criterion {
     if (c.name === 'member of role') return { c: 'in', v: arg.replace(/^"|"$/g, '') };
     if (c.name === 'available on') return { c: 'available', at: arg };
@@ -294,12 +311,13 @@ function unary(p: Parse): CondSpec {
     return atom(p);
 }
 
-type Ref = { var: string } | { lit: string } | { num: number } | { prop: string; of: PeopleSpec };
+type Ref = { var: string } | { expr: string } | { lit: string } | { num: number } | { prop: string; of: PeopleSpec };
 
 function ref(p: Parse): Ref {
     const t = p.next();
     if (!t) throw new Error('a value expected');
     if (t.t === 'var') return { var: varName(t) };
+    if (t.t === 'expr') { const problem = expressionProblem(varName(t)); if (problem) throw new Error(problem); return { expr: varName(t) } as any; }
     if (t.t === 'lit') return { lit: litText(t) };
     if (t.t === 'num') return { num: Number(t.v) };
     if (t.t === 'dur') return { num: durationOf(t).amount };
@@ -310,7 +328,7 @@ function ref(p: Parse): Ref {
 const OPS: Record<string, string> = { '>': 'more', '<': 'less', '>=': 'atLeast', '<=': 'atMost', '=': 'is', '!=': 'is not' };
 
 function atom(p: Parse): CondSpec {
-    // a concept: a defined condition, or people that exist
+    // a concept: a defined condition, or resources that exist
     const t = p.peek();
     if (p.isWord('no') && p.peek(1)?.t === 'concept') {
         p.next();
@@ -347,6 +365,11 @@ function atom(p: Parse): CondSpec {
             return { is: 'askerIs', who: [{ kind: 'someone', criteria: [criterionOf(c, arg)] }], not };
         }
         return { is: 'askerIs', who: people(p), not };
+    }
+    if (t?.t === 'expr' && (p.done || p.peek(1) === undefined || p.isWord('and', 1) || p.isWord('or', 1) || (p.peek(1)?.t === 'punct' && p.peek(1).v === ')'))) {
+        p.next();
+        const problem = expressionProblem(varName(t)); if (problem) throw new Error(problem);
+        return { is: 'compare', left: { expr: varName(t) }, op: 'truthy', right: null } as any;
     }
     const left = ref(p);
     let op: string;
@@ -402,6 +425,7 @@ function event(p: Parse): EventSpec {
             else throw new Error(`${before ? 'before' : 'after'} <${c.name}>: a time is counted after an event of the task or <case started>, or before or after <due date>`);
         }
     }
+    else if (t?.t === 'construct' && !p.vocabulary.constructs.has(t.v.slice(1, -1))) p.construct();   // not in the vocabulary: its error
     else if (p.isConstruct('date')) throw new Error(`<${p.peek().v.slice(1, -1)}> is a date, not an event: When 0 days before ${p.peek().v}`);
     else throw new Error(`an event, a time or a <calendar time> expected${t ? `, not "${t.v}"` : ''}`);
     if (p.eatWord('until')) {
@@ -482,7 +506,7 @@ function action(p: Parse, text: string, line: number, table?: string[][]): Actio
             p.expectWord('to');
             const value = p.next();
             p.end();
-            return { ...base, verb: 'set', field: stripCase(varName(v)), value: value?.t === 'var' ? `"${varText(value)}"` : value?.t === 'lit' ? litText(value) : value?.v ?? '' };
+            return { ...base, verb: 'set', field: stripCase(varName(v)), value: value?.t === 'var' ? `"${varText(value)}"` : value?.t === 'lit' ? litText(value) : value?.v ?? '' };   // an expression as written: run when it applies
         }
         case 'record': { const m = p.next(); if (m?.t !== 'lit') throw new Error('<record> "a text"'); p.end(); return { ...base, verb: 'record', message: litText(m).slice(1, -1) }; }
         case 'allow': p.end(); return { ...base, verb: 'allow' };
@@ -491,7 +515,7 @@ function action(p: Parse, text: string, line: number, table?: string[][]): Actio
     throw new Error(`<${c.name}> is registered, and not carried out by the Policies add-on`);
 }
 
-/** A definition: `'term' : meaning`: people by predicates, people by a lookup, a condition, or a value. */
+/** A definition: `'term' : meaning`: resources by predicates, resources by a lookup, a condition, or a value. */
 function definition(st: Statement, vocabulary: Vocabulary, terms: Map<string, RuleDefinition['kind']>, say: (m: string) => void): RuleDefinition | null {
     const p = new Parse(st.tokens, vocabulary, terms, say);
     const c = p.next();
@@ -638,7 +662,7 @@ export function compileNotation(text: string, file = 'policy', common?: RuleSet 
     return { name: read.name || file, file, rules, definitions, problems, scope: read.scope.toLowerCase() } as RuleSet;
 }
 
-/** People written in a table's cell in the notation: `role "HR"`, `the 'approver'`, `user ${case.requester}`. */
+/** Resources written in a table's cell in the notation: `role "HR"`, `the 'approver'`, `user ${case.requester}`. */
 export function peopleOfCell(text: string, terms: Set<string>, folder?: string | null): PeopleSpec[] | null {
     const kinds = new Map<string, RuleDefinition['kind']>([...terms].map(t => [t, 'people']));
     try {
