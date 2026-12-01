@@ -324,8 +324,9 @@ Criteria: `in "<group>"`, `licensed in <place>`, `admitted to <court>`, `certifi
 
 ### 3.5 Durations and times
 
-`4 hours`, `2 days`, `2 working days`, `30 minutes`; `the next working day at 9:00`; `the date in "<field>"`. Working days and hours
-come from the business calendar (one per application to start; per region later).
+`4 hours`, `2 days`, `2 working days`, `30 minutes`; `the next working day at 9:00`; `the date in "<field>"`. **Working days** are Monday to Friday: a
+weekend day is skipped, nothing else. The **business calendar** (working hours, holidays, per region or person) is **future** (2026-12-01):
+not in the first build.
 
 ## 4. How rules combine
 
@@ -350,7 +351,7 @@ come from the business calendar (one per application to start; per region later)
 | **People finder** | turns `someone <criteria>` and `the requester's manager` into people, from the directory (§6) | the assignment add-on's actors and `appServices.managerOf`, extended |
 | **Messenger** | `tell`, `remind`: the message filled in, kept, delivered by the application (`appDelegate.notify`) | the notification add-on's delivery and `wf_notifications` |
 | **Engine operations** | assign, offer, reassign, due date, priority, cancel, start, message, set data | the engine's API |
-| **Business calendar** | working days and hours, holidays | new |
+| **Business calendar** | working hours, holidays | **future**; working days are Monday to Friday until then |
 
 Each is an add-on or the engine, separately replaceable. The rule runner calls the others through their public interfaces, and
 **registers the vocabulary**: each piece contributes the sentences it carries out (the messenger, `tell` and `remind`; the people
@@ -508,7 +509,7 @@ Feature: Field Service rules
 | 3 | Conflicts, specificity, the Rationale, loop guard | two matching rules, the right one wins, and the Rationale says why |
 | 4 | The people finder with `someone <criteria>` and the directory interface | the insurance examples with a test directory: licensed in the state, the skill, the fewest open |
 | 5 | Exceptions: service failures, try again, send back, undo, stuck cases | the HR system refuses: retried, then HR told |
-| 6 | The business calendar | 2 working days from Friday is Tuesday |
+| 6 | The business calendar: **future**, not in this build | working hours and holidays counted |
 | 7 | The editor: the rules beside the model, problems, a test that moves time | |
 
 ## 10. Examples
@@ -627,5 +628,5 @@ Rules: common
 ## 11. Open
 
 1. The directory interface: the questions OWF asks the application, and their shape.
-2. The business calendar: one per application first; per region or per person (time zones, local holidays) later.
+2. The business calendar is **future**: one per application first; per region or per person (time zones, local holidays) later.
 3. Whether the vocabulary is English only, or the sentences can be given in other languages (Gherkin has them).

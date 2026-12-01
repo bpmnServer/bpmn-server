@@ -52,8 +52,7 @@ Three more outputs an assignment policy may have, beside `assignee`, `candidateU
   not read it answers the same at every level.
 * An escalation does not move the dates unless its rule gives new ones.
 
-Durations are **calendar time** in the first slice. A business calendar (working hours, weekends, holidays) is a later step: `"P2D"`
-then counts two working days. *Proposed; to confirm.*
+Durations are **calendar time** in the first slice. The business calendar (working hours, holidays) is **future** (2026-12-01).
 
 `verifyModel` (the assignment policy's checks, extended): `assignment-policy-output` accepts the three; `assignment-duration-invalid`
 (error) for a date cell that is neither a duration nor a date.
@@ -175,7 +174,7 @@ own is stored. The add-on creates an index on `items.endedAt`. A nightly summary
 | 4 | Monitoring: escalation through the assignment policy, levels | level 1 goes to the managers, level 2 to HR, then it stops; `escalated` is told |
 | 5 | Monitoring: the page and `GET /monitor` | an overdue, an unassigned and a failed task each appear, and leave when dealt with |
 | 6 | Performance: the aggregation, the page, API v3, the settings | figures over a known set of finished cases match a count by hand |
-| 7 | Business calendar | `"P2D"` started on a Friday is due on Tuesday |
+| 7 | Business calendar (**future**) | `"P2D"` started on a Friday is due on Tuesday |
 
 Each step: tests, docs, `features.yaml`, changelogs, as AGENTS.md says.
 

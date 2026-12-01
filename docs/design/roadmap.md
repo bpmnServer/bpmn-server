@@ -34,7 +34,7 @@ reminder without a boundary timer) and `started`.
 Designed, not built: one set of rules per process for what happens to work, in plain English with Gherkin's keywords
 (assigning, due dates, reminders, escalation, telling people, exceptions; finding people by licence, skill, area)
 ([work-rules.md](work-rules.md)); a Performance dashboard ([scheduling-performance.md](scheduling-performance.md) §4).
-Access Control stays the security policy.
+Access Control stays the security policy. The business calendar (working hours, holidays) is future.
 
 ## Security policies
 
