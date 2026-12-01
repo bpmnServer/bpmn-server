@@ -64,7 +64,7 @@ block dash
 					span decisions
 				if typeof addOnOn === 'undefined' || addOnOn('policies')
 					.dash-stat
-						b= policies.assignment.length + policies.security.length
+						b= policies.rules.length + policies.assignment.length + policies.security.length + policies.notification.length
 						span policies
 				if templatesOn
 					.dash-stat
@@ -121,10 +121,78 @@ block dash
 			else
 				p.dash-empty No decision tables (.dmn) in the models folder.
 			if typeof addOnOn === 'undefined' || addOnOn('policies')
-				//- the policies of the models folder (docs/docs/assignment-policies.md, docs/design/security-policies.md, docs/docs/notification-policies.md)
+				//- the policies (docs/docs/add-ons/policies.md): policies/<Name>.rules, attached with owf:policy; each read here
+				//- (View), opened in its editor with its tests, its tests run; the decision tables of before 3.8 below
 				h2#policies(style='margin-top:18px') Policies
-					span.count= policies.assignment.length + policies.security.length + policies.notification.length
+					span.count= policies.rules.length
+				.policy-new
+					form.inline#policy-new(onsubmit="event.preventDefault(); const n = this.elements.name.value.trim(); if (n) location.href = '/model/rules-policy/' + encodeURIComponent(n);")
+						input.form-control.input-sm(name='name', placeholder='New policy name', style='width:200px;display:inline-block')
+						button.btn.btn-default.btn-xs(type='submit') New policy
+				if policies.rules.length
+					table.policies
+						each p in policies.rules
+							tr(data-policy=p.name)
+								td: a(href=`/model/rules-policy/${encodeURIComponent(p.name)}`, title='Open it in its editor, with its tests')= p.name
+								td.dash-muted
+									| #{p.rules} rule#{p.rules === 1 ? '' : 's'}
+									if p.definitions
+										| , #{p.definitions} definition#{p.definitions === 1 ? '' : 's'}
+								td
+									each d in p.decides
+										span.dash-badge.policy-decides= d
+								td
+									if p.errors
+										span.dash-badge.is-error(title=p.problems.map(x => `line ${x.line}: ${x.message}`).join('\n')) #{p.errors} error#{p.errors === 1 ? '' : 's'}
+									else if p.warnings
+										span.dash-badge(title=p.problems.map(x => `line ${x.line}: ${x.message}`).join('\n')) #{p.warnings} warning#{p.warnings === 1 ? '' : 's'}
+								td
+									if p.tests
+										a(href=`/model/rules-policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
+									else
+										span.dash-muted no tests
+								td
+									+run(runs.policies && runs.policies[p.name])
+								td
+									if p.tests
+										+runButton('policy', p.name)
+								td.dash-muted
+									if p.models.length
+										| used by #{p.models.map(m => `${m.model} (${m.where.join(', ')})`).join('; ')}
+									else
+										| not attached
+							tr.policy-view-row(data-policy-view=p.name)
+								td(colspan='8')
+									details
+										summary View
+										pre.policy-view
+											each l in p.lines
+												if l.kind === 'blank'
+													| #{'\n'}
+												else if l.kind === 'comment'
+													span.pv-comment= l.indent + l.text
+													| #{'\n'}
+												else if l.kind === 'table'
+													span.pv-table= l.indent + l.text
+													| #{'\n'}
+												else if l.keyword
+													| #{l.indent}
+													span(class=`pv-${l.kind}`)= l.keyword
+													span(class=l.kind === 'rule' || l.kind === 'header' ? 'pv-name' : 'pv-text')= l.text
+													| #{'\n'}
+												else
+													span.pv-text= l.indent + l.text
+													| #{'\n'}
+										if p.problems.length
+											ul.policy-problems
+												each x in p.problems
+													li(class=x.severity === 'error' ? 'text-danger' : 'dash-muted') line #{x.line}: #{x.message}
+				else
+					p.dash-empty No policies yet (policies/<Name>.rules in the models folder): make one above, and attach it to a task or a process in the editor's Policies.
+				//- the decision tables of before 3.8 (docs/docs/assignment-policies.md, docs/design/security-policies.md, docs/docs/notification-policies.md)
 				if policies.assignment.length || policies.security.length || policies.notification.length
+					h3.policy-subhead Decision tables of before 3.8
+						span.dash-muted  owf:assignmentPolicy, owf:securityPolicy, owf:notificationPolicy: still read
 					table
 						each p in policies.assignment
 							tr(data-policy=`assignment/${p.name}`)
@@ -168,8 +236,6 @@ block dash
 										| not used
 					if policies.security.length && !policies.securityOn
 						p.dash-muted Security policies are off (SECURITY_POLICY=off).
-				else
-					p.dash-empty No policies (assignment/, security/, notification/ in the models folder).
 			if templatesOn
 				h2(style='margin-top:18px') Task templates
 					span.count= templates.length

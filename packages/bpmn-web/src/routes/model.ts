@@ -11,6 +11,7 @@ import path from 'node:path';
 import { layoutModel } from './layout.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 
+import { attachingModels } from './policyView.js';
 import { movePolicyFolder, rulePolicyNames, policyFileOf, testRules, compileRules, commonRules, POLICY_POOL } from '../index.js';
 import type { PolicyKind } from '../index.js';
 import { BPMNServer, BPMNAdminAPI, verifyModel, Definition, policyNames, evaluatePolicy, isExpression, POLICIES_FOLDER, POLICY_FIELDS, SecurityPolicy, SECURITY_FOLDER, decisionContext, actorsOf, NOTIFICATION_FOLDER, notificationPolicyNames } from '../index.js';
@@ -717,6 +718,7 @@ export class Model extends Common {
                 name, exists, file: `${POLICY_POOL}/${name}.rules`,
                 text: exists ? FS.readFileSync(file, 'utf8') : starterPolicy(name),
                 feature: FS.existsSync(featureFileOf(name)) ? FS.readFileSync(featureFileOf(name), 'utf8') : starterFeature(name),
+                models: attachingModels(bpmnServer.configuration.definitionsPath, name),
             });
         }));
         /** Saves the policy and its tests: { text, feature }; answers its problems (a line, a message). */

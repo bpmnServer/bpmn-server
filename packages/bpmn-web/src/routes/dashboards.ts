@@ -35,6 +35,7 @@ import { isSafeModelName, guardModelParams } from './middleware/modelName.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 import crypto from 'node:crypto';
 import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
+import { policySummaries, runPolicyTests } from './policyView.js';
 import { INTEGRATION_POINTS, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
 import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
@@ -314,6 +315,8 @@ export class Dashboards extends Common {
             // each kind of policy its add-on's (docs/design/add-ons.md): one that is off has none here
             const on = (name: string) => req.app.locals.addOnOn?.(name) !== false;
             const policies = {
+                // the policies since 3.8 (policies/<Name>.rules, owf:policy): what each decides, its problems, tests and models
+                rules: !on('policies') ? [] : policySummaries(dir),
                 assignment: !on('assignment') ? [] : policyNames(dir).map(name => ({ name, tests: decisionTests.get(`${name}.policy`) ?? 0, models: usedBy('assignmentPolicy', name) })),
                 security: !on('security') ? [] : security.names().map(name => ({ name, tests: decisionTests.get(`${name}.security-policy`) ?? 0, models: usedBy('securityPolicy', name), isDefault: name === DEFAULT_SECURITY_POLICY })),
                 notification: !on('notification') ? [] : notificationPolicyNames(dir).map(name => ({ name, tests: decisionTests.get(`${name}.notification-policy`) ?? 0, models: usedBy('notificationPolicy', name) })),
@@ -323,7 +326,7 @@ export class Dashboards extends Common {
             const featureUse = MODEL_FEATURES.map(f => ({ id: f.id, name: f.name, models: models.filter(m => m.features?.some(u => u.id === f.id)).length }))
                 .filter(f => f.models > 0);
             render(req, res, 'design', {
-                title: 'Design', models, recent, decisions, policies, featureUse, runs: req.session?.testRuns ?? { models: {}, decisions: {} },
+                title: 'Design', models, recent, decisions, policies, featureUse, runs: { models: {}, decisions: {}, policies: {}, ...(req.session?.testRuns ?? {}) },
                 message: req.query.message,
                 templates: catalog.templates ?? [], rejectedTemplates: catalog.rejected ?? [], templatesOn: templatesOn(),
                 problems: { errors: models.filter(m => m.errors).length, warnings: models.filter(m => !m.errors && m.warnings).length },
@@ -333,10 +336,11 @@ export class Dashboards extends Common {
         // run the tests of a model (model), of a decision (decision), or every test (neither); the results are
         // kept in the session, by model and decision, and shown on the dashboard; a model's are its scenarios' last runs too
         router.post('/design/tests', this.isDesigner, handler(async (req, res) => {
-            const { model, decision } = req.body ?? {};
+            const { model, decision, policy } = req.body ?? {};
             const dir = folder();
             const files = FS.existsSync(dir) ? FS.readdirSync(dir) : [];
             const runs = req.session.testRuns ??= { models: {}, decisions: {} };
+            runs.policies ??= {};
             const at = new Date().toISOString();
             let passed = 0, failed = 0;
             const note = (into, name, results) => {
@@ -346,6 +350,16 @@ export class Dashboards extends Common {
                 failed += failures.length;
             };
 
+            // a policy's tests (its .rules.feature), or every policy's with all the tests
+            if (policy || (!model && !decision)) {
+                const names = policy ? [String(policy)] : policySummaries(dir).filter(p => p.tests).map(p => p.name);
+                for (const name of names) note(runs.policies, name, await runPolicyTests(dir, name));
+            }
+            if (policy) {
+                const results = runs.policies[String(policy)];
+                const message = results ? `${policy}: ${results.passed} passed, ${results.failed} failed.` : `${policy}: no tests to run.`;
+                return res.redirect('/dashboard/design?message=' + encodeURIComponent(message) + '#policies');
+            }
             if (!decision) {
                 const names = model ? [String(model)] : (await listScenarioSets()).filter(s => s.count).map(s => s.model);
                 for (const name of names) {

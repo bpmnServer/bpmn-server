@@ -63,3 +63,17 @@
 .integration-settings td:last-child { min-width: 240px; }
 .integration-settings .form-control { height: 30px; padding: 4px 8px; font-size: 13px; }
 .integration-settings .checkbox-inline { font-size: 12px; margin-right: 8px; }
+
+/* the Design page's policies (docs/docs/add-ons/policies.md): what each decides, and the policy laid out to read */
+.dash .policy-new { margin: 4px 0 8px; }
+.dash .policy-decides { margin-right: 4px; }
+.dash .policy-view-row td { border-top: none; padding-top: 0; }
+.dash .policy-view-row summary { cursor: pointer; color: #666; font-size: 12px; }
+.dash pre.policy-view { white-space: pre; font-size: 12px; line-height: 1.45; background: #fafafa; border: 1px solid #eee; padding: 8px 10px; max-height: 420px; overflow: auto; }
+.dash .policy-view .pv-header, .dash .policy-view .pv-section, .dash .policy-view .pv-rule { color: #6a1b9a; font-weight: 600; }
+.dash .policy-view .pv-step { color: #1565c0; font-weight: 600; }
+.dash .policy-view .pv-name { font-weight: 600; }
+.dash .policy-view .pv-comment { color: #888; font-style: italic; }
+.dash .policy-view .pv-table { color: #2e7d32; }
+.dash .policy-subhead { font-size: 15px; margin-top: 14px; }
+.dash .policy-problems { margin: 6px 0 0; font-size: 12px; }

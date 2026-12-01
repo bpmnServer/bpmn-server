@@ -6,13 +6,19 @@ block content
   .container-fluid.rules-policy
     h3 Policy #{name}
       small.text-muted.ms-2= file
+    p
+      a(href='/dashboard/design#policies') ← Policies on the Design page
+      if models && models.length
+        span.text-muted.ms-3 Attached to: #{models.map(m => `${m.model} (${m.where.join(', ')})`).join('; ')}
+      else if exists
+        span.text-muted.ms-3 Not attached to any model yet (owf:policy, in the editor's Policies)
     if !exists
       p.text-muted Not saved yet: a starting point below.
     .row
       .col-lg-6
         label.form-label(for='policy-text') The policy
         textarea#policy-text.form-control.font-monospace(rows='28', spellcheck='false')= text
-      .col-lg-6
+      .col-lg-6#tests
         label.form-label(for='policy-feature') Its tests: made-up people and a case, a clock that moves, what it decides
         textarea#policy-feature.form-control.font-monospace(rows='28', spellcheck='false')= feature
     .my-3

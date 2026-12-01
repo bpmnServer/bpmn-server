@@ -52,6 +52,12 @@ tasks in many processes. In the editor, a user task's *User assignment* group an
 **Policies** entry: attach, detach, reorder, open, or make a new one. A policy opens on its own page
 (`/model/rules-policy/<Name>`) with its tests beside it: **Save** says its problems by line, **Test** runs its scenarios.
 
+The **Design** page lists the policies (Dashboard → Design → Policies): for each, what it decides (who, when, told,
+escalation, times, case, access), its rules and definitions, its errors and warnings, its tests and their last run
+(**Run**), and the models that attach it and where; **View** shows the policy laid out to read, with its problems by
+line. **New policy** opens the editor with a starting point. The decision tables of before 3.8 are listed under their
+own heading.
+
 The model check reports a policy the models folder does not have (`policy-unknown`) and a policy's problems
 (`rules-problem`, with its line).
 
