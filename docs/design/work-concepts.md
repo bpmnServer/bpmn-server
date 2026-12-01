@@ -105,6 +105,23 @@ Observing work, evaluating it against expectations, and responding.
 Monitoring decides **when** a response is needed; Resource Management decides **who**; Notification **communicates**. Notification is
 one response among others.
 
+### What causes an escalation
+
+An escalation is one of Monitoring's responses: a monitoring rule finds that what was expected has not happened, and escalates. The
+rule says **when**; Resource Management then says **who** at the next level (§3), and Notification tells. The causes:
+
+| Cause | Observe | The rule says | Example |
+|---|---|---|---|
+| **Late** | time | escalate a time after the due date | *Approve* is 2 days past due |
+| **Not taken** | time, state | escalate if nobody has claimed it within a time | offered to HR 8 hours ago, still unclaimed |
+| **Case deadline at risk** | time | escalate the open task when the whole case is about to miss its deadline | decided within 5 working days, and 4 have passed |
+| **A condition in the data** | data | escalate as soon as a condition holds | more than 20 days asked, or the leave starts in less than 2 days |
+| **An event** | events | escalate when something happens to the task or the case | sent back for information twice |
+| **Asked by a person** | a person | the assignee (or a supervisor) escalates it | Bob: *I can't decide this one* |
+
+Each raises the level by one. It stops when a level has no rule, or when the task is claimed (for *not taken*) or completed. The
+monitoring design so far has *late* only ([scheduling-performance.md](scheduling-performance.md)); the others are to add.
+
 ### Examples
 
 **What is watched on a task** (the monitoring policy `ApprovalWatch`, for *Approve*):
