@@ -12,3 +12,4 @@ export * from './Gateway.js';
 export * from './Process.js';
 export * from './Transaction.js';
 export * from './verifyModel.js';
+export { moddleOptions } from './js-bpmn-moddle.js';

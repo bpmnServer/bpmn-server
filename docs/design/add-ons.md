@@ -65,6 +65,13 @@ further feature is an **add-on** that is turned on when it's needed.
 
 ## Decision (2026-12-01): the host houses the add-ons; the engine calls back
 
+**Done on the `addons-in-host` branch (2026-12-01), for 3.8:** the add-ons are in `packages/bpmn-web/src/addons/`, reach the
+engine only through the `bpmn-server` package, and bpmn-web's `webConfiguration` gives them to the engine (an engine in its
+own process started from it gets them too). bpmn-server's default is none, its entry exports none, and `bpmn-server verify`
+checks a model without them. The break for an application on bpmn-server alone was accepted (3.7.5 was only on npm `next`).
+`test/add-ons.test.mjs` checks it: no `addons/` in bpmn-server, nothing there imports the host, an add-on reaches out of
+the add-ons only through the package.
+
 **The engine has no add-ons. The host houses them, and the engine calls back.** The engine (bpmn-server) offers its
 events and its registration points, and with nothing registered it runs BPMN alone. The **host** (bpmn-web, an OWF host)
 loads the add-ons and registers each one's functions with the engine it runs. At its fixed points the engine calls what
@@ -211,7 +218,7 @@ addons/assignment/
 - **Open:** which package it ships in. The engine part needs only bpmn-server; the editor part needs bpmn-js and
   Preact; the web part needs bpmn-web. Either one `bpmn-addons` package that depends on both, or the add-ons ship
   inside bpmn-web, which already depends on bpmn-server. The second is simpler to start with.
-- The policies, now `packages/bpmn-server/src/addons/assignment`, `notification` and `security`, move to their folders here.
+- The policies, now `packages/bpmn-web/src/addons/assignment`, `notification` and `security`, move to their folders here.
 
 ## A model that uses an add-on that's off
 

@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { formFieldLookup } from 'bpmn-server';
+import { formFieldLookup } from 'bpmn-web';
 import { startWebApp, PASSWORD } from '../support/webApp.mjs';
 
 const MODEL = 'form-lookups-ui';

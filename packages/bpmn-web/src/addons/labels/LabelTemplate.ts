@@ -38,7 +38,8 @@ export interface ILabelPart {
     name?: string;
 }
 
-import { pathProblem, pathValue, valueText } from '../../engine/DataPaths.js';
+// the engine's data paths, by their own module: it imports nothing, so the model editor's bundle (LabelGroup.jsx) can take it
+import { pathProblem, pathValue, valueText } from 'bpmn-server/dist/engine/DataPaths.js';
 
 const NAME = /^[\p{L}_][\p{L}\p{N}_ ]*$/u;
 const PLACEHOLDER = /\$\{([^}]*)\}/g;

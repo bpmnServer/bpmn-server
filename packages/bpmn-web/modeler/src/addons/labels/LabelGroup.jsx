@@ -6,7 +6,7 @@ import { TextFieldEntry, isTextFieldEntryEdited } from '@bpmn-io/properties-pane
 import { useService } from 'bpmn-js-properties-panel';
 import { useEffect, useState } from '@bpmn-io/properties-panel/preact/hooks';
 import { getBusinessObject, is } from 'bpmn-js/lib/util/ModelUtil';
-import { templateProblems, fillTemplate } from 'bpmn-server/dist/addons/labels/LabelTemplate.js';
+import { templateProblems, fillTemplate } from '../../../../src/addons/labels/LabelTemplate.ts';
 import { usePreview } from '../../properties/preview.js';
 
 const CASE_HELP = 'What a case is called in the lists: parts separated by ;, each its text and one value, e.g. Client: ${data.clientId}; Order: ${data.orderNo}';

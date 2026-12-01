@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { engineCalls, movePolicyFolder } from 'bpmn-server';
-import type { PolicyKind } from 'bpmn-server';
+import { engineCalls } from 'bpmn-server';
+import { movePolicyFolder, type PolicyKind } from '../addons/index.js';
 import { runDecisionTests } from './decisionTests.js';
 import { runFeature } from './gherkin.js';
 import { runScenario, setTestData } from './scenarios.js';

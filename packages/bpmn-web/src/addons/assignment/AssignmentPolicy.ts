@@ -10,11 +10,11 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { DMNEngine } from '../../dmn/DMNEngine.js';
-import { expressionScript, isExpression } from '../../engine/Expressions.js';
-import { label } from '../../elements/Flow.js';
-import { runningDecisionContext } from '../../engine/DecisionContext.js';
-import { ASSIGNMENT_FIELDS } from '../../engine/AddOns.js';
+import { DMNEngine } from 'bpmn-server';
+import { expressionScript, isExpression } from 'bpmn-server';
+import { label } from 'bpmn-server';
+import { runningDecisionContext } from 'bpmn-server';
+import { ASSIGNMENT_FIELDS } from 'bpmn-server';
 import { movePolicyFolder } from '../basics/folders.js';
 
 /** What a policy's rule sets: the engine's assignment fields. */
@@ -146,7 +146,7 @@ export async function roleUses(definitionsPath: string): Promise<Map<string, str
         for (const m of source.matchAll(/<(?:\w+:)?lane\b[^>]*?\bname="([^"]*)"/g))
             add(m[1].trim(), `${file.replace(/\.bpmn$/i, '')}: lane`);
     }
-    const { DMNParser } = await import('../../dmn/DMNParser.js');
+    const { DMNParser } = await import('bpmn-server');
     for (const policy of policyNames(definitionsPath)) {
         try {
             const definitions = await DMNParser.loadFile(path.join(definitionsPath, POLICIES_FOLDER, `${policy}.dmn.xml`));

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { enabledAddOns, addOnManifests } from './addons/index.js';
 import fs from 'node:fs';
 import dotenv from 'dotenv';
 import { Configuration, Logger, ModelsDatastore, DataStore, ScriptHandler, SandboxScriptHandler, NoCacheManager, SqliteDocumentStore, settingsProblems } from 'bpmn-server';
@@ -125,8 +126,12 @@ export function webConfiguration(settings: Record<string, any> = {}, appDelegate
 		// DATABASE=sqlite:<file>: everything in one SQLite file (instances, models, locks, users, sessions)
 		...(sqliteFile() ? { documentStore: () => sqliteStore(sqliteFile()) } : {}),
 		...engineEnv,
+		// the add-ons: the host's, given to the engine, which calls them back (those app-config.json names; every one on
+		// by default without it). An engine started from this configuration in its own process gets them too
+		addOns: server => enabledAddOns(configuration.appConfig),
 		...settings,
 	} as any);
+	if (!settings.addOnManifests) configuration.addOnManifests = () => addOnManifests();
 	// the Model History add-on off (app-config.json): a save keeps no version
 	try { if (!configuration.addOns(null).some(a => a.name === 'modeling')) configuration.modelHistory = false; }
 	catch { /* app-config.json can't be read: the server's start says so */ }

@@ -8,6 +8,7 @@ import {
   BPMNServer, Configuration, ModelsDatastore, DataStore, NoCacheManager, Logger,
   DefaultAppDelegate, ScriptHandler, MemoryDocumentStore, SqliteDocumentStore,
 } from '../dist/index.js';
+import { enabledAddOns } from '../../bpmn-web/dist/addons/index.js';
 
 /**
  * A new, empty store for a test: in memory, or a SQLite file of its own with BPMN_TEST_STORE=sqlite
@@ -57,6 +58,8 @@ export async function makeServer({ store = newStore(), dir = definitionsFolder()
     dataStore: (s) => new DataStore(s),
     scriptHandler: () => new ScriptHandler(),
     cacheManager: (s) => new NoCacheManager(s),
+    // the host's add-ons (bpmn-web gives them so): the engine has none of its own
+    addOns: () => enabledAddOns(),
     ...extra,
   });
   const server = launched ? BPMNServer.launch(configuration, logger, { cron, engine, engineKey, engineTimeout }) : new BPMNServer(configuration, logger, { cron });

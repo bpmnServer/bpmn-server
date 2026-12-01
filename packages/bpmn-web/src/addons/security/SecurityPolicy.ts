@@ -13,11 +13,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DMNEngine } from '../../dmn/DMNEngine.js';
-import { decisionContext, dataPathOf } from '../../engine/DecisionContext.js';
+import { DMNEngine } from 'bpmn-server';
+import { decisionContext, dataPathOf } from 'bpmn-server';
 import { actorsOf, actorElements, actorNamesOf } from '../basics/actors.js';
 import type { Actor } from '../basics/actors.js';
-import { DataHandler } from '../../engine/DataHandler.js';
+import { DataHandler } from 'bpmn-server';
 import { seeConditionsOfTable, builtInSeeConditions, combineSeeConditions } from './SecurityQuery.js';
 import type { SeeConditions } from './SecurityQuery.js';
 import { movePolicyFolder } from '../basics/folders.js';

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { modelLabels, verifyModel, owfAttribute, legacyAttributes, OWF_NAMESPACE } from '../dist/index.js';
+import { modelLabels, verifyModel, owfAttribute, legacyAttributes, OWF_NAMESPACE } from './with-addons.mjs';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
 const POLICY = `<?xml version="1.0" encoding="UTF-8"?>

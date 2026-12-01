@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Changed
+- **The add-ons are bpmn-web's** (moved from bpmn-server; docs/design/add-ons.md, the decision of 2026-12-01): `src/addons/`, exported from bpmn-web's entry, given to the engine by `webConfiguration` (`addOns`: those `app-config.json` names, every one without it; `addOnManifests`). An engine started in its own process from that configuration gets them too.
+
 ### Added
 - **A correlation id for every request**: the caller's `traceparent` or `X-Correlation-Id`, else one made here (a malformed one is replaced). It is the answer's `X-Correlation-Id` header, an API v3 error's `error.correlationId`, and a `correlationId` field on each `API_TRACE` line, and the contract card's evidence says which request made its probes. What the request calls carries it on (connectors, and the engine launched separately): see bpmn-server. `routes/middleware/correlation.ts`.
 - **`@call` in Gherkin tests**: `@call service:<name> as :<answer>` calls one service on its own, with no model and no case (a method of the application's services, or a connector's operation `hr/listEmployees`), as the user of `@login`; the input is a table or a JSON doc string, and `@check :answer ok is true`, `output.x`, `error.code` read what came back. Also in the model editor's Test tab (as a scenario kept as written).

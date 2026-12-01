@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { invokeDecision, policyAddOns } from '../dist/index.js';
+import { invokeDecision, policyAddOns } from './with-addons.mjs';
 
 const TABLE = (id, out) => `<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="d" name="${id}" namespace="t">

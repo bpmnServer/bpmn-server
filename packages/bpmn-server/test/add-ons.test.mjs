@@ -8,48 +8,48 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verifyModel, policyAddOns, Configuration, enabledAddOns, addOnManifests } from '../dist/index.js';
+import { verifyModel, Configuration } from '../dist/index.js';
+import { policyAddOns, enabledAddOns, addOnManifests } from './with-addons.mjs';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
-const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
-const ADDONS = path.join(SRC, 'addons');
-/** Where the add-ons are put together: the package's entry, the command line, and the default configuration. */
-const COMPOSITION = ['index.ts', 'cli.ts', path.join('common', 'DefaultConfiguration.ts')];
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SRC = path.join(HERE, '..', 'src');
+/** The host's add-ons (bpmn-web): the engine has none (docs/design/add-ons.md, the decision of 2026-12-01). */
+const ADDONS = path.join(HERE, '..', '..', 'bpmn-web', 'src', 'addons');
 
 const sources = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
     e.isDirectory() ? sources(path.join(dir, e.name)) : e.name.endsWith('.ts') ? [path.join(dir, e.name)] : []);
-const importsOf = (file) => [...fs.readFileSync(file, 'utf8').matchAll(/(?:from|import\()\s*'([^']+)'/g)]
-    .map(m => m[1]).filter(s => s.startsWith('.')).map(s => path.resolve(path.dirname(file), s));
+const specifiersOf = (file) => [...fs.readFileSync(file, 'utf8').matchAll(/(?:from|import\()\s*'([^']+)'/g)].map(m => m[1]);
+const importsOf = (file) => specifiersOf(file).filter(s => s.startsWith('.')).map(s => path.resolve(path.dirname(file), s));
 
-test('the engine imports nothing from an add-on; only the package\'s entry, the command line and the default configuration put them together', () => {
+test('the engine has no add-ons: no addons folder, nothing imports the host, and its default configuration gives none', () => {
+    assert.equal(fs.existsSync(path.join(SRC, 'addons')), false, "no add-on in the engine's package");
     const offending = [];
-    for (const file of sources(SRC)) {
-        const rel = path.relative(SRC, file);
-        if (rel.startsWith('addons' + path.sep) || COMPOSITION.includes(rel)) continue;
-        for (const target of importsOf(file))
-            if (target.startsWith(ADDONS)) offending.push(`${rel} imports ${path.relative(SRC, target)}`);
-    }
+    for (const file of sources(SRC))
+        for (const spec of specifiersOf(file))
+            if (/^bpmn-web\b|[\\/]bpmn-web[\\/]|addons[\\/]/.test(spec)) offending.push(`${path.relative(SRC, file)} imports ${spec}`);
     assert.deepEqual(offending, []);
+    assert.deepEqual(new Configuration({}).addOns(), [], 'the engine alone unless the host gives its add-ons');
+    assert.deepEqual(new Configuration({}).addOnManifests(), []);
 });
 
-test('an add-on imports no other add-on, only the engine and what the policies share (basics/, no add-on of its own)', () => {
+test('an add-on reaches the engine only through its package, and imports no other add-on (only basics/, what the policies share)', () => {
     const offending = [];
-    // an add-on is a folder with its manifest; basics/ (the actors, the policy folders) has none: the policies share it
     const folders = fs.readdirSync(ADDONS, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => path.join(ADDONS, e.name));
     const addOns = folders.filter(dir => fs.existsSync(path.join(dir, 'addon.json')));
     assert.ok(addOns.length >= 7 && folders.includes(path.join(ADDONS, 'basics')) && !addOns.includes(path.join(ADDONS, 'basics')));
+    for (const file of sources(ADDONS))
+        for (const target of importsOf(file))
+            if (!target.startsWith(ADDONS + path.sep)) offending.push(`${path.relative(ADDONS, file)} reaches out of the add-ons: ${path.relative(ADDONS, target)}`);
     for (const own of addOns)
         for (const file of sources(own))
             for (const target of importsOf(file)) {
                 const other = addOns.find(dir => target.startsWith(dir + path.sep));
-                if (other && other !== own)
-                    offending.push(`${path.relative(SRC, file)} imports ${path.relative(SRC, target)}`);
+                if (other && other !== own) offending.push(`${path.relative(ADDONS, file)} imports ${path.relative(ADDONS, target)}`);
             }
-    // and what they share imports no add-on
     for (const file of sources(path.join(ADDONS, 'basics')))
         for (const target of importsOf(file))
-            if (addOns.some(dir => target.startsWith(dir + path.sep)))
-                offending.push(`${path.relative(SRC, file)} imports ${path.relative(SRC, target)}`);
+            if (addOns.some(dir => target.startsWith(dir + path.sep))) offending.push(`${path.relative(ADDONS, file)} imports ${path.relative(ADDONS, target)}`);
     assert.deepEqual(offending, []);
 });
 
@@ -88,8 +88,8 @@ function folder() {
 
 const notifications = (srv) => srv.documentStore.find('bpmn_test', 'wf_notifications', {});
 
-test('by default a server has the policies: the task is assigned by its policy, and the notifications are kept', async () => {
-    assert.deepEqual(new Configuration({}).addOns().map(a => a.name), ['assignment', 'notification', 'security', 'labels', 'forms', 'modeling', 'ai']);
+test('a server the host starts has the policies: the task is assigned by its policy, and the notifications are kept', async () => {
+    // a server the host starts (here, the test's helpers, as bpmn-web does) has its add-ons
     const { server } = await makeServer({ dir: folder() });
     assert.deepEqual(server.addOns.map(a => a.name), ['assignment', 'notification', 'security', 'labels', 'forms', 'modeling', 'ai']);
     const { id } = await server.engine.start('Request', { amount: 1 }, null, 'ann');
@@ -170,15 +170,18 @@ test('a model checked without a server: the add-ons it is given', async () => {
     assert.ok((await codes({ addOns: policyAddOns() })).includes('assignment-policy-not-found'));
 });
 
-test('what the package exported before the policies moved is still exported, from its entry', async () => {
-    const entry = await import('../dist/index.js');
+test("what bpmn-server exported of the add-ons up to 3.7.x is the host's now: bpmn-web exports it, bpmn-server does not", async () => {
+    const engine = await import('../dist/index.js');
+    const host = await import('../../bpmn-web/dist/addons/index.js');
     const before = ['DEFAULT_SECURITY_POLICY', 'FULL_ACCESS', 'NOTIFICATION_COLLECTION', 'NOTIFICATION_EVENTS', 'NOTIFICATION_FOLDER',
         'NOTIFICATION_OUTPUTS', 'NOTIFICATION_TEMPLATES', 'POLICIES_FOLDER', 'POLICY_FIELDS', 'SECURITY_ACTIONS', 'SECURITY_FOLDER',
         'SecurityPolicy', 'applyPolicy', 'builtInSeeConditions', 'combineSeeConditions', 'deliversNotifications', 'evaluatePolicy',
-        'findNotifications', 'isExpression', 'notificationPolicyFile', 'notificationPolicyNames', 'notificationTemplateFile',
+        'findNotifications', 'notificationPolicyFile', 'notificationPolicyNames', 'notificationTemplateFile',
         'notificationsOf', 'notifyEvent', 'policyFile', 'policyNames', 'reassigned', 'roleNameProblem', 'roleNames', 'roleUses',
         'saveRoleNames', 'seeConditionsOfTable'];
-    assert.deepEqual(before.filter(name => entry[name] === undefined), []);
+    assert.deepEqual(before.filter(name => host[name] === undefined), []);
+    assert.deepEqual(before.filter(name => engine[name] !== undefined), []);
+    assert.equal(typeof engine.isExpression, 'function', "the engine's own stays");
 });
 
 test('app-config.json says which add-ons are on: none named, none on; no file, or no addOns, every one', () => {
@@ -195,7 +198,7 @@ test('app-config.json says which add-ons are on: none named, none on; no file, o
     assert.deepEqual(enabledAddOns(file).map(a => a.name), ['assignment', 'notification', 'security', 'labels', 'forms', 'modeling', 'ai'], 'no addOns: every one');
     fs.writeFileSync(file, JSON.stringify({ addOns: 'policies' }));
     assert.throws(() => enabledAddOns(file), /addOns is a list/);
-    assert.deepEqual(new Configuration({ appConfig: path.join(dir, 'none.json') }).addOns().map(a => a.name), ['assignment', 'notification', 'security', 'labels', 'forms', 'modeling', 'ai']);
+    assert.deepEqual(new Configuration({ appConfig: path.join(dir, 'none.json') }).addOns(), [], "the engine's configuration: none; the host reads app-config.json");
 });
 
 test('a model that uses an add-on that is off: a warning for each, naming where; its attributes ignored', async () => {

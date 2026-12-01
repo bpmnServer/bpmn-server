@@ -10,11 +10,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DMNEngine } from '../../dmn/DMNEngine.js';
-import { runningDecisionContext, decisionContext } from '../../engine/DecisionContext.js';
+import { DMNEngine } from 'bpmn-server';
+import { runningDecisionContext, decisionContext } from 'bpmn-server';
 import { actorsOf, actorElements } from '../basics/actors.js';
-import { expressionScript, evaluateTemplate, templateParts, isExpression } from '../../engine/Expressions.js';
-import { owfAttribute } from '../../elements/owfAttributes.js';
+import { expressionScript, evaluateTemplate, templateParts, isExpression } from 'bpmn-server';
+import { owfAttribute } from 'bpmn-server';
 import { movePolicyFolder } from '../basics/folders.js';
 
 export const NOTIFICATION_FOLDER = 'notification';

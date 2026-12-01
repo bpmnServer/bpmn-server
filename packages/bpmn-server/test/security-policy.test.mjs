@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SecurityPolicy } from '../dist/index.js';
+import { SecurityPolicy } from './with-addons.mjs';
 
 const policies = dir => new SecurityPolicy(dir);
 const decideAccess = (dir, ...args) => policies(dir).decide(...args);

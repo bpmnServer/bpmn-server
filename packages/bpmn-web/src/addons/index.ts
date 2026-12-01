@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { IAddOn, IAddOnManifest } from '../engine/AddOns.js';
+import type { IAddOn, IAddOnManifest } from 'bpmn-server';
 import { assignmentAddOn, assignmentManifest } from './assignment/index.js';
 import { notificationAddOn, notificationManifest } from './notification/index.js';
 import { securityAddOn, securityManifest } from './security/index.js';

@@ -3,7 +3,7 @@
  * /ai pages, the menu's link, the API's refusal of its links while it is off): the engine has none, so it registers
  * nothing; it is here for its manifest, and to be on or off as app-config.json says.
  */
-import type { IAddOn, IAddOnManifest } from '../../engine/AddOns.js';
+import type { IAddOn, IAddOnManifest } from 'bpmn-server';
 import manifest from './addon.json' with { type: 'json' };
 
 export const aiManifest: IAddOnManifest = manifest as IAddOnManifest;

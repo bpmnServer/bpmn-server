@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { verifyModel } from '../dist/index.js';
+import { verifyModel } from './with-addons.mjs';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
 /** A policy: a DMN table, hit policy FIRST, inputs amount and department; outputs as given, a rule each. */
@@ -94,7 +94,7 @@ test('a policy in policies/ itself (where 3.7.1 kept them at first) is moved int
 });
 
 test('before 3.7.5 the policies were in policies/<kind>/: each moved into its add-on\'s folder, said once; one already there is kept', async () => {
-    const { movePolicyFolder } = await import('../dist/index.js');
+    const { movePolicyFolder } = await import('./with-addons.mjs');
     const dir = definitionsFolder();
     const old = kind => path.join(dir, 'policies', kind);
     for (const kind of ['assignment', 'notification', 'security']) fs.mkdirSync(old(kind), { recursive: true });
@@ -238,7 +238,7 @@ test('an empty list, [], clears the candidates the lane gave: this assignee, and
 });
 
 test('a models folder\'s policies and roles: names that leave the folder, a roles.json that is not a list, role names, where roles are used', async () => {
-  const { policyFile, policyNames, roleNames, roleNameProblem, saveRoleNames, roleUses } = await import('../dist/index.js');
+  const { policyFile, policyNames, roleNames, roleNameProblem, saveRoleNames, roleUses } = await import('./with-addons.mjs');
   const dir = definitionsFolder();
   const policies = path.join(dir, 'assignment');
   fs.mkdirSync(policies, { recursive: true });

@@ -3,7 +3,7 @@
  * what (`actors`, a name every expression sees; `instance.actors`, kept on the case), and the model's checks of them
  * and of its lanes' roles. Registered once, by whichever of them is on first; not an add-on of its own.
  */
-import type { IModelCheck } from '../../engine/AddOns.js';
+import type { IModelCheck } from 'bpmn-server';
 import { actorsName, actorElements, actorsOf, ACTOR_ELEMENTS, BUILT_IN_ACTORS } from './actors.js';
 
 /**

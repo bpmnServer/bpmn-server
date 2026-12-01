@@ -203,9 +203,10 @@ the server starts:
 - **where the engine has no event**, in the server's registrations: model checks, the names expressions read
   (`actors`), a form field's rules and choices.
 
-An add-on depends on the engine only, never on another add-on. Each has three parts, each where it runs: its engine
-part (`bpmn-server/src/addons/<name>`), its editor part, a bpmn-js module (`bpmn-web/modeler/src/addons/<name>`), and
-its pages.
+An add-on depends on the engine only, never on another add-on. **The engine has no add-ons: the host houses them, and the
+engine calls back** (3.8). Each has three parts: what the engine calls back (`bpmn-web/src/addons/<name>`, reaching the
+engine only through the `bpmn-server` package), its editor part, a bpmn-js module (`bpmn-web/modeler/src/addons/<name>`),
+and its pages. The host gives its add-ons to the engine it runs (`webConfiguration`); `bpmn-server` alone runs BPMN with none.
 
 **A model that uses an add-on that's off** keeps what it says. The engine ignores it, the model's checks warn
 (`add-on-off`), and the model report shows it read-only. Each add-on's manifest (`addon.json`: the attributes and
@@ -531,7 +532,7 @@ Tests are Gherkin `.feature` files beside their models. A scenario's last run is
 
 | Package | Is |
 |---|---|
-| `bpmn-server` | The engine and core, and the add-ons' engine parts (`src/addons/`) |
-| `bpmn-web` | The host, and the add-ons' editor parts and pages |
+| `bpmn-server` | The engine and core: its events and registration points, no add-ons |
+| `bpmn-web` | The host, and the add-ons (`src/addons/`): what the engine calls back, their editor parts and pages |
 | `bpmn-client` | A REST client, for another Node.js application |
 | `bpmn-mcp` | Connects AI clients to a running server over MCP. `npx bpmn-server init` installs it |

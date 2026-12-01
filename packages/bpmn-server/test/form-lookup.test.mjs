@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { makeServer, definitionsFolder } from './helpers.mjs';
-import { formFieldLookup, choicesOf, lookupChoices, filterValue, parseLookupSource, verifyModel, LOOKUP_LIMIT } from '../dist/index.js';
+import { formFieldLookup, choicesOf, lookupChoices, filterValue, parseLookupSource, verifyModel, LOOKUP_LIMIT } from './with-addons.mjs';
 
 process.env.SECRETS_KEY = 'a test encryption key';
 const TOKEN = 'people-token';

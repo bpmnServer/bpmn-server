@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SecurityPolicy, QueryTranslator, DocumentQuery, builtInSeeConditions } from '../dist/index.js';
+import { SecurityPolicy, QueryTranslator, DocumentQuery, builtInSeeConditions } from './with-addons.mjs';
 
 const cell = text => `<text>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</text>`;
 /** inputs: actors.initiator, user.userGroups, task, data.amount; outputs: see */

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { makeServer, definitionsFolder, newStore, TestDelegate } from './helpers.mjs';
-import { startEngineService, labelInstances } from '../dist/index.js';
+import { startEngineService, labelInstances } from './with-addons.mjs';
 
 const KEY = 'the-hosts-key';
 const model = (id, label = '') => `<?xml version="1.0" encoding="UTF-8"?>
@@ -70,7 +70,7 @@ test('an application\'s engine calls are added to the engine\'s own (#294)', asy
   const host = (await makeServer({ dir: folder(), launched: true, extra })).server;
   t.after(() => host.shutdown());
   // makeServer launches with no calls; a launch with some keeps the engine's
-  const { BPMNServer } = await import('../dist/index.js');
+  const { BPMNServer } = await import('./with-addons.mjs');
   const withCalls = BPMNServer.launch(host.configuration, host.logger, { cron: false, calls: () => ({ 'app.echo': async (x) => x }) });
   t.after(() => withCalls.shutdown());
   await withCalls.ready;

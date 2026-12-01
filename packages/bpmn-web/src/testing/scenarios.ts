@@ -17,7 +17,8 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { rationaleSteps } from './rationale.js';
 import { readFeature, sourceFeature, writeFeature } from './featureFiles.js';
-import { SecureUser, notificationsOf } from 'bpmn-server';
+import { SecureUser } from 'bpmn-server';
+import { notificationsOf } from '../addons/index.js';
 import { saveTestCases } from './testCases.js';
 
 export interface ScenarioStep {

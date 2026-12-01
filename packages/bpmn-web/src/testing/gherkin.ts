@@ -9,7 +9,8 @@ import vm from 'node:vm';
 import { randomUUID } from 'node:crypto';
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin';
 import { IdGenerator } from '@cucumber/messages';
-import { runSandboxed, SandboxScriptHandler, SecureUser, notificationsOf, invokeDecision, callService, type StubSet } from 'bpmn-server';
+import { runSandboxed, SandboxScriptHandler, SecureUser, invokeDecision, callService, type StubSet } from 'bpmn-server';
+import { notificationsOf } from '../addons/index.js';
 import { matched, outputAt } from './decisionTests.js';
 import { compare, valueAt } from './scenarios.js';
 

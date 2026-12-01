@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { notificationsOf, findNotifications, verifyModel } from '../dist/index.js';
+import { notificationsOf, findNotifications, verifyModel } from './with-addons.mjs';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

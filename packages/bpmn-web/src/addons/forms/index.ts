@@ -4,8 +4,8 @@
  * operation; a list's value is one of its choices when the task is completed. Off, a field is the plain field Camunda
  * defines. It depends on the engine only.
  */
-import type { IAddOn, IAddOnManifest, IModelCheck, IAddOnModelCheck, IFieldRule, IFieldChoices } from '../../engine/AddOns.js';
-import { Behaviour_names } from '../../elements/behaviours/BehaviourLoader.js';
+import type { IAddOn, IAddOnManifest, IModelCheck, IAddOnModelCheck, IFieldRule, IFieldChoices } from 'bpmn-server';
+import { Behaviour_names } from 'bpmn-server';
 import manifest from './addon.json' with { type: 'json' };
 import { formFieldLookup, lookupElements, filterPath, filterValue, lookupChoices } from './FormLookup.js';
 

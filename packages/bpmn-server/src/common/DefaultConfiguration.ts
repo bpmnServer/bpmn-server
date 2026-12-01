@@ -11,7 +11,6 @@ import type { IConfiguration, IConnectorsConfiguration, ILogger, IAppDelegate } 
 import type { IModelsDatastore, IDataStore } from '../interfaces/datastore.js';
 import { NoCacheManager } from '../server/CacheManager.js';
 import { Logger } from './Logger.js';
-import { enabledAddOns, addOnManifests } from '../addons/index.js';
 import type { IAddOn, IAddOnManifest } from '../engine/AddOns.js';import type { IDocumentStore, ILockManager } from '../interfaces/storage.js';
 
 export class Configuration implements IConfiguration {
@@ -54,13 +53,16 @@ export class Configuration implements IConfiguration {
 	appConfig?: string;
 	/** Where the application's app-contract.json is (its roles, variables, functions, pages); the working folder's by default. */
 	appContract?: string;
-	/** The add-ons that are on (engine/AddOns.ts): those app-config.json names, every one without it; unless the configuration gives its own. */
+	/**
+	 * The add-ons the engine calls back (engine/AddOns.ts). The engine has none of its own: the host houses them and gives
+	 * its list here (bpmn-web: those app-config.json names); with none given, the engine runs BPMN alone.
+	 */
 	addOns(server): IAddOn[] {
-		return enabledAddOns(this.appConfig);
+		return [];
 	}
-	/** Every add-on bpmn-server comes with, on or off: their manifests. */
+	/** The manifests of the add-ons the host has, on or off: the host's; none here. */
 	addOnManifests(): IAddOnManifest[] {
-		return addOnManifests();
+		return [];
 	}
 
 

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { decisionContext, actorsOf, actorElements, actorNamesOf, SecurityPolicy, DMNEngine, ScriptHandler } from '../dist/index.js';
+import { decisionContext, actorsOf, actorElements, actorNamesOf, SecurityPolicy, DMNEngine, ScriptHandler } from './with-addons.mjs';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
 const CASE = {
@@ -284,7 +284,7 @@ test('a column whose label is a plain name is the table\'s own variable: its out
 });
 
 test('the context\'s parts, from items of every shape: their element read from the item, its element or its node', async () => {
-  const { initiatorOf, actorsOf, itemView, instanceView, feelView, decisionContext } = await import('../dist/index.js');
+  const { initiatorOf, actorsOf, itemView, instanceView, feelView, decisionContext } = await import('./with-addons.mjs');
   assert.equal(initiatorOf({ userName: 'owner' }, []), 'owner', 'no items: the instance\'s user');
   assert.equal(initiatorOf(null, [{ userName: 'b' }, { seq: 1, userName: 'a' }]), 'b', 'no start event: the first item\'s user (no seq counts as 0)');
   assert.equal(initiatorOf(undefined), null);

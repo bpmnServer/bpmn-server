@@ -1,5 +1,7 @@
 import './runtime/loadEnv.js';
 export * from 'bpmn-server';
+// the add-ons: the host houses them, the engine calls back (docs/design/add-ons.md, the decision of 2026-12-01)
+export * from './addons/index.js';
 export { WebApp } from './app.js';
 export {
 	defineWorkflowApplication,

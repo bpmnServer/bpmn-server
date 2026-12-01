@@ -3,8 +3,8 @@
  * `owf:endLabel`) and the case's data; each value a column of the lists. Off, a case is shown by its default
  * (`<model> #<caseId>`) and a task by its name. It depends on the engine only.
  */
-import type { IAddOn, IAddOnManifest, IModelCheck } from '../../engine/AddOns.js';
-import { owfAttribute } from '../../elements/owfAttributes.js';
+import type { IAddOn, IAddOnManifest, IModelCheck } from 'bpmn-server';
+import { owfAttribute } from 'bpmn-server';
 import manifest from './addon.json' with { type: 'json' };
 import { templateProblems } from './LabelTemplate.js';
 

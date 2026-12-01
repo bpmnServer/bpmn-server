@@ -3,9 +3,9 @@
     "module": "NodeNext", "moduleResolution": "NodeNext",
     "target": "ES2022", "lib": ["ES2022","DOM"],
     "sourceMap": true, "declaration": true, "allowJs": true,
-    "esModuleInterop": true, "skipLibCheck": true, "strict": false,
+    "esModuleInterop": true, "resolveJsonModule": true, "skipLibCheck": true, "strict": false,
     "rootDir": "./src", "outDir": "./dist", "types": ["node"]
   },
-  "include": ["src/**/*.ts", "src/modelFeatures.js"],
+  "include": ["src/**/*.ts", "src/modelFeatures.js", "src/addons/**/addon.json"],
   "exclude": ["node_modules","dist","src/scripts"]
 }

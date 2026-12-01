@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { verifyModel, policyAddOns } from '../dist/index.js';
+import { verifyModel, policyAddOns } from './with-addons.mjs';
 
 const NS = 'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:owf="http://omniworkflow.com/schema/owf/1.0"';
 const model = (processAttrs, body) => `<?xml version="1.0" encoding="UTF-8"?>

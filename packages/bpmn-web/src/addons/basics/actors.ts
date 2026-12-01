@@ -4,9 +4,9 @@
  * actors.assignee and actors.candidate (who a waiting task is for). The policies' add-ons': they register `actors` as a
  * name every expression sees (engine/AddOns.ts, addExpressionName).
  */
-import { dataPathOf, inScope, elementType, elementIdOf } from '../../engine/DecisionContext.js';
-import type { IDecisionUser } from '../../engine/DecisionContext.js';
-import type { IExpressionName } from '../../engine/AddOns.js';
+import { dataPathOf, inScope, elementType, elementIdOf } from 'bpmn-server';
+import type { IDecisionUser } from 'bpmn-server';
+import type { IExpressionName } from 'bpmn-server';
 
 /** The elements that may name an actor: the user who completes a user task, or starts the process at a start event. */
 export const ACTOR_ELEMENTS = ['bpmn:UserTask', 'bpmn:StartEvent'];

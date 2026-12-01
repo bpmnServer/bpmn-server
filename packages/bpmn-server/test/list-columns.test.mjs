@@ -3,7 +3,7 @@
 // as text; the sort's order (numbers as numbers, none last); a filter on a data field, more and less than.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listColumns, columnKeys, columnValues, columnSortPath, sortRecords, sortOrder, labelQuery, ListColumnError } from '../dist/index.js';
+import { listColumns, columnKeys, columnValues, columnSortPath, sortRecords, sortOrder, labelQuery, ListColumnError } from './with-addons.mjs';
 
 const FIELDS = [
     { name: 'Client', model: 'Claim', path: 'data.clientId' },

@@ -11,12 +11,12 @@
  *
  * The path checks and the way values are shown come from PR #281 (bpmn-web's list columns).
  */
-import { Definition } from '../../elements/Definition.js';
-import { owfAttribute } from '../../elements/owfAttributes.js';
-import { moddleOptions as defaultModdleOptions } from '../../elements/js-bpmn-moddle.js';
-import { DataHandler } from '../../engine/DataHandler.js';
-import { pathProblem } from '../../engine/DataPaths.js';
-import { addOnsOf } from '../../engine/AddOns.js';
+import { Definition } from 'bpmn-server';
+import { owfAttribute } from 'bpmn-server';
+import { moddleOptions as defaultModdleOptions } from 'bpmn-server';
+import { DataHandler } from 'bpmn-server';
+import { pathProblem } from 'bpmn-server';
+import { addOnsOf } from 'bpmn-server';
 import { fillTemplate, labelParts } from './LabelTemplate.js';
 import type { ILabel, ILabelValue } from './LabelTemplate.js';
 export * from './LabelTemplate.js';

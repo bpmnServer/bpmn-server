@@ -3,15 +3,15 @@
  * (AssignmentPolicy.ts). It plugs into the engine's hooks (engine/AddOns.ts) and depends on nothing else of ours.
  */
 import path from 'node:path';
-import { DMNEngine } from '../../dmn/DMNEngine.js';
-import { DMNParser } from '../../dmn/DMNParser.js';
-import { owfAttribute } from '../../elements/owfAttributes.js';
-import { taskAttribute } from '../../elements/Tasks.js';
+import { DMNEngine } from 'bpmn-server';
+import { DMNParser } from 'bpmn-server';
+import { owfAttribute } from 'bpmn-server';
+import { taskAttribute } from 'bpmn-server';
 import { assignmentFilter } from './filters.js';
 import manifest from './addon.json' with { type: 'json' };
 import { registerPolicyBasics } from '../basics/index.js';
-import type { IAddOnManifest } from '../../engine/AddOns.js';
-import type { IAddOn, IAddOnModelCheck, IAddOnDecisionFile, IModelCheck } from '../../engine/AddOns.js';
+import type { IAddOnManifest } from 'bpmn-server';
+import type { IAddOn, IAddOnModelCheck, IAddOnDecisionFile, IModelCheck } from 'bpmn-server';
 import { applyPolicy, reassigned, policyFile, POLICY_FIELDS, POLICIES_FOLDER } from './AssignmentPolicy.js';
 import { movePolicyFolder } from '../basics/folders.js';
 
