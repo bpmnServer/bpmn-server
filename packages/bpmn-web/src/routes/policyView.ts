@@ -7,9 +7,6 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { rulePolicyNames, policySet, policyFileOf, testRules, type RuleSet } from '../index.js';
 
-/** A line of a policy, to read: its keyword set apart, a comment muted, a table row as it is. */
-export interface PolicyLine { kind: 'header' | 'section' | 'rule' | 'step' | 'definition' | 'table' | 'comment' | 'blank' | 'text'; indent: string; keyword?: string; text: string }
-
 export interface PolicySummary {
     name: string;
     /** the rules, the definitions */
@@ -27,21 +24,92 @@ export interface PolicySummary {
     lines: PolicyLine[];
 }
 
-const KEYWORDS = /^(Policy:|Rules:|Definitions:|Rule:|When|And|If|Then|But)(?=\s|$)/;
+/**
+ * A piece of a policy's line, marked by what it is: the DSL's own words (`dsl`, a keyword `kw`), the model's terms
+ * (`term`: a case field, `"days"` where a field goes or `${days}`, and the policy's defined terms), a value (`value`:
+ * `"HR"`, a message, a number, a table cell), a rule's or policy's name (`name`), a comment.
+ */
+export interface PolicyPiece { cls: 'kw' | 'dsl' | 'term' | 'value' | 'name' | 'comment'; text: string }
+/** A line of a policy, to read: its indent and its pieces. */
+export interface PolicyLine { kind: 'header' | 'section' | 'rule' | 'step' | 'definition' | 'table' | 'comment' | 'blank'; indent: string; pieces: PolicyPiece[] }
 
-/** A policy's text, line by line, to read. */
-export function policyLines(text: string): PolicyLine[] {
+const KEYWORDS = /^(Policy:|Rules:|Definitions:|Rule:|When|And|If|Then|But)(?=\s|$)/;
+const ACTION_COLUMNS = ['assign to', 'offer to', 'give to', 'escalate to', 'assignee', 'candidategroups', 'candidateusers', 'due in', 'due by', 'priority', 'follow up in', 'tell', 'message', 'channel', 'set'];
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A quoted text is a field where a field goes: `"days" is ...`, `set "x" to`, `the date in "x"`, `with "x" =`. */
+function quotedIsField(before: string, after: string): boolean {
+    // a condition's field: at the start of a sentence, or after when, and, if, or
+    if (/^\s*(is|contains|changes)\b/i.test(after) && /(^|\bwhen|\band|\bif|\bor|,)\s*$/i.test(before)) return true;
+    if (/\bset\s*$/i.test(before) && /^\s*to\b/i.test(after)) return true;
+    if (/\bthe date in\s*$/i.test(before)) return true;
+    if (/\bwith\s*$/i.test(before) && /^\s*=/.test(after)) return true;
+    return false;
+}
+
+/** A sentence's pieces: fields and quoted values, defined terms, numbers; the rest the DSL's words. */
+function piecesOf(text: string, terms: string[]): PolicyPiece[] {
+    const spans: { start: number; end: number; cls: PolicyPiece['cls'] }[] = [];
+    const add = (re: RegExp, cls: (m: RegExpExecArray) => PolicyPiece['cls']) => {
+        for (const m of text.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g')))
+            spans.push({ start: m.index!, end: m.index! + m[0].length, cls: cls(m as RegExpExecArray) });
+    };
+    add(/"[^"]*"/, m => /^"\$\{[^}]+\}"$/.test(m[0]) || quotedIsField(text.slice(0, m.index), text.slice(m.index! + m[0].length)) ? 'term' : 'value');
+    add(/\$\{[^}]+\}/, () => 'term');
+    for (const term of terms) add(new RegExp(`\\b${escape(term)}\\b`, 'i'), () => 'term');
+    add(/\b\d+(?:[.:]\d+)?\b/, () => 'value');
+    // the earliest first, the longest of those; what overlaps one taken is left
+    spans.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+    const pieces: PolicyPiece[] = [];
+    let at = 0;
+    for (const s of spans) {
+        if (s.start < at) continue;
+        if (s.start > at) pieces.push({ cls: 'dsl', text: text.slice(at, s.start) });
+        pieces.push({ cls: s.cls, text: text.slice(s.start, s.end) });
+        at = s.end;
+    }
+    if (at < text.length) pieces.push({ cls: 'dsl', text: text.slice(at) });
+    return pieces;
+}
+
+/** A table row's pieces: a header's field columns are terms, its action columns the DSL's; a cell a value (`-`, a test, people the DSL's). */
+function rowPieces(line: string, header: string[] | null, terms: string[]): PolicyPiece[] {
+    const cells = line.split('|');
+    const pieces: PolicyPiece[] = [];
+    cells.forEach((cell, i) => {
+        if (i > 0) pieces.push({ cls: 'dsl', text: '|' });
+        if (!cell.trim()) { if (cell) pieces.push({ cls: 'dsl', text: cell }); return; }
+        const name = cell.trim().toLowerCase();
+        if (!header) pieces.push({ cls: ACTION_COLUMNS.includes(name) ? 'dsl' : 'term', text: cell });
+        else if (/^-$/.test(cell.trim())) pieces.push({ cls: 'dsl', text: cell });
+        else if (/^\s*(the |someone |an? |whoever |user )/i.test(cell) && !/^\s*"/.test(cell)) pieces.push(...piecesOf(cell, terms));
+        else pieces.push(...piecesOf(cell, terms).map(p => p.cls === 'dsl' && /[\w]/.test(p.text) && !/^(\s*(>=|<=|>|<|=|!=|between|and|not)\s*)+$/i.test(p.text) ? { ...p, cls: 'value' as const } : p));
+    });
+    return pieces;
+}
+
+/** A policy's text, line by line, each piece marked: the DSL's words, the model's terms, values. `terms`: its defined terms. */
+export function policyLines(text: string, terms: string[] = []): PolicyLine[] {
+    const sorted = [...terms].sort((a, b) => b.length - a.length);
+    let header: string[] | null = null;
     return String(text ?? '').replace(/\r\n/g, '\n').split('\n').map(raw => {
         const indent = /^\s*/.exec(raw)![0];
         const line = raw.slice(indent.length);
-        if (!line) return { kind: 'blank', indent, text: '' };
-        if (line.startsWith('#')) return { kind: 'comment', indent, text: line };
-        if (line.startsWith('|')) return { kind: 'table', indent, text: line };
+        if (!line.startsWith('|')) header = null;
+        if (!line) return { kind: 'blank', indent, pieces: [] };
+        if (line.startsWith('#')) return { kind: 'comment', indent, pieces: [{ cls: 'comment', text: line }] };
+        if (line.startsWith('|')) {
+            const pieces = rowPieces(line, header, sorted);
+            header ??= line.split('|').map(c => c.trim());
+            return { kind: 'table', indent, pieces };
+        }
         const m = KEYWORDS.exec(line);
-        if (!m) return { kind: 'definition', indent, text: line };
-        const keyword = m[1];
-        const kind = keyword === 'Policy:' || keyword === 'Rules:' ? 'header' : keyword === 'Definitions:' ? 'section' : keyword === 'Rule:' ? 'rule' : 'step';
-        return { kind, indent, keyword, text: line.slice(keyword.length) };
+        if (!m) return { kind: 'definition', indent, pieces: piecesOf(line, sorted) };
+        const keyword = m[1], rest = line.slice(keyword.length);
+        if (keyword === 'Policy:' || keyword === 'Rules:') return { kind: 'header', indent, pieces: [{ cls: 'kw', text: keyword }, { cls: 'name', text: rest }] };
+        if (keyword === 'Rule:') return { kind: 'rule', indent, pieces: [{ cls: 'kw', text: keyword }, { cls: 'name', text: rest }] };
+        if (keyword === 'Definitions:') return { kind: 'section', indent, pieces: [{ cls: 'kw', text: keyword }] };
+        return { kind: 'step', indent, pieces: [{ cls: 'kw', text: keyword }, ...piecesOf(rest, sorted)] };
     }) as PolicyLine[];
 }
 
@@ -103,7 +171,7 @@ export function policySummaries(dir: string): PolicySummary[] {
             name, rules: set.rules.length, definitions: [...set.definitions.values()].length, decides: decidesOf(set),
             errors: set.problems.filter(p => p.severity === 'error').length, warnings: set.problems.filter(p => p.severity === 'warning').length,
             problems: set.problems.map(p => ({ line: p.line, severity: p.severity, message: p.message })),
-            tests: scenarioCount(feature), models: attachingModels(dir, name), lines: policyLines(text),
+            tests: scenarioCount(feature), models: attachingModels(dir, name), lines: policyLines(text, [...set.definitions.keys()]),
         };
     });
 }

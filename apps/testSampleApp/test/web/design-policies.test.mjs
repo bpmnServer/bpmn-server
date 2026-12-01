@@ -40,12 +40,20 @@ test('the Design page lists each policy: what it decides, its rules, tests, the 
     assert.match(rowOf(page, 'Case watch'), /used by Policy Leave \(the process\)/);
     assert.match(rowOf(page, 'Field service'), /used by Field Visit \(Visit\)/);
     assert.match(rowOf(page, 'Who approves'), /used by Leave by Department \(Approve\)/);
-    assert.match(viewOf(page, 'Who approves'), /<span class="pv-table">\s*\| days \| department/, 'its table, as written');
+    // its table: the field columns model terms, the action columns the DSL's, the cells values
+    const table = viewOf(page, 'Who approves');
+    assert.match(table, /<span class="pv-term"> days <\/span><span class="pv-dsl">\|<\/span><span class="pv-term"> department <\/span><span class="pv-dsl">\|<\/span><span class="pv-dsl"> assign to/, 'its header');
+    assert.match(table, /<span class="pv-value">&quot;Sales Managers&quot;<\/span>/, 'a cell');
     // the viewer: the policy laid out, its keywords set apart
     const view = viewOf(page, 'Approval');
     assert.match(view, /<summary>View<\/summary>/);
-    assert.match(view, /<span class="pv-rule">Rule:<\/span><span class="pv-name"> Late approval goes up<\/span>/);
-    assert.match(view, /<span class="pv-step">When<\/span><span class="pv-text"> the task is still not done 2 days after it was created<\/span>/);
+    assert.match(view, /<span class="pv-kw">Rule:<\/span><span class="pv-name"> Late approval goes up<\/span>/);
+    // marked: the DSL's words, the model's terms (fields, defined terms), values ("HR", numbers)
+    assert.match(view, /<span class="pv-kw">When<\/span><span class="pv-dsl"> the task is still not done <\/span><span class="pv-value">2<\/span><span class="pv-dsl"> days after it was created<\/span>/);
+    assert.match(view, /<span class="pv-dsl"> when <\/span><span class="pv-term">&quot;days&quot;<\/span><span class="pv-dsl"> is more than <\/span><span class="pv-value">10<\/span>/, 'a field: a model term');
+    assert.match(view, /<span class="pv-dsl"> the <\/span><span class="pv-term">leave is long<\/span>/, 'a defined term');
+    assert.match(view, /<span class="pv-dsl"> assign it to <\/span><span class="pv-value">&quot;HR&quot;<\/span>/, 'a value');
+    assert.match(page, /class="policy-legend"/);
     assert.match(view, /<span class="pv-comment">#/);
     // a new one: its editor, with a starting point
     assert.match(page, /id="policy-new"/);

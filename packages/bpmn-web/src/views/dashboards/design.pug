@@ -165,24 +165,17 @@ block dash
 								td(colspan='8')
 									details
 										summary View
+										p.policy-legend
+											span.pv-kw When
+											span.pv-dsl  the DSL's words
+											span.pv-term model terms: fields, defined terms
+											span.pv-value values: "HR", messages, numbers
 										pre.policy-view
 											each l in p.lines
-												if l.kind === 'blank'
-													| #{'\n'}
-												else if l.kind === 'comment'
-													span.pv-comment= l.indent + l.text
-													| #{'\n'}
-												else if l.kind === 'table'
-													span.pv-table= l.indent + l.text
-													| #{'\n'}
-												else if l.keyword
-													| #{l.indent}
-													span(class=`pv-${l.kind}`)= l.keyword
-													span(class=l.kind === 'rule' || l.kind === 'header' ? 'pv-name' : 'pv-text')= l.text
-													| #{'\n'}
-												else
-													span.pv-text= l.indent + l.text
-													| #{'\n'}
+												| #{l.indent}
+												each x in l.pieces
+													span(class=`pv-${x.cls}`)= x.text
+												| #{'\n'}
 										if p.problems.length
 											ul.policy-problems
 												each x in p.problems

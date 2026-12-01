@@ -77,3 +77,12 @@
 .dash .policy-view .pv-table { color: #2e7d32; }
 .dash .policy-subhead { font-size: 15px; margin-top: 14px; }
 .dash .policy-problems { margin: 6px 0 0; font-size: 12px; }
+/* a policy marked: the DSL's words plain (its keywords bold), the model's terms (fields, defined terms) blue, values green */
+.dash .policy-legend { font-size: 12px; margin: 6px 0 4px; }
+.dash .policy-legend span { margin-right: 12px; }
+.dash .pv-kw { color: #6a1b9a; font-weight: 600; }
+.dash .pv-dsl { color: #333; }
+.dash .pv-term { color: #1565c0; font-weight: 600; background: #e8f0fe; border-radius: 2px; }
+.dash .pv-value { color: #2e7d32; background: #edf7ed; border-radius: 2px; }
+.dash .pv-name { font-weight: 600; }
+.dash .pv-comment { color: #888; font-style: italic; }
