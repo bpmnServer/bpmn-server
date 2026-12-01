@@ -9,8 +9,8 @@ Policy: Approval
 Scope: task
 
 Definitions:
-  - 'long leave' : ${data.days} > 10
-  - 'approver' : @manager of ${actors.requestor}
+  - 'long leave' : when ${data.days} > 10
+  - 'approver' : the @manager-of ${actors.requestor}
 
 Rule: Who approves
   When <task created>
@@ -24,7 +24,7 @@ Rule: Who approves
 
 Rule: Late approval goes up
   When 2 days after <task created>
-  Then <escalate> to @manager of the 'approver'
+  Then <escalate> to @manager-of the 'approver'
   And <notify> the 'approver' with "Your approval of ${actors.requestor}'s leave was passed on"
 
 Rule: Who may complete it
@@ -62,8 +62,13 @@ and its hover says what it is and who owns it.
 
 The editor's **Policies** entry attaches them; the **Design** page lists them (what each decides, its rules, problems,
 tests and their last run, the models that attach it, View to read it, New policy). A policy's own page
-(`/model/rules-policy/<Name>`) edits it beside its tests: a **palette** of the vocabulary to insert from, the policy
-**checked as it is typed** (problems by line), how a reader sees it, Save and Test.
+(`/model/rules-policy/<Name>`) edits it beside its tests, in the reader's view: the marks hidden, each element one piece
+(**Source** shows the marks). What may come next is offered from the grammar: as you type, with Ctrl+Space, **+ at the
+cursor**, or the **+** of a line for the next step. The vocabulary is a tree to insert from, with **New term…**; the
+policy is **checked as it is typed** (problems on their line); Save. Its tests are a table, a row each (the feature, its Background, each scenario, editable in place, or **As one file**), the scenario beside what it saw when run: **Run** one or **Run all**; its checks (each `Then` step and the `And` after it) held or not and what was found; and what happened, step by step, each with its time, the rule that did it (by its number in the policy and its name) and why; a timer says what its time was counted from (`5 days after the case started (Mon 5 Jan 09:00)`). What no scenario reached is said after Run all. Not sure what to check? Write `Then ?` and run the scenario: the checks
+that hold there are proposed (who has the task, its due date and priority, who was told or reminded, the rules that
+decided, the timers waiting); **Keep these** puts them in place of the `?` and runs it again. A new scenario starts with
+`Then ?`.
 
 ## Rules
 
@@ -78,28 +83,41 @@ tests and their last run, the models that attach it, View to read it, New policy
   if there is none`, then `<prefer previous handler>`, `<fewest open tasks>`; `<escalate>`; `<set due date>`,
   `<set priority>`; `<notify> … with "…"`, `<remind>`; `<set> ${data.x} to …`; `<allow>`, `<deny>` (requests only);
   `by the first row that matches:` / `for every row that matches:` with a table whose columns are `${data.x}` and actions.
-* **Resources** are typed: `user "ann"`, `role "HR"`, `group "Dispatch"`, `${actors.requestor}`, `${actors.assignee}`,
-  `@manager of …`, a `'concept'`, a `${…}` expression giving names.
+* **Resources** are typed: `user "ann"`, `role "HR"`, `group "Dispatch"`, an actor (`${actors.requestor}`,
+  `${actors.assignee}`), `@manager-of …`, a `'concept'`, a `${…}` expression giving names.
+* **Definitions** say what each concept is by their first word: `- 'long leave' : when ${data.days} > 10` (a condition),
+  `- 'approver' : the @manager-of ${actors.requestor}` (a resource: who), `- 'qualified technician' : a resource whose
+  @skills includes ${data.skill}` (a qualifier: who qualifies). A resource is used with **the**, a qualifier with **a**;
+  a definition without its word, or a concept used as what it is not, is an error saying what to write.
+* **One of a list**: `${data.department} in ["Sales", "HR"]`, `${user} in [${actors.assignee}, ${actors.candidate}]`.
+* **Resource terms** say who qualifies, in a concept: `@groups includes "Technicians" and @skills includes ${data.skill}`;
+  of someone in particular as a lookup, one element written with its hyphen and shown "groups of":
+  `@groups-of ${user} includes "HR"`, `@manager-of ${actors.requestor}`.
 
 **Which rule wins** when two decide the same thing: a policy attached to the task over the process's over
 `common.rules`; between two attached to the same, the one listed first; then more conditions; then the one written first.
 
 ## The vocabulary
 
-OWF registers the events, requests, dates and calendar times; the Policies add-on the actions, the ways of choosing one,
-and predicates answered from the directory's resources (`<has skill>`, `<licensed in>`, `<speaks>`, `<certified for>`,
-`<covering>`, `<member of role>`). An application adds its own in `app-contract.json`:
+OWF registers the events, requests, dates, calendar times and the actors `initiator`, `assignee`, `candidate`; the
+Policies add-on the actions and the ways of choosing one. The resource terms every directory has: `@manager`,
+`@deputy`, `@groups`, `@skills`, `@licensedStates`, `@languages`, `@certifications`, `@areas`, `@admissions` (fields of
+`people()`). An application adds its own in `app-contract.json`:
 
 ```json
 "vocabulary": {
-  "properties": { "licensedStates": "list of State" },
-  "predicates": { "insured for": { "service": "isInsuredFor", "takes": "Amount" } },
+  "properties": { "region": "Region", "insuredFor": { "service": "isInsuredFor", "takes": "Amount" } },
   "case": { "amount": "number" }
 }
 ```
 
-A predicate with a `service` is answered by the application (`appServices.isInsuredFor(resource, value)`); else by the
-resource's attribute in `people()`.
+A term with a `service` is answered by the application (`appServices.isInsuredFor(resource, value)`); else by the
+resource's field in `people()`. An application's `predicates` of before are read as such terms.
+
+A designer adds terms with **New term…** in the editor (`policies/vocabulary.json`): a resource term is then a service
+the application is to implement, shown *requested* in the tree until it does, and listed on the model's Contract card.
+The models that attach a policy give it their case fields and their actors (`owf:actor`), under **Case data** in the
+tree; a `${data.x}` none of them knows is a warning.
 
 ## Times, the Rationale, requests
 

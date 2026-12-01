@@ -5,7 +5,7 @@
  */
 import FS from 'node:fs';
 import path from 'node:path';
-import { rulePolicyNames, policySet, policyFileOf, testRules, tokenize, isNotation, vocabularyOf, type RuleSet, type Vocabulary } from '../index.js';
+import { rulePolicyNames, policySet, policyFileOf, testRules, tokenize, termName, isLookup, isNotation, vocabularyOf, type RuleSet, type Vocabulary } from '../index.js';
 
 export interface PolicySummary {
     name: string;
@@ -130,8 +130,9 @@ export function notationLines(text: string, vocabulary: Vocabulary): PolicyLine[
             case 'var': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: a context variable` };
             case 'expr': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: an expression, run in the sandbox` };
             case 'prop': {
-                const prop = vocabulary.properties.get(t.v.slice(1));
-                return prop ? { cls: 'prop', text: t.v.slice(1), title: `${t.v}: ${prop.help} (${prop.owner})` } : { cls: 'error', text: t.v, title: `${t.v} is not a property of the vocabulary` };
+                const name = termName(t), lookup = isLookup(t);
+                const prop = vocabulary.properties.get(name);
+                return prop ? { cls: 'prop', text: lookup ? `${name} of` : name, title: `${t.v}: ${prop.help} (${prop.owner})` } : { cls: 'error', text: t.v, title: `${t.v} is not a resource term of the vocabulary` };
             }
             case 'concept': return { cls: 'concept', text: t.v.slice(1, -1), title: `${t.v}: a concept the policy defines` };
             case 'lit': return { cls: 'value', text: t.v.slice(1, -1), title: `${t.v}: a value` };

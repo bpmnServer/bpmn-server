@@ -9,15 +9,15 @@ const policy = (body, scope = 'task') => `Policy: P\nScope: ${scope}\n\n${body}`
 const errors = set => set.problems.filter(p => p.severity === 'error').map(p => `${p.line}: ${p.message}`);
 
 test('the tokens: each element by its mark', () => {
-    const kinds = tokenize(`<assign> to role "HR" with \${data.days} > 10 and @manager of 'approver' 2 working days`).map(t => `${t.t}:${t.v}`);
+    const kinds = tokenize(`<assign> to role "HR" with \${data.days} > 10 and @manager-of 'approver' 2 working days`).map(t => `${t.t}:${t.v}`);
     assert.deepEqual(kinds, ['construct:<assign>', 'word:to', 'word:role', 'lit:"HR"', 'word:with', 'var:${data.days}', 'op:>', 'num:10', 'word:and',
-        'prop:@manager', 'word:of', "concept:'approver'", 'dur:2 working days']);
+        'prop:@manager-of', "concept:'approver'", 'dur:2 working days']);
 });
 
 test('a policy in the notation compiles to rules: an event, a branch each, typed people, a fallback, a time with until', () => {
     const set = compileRules(policy(`Definitions:
-  - 'long leave' : \${data.days} > 10
-  - 'approver' : @manager of \${actors.requestor}
+  - 'long leave' : when \${data.days} > 10
+  - 'approver' : the @manager-of \${actors.requestor}
 
 Rule: Who approves
   When <task created>
@@ -55,7 +55,7 @@ test('a word that is not a keyword, a connective or a marked element is an error
 test('what is not in the vocabulary is an error, never guessed', () => {
     const cases = [
         [`Rule: R\n  When <task creatd>\n  Then <assign> to role "HR"`, /<task creatd> is not in the vocabulary; did you mean <task created>\?/],
-        [`Rule: R\n  When <task created>\n  Then <assign> to @managr of \${actors.requestor}`, /@managr is not a resource term of the vocabulary; did you mean @manager\?/],
+        [`Rule: R\n  When <task created>\n  Then <assign> to @managr-of \${actors.requestor}`, /@managr is not a resource term of the vocabulary; did you mean @manager\?/],
         [`Rule: R\n  When <task created>\n  Then <assign> to a 'qualified tech'`, /no resource concept 'qualified tech'/],
         [`Rule: R\n  When <task created>\n  Then <assign> to "Dispatch"`, /a resource expected/],
         [`Rule: R\n  When <due date>\n  Then <remind> \${actors.assignee}`, /<due date> is a date, not an event/],
@@ -86,7 +86,7 @@ test('a resource term (@): the directory\'s field, or the application\'s service
     assert.equal(vocabulary.properties.get('insuredFor').service, 'insuredFor', 'a requested term: the service of its name, for the application to implement');
     assert.equal(vocabulary.caseFields.get('amount').owner, 'requested by the designer');
     const set = compileRules(policy(`Definitions:
-  - 'insured driver' : @groups includes "Drivers" and @insuredFor includes \${data.amount} and @licensedIn includes \${data.state}
+  - 'insured driver' : a resource whose @groups includes "Drivers" and @insuredFor includes \${data.amount} and @licensedIn includes \${data.state}
 
 Rule: R
   When <task created>
@@ -96,12 +96,12 @@ Rule: R
         { c: 'in', v: 'Drivers' },
         { c: 'prop', prop: 'insuredFor', field: 'insuredFor', service: 'insuredFor', op: 'contains', v: '"${amount}"' },
         { c: 'prop', prop: 'licensedIn', field: 'licensedIn', service: 'isLicensedIn', op: 'contains', v: '"${state}"' }]);
-    assert.ok(errors(compileRules(policy(`Rule: R\n  When <task created>\n  Then <assign> to @region of \${actors.requestor}`), 'P')).length, 'without the contract: not in the vocabulary');
+    assert.ok(errors(compileRules(policy(`Rule: R\n  When <task created>\n  Then <assign> to @region-of \${actors.requestor}`), 'P')).length, 'without the contract: not in the vocabulary');
 });
 
 test('a resource term answered by the directory or, in a test, by the made-up resources: who qualifies and why not', async () => {
     const rules = policy(`Definitions:
-  - 'qualified' : @groups includes "Techs" and @licensedStates includes \${data.state} and @skills includes \${data.skill}
+  - 'qualified' : a resource whose @groups includes "Techs" and @licensedStates includes \${data.state} and @skills includes \${data.skill}
 
 Rule: R
   When <task created>

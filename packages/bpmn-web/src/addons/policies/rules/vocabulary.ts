@@ -54,7 +54,35 @@ export interface Property {
 /** A case field (`${data.name}`): where it was found. */
 export interface CaseField { name: string; type?: string; owner: string; where: string[] }
 
-export interface Vocabulary { constructs: Map<string, Construct>; properties: Map<string, Property>; caseFields: Map<string, CaseField> }
+/** An actor of the case: ${actors.<name>}; OWF's, or one a model designates (owf:actor on a step: who did it). */
+export interface CaseActor { name: string; owner: string; help: string; where: string[] }
+export interface Vocabulary { constructs: Map<string, Construct>; properties: Map<string, Property>; caseFields: Map<string, CaseField>; actors: Map<string, CaseActor> }
+
+/** The actors OWF keeps for every case and task. */
+export const CORE_ACTORS: CaseActor[] = [
+    { name: 'initiator', owner: 'OWF core', help: 'who started the case', where: [] },
+    { name: 'assignee', owner: 'OWF core', help: "who the waiting task is assigned to (the task's assignee)", where: [] },
+    { name: 'candidate', owner: 'OWF core', help: "who the waiting task is offered to while no one has it: its candidateUsers and candidateGroups together", where: [] },
+];
+
+/**
+ * The actors a model designates, as the engine reads them (basics/actors.ts): owf:actor on a user task (who completed
+ * it) or a start event (who started the case there); on any other element it means nothing. Each with how it is set.
+ */
+export function modelActors(xml: string): Map<string, string[]> {
+    const found = new Map<string, string[]>();
+    for (const m of xml.matchAll(/<(?:[\w-]+:)?(userTask|startEvent)\b([^>]*?)\sowf:actor\s*=\s*"([^"]+)"([^>]*)>/g)) {
+        const attrs = m[2] + m[4];
+        const step = /\sname\s*=\s*"([^"]*)"/.exec(attrs)?.[1] || /\sid\s*=\s*"([^"]*)"/.exec(attrs)?.[1] || m[1];
+        const how = m[1] === 'startEvent' ? `who started the case at "${step}"` : `who completed "${step}"`;
+        const name = m[3].trim();
+        if (!name) continue;
+        const list = found.get(name) ?? [];
+        if (!list.includes(how)) list.push(how);
+        found.set(name, list);
+    }
+    return found;
+}
 
 const core = (name: string, kind: ConstructKind, group: string, help: string, more: Partial<Construct> = {}): Construct => ({ name, kind, owner: 'OWF core', group, help, ...more });
 const addOn = (name: string, kind: ConstructKind, group: string, help: string, more: Partial<Construct> = {}): Construct => ({ name, kind, owner: 'Policies add-on', group, help, ...more });
@@ -191,7 +219,16 @@ export function vocabularyOf(folder?: string | null, policy?: string | null): Vo
     for (const { model, xml } of attaching)
         for (const [name, how] of modelDataFields(xml)) field(name, `the model ${model}`, `${model}: ${how}`);
 
-    const vocabulary = { constructs, properties, caseFields };
+    // the actors: OWF's, and those the attaching models designate
+    const actors = new Map(CORE_ACTORS.map(a => [a.name, { ...a, where: [] as string[] }]));
+    for (const { model, xml } of attaching)
+        for (const [name, steps] of modelActors(xml)) {
+            const known = actors.get(name) ?? { name, owner: `designated by ${model}`, help: `${steps.join(', or ')} (owf:actor)`, where: [] };
+            known.where.push(...steps.map(s => `${model}: ${s}`));
+            actors.set(name, known);
+        }
+
+    const vocabulary = { constructs, properties, caseFields, actors };
     cache.set(key, { stamp, vocabulary });
     return vocabulary;
 }
@@ -231,12 +268,21 @@ export function vocabularyTree(vocabulary: Vocabulary, services: string[] = []):
     for (const p of vocabulary.properties.values()) {
         const where = p.source === 'directory' ? 'From the directory' : p.source === 'service' ? 'From the application' : 'Requested';
         const status = p.source === 'requested' ? (services.includes(p.service ?? p.name) ? 'implemented' : 'requested') : undefined;
-        sub(where).children!.push({ label: '@' + p.name, insert: p.resources ? `@${p.name} of ` : `@${p.name} includes `, kind: 'property', owner: p.owner,
+        sub(where).children!.push({ label: '@' + p.name, insert: p.resources ? `@${p.name}-of ` : `@${p.name} includes `, kind: 'property', owner: p.owner,
             help: `${p.help}${p.service ? `\nanswered by appServices.${p.service}(resource, value)` : ''}${p.takes ? `\ntakes ${p.takes}` : ''}`, ...(status ? { status } : {}) });
     }
-    sub('Typed').children!.push(...['user "…"', 'role "…"', 'group "…"', '${actors.initiator}', '${actors.assignee}', '${actors.candidate}', '${user}']
+    sub('Typed').children!.push(...['user "…"', 'role "…"', 'group "…"', '${user}']
         .map(x => ({ label: x, insert: x.replace('…', ''), kind: 'resource', help: x === '${user}' ? 'the resource asking (requests only)' : 'a resource' })));
     const data = node('Case data');
+    // the case's actors: OWF's, and those its models designate (owf:actor)
+    const actorsNode: TreeNode = { label: 'Actors', children: [] };
+    data.children!.push(actorsNode);
+    const actorGroups = new Map<string, TreeNode>();
+    for (const a of vocabulary.actors?.values() ?? []) {
+        let g = actorGroups.get(a.owner);
+        if (!g) { g = { label: a.owner, children: [] }; actorGroups.set(a.owner, g); actorsNode.children!.push(g); }
+        g.children!.push({ label: '${actors.' + a.name + '}', insert: '${actors.' + a.name + '}', kind: 'actor', owner: a.owner, help: a.help + (a.where.length ? `\n${a.where.join('; ')}` : '') });
+    }
     const groups = new Map<string, TreeNode>();
     for (const f of vocabulary.caseFields.values()) {
         const owner = f.owner;

@@ -4,8 +4,9 @@
 Policy: Who approves
 Scope: task
 
+# 'approver' is a resource (the …): the cell of a table says the 'approver'.
 Definitions:
-  - 'approver' : @manager of ${actors.requestor}
+  - 'approver' : the @manager-of ${actors.requestor}
 
 Rule: Who approves, and by when
   When <task created>

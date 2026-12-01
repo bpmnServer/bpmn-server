@@ -546,7 +546,7 @@ async function personOf(spec: PeopleSpec, scope: Scope): Promise<Who> {
         }
         case 'term': {
             const definition = definitionOf(scope, spec.term);
-            // a concept by lookup: the approver is @manager of user ${data.requester}
+            // a concept by lookup: the approver is @manager-of user ${data.requester}
             if (definition?.who) {
                 scope.trace?.add(`definition:${definition.term}`);
                 const found = await peopleOf(definition.who, scope);
@@ -731,7 +731,7 @@ export function peopleInCell(cell: string, scope: Scope): PeopleSpec[] | null {
     const terms = new Set<string>();
     for (const set of scope.sets) for (const d of set.definitions.values()) if (d.kind === 'people') terms.add(d.term);
     const text = String(cell ?? '').trim();
-    // the notation: role "HR", user ${data.requester}, the 'approver', ${actors.assignee}, @manager of …
+    // the notation: role "HR", user ${data.requester}, the 'approver', ${actors.assignee}, @manager-of …
     if (/^(user|role|group)\b|^\$\{|^@|^(the|a|an)\s+'|^'/.test(text)) return peopleOfCell(text, terms);
     // a bare name in a table is a group or a person: "HR" or HR
     return parsePeopleList(/^[\w .-]+$/.test(text) && !/^(the|someone|a|an)\b/i.test(text) ? `"${text}"` : text, terms);
@@ -761,7 +761,7 @@ export async function decide(name: string, scope: Scope): Promise<{ rule: number
     return outputs.map((o, i) => ({ rule: dmn.matched?.[i] ?? i + 1, outputs: o ?? {} }));
 }
 
-/** A lookup in words, for the Rationale: `@manager of user ${data.requester}`. */
+/** A lookup in words, for the Rationale: `@manager-of user ${data.requester}`. */
 function describeLookup(who: PeopleSpec[]): string {
     const one = (p: any): string => p.kind === 'of' ? `@${p.rel} of ${one(p.of)}` : p.kind === 'prop' ? `@${p.prop} of ${one(p.of)}`
         : p.kind === 'name' ? `user ${p.name}` : p.kind === 'group' ? `role "${p.name}"` : p.kind === 'actor' ? `\${actors.${p.name}}` : p.kind === 'role' ? p.role : p.kind === 'term' ? `'${p.term}'` : p.kind;

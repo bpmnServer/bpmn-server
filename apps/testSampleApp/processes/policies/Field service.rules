@@ -3,12 +3,16 @@
 Policy: Field service
 Scope: task
 
+# Each definition says what it is: when … a condition of the case; the … a resource (who); a resource whose … a
+# qualifier (who qualifies). A resource is used with the, a qualifier with a.
 Definitions:
-  - 'qualified technician' : @groups includes "Technicians"
+  - 'language needed' : when ${data.language} is provided
+  - 'dispatcher' : the role "Dispatch"
+  - 'qualified technician' : a resource whose @groups includes "Technicians"
       and @skills includes ${data.skill}
       and @licensedStates includes ${data.state}
       and @languages includes ${data.language}
-        if ${data.language} is provided
+        if 'language needed'
 
 Rule: Assign the visit
   When <task created>
@@ -18,10 +22,10 @@ Rule: Assign the visit
         <fewest open tasks>
       And <set due date> to 1 working day
     else
-      Then <assign> to role "Dispatch"
+      Then <assign> to the 'dispatcher'
       And <set priority> to "high"
       And <set due date> to 1 working day
-      And <notify> role "Dispatch" with "No ${data.skill} technician licensed in ${data.state}"
+      And <notify> the 'dispatcher' with "No ${data.skill} technician licensed in ${data.state}"
 
 Rule: Only a qualified technician completes it
   When <completion requested>

@@ -1,8 +1,10 @@
 extends layout
 
-//- A policy (policies/<Name>.rules) and its tests (<Name>.rules.feature), edited as text in the policy language
-//- (docs/design/policy-language.md). The help: the vocabulary to insert from (the palette), the policy checked as it is
-//- typed (its problems by line), and how a reader sees it. Save checks it; Test runs its scenarios (routes/model.ts).
+//- A policy (policies/<Name>.rules) and its tests (<Name>.rules.feature), edited in the policy language
+//- (docs/design/policy-language.md §9). One view, the reader's: the editor (modeler/src/policy/editor.js) hides the marks
+//- and shows each element styled by category; Source shows the marks. Beside it, the vocabulary as a tree (click to insert;
+//- New term… for one the application is to implement); in it, what may come next (as you type, Ctrl+Space, the + at the
+//- cursor or of a line), and the policy checked as it is typed. Save checks it; Test runs its scenarios (routes/model.ts).
 block content
   style.
     .rules-policy .pv-kw { color: #6a1b9a; font-weight: 600; }
@@ -14,121 +16,298 @@ block content
     .rules-policy .pv-name { font-weight: 600; }
     .rules-policy .pv-comment { color: #888; font-style: italic; }
     .rules-policy .pv-error { color: #b3261e; text-decoration: wavy underline; }
-    .rules-policy .reader { white-space: pre; font-size: 13px; line-height: 1.55; background: #fafafa; border: 1px solid #eee; padding: 8px 10px; max-height: 360px; overflow: auto; }
-    .rules-policy .palette { font-size: 12px; max-height: 640px; overflow: auto; border: 1px solid #eee; padding: 6px 8px; }
-    .rules-policy .palette h6 { margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #666; }
-    .rules-policy .palette button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 2px 4px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-    .rules-policy .palette button:hover, .rules-policy .palette button:focus-visible { background: #f1ebfb; }
+    .rules-policy { font-size: 14px; }
+    .rules-policy .vocabulary { font-size: 13px; max-height: 640px; overflow: auto; border: 1px solid #eee; padding: 6px 8px; }
+    .rules-policy .vocabulary summary { font-weight: 600; color: #444; cursor: pointer; }
+    .rules-policy .vocabulary details details { margin-left: 10px; }
+    .rules-policy .vocabulary details details summary { font-weight: 500; }
+    .rules-policy .vocabulary button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 1px 4px 1px 14px; font-size: 13px; }
+    .rules-policy .vocabulary button:hover, .rules-policy .vocabulary button:focus-visible { background: #f1ebfb; }
     .rules-policy #policy-problems li { cursor: pointer; }
     .rules-policy textarea { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+    .rules-policy .legend span { margin-right: 8px; }
+    .rules-policy .pe-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; min-height: 30px; }
+    .rules-policy .pe-bar label { margin: 0; }
+    .rules-policy .pe-bar .pe-grow { flex: 1; }
+    .rules-policy .pe-gap { margin-left: 12px; }
+    .rules-policy .pe-actions { margin: 12px 0; display: flex; gap: 8px; align-items: center; }
+    .rules-policy dialog { border: 1px solid #ccc; border-radius: 6px; padding: 14px 16px; width: 420px; }
+    .rules-policy dialog .pe-field { margin-bottom: 8px; }
+    .rules-policy #policy-problems, .rules-policy #policy-checked { font-size: 13px; }
+    .rules-policy .pe-results { font-size: 14px; }
+    .rules-policy #policy-scenarios td { vertical-align: top; }
+    .rules-policy #policy-scenarios textarea.sc-text { width: 100%; border: 0; resize: vertical; background: transparent; font-family: ui-monospace, Consolas, monospace; font-size: 13px; line-height: 1.5; padding: 0; overflow: hidden; }
+    .rules-policy #policy-scenarios textarea.sc-text:focus { outline: 1px solid #c9b6ef; background: #fff; }
+    .rules-policy #policy-scenarios tr.sc-shared td { background: #f7f7f9; }
+    .rules-policy #policy-feature[hidden] { display: none; }
+    .rules-policy #policy-scenarios thead th { background: #f3f3f6; font-weight: 600; }
+    .rules-policy #policy-scenarios thead .pe-bar { margin: 0; }
+    .rules-policy #policy-status { font-weight: 400; }
+    .rules-policy .sc-head { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+    .rules-policy .sc-name { font-weight: 600; }
+    .rules-policy .sc-example { margin-top: 6px; color: #555; font-weight: 600; }
+    .rules-policy .sc-failure { color: #b3261e; margin: 2px 0; }
+    .rules-policy .sc-steps { margin: 4px 0 2px; padding-left: 20px; }
+    .rules-policy .sc-steps li { margin: 3px 0; }
+    .rules-policy .sc-rule { color: #6a1b9a; background: #f5eefb; border-radius: 3px; padding: 0 4px; font-weight: 600; margin-right: 6px; }
+    .rules-policy .sc-why { color: #555; margin-left: 2px; }
+    .rules-policy .sc-at { color: #555; font-family: ui-monospace, Consolas, monospace; font-size: 13px; margin-right: 8px; white-space: nowrap; }
+    .rules-policy .sc-message { color: #2e7d32; }
+    .rules-policy .sc-label { margin-top: 6px; font-weight: 600; color: #444; }
+    .rules-policy .sc-checks { list-style: none; padding-left: 4px; margin: 2px 0 4px; }
+    .rules-policy .sc-checks li { margin: 2px 0; }
+    .rules-policy .sc-ok { color: #2e7d32; }
+    .rules-policy .sc-proposal { border: 1px solid #c8e6c9; background: #f4fbf4; border-radius: 4px; padding: 6px 8px; margin: 4px 0 8px; }
+    .rules-policy .sc-proposal pre { margin: 4px 0; padding: 4px 6px; font-size: 13px; background: #fff; border: 1px solid #e0e0e0; white-space: pre-wrap; }
+    .rules-policy .sc-bad { color: #b3261e; }
   .container-fluid.rules-policy
     h3 Policy #{name}
-      small.text-muted.ms-2= file
+      small.text-muted.pe-gap= file
     p
       a(href='/dashboard/design#policies') ← Policies on the Design page
       if models && models.length
-        span.text-muted.ms-3 Attached to: #{models.map(m => `${m.model} (${m.where.join(', ')})`).join('; ')}
+        span.text-muted.pe-gap Attached to: #{models.map(m => `${m.model} (${m.where.join(', ')})`).join('; ')}
       else if exists
-        span.text-muted.ms-3 Not attached to any model yet (owf:policy, in the editor's Policies)
+        span.text-muted.pe-gap Not attached to any model yet (owf:policy, in the editor's Policies)
     if !exists
       p.text-muted Not saved yet: a starting point below.
     .row
-      .col-lg-2
-        label.form-label The vocabulary
-        .palette#palette(aria-label='Click to insert at the cursor') Reading…
-      .col-lg-5
-        label.form-label(for='policy-text') The policy
-        textarea#policy-text.form-control(rows='26', spellcheck='false')= text
-        #policy-checked.small.text-muted.mt-1
-        ul#policy-problems.small.mt-1
-      .col-lg-5#tests
-        label.form-label As a reader sees it
-        #policy-reader.reader
-        label.form-label.mt-2(for='policy-feature') Its tests: made-up resources and a case, a clock that moves, what it decides
-        textarea#policy-feature.form-control(rows='12', spellcheck='false')= feature
-    .my-3
-      button#policy-save.btn.btn-primary(type='button') Save
-      button#policy-test.btn.btn-outline-secondary.ms-2(type='button') Test
-      span#policy-status.ms-3.text-muted
-    #policy-results
+      .col-lg-3
+        .pe-bar
+          label.pe-grow The vocabulary
+          button#policy-new-term.btn.btn-sm.btn-link(type='button') New term…
+        .vocabulary#policy-vocabulary(aria-label='Click to insert at the cursor') Reading…
+      .col-lg-9
+        .pe-bar
+          label.pe-grow The policy
+          button#policy-plus.btn.btn-sm.btn-default(type='button' title='What may come next at the cursor (Ctrl+Space)') + at the cursor
+          label.small(for='policy-source' title="Show and edit the marks: <construct>, ${variable}, @term, 'concept', \"value\"")
+            input#policy-source(type='checkbox')
+            |  Source
+        #policy-editor
+        .legend
+          span.pv-construct event, action
+          span.pv-var case data, actor
+          span.pv-prop resource term
+          span.pv-concept concept
+          span.pv-value value
+        #policy-checked.text-muted
+        ul#policy-problems
+        .pe-actions
+          button#policy-save.btn.btn-primary(type='button') Save
+          span#policy-save-status.text-muted
+    //- its tests beside their results: each scenario with Run and what it saw, rule by rule
+    //- its tests, a row each: the scenario as written beside what it saw when run
+    #tests.pe-results
+      p.text-muted Its tests: made-up resources and a case, a clock that moves, what it decides. Not sure what to check? Write #[code Then ?] and run it: the checks that hold there are proposed, to keep.
+      table#policy-scenarios.table.table-bordered
+        colgroup
+          col(style='width:50%')
+          col(style='width:50%')
+        thead
+          tr
+            th
+              .pe-bar
+                span.pe-grow The scenario
+                button#policy-add-scenario.btn.btn-sm.btn-default(type='button') + Scenario
+                label.small(for='policy-whole' title='Edit the tests as one file')
+                  input#policy-whole(type='checkbox')
+                  |  As one file
+            th
+              .pe-bar
+                span.pe-grow What it saw
+                span#policy-status.text-muted
+                button#policy-test.btn.btn-sm.btn-primary(type='button' title='Run every scenario of its tests') Run all
+        tbody
+      textarea#policy-feature.form-control(rows='28', spellcheck='false', hidden)= feature
+      #policy-results
+    dialog#policy-term-dialog
+      form#policy-term-form(method='dialog')
+        h6 New term
+        p.small.text-muted A resource term is answered by the application: it implements a service of that name (on the Contract card). A case field is data the case carries.
+        .pe-field
+          select#term-kind.form-control.input-sm
+            option(value='property') A resource term: @name
+            option(value='data') A case field: ${data.name}
+        .pe-field
+          input#term-name.form-control.input-sm(placeholder='name, e.g. clearances', pattern='[A-Za-z_][A-Za-z0-9_]*', required)
+        .pe-field
+          input#term-takes.form-control.input-sm(placeholder='what it is compared with, e.g. Clearance (optional)')
+        .pe-field
+          input#term-help.form-control.input-sm(placeholder='what it means, for a reader')
+        #term-error.small.text-danger
+        .pe-bar(style='justify-content: flex-end')
+          button#term-cancel.btn.btn-sm.btn-default(type='button') Cancel
+          button#term-save.btn.btn-sm.btn-primary(type='submit') Add
+  script#policy-source-text(type='application/json')!= JSON.stringify(text).replace(/</g, '\\u003c')
+  script(src=asset('/modeler/policy.js'))
   script.
     (function () {
       const name = !{JSON.stringify(name)};
       const base = '/model/rules-policy/' + encodeURIComponent(name);
       const el = id => document.getElementById(id);
-      const text = el('policy-text');
       const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
       const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(csrf ? { 'CSRF-Token': csrf } : {}) }, body: JSON.stringify(body) }).then(r => r.json());
+      const { mountPolicyEditor, renderVocabularyTree } = window.OWFPolicyEditor;
 
-      // ---- the palette: the vocabulary, by kind; a click inserts at the cursor
-      const insert = snippet => {
-        const start = text.selectionStart, end = text.selectionEnd;
-        text.value = text.value.slice(0, start) + snippet + text.value.slice(end);
-        text.selectionStart = text.selectionEnd = start + snippet.length;
-        text.focus();
-        check();
-      };
-      fetch('/model/rules-policy-vocabulary').then(r => r.json()).then(v => {
-        const groups = [
-          ['Events', v.constructs.filter(c => c.kind === 'event'), c => '<' + c.name + '>'],
-          ['Requests', v.constructs.filter(c => c.kind === 'request'), c => '<' + c.name + '>'],
-          ['Dates', v.constructs.filter(c => c.kind === 'date'), c => '<' + c.name + '>'],
-          ['Calendar', v.constructs.filter(c => c.kind === 'calendar'), c => '<' + c.name + '> at 9:00'],
-          ['Actions', v.constructs.filter(c => c.kind === 'action'), c => '<' + c.name + '>'],
-          ['Choosing one', v.constructs.filter(c => c.kind === 'criterion'), c => '<' + c.name + '>'],
-          ['Predicates', v.constructs.filter(c => c.kind === 'predicate'), c => '<' + c.name + '>'],
-          ['Properties', v.properties, p => '@' + p.name + ' of '],
-          ['Variables', v.variables.map(x => ({ name: x, help: 'a context variable' })), x => x.name],
-          ['Resources', ['user "…"', 'role "…"', 'group "…"'].map(x => ({ name: x, help: 'a typed resource' })), x => x.name],
-          ['Structure', ['Rule: ', 'When ', 'if ', 'else if ', 'else', 'Then ', 'And ', "- 'term' : ", 'until '].map(x => ({ name: x.trim(), help: 'a keyword', snippet: x })), x => x.snippet],
-        ];
-        el('palette').innerHTML = groups.map(([title, items, snippet]) => '<h6>' + esc(title) + '</h6>' + items.map(i =>
-          '<button type="button" title="' + esc((i.help || '') + (i.owner ? ' (' + i.owner + ')' : '') + (i.example ? '\n' + i.example : '')) + '" data-snippet="' + esc(snippet(i)) + '">' + esc(snippet(i).trim() || i.name) + '</button>').join('')).join('');
-        el('palette').addEventListener('click', e => { const b = e.target.closest('button'); if (b) insert(b.dataset.snippet); });
-      });
-
-      // ---- checked as it is typed: problems by line, the reader's view
-      const reader = lines => lines.map(l => l.indent + l.pieces.map(x => '<span class="pv-' + x.cls + '"' + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + esc(x.text) + '</span>').join('')).join('\n');
+      // ---- problems by line: a click selects the line
       const problemList = list => el('policy-problems').innerHTML = (list || []).map(p =>
         '<li data-line="' + p.line + '" class="' + (p.severity === 'error' ? 'text-danger' : 'text-muted') + '">line ' + p.line + ': ' + esc(p.message) + '</li>').join('');
-      let timer = null;
-      async function check() {
-        clearTimeout(timer);
-        timer = setTimeout(async () => {
-          const answer = await post(base + '/check', { text: text.value });
-          if (answer.error) { el('policy-checked').textContent = answer.error; return; }
+      const editor = mountPolicyEditor(el('policy-editor'), {
+        name,
+        text: JSON.parse(el('policy-source-text').textContent),
+        onChecked(answer) {
+          if (!answer || answer.error) { el('policy-checked').textContent = answer ? answer.error : ''; return; }
           const errors = answer.problems.filter(p => p.severity === 'error').length;
           el('policy-checked').textContent = errors ? errors + ' error' + (errors === 1 ? '' : 's') : answer.rules.length + ' rule' + (answer.rules.length === 1 ? '' : 's') + ', no errors';
           problemList(answer.problems);
-          el('policy-reader').innerHTML = reader(answer.lines);
-        }, 350);
-      }
-      text.addEventListener('input', check);
-      // a problem: its line selected in the policy
-      el('policy-problems').addEventListener('click', e => {
-        const li = e.target.closest('li'); if (!li) return;
-        const n = Number(li.dataset.line), lines = text.value.split('\n');
-        const start = lines.slice(0, n - 1).reduce((a, l) => a + l.length + 1, 0);
-        text.focus(); text.setSelectionRange(start, start + (lines[n - 1] || '').length);
+        },
       });
-      check();
+      window.policyEditor = editor;
+      el('policy-problems').addEventListener('click', e => { const li = e.target.closest('li'); if (li) editor.goToLine(Number(li.dataset.line)); });
+      el('policy-source').addEventListener('change', e => editor.setSource(e.target.checked));
+      el('policy-plus').addEventListener('click', () => editor.plus());
+
+      // ---- the vocabulary tree; New term… asks for a term and adds it to policies/vocabulary.json
+      const loadTree = async () => renderVocabularyTree(el('policy-vocabulary'), (await editor.refreshVocabulary()).tree, text => editor.insert(text));
+      loadTree();
+      const dialog = el('policy-term-dialog');
+      const openTerm = () => { el('term-error').textContent = ''; dialog.showModal(); el('term-name').focus(); };
+      editor.onNewTerm(openTerm);
+      el('policy-new-term').onclick = openTerm;
+      el('term-cancel').onclick = () => dialog.close();
+      el('policy-term-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const kind = el('term-kind').value;
+        const answer = await post('/model/rules-policy-vocabulary/term', { kind, name: el('term-name').value.trim(), takes: el('term-takes').value.trim() || undefined, type: el('term-takes').value.trim() || undefined, help: el('term-help').value.trim() || undefined });
+        if (answer.error) { el('term-error').textContent = answer.error; return; }
+        dialog.close();
+        await loadTree();
+        editor.insert(kind === 'property' ? answer.saved + ' ' : answer.saved);
+        el('policy-status').textContent = 'Added ' + answer.saved + (answer.implement ? '; the application is to implement ' + answer.implement : '');
+      });
 
       el('policy-save').onclick = async () => {
-        const answer = await post(base, { text: text.value, feature: el('policy-feature').value });
-        el('policy-status').textContent = answer.error ? answer.error : 'Saved ' + answer.saved + (answer.problems && answer.problems.some(p => p.severity === 'error') ? ', with errors' : '');
+        const answer = await post(base, { text: editor.text(), feature: el('policy-feature').value });   // the rows put back together, or the file as edited whole
+        el('policy-save-status').textContent = answer.error ? answer.error : 'Saved ' + answer.saved + (answer.problems && answer.problems.some(p => p.severity === 'error') ? ', with errors' : '');
         problemList(answer.problems);
       };
-      el('policy-test').onclick = async () => {
-        el('policy-status').textContent = 'Testing…';
-        const result = await post(base + '/test', { text: text.value, feature: el('policy-feature').value });
-        if (result.error) { el('policy-status').textContent = result.error; return; }
-        const passed = result.scenarios.filter(s => s.passed).length;
-        el('policy-status').textContent = passed + ' of ' + result.scenarios.length + ' scenarios pass';
-        el('policy-results').innerHTML = '<table class="table table-sm"><tbody>' + result.scenarios.map(s =>
-          '<tr class="' + (s.passed ? 'table-success' : 'table-danger') + '"><td>' + (s.passed ? '✔' : '✖') + '</td><td>' + esc(s.name) +
-          (s.failures.length ? '<div class="small">' + s.failures.map(esc).join('<br>') + '</div>' : '') +
-          '<details class="small"><summary>what happened</summary>' + s.happened.map(esc).join('<br>') + '</details></td></tr>').join('') +
-          '</tbody></table>' + (result.notReached.length ? '<p class="text-muted small">Not reached by any scenario: ' + result.notReached.map(esc).join(', ') + '</p>' : '');
+      // ---- its tests, a row each: the scenario as written (editable) beside what it saw; the file is put back together
+      // from the rows for Save and Run (or edited whole: As one file)
+      const feature = el('policy-feature');
+      const last = new Map();   // a scenario's name: its results (an outline's: one per example)
+      const BLOCK = /^[ \t]*(?:Scenario(?: Outline)?:|Background:|Rule:)/;
+      /** The file in blocks: its head (Feature:, its text), then each Background or Scenario with the tags above it. */
+      function blocksOf(text) {
+        const lines = text.replace(/\r\n/g, '\n').split('\n');
+        const blocks = [{ kind: 'head', lines: [] }];
+        let pending = [];   // tags and comments: the next block's
+        for (const line of lines) {
+          if (BLOCK.test(line)) {
+            const kind = /^\s*Background:/.test(line) ? 'background' : /^\s*Rule:/.test(line) ? 'head' : 'scenario';
+            blocks.push({ kind, lines: [...pending, line] }); pending = [];
+          }
+          else if (/^\s*(@|#)/.test(line) && blocks.length > 1 && !blocks[blocks.length - 1].lines.slice(-1)[0]?.trim()) pending.push(line);
+          else { if (pending.length) { blocks[blocks.length - 1].lines.push(...pending); pending = []; } blocks[blocks.length - 1].lines.push(line); }
+        }
+        if (pending.length) blocks[blocks.length - 1].lines.push(...pending);
+        return blocks.map(b => {
+          while (b.lines.length && !b.lines[b.lines.length - 1].trim()) b.lines.pop();
+          return { ...b, text: b.lines.join('\n') };
+        }).filter(b => b.kind !== 'head' || b.text.trim());
+      }
+      const nameOf = text => /^[ \t]*Scenario(?: Outline)?:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? null;
+      const scenarioNames = () => blocksOf(feature.value).filter(b => b.kind === 'scenario').map(b => nameOf(b.text)).filter(Boolean);
+      const baseOf = (name, names) => names.includes(name) ? name : (names.find(n => name.startsWith(n + ' (')) || name);
+      // what a scenario saw, rule by rule: the rule, what it did, why
+      const stepHtml = st => '<li>' + (st.at ? '<span class="sc-at">' + esc(st.at) + '</span>' : '') + (st.rule ? '<span class="sc-rule" title="the rule that did it' + (st.number ? ': the policy\'s rule ' + st.number : '') + '">' + (st.number ? 'Rule ' + st.number + ' · ' : '') + esc(st.rule) + '</span> ' : '') + esc(st.did) +
+        (st.message ? ' <span class="sc-message">“' + esc(st.message) + '”</span>' : '') +
+        (st.why.length ? '<div class="sc-why">because ' + st.why.map(esc).join('; ') + '</div>' : '') + '</li>';
+      // its checks (the Then steps): each held or not, and what was found; then what happened, rule by rule
+      const checkHtml = c => '<li class="' + (c.passed ? 'sc-ok' : 'sc-bad') + '">' + (c.passed ? '✔ ' : '✖ ') + '<span class="sc-at">' + esc(c.at) + '</span>' + esc(c.step) +
+        (c.found ? '<div class="sc-failure">found: ' + esc(c.found) + '</div>' : '') + '</li>';
+      const resultHtml = s => {
+        const checks = s.checks || [];
+        const other = s.failures.filter(f => !checks.some(c => !c.passed && f.startsWith('line ' + c.line + ':')));
+        // Then ?: the checks that hold there, proposed; Keep these puts them in its place
+        const proposed = (s.proposals || []).map(pr => '<div class="sc-proposal"><div class="sc-label">Proposed for line ' + pr.line + ' (' + esc(pr.keyword) + ' ?): what holds there</div>' +
+          '<pre>' + pr.steps.map((st, i) => esc((i ? 'And' : pr.keyword) + ' ' + st)).join('\n') + '</pre>' +
+          '<button type="button" class="btn btn-xs btn-success" data-keep="' + pr.line + '" data-steps="' + esc(JSON.stringify(pr.steps)) + '" data-keyword="' + esc(pr.keyword) + '">Keep these</button> ' +
+          '<span class="text-muted">or edit them after: keep only what the scenario is about</span></div>').join('');
+        return (/ \((\d+)\)$/.test(s.name) ? '<div class="sc-example">Example ' + / \((\d+)\)$/.exec(s.name)[1] + (s.passed ? ' ✔' : ' ✖') + '</div>' : '') +
+          proposed +
+          '<div class="sc-label">Checks: ' + checks.filter(c => c.passed).length + ' of ' + checks.length + ' hold' + (checks.length ? '' : ' (no Then step: nothing is checked)') + '</div>' +
+          '<ul class="sc-checks">' + checks.map(checkHtml).join('') + '</ul>' +
+          other.map(f => '<div class="sc-failure">' + esc(f) + '</div>').join('') +
+          '<div class="sc-label">What happened</div><ol class="sc-steps">' + (s.steps || []).map(stepHtml).join('') + '</ol>';
       };
+      const seen = name => {
+        const results = last.get(name);
+        if (!results) return '<span class="text-muted">not run</span>';
+        return results.map(resultHtml).join('');
+      };
+      const fit = ta => { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; };
+      /** The file again, from the rows. */
+      const joined = () => [...el('policy-scenarios').querySelectorAll('textarea.sc-text')].map(t => t.value.replace(/\s+$/, '')).join('\n\n') + '\n';
+      function renderScenarios() {
+        const body = el('policy-scenarios').tBodies[0];
+        body.innerHTML = blocksOf(feature.value).map((b, i) => {
+          const name = b.kind === 'scenario' ? nameOf(b.text) : null;
+          const results = name ? last.get(name) : null;
+          const state = !results ? '' : results.every(s => s.passed) ? 'success' : 'danger';
+          const right = b.kind === 'head' ? '<span class="text-muted">the feature: what its scenarios test</span>'
+            : b.kind === 'background' ? '<span class="text-muted">given to every scenario before its own steps</span>'
+            : '<div class="sc-head"><button type="button" class="btn btn-xs btn-default" data-run="' + esc(name || '') + '"' + (name ? '' : ' disabled') + '>Run</button>' +
+              (results ? (state === 'success' ? '✔' : '✖') : '') + '</div>' + (name ? seen(name) : '');
+          return '<tr class="' + (b.kind === 'scenario' ? state : 'sc-shared') + '" data-block="' + i + '"><td><textarea class="sc-text" spellcheck="false">' + esc(b.text) + '</textarea></td><td>' + right + '</td></tr>';
+        }).join('');
+        body.querySelectorAll('textarea.sc-text').forEach(fit);
+      }
+      // typing in a row: the file follows; leaving it, the rows are read again (a new Scenario: line makes a new row)
+      el('policy-scenarios').addEventListener('input', e => { if (e.target.matches('textarea.sc-text')) { fit(e.target); feature.value = joined(); } });
+      el('policy-scenarios').addEventListener('change', e => { if (e.target.matches('textarea.sc-text')) renderScenarios(); });
+      el('policy-add-scenario').onclick = () => {
+        const n = scenarioNames().length + 1;
+        feature.value = feature.value.replace(/\s+$/, '') + '\n\n  Scenario: Scenario ' + n + '\n    Given a task with "days" = 3\n    When the task is created\n    Then ?\n';
+        renderScenarios();
+        const areas = el('policy-scenarios').querySelectorAll('textarea.sc-text');
+        areas[areas.length - 1]?.focus();
+      };
+      el('policy-whole').addEventListener('change', e => {
+        const whole = e.target.checked;
+        feature.hidden = !whole;
+        el('policy-scenarios').tBodies[0].hidden = whole;
+        if (!whole) renderScenarios();
+      });
+      async function run(scenario) {
+        el('policy-status').textContent = scenario ? 'Running “' + scenario + '”…' : 'Running all…';
+        const result = await post(base + '/test', { text: editor.text(), feature: feature.value, ...(scenario ? { scenario } : {}) });
+        if (result.error) { el('policy-status').textContent = result.error; return; }
+        const names = scenarioNames();
+        if (scenario) last.delete(scenario); else last.clear();
+        for (const s of result.scenarios) { const b = baseOf(s.name, names); last.set(b, [...(last.get(b) || []), s]); }
+        const passed = result.scenarios.filter(s => s.passed).length;
+        el('policy-status').textContent = (scenario ? '“' + scenario + '”: ' : '') + passed + ' of ' + result.scenarios.length + (result.scenarios.length === 1 ? ' passes' : ' pass');
+        el('policy-results').innerHTML = !scenario && result.notReached.length ? '<p class="text-muted">Not reached by any scenario: ' + result.notReached.map(esc).join(', ') + '</p>' : '';
+        renderScenarios();
+      }
+      // Keep these: the ? line replaced by the proposed checks, at its indent; then run again
+      el('policy-scenarios').addEventListener('click', e => {
+        const b = e.target.closest('button[data-keep]');
+        if (!b) return;
+        const lines = feature.value.split('\n');
+        const at = Number(b.dataset.keep) - 1;
+        if (!/^\s*(Then|And|But)\s+\?\s*$/.test(lines[at] || '')) { el('policy-status').textContent = 'The tests changed since that run: run it again'; return; }
+        const indent = /^\s*/.exec(lines[at])[0];
+        const steps = JSON.parse(b.dataset.steps);
+        lines.splice(at, 1, ...steps.map((st, i) => indent + (i ? 'And' : b.dataset.keyword) + ' ' + st));
+        feature.value = lines.join('\n');
+        const name = b.closest('tr').querySelector('button[data-run]')?.dataset.run;
+        renderScenarios();
+        if (name) run(name);
+      });
+      el('policy-test').onclick = () => run(null);
+      el('policy-scenarios').addEventListener('click', e => { const b = e.target.closest('button[data-run]'); if (b && b.dataset.run) run(b.dataset.run); });
+      renderScenarios();
     })();

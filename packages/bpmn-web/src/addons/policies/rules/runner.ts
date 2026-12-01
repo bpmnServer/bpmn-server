@@ -54,6 +54,8 @@ export interface Timer {
     ruleId: string;
     cancelEvent: string[];
     action: string[];
+    /** what its time was counted from, said: `5 days after the case started (2026-01-05T09:00:00.000Z)` */
+    basis?: string;
 }
 
 /** The events that end every timer of a case. */
@@ -347,37 +349,45 @@ export function timersFor(scope: Scope, from: string, task?: TaskState | null, i
         const when = rule.when;
         if (when.on !== 'time') continue;
         let cancel: string[] = [];
+        // what the time is counted from, for the Rationale and a test's reader
+        let basis = '';
+        const counted = (duration: Duration | undefined, way: 'after' | 'before', what: string, base: Date | string | null | undefined) =>
+            basis = `${duration ? `${durationText(duration)} ${way} ` : 'at '}${what}${base ? ` (${new Date(base as any).toISOString()})` : ''}`;
         const onTask = ['task.completed', 'task.cancelled'];
         const at = (() => {
             if ((when.kind === 'notDone' || when.kind === 'notClaimed') && task && taskMatches(when.task, task)) {
                 const base = when.kind === 'notClaimed' ? [...onTask, 'task.claimed'] : onTask;
-                if (when.from === 'created' && from === 'created') { cancel = base; return addDuration(task.createdAt, when.duration!); }
-                if (when.from === 'escalated' && from === 'escalated' && task.escalatedAt) { cancel = [...base, 'task.escalated']; return addDuration(task.escalatedAt, when.duration!); }
+                if (when.from === 'created' && from === 'created') { cancel = base; counted(when.duration, 'after', 'the task was created', task.createdAt); return addDuration(task.createdAt, when.duration!); }
+                if (when.from === 'escalated' && from === 'escalated' && task.escalatedAt) { cancel = [...base, 'task.escalated']; counted(when.duration, 'after', 'the task was escalated', task.escalatedAt); return addDuration(task.escalatedAt, when.duration!); }
             }
             if ((when.kind === 'dueIn' || when.kind === 'due' || when.kind === 'overdue') && task?.dueDate && taskMatches(when.task, task) && ['due', 'created', 'escalated'].includes(from)) {
                 cancel = [...onTask, 'task.dueChanged'];
-                if (when.kind === 'dueIn') return addDuration(task.dueDate, when.duration!, -1);
-                if (when.kind === 'due') return task.dueDate;
+                if (when.kind === 'dueIn') { counted(when.duration, 'before', 'the due date', task.dueDate); return addDuration(task.dueDate, when.duration!, -1); }
+                if (when.kind === 'due') { counted(undefined, 'after', 'the due date', task.dueDate); return task.dueDate; }
+                counted(when.duration, 'after', 'the due date', task.dueDate);
                 return addDuration(task.dueDate, when.duration!);
             }
-            if (when.kind === 'caseOpen' && from === 'case') return addDuration(scope.case.startedAt, when.duration!);
+            if (when.kind === 'caseOpen' && from === 'case') { counted(when.duration, 'after', 'the case started', scope.case.startedAt); return addDuration(scope.case.startedAt, when.duration!); }
             if (when.kind === 'date' && from === 'case') {
                 const date = toDate(scope.case.data?.[when.field!]);
+                if (date) counted(when.duration, when.before ? 'before' : 'after', `\${data.${when.field}}`, date);
                 return date ? addDuration(date, when.duration!, when.before ? -1 : 1) : null;
             }
-            if (when.kind === 'after' && when.after?.on === 'case' && from === 'case') return addDuration(scope.now, when.duration!);
+            if (when.kind === 'after' && when.after?.on === 'case' && from === 'case') { counted(when.duration, 'after', `the case ${(when.after as any).what === 'starts' ? 'started' : (when.after as any).what}`, scope.now); return addDuration(scope.now, when.duration!); }
             if (when.kind === 'after' && when.after?.on === 'task' && task && from === `event:${when.after.what}`) {
                 // after it is completed or cancelled: the task's own end does not cancel it, the case's does
                 cancel = ['completed', 'cancelled'].includes(when.after.what) ? [] : onTask;
+                counted(when.duration, 'after', `the task was ${when.after.what}`, scope.now);
                 return addDuration(scope.now, when.duration!);
             }
             if (when.kind === 'schedule' && task && (from === 'created' || from === 'schedule')) {
                 cancel = onTask;
+                basis = `the next ${String(when.schedule?.text ?? 'time of its calendar').replace(/[<>]/g, '')}, counted from (${scope.now.toISOString()})`;
                 return nextOccurrence(when.schedule!, scope.now);
             }
             return null;
         })();
-        if (at) timers.push({ itemId: id, timeDue: at, policyId: rule.file, ruleId: rule.name, cancelEvent: [...new Set([...cancel, ...(when.until ?? []), ...CASE_ENDS])], action: actionTexts(rule) });
+        if (at) timers.push({ itemId: id, timeDue: at, policyId: rule.file, ruleId: rule.name, cancelEvent: [...new Set([...cancel, ...(when.until ?? []), ...CASE_ENDS])], action: actionTexts(rule), ...(basis ? { basis } : {}) });
     }
     return timers;
 }

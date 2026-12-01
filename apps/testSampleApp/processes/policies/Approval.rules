@@ -4,10 +4,13 @@
 Policy: Approval
 Scope: task
 
+# Each definition says what it is: when … a condition of the case; the … a resource (who); a resource whose … a
+# qualifier (who qualifies). A resource is used with the, a qualifier with a.
 Definitions:
-  - 'long leave' : ${data.days} > 10
-  - 'approver' : @manager of ${actors.requestor}
-  - 'senior approver' : @manager of the 'approver'
+  - 'long leave' : when ${data.days} > 10
+  - 'approver' : the @manager-of ${actors.requestor}
+  - 'senior approver' : the @manager-of the 'approver'
+  - 'HR officer' : a resource whose @groups includes "HR"
 
 Rule: Who approves
   When <task created>
@@ -35,5 +38,5 @@ Rule: Month end
 
 Rule: Who may complete it
   When <completion requested>
-    if ${user} is not ${actors.assignee} and not @groups of ${user} includes "HR"
+    if ${user} is not ${actors.assignee} and ${user} is not a 'HR officer'
       Then <deny>

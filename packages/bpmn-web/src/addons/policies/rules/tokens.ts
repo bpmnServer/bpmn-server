@@ -9,9 +9,9 @@ export interface PolicyToken { t: PolicyTokenType; v: string; col: number }
 /** The words a policy may use unmarked, besides its keywords (§6). */
 export const CONNECTIVES = new Set(['to', 'a', 'an', 'the', 'is', 'not', 'and', 'or', 'if', 'else', 'with', 'of', 'until', 'at', 'after', 'before',
     'by', 'exists', 'no', 'provided', 'includes', 'does', 'include', 'there', 'none', 'first', 'every', 'row', 'that', 'matches', 'for', 'user', 'role',
-    'group', 'one']);
+    'group', 'one', 'when', 'resource', 'whose', 'in']);
 
-const TOKEN = /(\$\{[^}]*\}?)|(<[a-z][^<>]*>)|(@[A-Za-z]\w*)|("[^"]*"?)|('[^']*'?)|(\d+(?:\.\d+)?\s+(?:working\s+)?(?:minute|hour|day|week)s?\b)|(\d{1,2}:\d{2})|(-?\d+(?:\.\d+)?)|(>=|<=|!=|>|<|=|×|\*|\+|\/)|([,:()\-])|(\|)|([A-Za-z][A-Za-z]*)|(\S)/g;
+const TOKEN = /(\$\{[^}]*\}?)|(<[a-z][^<>]*>)|(@[A-Za-z]\w*(?:-of\b)?)|("[^"]*"?)|('[^']*'?)|(\d+(?:\.\d+)?\s+(?:working\s+)?(?:minute|hour|day|week)s?\b)|(\d{1,2}:\d{2})|(-?\d+(?:\.\d+)?)|(>=|<=|!=|>|<|=|×|\*|\+|\/)|([,:()\-\[\]])|(\|)|([A-Za-z][A-Za-z]*)|(\S)/g;
 
 /** A line's tokens (its keyword first when it starts with one). */
 export function tokenize(text: string): PolicyToken[] {
@@ -37,6 +37,15 @@ export function tokenize(text: string): PolicyToken[] {
         else out.push({ t: 'bad', v: all, col });
     }
     return out;
+}
+
+/** A lookup, `@manager-of`: one token, written with its hyphen, read as the term and `of` (the parser's). */
+export const isLookup = (t?: { t: string; v: string }) => !!t && t.t === 'prop' && t.v.endsWith('-of');
+/** A term's name, without its @ and a lookup's -of. */
+export const termName = (t: { v: string }) => t.v.slice(1).replace(/-of$/, '');
+/** The tokens with each lookup split: `@manager-of` as `@manager` and `of`. */
+export function splitLookups(toks: PolicyToken[]): PolicyToken[] {
+    return toks.flatMap(t => isLookup(t) ? [{ t: 'prop' as const, v: t.v.slice(0, -3), col: t.col }, { t: 'word' as const, v: 'of', col: t.col + t.v.length - 2 }] : [t]);
 }
 
 /** A context variable's path: what is read directly, not run. */

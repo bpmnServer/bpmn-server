@@ -17,9 +17,9 @@ Rule: A case open too long
 
 Rule: Who sees the case
   When <view requested>
-    if @groups of ${user} includes "HR"
+    if @groups-of ${user} includes "HR"
       Then <allow>
     else if ${user} is ${actors.requestor}
       Then <allow>
-    else if ${user} is ${actors.assignee} or ${user} is ${actors.candidate}
+    else if ${user} in [${actors.assignee}, ${actors.candidate}]
       Then <allow>

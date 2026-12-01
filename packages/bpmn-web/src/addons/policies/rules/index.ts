@@ -28,6 +28,7 @@ export * from './policies.js';
 export * from './requests.js';
 export * from './notation.js';
 export * from './vocabulary.js';
+export * from './complete.js';
 
 // part of the Policies add-on (../addon.json): its own manifest kept for what named it before 3.8
 const manifest = { name: 'rules', title: 'Work Rules', brief: 'What happens to work, in plain English.', description: 'The rules of the Policies add-on.', docs: 'add-ons/policies/', attributes: ['owf:policy'], settings: [] };
@@ -105,7 +106,7 @@ async function keepTimers(server: any, timers: Timer[], say?: Say) {
     if (typeof store?.insert !== 'function') return;
     await store.insert(database, RULES_TIMERS, timers.map(t => ({ id: crypto.randomUUID(), ...t, timeDue: new Date(t.timeDue) })));
     for (const t of timers)
-        say?.({ action: `timer set for ${iso(t.timeDue)}`, why: [timerText(t), `cancelled by ${t.cancelEvent.join(', ')}`, `then: ${t.action.join('; ')}`] });
+        say?.({ action: `timer set for ${iso(t.timeDue)}`, why: [timerText(t), ...(t.basis ? [t.basis] : []), `cancelled by ${t.cancelEvent.join(', ')}`, `then: ${t.action.join('; ')}`] });
     startPolling(server);
 }
 

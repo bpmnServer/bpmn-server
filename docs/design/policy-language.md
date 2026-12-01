@@ -16,11 +16,14 @@ Every word of a policy is one of these. Anything else is an error.
 |---|---|---|---|
 | Keyword | as is | `Policy:` `Scope:` `Definitions:` `Rule:` `When` `Then` `And` `if` `else` | the language |
 | Connective | as is | `to` `a` `the` `is` `is not` `and` `or` `not` `with` `of` `until` `exists` `is provided` | the language (closed list, §6) |
-| Construct | `<…>` | `<task created>` `<assign>` `<fewest open tasks>` `<licensed in>` | OWF core, an add-on, or the application (§7) |
+| Construct | `<…>` | `<task created>` `<assign>` `<fewest open tasks>` | OWF core or an add-on (§7) |
 | Context variable | `${scope.name}` | `${data.skill}` `${actors.requestor}` `${task.priority}` `${user}` | the execution context, as the model's expressions name it (§4) |
-| Property | `@name` | `@manager` `@licensedStates` | the application's directory (§7) |
+| Resource term | `@name`, `@name-of` | `@skills` `@licensedStates`; a lookup: `@manager-of` | the directory, the application's service, or a designer's request (§7) |
 | Defined concept | `'…'` | `'qualified technician'` `'long leave'` | the policy, in `Definitions:` |
 | Literal | `"…"`, a number, a duration | `"Technicians"` `10` `2 working days` | the policy author |
+
+A lookup is one element: `@manager-of ${actors.requestor}` is the term `manager` of that resource; it is written with
+its hyphen and read "manager of" (`@manager of …`, spaced, is read the same).
 
 Stored text keeps every mark. A reader sees it without the marks, each category in its own style; a hover names the
 category and its owner (§9).
@@ -32,7 +35,10 @@ Policy: <name>
 Scope: task | case
 
 Definitions:
-  - '<concept>' : <meaning>
+  - '<concept>' : when <condition>              a condition
+  - '<concept>' : the <resource>                a resource
+  - '<concept>' : a resource whose <terms>      a qualifier
+  - '<concept>' : <value>                       a value
   ...
 
 Rule: <name>
@@ -54,6 +60,25 @@ Rule: <name>
 - **`if` / `else if` / `else`** under the `When`: one decision with its branches, each a full `Then`. Only the first
   branch whose condition holds runs. A rule with branches has no `And` conditions of its own.
 - Rule names are unique in a policy.
+
+### Definitions: what each concept is
+
+A definition says what its concept is by the word its meaning starts with; how the concept is used is checked against it.
+
+| Kind | Written | Is | Used as |
+|---|---|---|---|
+| Condition | `- 'long leave' : when ${data.days} > 10` | true or false of the case: its data, its actors, `${user}` | `if 'long leave'`, `And not 'long leave'` |
+| Resource | `- 'approver' : the @manager-of ${actors.requestor}` | a lookup that gives who: one or more resources | `to the 'approver'`, `@manager-of the 'approver'`, `${user} is the 'approver'`, `the 'approver' exists` |
+| Qualifier | `- 'qualified technician' : a resource whose @groups includes "Technicians" and @skills includes ${data.skill}` | a test each candidate resource passes or fails | `to a 'qualified technician'` (one who qualifies, chosen), `a 'qualified technician' exists`, `no 'qualified technician' exists`, `${user} is a 'qualified technician'` |
+| Value | `- 'limit' : 10` | a number, a text, a duration or an expression | where a value goes |
+
+- **the** for a resource, **a** for a qualifier, wherever it is used: `the 'qualified technician'` or `a 'approver'` is an
+  error saying which to write.
+- A condition is of the case: a resource term of a candidate (`@skills includes …`) is not one; written in a condition,
+  it is an error pointing to `@skills-of …` (someone's) or to a qualifier.
+- A qualifier may read the case too: `@skills includes ${data.skill}`, `@languages includes ${data.language} if
+  ${data.language} is provided`.
+- A definition with no lead word is an error on its line, saying which to write (`'approver' : the …`).
 
 ## 3. Events and dates (`When`)
 
@@ -87,10 +112,13 @@ an error.
 | `${data.<field>}` | the case's data field (`${case.<field>}` is read the same) | every event |
 | `${actors.initiator}` | who started the case | every event |
 | `${actors.<name>}` | who completed the element the model names `owf:actor="<name>"` (a start event's: who started it there) | every event |
-| `${actors.assignee}`, `${actors.candidate}` | who the task is for, assigned or offered | a task's events and requests |
+| `${actors.assignee}`, `${actors.candidate}` | who the waiting task is for: its assignee; or, while no one has it, its candidates (`candidateUsers` and `candidateGroups` together) | a task's events and requests |
 | `${task.priority}`, `${task.dueDate}` | the task's | a task's events and requests |
 | `${case.id}` | the case's id | every event |
 | `${user}` | the resource asking | requests only |
+
+The editor's vocabulary tree lists the actors under **Case data → Actors**: OWF's (`initiator`, `assignee`, `candidate`)
+and, under "designated by <model>", each `owf:actor` of the models that attach the policy: on a user task, who completed it; on a start event, who started the case there (on any other element it means nothing).
 
 ## 5. Actions (`Then`, `And`)
 
@@ -108,7 +136,7 @@ an error.
 An add-on may register more.
 
 **Resources** (who or what does the work) are typed: `user "ann"`, `role "HR"`, `group "Dispatch"`, `${actors.requestor}`, `${actors.assignee}`, `${actors.candidate}`,
-`user ${data.<field>}`, `@manager of <resource>`, a `'concept'`. A lookup with no answer (no manager) is an error of the rule
+`user ${data.<field>}`, `@manager-of <resource>`, a `'concept'`. A lookup with no answer (no manager) is an error of the rule
 unless it says `or to <resources> if there is none`; the Rationale names the step that had none.
 
 **Selection criteria**, after the resources of `<assign>`, choose one: `<prefer previous handler>`,
@@ -124,8 +152,9 @@ unless it says `or to <resources> if there is none`; the Rationale names the ste
 | `>`, `<`, `>=`, `<=` | numbers, dates, durations |
 | `includes`, `does not include` | a list |
 | `is provided`, `is not provided` | has a value |
-| `exists`, `no … exists` | a people concept finds someone |
-| `<predicate> <value>` | a registered predicate: `<licensed in> ${data.state}` |
+| `in [a, b]`, `not in [a, b]` | one of a list (or none of it): `${data.department} in ["Sales", "HR"]`, `${user} in [${actors.assignee}, ${actors.candidate}]` |
+| `exists`, `no … exists` | a qualifier finds someone (`a 'qualified technician' exists`); a resource gives someone (`the 'approver' exists`) |
+| `@term includes <value>` | a resource term of the resource being considered: `@skills includes ${data.skill}`; of another, as a lookup: `@groups-of ${user} includes "HR"` |
 
 Combined with `and`, `or`, `not`, and parentheses; `and` binds before `or`. A defined condition concept is used by its
 name: `if 'long leave'`, `if not 'long leave'`.
@@ -143,40 +172,49 @@ is a literal, `-` (anything), a comparison (`> 10`), or people (`role "HR"`, `th
 
 ## 7. The vocabulary
 
-Every construct and property is registered, with its kind, what it takes, and its owner:
+Every construct, resource term, case field and actor is registered, with its kind, what it takes, and its owner:
 
 | Source | Registers |
 |---|---|
-| OWF core | events, dates, context variables, `<member of role>` |
+| OWF core | events, dates, the actors `initiator`, `assignee`, `candidate`, the case field `hungStep` |
 | An add-on (Policies) | actions, selection criteria |
-| The application (`app-contract.json`, `vocabulary`) | properties, predicates (each with the service that answers it and the type of its value), case fields and their types |
+| The directory (`people()`) | the resource terms every application has: `@manager` `@deputy` `@groups` `@skills` `@licensedStates` `@languages` `@certifications` `@areas` `@admissions` |
+| The application (`app-contract.json`, `vocabulary`) | its own resource terms: a field of `people()`, or a service that answers (`appServices.<service>(resource, value)`); its case fields |
+| A designer (`policies/vocabulary.json`) | resource terms requested of the application (each a service of its name, to implement) and case fields; added with **New term…** |
+| The models that attach the policy | their case fields (form fields, data objects, `data.x` in expressions) and their actors (`owf:actor`) |
 | The policy | its concepts |
 
 ```json
 "vocabulary": {
-  "properties": { "manager": "user", "licensedStates": "list of State", "languages": "list of Language" },
-  "predicates": { "has skill": { "takes": "Skill", "service": "hasSkill" }, "licensed in": { "takes": "State", "service": "isLicensedIn" } },
-  "case": { "lengthOfLeave": "duration", "requester": "user", "skill": "Skill", "state": "State" }
+  "properties": { "region": "Region", "licensedIn": { "service": "isLicensedIn", "takes": "State" } },
+  "case": { "lengthOfLeave": "duration", "skill": "Skill", "state": "State" }
 }
 ```
 
-An unknown construct, property, variable or concept is an error on its line. The same registry drives the editor's
-completion and highlighting, the Design page's viewer, and the AI helper.
+A term was once either a property or a predicate (`<licensed in> ${data.state}`); they are one now, a resource term,
+however it is answered. An application's `predicates` of before are read as resource terms its service answers.
+
+A requested term is shown *requested* in the tree until the application has a service of its name, then *implemented*;
+the Contract card lists the services a model's policies need. A `${data.x}` none of the attaching models knows is a
+warning on its line.
+
+An unknown construct, resource term, variable or concept is an error on its line. The same registry drives the editor's
+tree, completion and highlighting, the Design page's viewer, and the AI helper.
 
 ### Finding resources: `findResources` (to build)
 
-Today OWF asks the application for every resource (`people()`) and checks a concept's predicates itself. An application
+Today OWF asks the application for every resource (`people()`) and checks a concept's resource terms itself. An application
 with many resources, or with rules of its own (a license that expires, someone off that day), answers one call instead:
 
 ```js
 findResources({ role: 'Technicians',
-  predicates: [{ name: 'has skill', value: 'gas boiler' }, { name: 'licensed in', value: 'TX' }],
+  terms: [{ name: 'skills', includes: 'gas boiler' }, { name: 'licensedStates', includes: 'TX' }],
   availableAt: '2026-12-02T09:00', limit: 50 })
-// → [{ name: 'tom', workload: 3 }, { name: 'rosa', workload: 5 }]   (and, for the Rationale: { name: 'ana', notBecause: 'licensed in TX' })
+// → [{ name: 'tom', workload: 3 }, { name: 'rosa', workload: 5 }]   (and, for the Rationale: { name: 'ana', notBecause: 'licensedStates does not include TX' })
 ```
 
 OWF keeps the choice: `<prefer previous handler>`, `<fewest open tasks>` (its own open tasks with the application's
-`workload`), and the Rationale. Without `findResources`, `people()` and the predicates' attributes, as now.
+`workload`), and the Rationale. Without `findResources`, `people()` and the terms' services, as now.
 
 ## 8. What happens exactly
 
@@ -186,17 +224,45 @@ OWF keeps the choice: `<prefer previous handler>`, `<fewest open tasks>` (its ow
 - **Two rules decide the same thing** (who, the due date, the priority): the task's policy over the process's; then the
   policy listed first; then the rule written first.
 - **A time** is kept for the item (the task, or the case's start item) with the events that cancel it (the task's end,
-  `until …`, the case's end) and its actions; a rule changed since it was set drops it.
+  `until …`, the case's end), its actions and what it was counted from (`basis`: `5 days after the case started (…)`,
+  said in the Rationale); a rule changed since it was set drops it.
 - **A request:** a deny wins; an allow allows unless a security table denies; no rule answers: the security tables and
   the built-in rules decide.
 - **`${actors.requestor}`** is set when the case starts to who started it, unless the start data gives it.
 
-## 9. Display
+## 9. Display and editing
 
-The stored text keeps every mark. The Design page and the policy's page show it without them: keywords bold,
-constructs, variables, properties, concepts and literals each in their style, connectives plain; a hover gives the
-category, the stored form and the owner. The editor shows the stored text with the same highlighting, completes from the
-vocabulary, and marks an error on its line as it is typed.
+The stored text keeps every mark. The Design page shows it without them: keywords bold, constructs, variables, resource
+terms, concepts and literals each in their style, connectives plain; a hover gives the category, the stored form and the
+owner.
+
+The policy's page (`/model/rules-policy/<Name>`) edits that same view: there is one view, the reader's.
+
+- **Each marked element is one piece.** The cursor steps over it, Backspace removes it whole, and its marks stay hidden.
+  **Source** shows the marks and edits them as text.
+- **What may come next.** Only what the grammar allows at that place is offered, from the vocabulary. It comes as you
+  type (after `<`, `@`, `${`, a quote or two letters), with Ctrl+Space, from **+ at the cursor**, and from the **+** of
+  a line, which opens a new line after it with the next step.
+  - After `When`: events, requests, calendar times, `… after` / `… before`.
+  - After a duration: `after`, `before`.
+  - On the next line: `until`, `And` (a condition), `if`, `Then`.
+  - In a branch: its own `Then`, then `And` (an action), `else if`, `else`.
+  - After `Then`: the actions (`<allow>` and `<deny>` only for a request).
+  - After `<assign>`: `to`, then resources (typed, actors, `@manager-of …`, concepts), then the selection criteria and
+    `or to … if there is none`.
+  - In a condition: values (case data, resource terms, concepts, actors), then a comparison, then a value, then `and`
+    / `or`.
+  - A choice that leaves more to say opens the next menu.
+  - **New term…** is offered when nothing is typed or nothing matches.
+- **The vocabulary tree** beside it: Events, Times, Actions, Choosing one, Resources (from the directory, from the
+  application, requested, typed), Case data (by who gives each field, and its Actors). A click inserts at the cursor.
+  **New term…** adds a resource term (for the application to implement as a service) or a case field to
+  `policies/vocabulary.json`.
+- **Checked as it is typed** (`POST …/check`): each problem on its line, in the gutter and listed below; a click on one
+  goes to its line.
+
+The routes: `GET /model/rules-policy-vocabulary?policy=` (the vocabulary and its tree), `POST /model/rules-policy-vocabulary/term`,
+`POST /model/rules-policy/:name/check`, `POST /model/rules-policy/:name/complete` (`{ text, offset }` → `{ options, partial }`).
 
 ## 10. Errors
 

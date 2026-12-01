@@ -27,7 +27,31 @@ import { answerRequest, applyToState, describe, fire, handle, timersFor, type Ou
 import { choose, fill, fillAsync, listOf, toDate, valueOf, type CaseState, type Person, type Scope, type TaskState } from './evaluate.js';
 import { seeQueryOfSets } from './requests.js';
 
-export interface RulesTestScenario { name: string; passed: boolean; failures: string[]; happened: string[] }
+/** One thing a scenario saw happen, for a reader: the rule that did it, what, and why. */
+export interface RulesTestStep { /** when, by the scenario's clock: Mon 5 Jan 09:00 */ at: string; rule: string | null; /** the rule's place in its policy: 1 for its first */ number?: number; did: string; why: string[]; message?: string }
+/** A check of a scenario (a Then step, and the And and But after it): whether it held, and if not what was found. */
+export interface RulesTestCheck { at: string; step: string; line: number; passed: boolean; found?: string }
+/** A `Then ?` step: the checks that hold there, proposed for the author to keep in its place. */
+export interface RulesTestProposal { line: number; keyword: string; steps: string[] }
+export interface RulesTestScenario { name: string; passed: boolean; failures: string[]; happened: string[]; steps: RulesTestStep[]; checks: RulesTestCheck[]; proposals: RulesTestProposal[] }
+
+const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** A date as a reader says it, in the scenario's clock: Wed 7 Jan 09:00. */
+export function readableDate(d: Date): string {
+    return `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+/** What happened, for a reader: its rule apart, its dates readable. */
+function stepOf(h: { at: Date; outcome?: Outcome; text: string; why: string[]; message?: string }, numbers: Map<string, number>): RulesTestStep {
+    const named = /\s*\(rule "([^"]+)"([^)]*)\)/.exec(h.text);
+    const rule = h.outcome?.rule?.name ?? named?.[1] ?? null;
+    const extra = named?.[2]?.replace(/^[,;]\s*/, '').trim();
+    const did = (named ? h.text.replace(named[0], '') : h.text)
+        .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, iso => readableDate(new Date(iso))) + (extra ? ` (${extra})` : '');
+    const why = h.why.map(w => w.replace(/^cancelled by (.+)$/, (_, events) => `cancelled if ${events.split(/, */).map((e: string) => e.replace('.', ' ')).join(', ')} happens first`));
+    const number = rule ? numbers.get(rule) : undefined;
+    return { at: readableDate(h.at), rule, ...(number ? { number } : {}), did: did.trim(), why, ...(h.message ? { message: h.message } : {}) };
+}
 export interface RulesTestResult {
     feature: string;
     scenarios: RulesTestScenario[];
@@ -130,7 +154,7 @@ class World {
 
     keep(timers: Timer[]) {
         this.timers.push(...timers);
-        for (const t of timers) this.note(`timer set for ${t.timeDue.toISOString()} (rule "${t.ruleId}")`, [`cancelled by ${t.cancelEvent.join(', ')}`]);
+        for (const t of timers) this.note(`timer set for ${t.timeDue.toISOString()}${t.basis ? `, ${t.basis}` : ''} (rule "${t.ruleId}")`, [`cancelled by ${t.cancelEvent.join(', ')}`]);
     }
 
     async raise(event: RuleEvent, task: TaskState | null = this.task, failures?: number) {
@@ -186,6 +210,41 @@ class World {
     window() { return this.happened.slice(this.windowStart).filter(h => !h.outcome || h.outcome.applied); }
 }
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** A date as a check writes it, that parseMoment reads back: Wednesday 7 January 09:00. */
+const momentText = (d: Date) => `${DAY_NAMES[d.getDay()]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const quoted = (names: string[]) => names.map(n => `"${n}"`).join(' and ');
+
+/**
+ * `Then ?`: the checks that hold now, in the steps the tests know: the request's answer, who has the task, its due date and
+ * priority, who was told or reminded, the rules that decided, the timers waiting. Each holds when run, by construction.
+ */
+function proposeChecks(world: World, task: TaskState | null): string[] {
+    const out: string[] = [];
+    const window = world.window();
+    if (world.answer?.answer && window.some(h => /asked to|no rule answers/.test(h.text) || h.outcome?.verb === 'allow' || h.outcome?.verb === 'deny'))
+        out.push(`it is ${world.answer.answer === 'deny' ? 'denied' : 'allowed'}`);
+    if (task) {
+        const offered = [...(task.candidateUsers ?? []), ...(task.candidateGroups ?? [])];
+        if (task.assignee) out.push(`it is assigned to "${task.assignee}"`);
+        else if (offered.length) out.push(`it is offered to ${quoted(offered)}`);
+        if (task.dueDate) out.push(`it is due ${momentText(task.dueDate)}`);
+        if (task.priority) out.push(`it is ${task.priority}`);
+        if (task.escalations) out.push(`it was escalated ${task.escalations} time${task.escalations === 1 ? '' : 's'}`);
+        if (task.late) out.push('it is marked late');
+    }
+    for (const h of window) {
+        const who = h.outcome?.who ? [...h.outcome.who.users, ...h.outcome.who.groups] : [];
+        if (h.outcome?.verb === 'tell' && who.length && h.message != null && !/"/.test(h.message)) out.push(`${quoted(who)} ${who.length === 1 ? 'is' : 'are'} told "${h.message}"`);
+        if (h.outcome?.verb === 'remind' && who.length) out.push(`${quoted(who)} ${who.length === 1 ? 'is' : 'are'} reminded`);
+    }
+    for (const rule of new Set(window.filter(h => h.outcome && !['tell', 'remind'].includes(h.outcome.verb)).map(h => h.outcome!.rule.name)))
+        out.push(`rule "${rule}" decided it`);
+    out.push(world.timers.length ? `${world.timers.length} timer${world.timers.length === 1 ? ' is' : 's are'} waiting` : 'no timers are waiting');
+    return [...new Set(out)];
+}
+
 /** A test's people table: a row each; headers in words (`certified for`, `licensed in`, `open tasks`) are attributes. */
 function peopleOf(table: string[][]): Person[] {
     const [header, ...rows] = table;
@@ -207,8 +266,12 @@ function canSee(answer: RequestAnswer | null, sets: RuleSet[]): boolean {
 }
 
 /** Runs a scenario's steps; what failed is said in words. */
-async function runScenario(world: World, steps: Step[], failures: string[]) {
+async function runScenario(world: World, steps: Step[], failures: string[], checks: RulesTestCheck[] = [], proposals: RulesTestProposal[] = []) {
+    let phase = 'Given';
     for (const step of steps) {
+      if (['Given', 'When', 'Then'].includes(step.keyword)) phase = step.keyword;
+      const before = failures.length;
+      try {
         const text = step.text;
         let m: RegExpExecArray | null;
         const fail = (message: string) => failures.push(`line ${step.line}: ${text}: ${message}`);
@@ -341,6 +404,7 @@ async function runScenario(world: World, steps: Step[], failures: string[]) {
             }
             // ---- Then
             const task = world.task;
+            if (text === '?') { proposals.push({ line: step.line, keyword: step.keyword, steps: proposeChecks(world, task) }); continue; }
             if ((m = /^it is (denied|allowed)$/i.exec(text))) {
                 const expected = m[1].toLowerCase() === 'denied' ? 'deny' : 'allow';
                 if (world.answer?.answer !== expected) fail(`it is ${world.answer?.answer === 'deny' ? 'denied' : world.answer?.answer === 'allow' ? 'allowed' : 'not answered by any rule'}`);
@@ -460,6 +524,14 @@ async function runScenario(world: World, steps: Step[], failures: string[]) {
         catch (error) {
             fail(`failed: ${error?.message ?? error}`);
         }
+      }
+      finally {
+        // a check: whether it held; if not, what was found
+        if (phase === 'Then' && step.text !== '?') {
+            const found = failures.slice(before).map(f => f.slice(`line ${step.line}: ${step.text}: `.length)).join('; ');
+            checks.push({ at: readableDate(world.now), step: `${step.keyword} ${step.text}`, line: step.line, passed: failures.length === before, ...(found ? { found } : {}) });
+        }
+      }
     }
 }
 
@@ -480,8 +552,10 @@ function reachable(set: RuleSet): string[] {
  * A feature's scenarios run against a policy: `rules` its text (or a compiled set), `common` common.rules' text,
  * `decisionsFolder` where a rule's named decisions are; `file` the policy's name.
  */
-export async function testRules({ rules, feature, common, file = 'rules', decisionsFolder = null }:
-    { rules: string | RuleSet; feature: string; common?: string | null; file?: string; decisionsFolder?: string | null }): Promise<RulesTestResult> {
+export async function testRules({ rules, feature, common, file = 'rules', decisionsFolder = null, only = null }:
+    { rules: string | RuleSet; feature: string; common?: string | null; file?: string; decisionsFolder?: string | null;
+      /** one scenario, by its name (an outline's: each of its examples); else all of them */
+      only?: string | null }): Promise<RulesTestResult> {
     const commonSet = common ? compileRules(common, 'common.rules', null, decisionsFolder) : null;
     const set = typeof rules === 'string' ? compileRules(rules, file, commonSet, decisionsFolder) : rules;
     const sets = [set, ...(commonSet ? [commonSet] : [])];
@@ -500,16 +574,27 @@ export async function testRules({ rules, feature, common, file = 'rules', decisi
             })),
         }));
     });
-    for (const scenario of expanded) {
+    // each rule's place in its policy, by the line it starts on (a rule's branches share its number)
+    const numbers = new Map<string, number>();
+    for (const s of sets) {
+        const lines = [...new Set(s.rules.map(r => r.line))].sort((a, b) => a - b);
+        for (const r of s.rules) if (!numbers.has(r.name)) numbers.set(r.name, lines.indexOf(r.line) + 1);
+    }
+    const chosen = only ? expanded.filter(s => s.name === only || s.name.startsWith(`${only} (`)) : expanded;
+    for (const scenario of chosen) {
         const world = new World(sets, decisionsFolder);
         world.case.process = set.name;
         world.trace = trace;
         const failures: string[] = [];
-        await runScenario(world, [...read.background, ...scenario.steps], failures);
+        const checks: RulesTestCheck[] = [];
+        const proposals: RulesTestProposal[] = [];
+        await runScenario(world, [...read.background, ...scenario.steps], failures, checks, proposals);
         scenarios.push({ name: scenario.name, passed: !failures.length && !set.problems.some(p => p.severity === 'error'), failures,
-            happened: world.happened.map(h => `${h.at.toISOString()} ${h.text}${h.why.length ? ` [${h.why.join('; ')}]` : ''}`) });
+            happened: world.happened.map(h => `${h.at.toISOString()} ${h.text}${h.why.length ? ` [${h.why.join('; ')}]` : ''}`),
+            steps: world.happened.map(h => stepOf(h, numbers)), checks, proposals });
     }
-    const notReached = sets.flatMap(reachable).filter(id => !trace.has(id));
+    // what no scenario reached: only when all of them ran
+    const notReached = only ? [] : sets.flatMap(reachable).filter(id => !trace.has(id));
     const notes = /working hours are/i.test(feature) ? ['working hours are not counted yet: the business calendar is future; working days are Monday to Friday'] : [];
     return { feature: read.name, scenarios, notReached, problems: sets.flatMap(s => s.problems), notes };
 }

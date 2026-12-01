@@ -33,7 +33,7 @@ test('the Design page lists each policy: what it decides, its rules, tests, the 
     assert.match(page, /<h2 id="policies"[^>]*>Policies<span class="count">4<\/span>/);
     const approval = rowOf(page, 'Approval');
     assert.match(approval, /href="\/model\/rules-policy\/Approval"/, 'opens in its editor');
-    assert.match(approval, /6 rules, 3 definitions/);
+    assert.match(approval, /6 rules, 4 definitions/);
     for (const d of ['who', 'when', 'told', 'escalation', 'times', 'access']) assert.match(approval, new RegExp(`policy-decides">${d}<`), d);
     assert.match(approval, /9 tests/, 'its scenarios: an outline once for each example');
     assert.match(approval, /used by Policy Leave \(Approve\)/);
@@ -46,7 +46,7 @@ test('the Design page lists each policy: what it decides, its rules, tests, the 
     assert.match(view, /<span class="pv-kw">Rule:<\/span><span class="pv-name"> Late approval goes up<\/span>/);
     assert.match(view, /<span class="pv-kw">When<\/span><span class="pv-dsl"> <\/span><span class="pv-value" title="2 days: a value">2 days<\/span><span class="pv-dsl"> after <\/span><span class="pv-construct" title="&lt;task created&gt;: event, OWF core[^"]*">task created<\/span>/, 'a construct: its name, its kind and owner on hover');
     assert.match(view, /<span class="pv-var" title="\$\{data.days\}: a context variable">data.days<\/span><span class="pv-dsl"> &gt; <\/span><span class="pv-value"[^>]*>10<\/span>/, 'a variable, a value');
-    assert.match(view, /<span class="pv-prop" title="@manager: [^"]*">manager<\/span><span class="pv-dsl"> of <\/span><span class="pv-var"[^>]*>actors.requestor<\/span>/, 'a property of an actor');
+    assert.match(view, /<span class="pv-prop" title="@manager-of: [^"]*">manager of<\/span><span class="pv-dsl"> <\/span><span class="pv-var"[^>]*>actors.requestor<\/span>/, 'a lookup of an actor: one piece');
     assert.match(view, /<span class="pv-concept"[^>]*>long leave<\/span>/, 'a concept');
     assert.match(view, /<span class="pv-construct"[^>]*>assign<\/span><span class="pv-dsl"> to role <\/span><span class="pv-value" title="&quot;HR&quot;: a value">HR<\/span>/, 'a value, its quotes hidden');
     // its table, in the same marks
@@ -101,9 +101,9 @@ test('a policy\'s editor: its text and tests, the models that attach it; Save sa
 
 test("the policy's editor helps: the vocabulary to insert from; the policy checked as it is typed, its problems by line, how a reader sees it", async () => {
     const vocabulary = JSON.parse((await designer.get('/model/rules-policy-vocabulary')).text);
-    for (const [name, kind] of [['task created', 'event'], ['assign', 'action'], ['fewest open tasks', 'criterion'], ['licensed in', 'predicate'], ['due date', 'date']])
+    for (const [name, kind] of [['task created', 'event'], ['assign', 'action'], ['fewest open tasks', 'criterion'], ['due date', 'date']])
         assert.ok(vocabulary.constructs.some(c => c.name === name && c.kind === kind), `${name}: ${kind}`);
-    assert.ok(vocabulary.properties.some(p => p.name === 'manager'));
+    assert.ok(vocabulary.properties.some(p => p.name === 'manager') && vocabulary.properties.some(p => p.name === 'licensedStates'), 'resource terms, predicates of before among them');
     assert.ok(vocabulary.variables.includes('${actors.<name>}'));
     const checked = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\nScope: task\n\nRule: R\n  When <task created>\n  Then asign to role "HR"\n' } });
     assert.equal(checked.status, 200, why(checked));
@@ -114,4 +114,45 @@ test("the policy's editor helps: the vocabulary to insert from; the policy check
     const line = fine.body.lines.find(l => l.pieces.some(x => x.cls === 'construct' && x.text === 'assign'));
     assert.deepEqual(line.pieces.map(x => [x.cls, x.text]), [['kw', 'Then'], ['dsl', ' '], ['construct', 'assign'], ['dsl', ' to role '], ['value', 'HR']]);
     assert.ok(!fs.existsSync(path.join(web.definitionsPath, 'policies', 'Draft.rules')), 'checking saves nothing');
+    // a lookup: one piece, read "manager of"
+    const lookup = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\nScope: task\n\nRule: R\n  When <task created>\n  Then <assign> to @manager-of ${actors.initiator}\n' } });
+    assert.deepEqual(lookup.body.problems, []);
+    const pieces = lookup.body.lines.find(l => l.pieces.some(x => x.cls === 'prop')).pieces;
+    assert.deepEqual(pieces.find(x => x.cls === 'prop'), { cls: 'prop', text: 'manager of', title: pieces.find(x => x.cls === 'prop').title });
+    assert.match(pieces.find(x => x.cls === 'prop').title, /^@manager-of: /);
+});
+
+test("the editor's menus: what may come next at a place, the vocabulary tree with the case's actors, a designer's new term", async () => {
+    const text = 'Policy: Approval\nScope: task\n\nRule: R\n  When <task created>\n  Then <assign> to ';
+    const next = await designer.request('POST', '/model/rules-policy/Approval/complete', { json: { text, offset: text.length } });
+    assert.equal(next.status, 200, why(next));
+    const labels = next.body.options.map(o => o.label);
+    assert.ok(labels.includes('role "…"') && labels.includes('${actors.requestor}'), labels.join(' | '));
+    assert.equal(next.body.options.find(o => o.label === '${actors.requestor}').group, 'Actors');
+
+    const vocabulary = JSON.parse((await designer.get('/model/rules-policy-vocabulary?policy=Approval')).text);
+    assert.ok(vocabulary.actors.some(a => a.name === 'requestor' && a.owner === 'designated by Policy Leave'));
+    const actors = vocabulary.tree.find(n => n.label === 'Case data').children.find(n => n.label === 'Actors');
+    assert.deepEqual(actors.children.map(g => g.label), ['OWF core', 'designated by Policy Leave']);
+
+    const term = await designer.request('POST', '/model/rules-policy-vocabulary/term', { json: { kind: 'property', name: 'clearances', takes: 'Clearance' } });
+    assert.equal(term.status, 200, why(term));
+    assert.equal(term.body.implement, 'appServices.clearances(resource, value): boolean');
+    const after = JSON.parse((await designer.get('/model/rules-policy-vocabulary?policy=Approval')).text);
+    const requested = after.tree.find(n => n.label === 'Resources').children.find(n => n.label === 'Requested');
+    assert.ok(requested.children.some(x => x.label === '@clearances' && x.status === 'requested'));
+    assert.equal((await designer.request('POST', '/model/rules-policy-vocabulary/term', { json: { kind: 'property', name: 'two words' } })).status, 400);
+    fs.rmSync(path.join(web.definitionsPath, 'policies', 'vocabulary.json'));
+    assert.equal((await staff.request('POST', '/model/rules-policy/Approval/complete', { json: { text, offset: 1 } })).status, 403);
+});
+
+test("a policy's tests: one scenario by its name (an outline's: each of its examples), or all", async () => {
+    const one = await designer.request('POST', '/model/rules-policy/Approval/test', { json: { scenario: 'A long leave goes to HR, high priority' } });
+    assert.equal(one.status, 200, why(one));
+    assert.deepEqual(one.body.scenarios.map(s => [s.name, s.passed]), [['A long leave goes to HR, high priority', true]]);
+    assert.deepEqual(one.body.notReached, [], 'what no scenario reached: only when all of them ran');
+    const outline = await designer.request('POST', '/model/rules-policy/Field%20service/test', { json: { scenario: 'Who gets the visit' } });
+    assert.equal(outline.status, 200, why(outline));
+    assert.ok(outline.body.scenarios.length > 1 && outline.body.scenarios.every(s => /^Who gets the visit \(\d+\)$/.test(s.name) && s.passed), JSON.stringify(outline.body.scenarios.map(s => s.name)));
+    assert.equal((await designer.request('POST', '/model/rules-policy/Approval/test', { json: { scenario: 'No such scenario' } })).status, 404);
 });

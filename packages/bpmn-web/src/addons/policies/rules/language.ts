@@ -137,7 +137,7 @@ export interface RuleDefinition {
     expr?: string;
     header?: string[];
     rows?: string[][];
-    /** a people concept by lookup (the notation's `'approver' : @manager of user ${data.requester}`) */
+    /** a people concept by lookup (the notation's `'approver' : @manager-of user ${data.requester}`) */
     who?: PeopleSpec[];
 }
 

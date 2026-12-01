@@ -12,7 +12,7 @@ import { layoutModel } from './layout.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 
 import { attachingModels, notationLines } from './policyView.js';
-import { vocabularyOf, vocabularyTree, requestTerm, CONNECTIVES } from '../index.js';
+import { vocabularyOf, vocabularyTree, requestTerm, completionsAt, CONNECTIVES } from '../index.js';
 import { movePolicyFolder, rulePolicyNames, policyFileOf, testRules, compileRules, commonRules, POLICY_POOL } from '../index.js';
 import type { PolicyKind } from '../index.js';
 import { BPMNServer, BPMNAdminAPI, verifyModel, Definition, policyNames, evaluatePolicy, isExpression, POLICIES_FOLDER, POLICY_FIELDS, SecurityPolicy, SECURITY_FOLDER, decisionContext, actorsOf, NOTIFICATION_FOLDER, notificationPolicyNames } from '../index.js';
@@ -692,11 +692,13 @@ export class Model extends Common {
         // (<Name>.rules.feature), edited as text on their own page; Save checks it, Test runs its scenarios
         const featureFileOf = (name: string) => policyFileOf(bpmnServer.configuration.definitionsPath, name).replace(/\.rules$/, '.rules.feature');
         const starterPolicy = (name: string) => `Policy: ${name}
+Scope: task
 
-  Rule: Who does it
-    When the task is created
-    Then assign it to the requester's manager
-    And set dueDate to 2 working days
+Rule: Who does it
+  When <task created>
+  Then <assign> to @manager-of \${actors.initiator}
+    or to role "Managers" if there is none
+  And <set due date> to 2 working days
 `;
         const starterFeature = (name: string) => `Feature: ${name}
   Background:
@@ -705,8 +707,8 @@ export class Model extends Common {
       | Ann  | Staff    | Bob     |
       | Bob  | Managers |         |
 
-  Scenario: It goes to the requester's manager
-    Given a task with "requester" = "Ann"
+  Scenario: It goes to the initiator's manager
+    Given a task with "actors.initiator" = "Ann"
     When the task is created
     Then it is assigned to "Bob"
 `;
@@ -732,7 +734,7 @@ export class Model extends Common {
             FS.mkdirSync(path.join(folder, POLICY_POOL), { recursive: true });
             FS.writeFileSync(policyFileOf(folder, name), text);
             if (typeof feature === 'string') FS.writeFileSync(featureFileOf(name), feature);
-            response.json({ saved: `${POLICY_POOL}/${name}.rules`, problems: compileRules(text, name, commonRules(folder)).problems });
+            response.json({ saved: `${POLICY_POOL}/${name}.rules`, problems: compileRules(text, name, commonRules(folder), folder).problems });
         }));
         /** Runs the policy's tests: what it has saved, or { text, feature } given. */
         // the editor's help (docs/design/policy-language.md §9): the vocabulary to insert from, and a policy checked as it is
@@ -757,6 +759,7 @@ export class Model extends Common {
                 properties: [...vocabulary.properties.values()].map(p => ({ name: p.name, owner: p.owner, help: p.help })),
                 variables: ['${data.<field>}', '${actors.initiator}', '${actors.<name>}', '${actors.assignee}', '${actors.candidate}', '${task.priority}', '${task.dueDate}', '${case.id}', '${user}'],
                 caseFields: [...vocabulary.caseFields.values()],
+                actors: [...vocabulary.actors.values()],
                 connectives: [...CONNECTIVES].sort(),
                 tree: vocabularyTree(vocabulary, await serviceNames()),
             });
@@ -776,7 +779,18 @@ export class Model extends Common {
             const text = typeof request.body?.text === 'string' ? request.body.text : '';
             const folder = bpmnServer.configuration.definitionsPath;
             const set = compileRules(text, name, commonRules(folder), folder);
-            response.json({ problems: set.problems, rules: set.rules.map(r => r.name), lines: notationLines(text, vocabularyOf(folder)) });
+            response.json({ problems: set.problems, rules: set.rules.map(r => r.name), lines: notationLines(text, vocabularyOf(folder, name)) });
+        }));
+        /** What may come next at a place of the policy: { text, offset }; the options the grammar allows there (complete.ts). */
+        router.post('/rules-policy/:policy/complete', awaitHandlerFactory(async (request, response) => {
+            const name = request.params.policy;
+            if (!isSafeModelName(name)) return response.status(400).json({ error: 'Invalid policy name' });
+            const text = typeof request.body?.text === 'string' ? request.body.text : '';
+            const offset = Math.max(0, Math.min(text.length, Number(request.body?.offset ?? text.length) || 0));
+            const folder = bpmnServer.configuration.definitionsPath;
+            let set = null;
+            try { set = compileRules(text, name, commonRules(folder), folder); } catch { /* a policy half typed: no concepts */ }
+            response.json(completionsAt(text, offset, vocabularyOf(folder, name), set));
         }));
         router.post('/rules-policy/:policy/test', awaitHandlerFactory(async (request, response) => {
             const name = request.params.policy;
@@ -787,7 +801,10 @@ export class Model extends Common {
             const feature = typeof request.body?.feature === 'string' ? request.body.feature : FS.existsSync(featureFileOf(name)) ? FS.readFileSync(featureFileOf(name), 'utf8') : null;
             if (text == null || feature == null) return response.status(404).json({ error: `No ${POLICY_POOL}/${name}.rules or its .rules.feature` });
             const commonFile = path.join(folder, 'common.rules');
-            const result = await testRules({ rules: text, feature, file: name, decisionsFolder: folder, common: FS.existsSync(commonFile) ? FS.readFileSync(commonFile, 'utf8') : null });
+            // { scenario }: that one only (an outline's: each of its examples)
+            const only = typeof request.body?.scenario === 'string' && request.body.scenario.trim() ? request.body.scenario.trim() : null;
+            const result = await testRules({ rules: text, feature, file: name, decisionsFolder: folder, only, common: FS.existsSync(commonFile) ? FS.readFileSync(commonFile, 'utf8') : null });
+            if (only && !result.scenarios.length) return response.status(404).json({ error: `No scenario "${only}" in its tests` });
             response.json(result);
         }));
 
