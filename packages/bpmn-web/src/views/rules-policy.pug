@@ -1,8 +1,26 @@
 extends layout
 
-//- A policy (policies/<Name>.rules) and its tests (<Name>.rules.feature), edited as text: Save checks the policy and
-//- says its problems by line; Test runs its scenarios (routes/model.ts, docs/design/work-rules-syntax.md)
+//- A policy (policies/<Name>.rules) and its tests (<Name>.rules.feature), edited as text in the policy language
+//- (docs/design/policy-language.md). The help: the vocabulary to insert from (the palette), the policy checked as it is
+//- typed (its problems by line), and how a reader sees it. Save checks it; Test runs its scenarios (routes/model.ts).
 block content
+  style.
+    .rules-policy .pv-kw { color: #6a1b9a; font-weight: 600; }
+    .rules-policy .pv-construct { color: #6b3fb5; background: #f1ebfb; border-radius: 2px; padding: 0 2px; }
+    .rules-policy .pv-var { color: #0b7a75; background: #e3f4f2; border-radius: 2px; padding: 0 2px; }
+    .rules-policy .pv-prop { color: #b35a00; background: #fdf0e1; border-radius: 2px; padding: 0 2px; }
+    .rules-policy .pv-concept { color: #1f5fbf; background: #e7effc; border-radius: 2px; padding: 0 2px; font-weight: 500; }
+    .rules-policy .pv-value { color: #2e7d32; background: #edf7ed; border-radius: 2px; padding: 0 2px; }
+    .rules-policy .pv-name { font-weight: 600; }
+    .rules-policy .pv-comment { color: #888; font-style: italic; }
+    .rules-policy .pv-error { color: #b3261e; text-decoration: wavy underline; }
+    .rules-policy .reader { white-space: pre; font-size: 13px; line-height: 1.55; background: #fafafa; border: 1px solid #eee; padding: 8px 10px; max-height: 360px; overflow: auto; }
+    .rules-policy .palette { font-size: 12px; max-height: 640px; overflow: auto; border: 1px solid #eee; padding: 6px 8px; }
+    .rules-policy .palette h6 { margin: 8px 0 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #666; }
+    .rules-policy .palette button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 2px 4px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+    .rules-policy .palette button:hover, .rules-policy .palette button:focus-visible { background: #f1ebfb; }
+    .rules-policy #policy-problems li { cursor: pointer; }
+    .rules-policy textarea { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
   .container-fluid.rules-policy
     h3 Policy #{name}
       small.text-muted.ms-2= file
@@ -15,40 +33,98 @@ block content
     if !exists
       p.text-muted Not saved yet: a starting point below.
     .row
-      .col-lg-6
+      .col-lg-2
+        label.form-label The vocabulary
+        .palette#palette(aria-label='Click to insert at the cursor') Reading…
+      .col-lg-5
         label.form-label(for='policy-text') The policy
-        textarea#policy-text.form-control.font-monospace(rows='28', spellcheck='false')= text
-      .col-lg-6#tests
-        label.form-label(for='policy-feature') Its tests: made-up people and a case, a clock that moves, what it decides
-        textarea#policy-feature.form-control.font-monospace(rows='28', spellcheck='false')= feature
+        textarea#policy-text.form-control(rows='26', spellcheck='false')= text
+        #policy-checked.small.text-muted.mt-1
+        ul#policy-problems.small.mt-1
+      .col-lg-5#tests
+        label.form-label As a reader sees it
+        #policy-reader.reader
+        label.form-label.mt-2(for='policy-feature') Its tests: made-up resources and a case, a clock that moves, what it decides
+        textarea#policy-feature.form-control(rows='12', spellcheck='false')= feature
     .my-3
       button#policy-save.btn.btn-primary(type='button') Save
       button#policy-test.btn.btn-outline-secondary.ms-2(type='button') Test
       span#policy-status.ms-3.text-muted
-    #policy-problems
     #policy-results
   script.
     (function () {
       const name = !{JSON.stringify(name)};
       const base = '/model/rules-policy/' + encodeURIComponent(name);
       const el = id => document.getElementById(id);
-      const body = () => JSON.stringify({ text: el('policy-text').value, feature: el('policy-feature').value });
-      const post = (url) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body() }).then(r => r.json());
+      const text = el('policy-text');
       const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-      const problems = list => el('policy-problems').innerHTML = !list || !list.length ? '' :
-        '<ul class="text-danger">' + list.map(p => '<li>line ' + p.line + ' (' + p.severity + '): ' + esc(p.message) + '</li>').join('') + '</ul>';
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+      const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(csrf ? { 'CSRF-Token': csrf } : {}) }, body: JSON.stringify(body) }).then(r => r.json());
+
+      // ---- the palette: the vocabulary, by kind; a click inserts at the cursor
+      const insert = snippet => {
+        const start = text.selectionStart, end = text.selectionEnd;
+        text.value = text.value.slice(0, start) + snippet + text.value.slice(end);
+        text.selectionStart = text.selectionEnd = start + snippet.length;
+        text.focus();
+        check();
+      };
+      fetch('/model/rules-policy-vocabulary').then(r => r.json()).then(v => {
+        const groups = [
+          ['Events', v.constructs.filter(c => c.kind === 'event'), c => '<' + c.name + '>'],
+          ['Requests', v.constructs.filter(c => c.kind === 'request'), c => '<' + c.name + '>'],
+          ['Dates', v.constructs.filter(c => c.kind === 'date'), c => '<' + c.name + '>'],
+          ['Calendar', v.constructs.filter(c => c.kind === 'calendar'), c => '<' + c.name + '> at 9:00'],
+          ['Actions', v.constructs.filter(c => c.kind === 'action'), c => '<' + c.name + '>'],
+          ['Choosing one', v.constructs.filter(c => c.kind === 'criterion'), c => '<' + c.name + '>'],
+          ['Predicates', v.constructs.filter(c => c.kind === 'predicate'), c => '<' + c.name + '>'],
+          ['Properties', v.properties, p => '@' + p.name + ' of '],
+          ['Variables', v.variables.map(x => ({ name: x, help: 'a context variable' })), x => x.name],
+          ['Resources', ['user "…"', 'role "…"', 'group "…"'].map(x => ({ name: x, help: 'a typed resource' })), x => x.name],
+          ['Structure', ['Rule: ', 'When ', 'if ', 'else if ', 'else', 'Then ', 'And ', "- 'term' : ", 'until '].map(x => ({ name: x.trim(), help: 'a keyword', snippet: x })), x => x.snippet],
+        ];
+        el('palette').innerHTML = groups.map(([title, items, snippet]) => '<h6>' + esc(title) + '</h6>' + items.map(i =>
+          '<button type="button" title="' + esc((i.help || '') + (i.owner ? ' (' + i.owner + ')' : '') + (i.example ? '\n' + i.example : '')) + '" data-snippet="' + esc(snippet(i)) + '">' + esc(snippet(i).trim() || i.name) + '</button>').join('')).join('');
+        el('palette').addEventListener('click', e => { const b = e.target.closest('button'); if (b) insert(b.dataset.snippet); });
+      });
+
+      // ---- checked as it is typed: problems by line, the reader's view
+      const reader = lines => lines.map(l => l.indent + l.pieces.map(x => '<span class="pv-' + x.cls + '"' + (x.title ? ' title="' + esc(x.title) + '"' : '') + '>' + esc(x.text) + '</span>').join('')).join('\n');
+      const problemList = list => el('policy-problems').innerHTML = (list || []).map(p =>
+        '<li data-line="' + p.line + '" class="' + (p.severity === 'error' ? 'text-danger' : 'text-muted') + '">line ' + p.line + ': ' + esc(p.message) + '</li>').join('');
+      let timer = null;
+      async function check() {
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+          const answer = await post(base + '/check', { text: text.value });
+          if (answer.error) { el('policy-checked').textContent = answer.error; return; }
+          const errors = answer.problems.filter(p => p.severity === 'error').length;
+          el('policy-checked').textContent = errors ? errors + ' error' + (errors === 1 ? '' : 's') : answer.rules.length + ' rule' + (answer.rules.length === 1 ? '' : 's') + ', no errors';
+          problemList(answer.problems);
+          el('policy-reader').innerHTML = reader(answer.lines);
+        }, 350);
+      }
+      text.addEventListener('input', check);
+      // a problem: its line selected in the policy
+      el('policy-problems').addEventListener('click', e => {
+        const li = e.target.closest('li'); if (!li) return;
+        const n = Number(li.dataset.line), lines = text.value.split('\n');
+        const start = lines.slice(0, n - 1).reduce((a, l) => a + l.length + 1, 0);
+        text.focus(); text.setSelectionRange(start, start + (lines[n - 1] || '').length);
+      });
+      check();
+
       el('policy-save').onclick = async () => {
-        const answer = await post(base);
-        el('policy-status').textContent = answer.error ? answer.error : 'Saved ' + answer.saved + (answer.problems && answer.problems.length ? ', with problems' : '');
-        problems(answer.problems);
+        const answer = await post(base, { text: text.value, feature: el('policy-feature').value });
+        el('policy-status').textContent = answer.error ? answer.error : 'Saved ' + answer.saved + (answer.problems && answer.problems.some(p => p.severity === 'error') ? ', with errors' : '');
+        problemList(answer.problems);
       };
       el('policy-test').onclick = async () => {
         el('policy-status').textContent = 'Testing…';
-        const result = await post(base + '/test');
+        const result = await post(base + '/test', { text: text.value, feature: el('policy-feature').value });
         if (result.error) { el('policy-status').textContent = result.error; return; }
         const passed = result.scenarios.filter(s => s.passed).length;
         el('policy-status').textContent = passed + ' of ' + result.scenarios.length + ' scenarios pass';
-        problems(result.problems);
         el('policy-results').innerHTML = '<table class="table table-sm"><tbody>' + result.scenarios.map(s =>
           '<tr class="' + (s.passed ? 'table-success' : 'table-danger') + '"><td>' + (s.passed ? '✔' : '✖') + '</td><td>' + esc(s.name) +
           (s.failures.length ? '<div class="small">' + s.failures.map(esc).join('<br>') + '</div>' : '') +

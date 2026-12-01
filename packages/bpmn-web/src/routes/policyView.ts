@@ -5,7 +5,7 @@
  */
 import FS from 'node:fs';
 import path from 'node:path';
-import { rulePolicyNames, policySet, policyFileOf, testRules, type RuleSet } from '../index.js';
+import { rulePolicyNames, policySet, policyFileOf, testRules, tokenize, isNotation, vocabularyOf, type RuleSet, type Vocabulary } from '../index.js';
 
 export interface PolicySummary {
     name: string;
@@ -29,7 +29,7 @@ export interface PolicySummary {
  * (`term`: a case field, `"days"` where a field goes or `${days}`, and the policy's defined terms), a value (`value`:
  * `"HR"`, a message, a number, a table cell), a rule's or policy's name (`name`), a comment.
  */
-export interface PolicyPiece { cls: 'kw' | 'dsl' | 'term' | 'value' | 'name' | 'comment'; text: string }
+export interface PolicyPiece { cls: 'kw' | 'dsl' | 'term' | 'value' | 'name' | 'comment' | 'construct' | 'var' | 'prop' | 'concept' | 'error'; text: string; title?: string }
 /** A line of a policy, to read: its indent and its pieces. */
 export interface PolicyLine { kind: 'header' | 'section' | 'rule' | 'step' | 'definition' | 'table' | 'comment' | 'blank'; indent: string; pieces: PolicyPiece[] }
 
@@ -113,6 +113,64 @@ export function policyLines(text: string, terms: string[] = []): PolicyLine[] {
     }) as PolicyLine[];
 }
 
+const NOTATION_KEYWORD = /^(Policy:|Scope:|Definitions:|Rule:|When|And|Then|But|If|if|else\s+if|else)(?=\s|$)/;
+
+/**
+ * A policy in the notation (docs/design/policy-language.md), line by line, as a reader sees it: each element without its
+ * mark (`<assign>` reads assign, `'approver'` approver, `"HR"` HR), styled by its category; its hover the stored form, its
+ * kind and owner. The pieces come from the parser's own tokenizer, so what is shown is what runs.
+ */
+export function notationLines(text: string, vocabulary: Vocabulary): PolicyLine[] {
+    const piece = (t: { t: string; v: string }): PolicyPiece => {
+        switch (t.t) {
+            case 'construct': {
+                const c = vocabulary.constructs.get(t.v.slice(1, -1));
+                return c ? { cls: 'construct', text: c.name, title: `${t.v}: ${c.kind}, ${c.owner}. ${c.help}` } : { cls: 'error', text: t.v, title: `${t.v} is not in the vocabulary` };
+            }
+            case 'var': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: a context variable` };
+            case 'expr': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: an expression, run in the sandbox` };
+            case 'prop': {
+                const prop = vocabulary.properties.get(t.v.slice(1));
+                return prop ? { cls: 'prop', text: t.v.slice(1), title: `${t.v}: ${prop.help} (${prop.owner})` } : { cls: 'error', text: t.v, title: `${t.v} is not a property of the vocabulary` };
+            }
+            case 'concept': return { cls: 'concept', text: t.v.slice(1, -1), title: `${t.v}: a concept the policy defines` };
+            case 'lit': return { cls: 'value', text: t.v.slice(1, -1), title: `${t.v}: a value` };
+            case 'num': case 'dur': case 'time': return { cls: 'value', text: t.v, title: `${t.v}: a value` };
+            case 'bad': return { cls: 'error', text: t.v, title: `"${t.v}" is not understood` };
+            default: return { cls: 'dsl', text: t.v };
+        }
+    };
+    const piecesOf = (rest: string): PolicyPiece[] => {
+        const out: PolicyPiece[] = [];
+        let at = 0;
+        for (const t of tokenize(rest)) {
+            if (t.col > at) out.push({ cls: 'dsl', text: rest.slice(at, t.col) });
+            out.push(piece(t));
+            at = t.col + t.v.length;
+        }
+        if (at < rest.length) out.push({ cls: 'dsl', text: rest.slice(at) });
+        // the connectives and the spaces between them, one piece
+        return out.reduce<PolicyPiece[]>((merged, x) => {
+            const last = merged[merged.length - 1];
+            if (last && last.cls === 'dsl' && x.cls === 'dsl' && !last.title && !x.title) last.text += x.text;
+            else merged.push({ ...x });
+            return merged;
+        }, []);
+    };
+    return String(text ?? '').replace(/\r\n/g, '\n').split('\n').map(raw => {
+        const indent = /^\s*/.exec(raw)![0];
+        const line = raw.slice(indent.length);
+        if (!line) return { kind: 'blank', indent, pieces: [] };
+        if (line.startsWith('#')) return { kind: 'comment', indent, pieces: [{ cls: 'comment', text: line }] };
+        if (line.startsWith('|')) return { kind: 'table', indent, pieces: piecesOf(line) };
+        const k = NOTATION_KEYWORD.exec(line);
+        if (!k) return { kind: 'definition', indent, pieces: piecesOf(line) };
+        const rest = line.slice(k[1].length);
+        const named = /^(Policy:|Rule:|Scope:)$/.test(k[1]);
+        return { kind: named ? 'rule' : 'step', indent, pieces: [{ cls: 'kw', text: k[1] }, ...(named ? [{ cls: 'name' as const, text: rest }] : piecesOf(rest))] };
+    }) as PolicyLine[];
+}
+
 /** What a policy decides, from its rules' actions and events. */
 function decidesOf(set: RuleSet): string[] {
     const verbs = new Set(set.rules.flatMap(r => r.actions.map(a => a.verb)));
@@ -171,7 +229,7 @@ export function policySummaries(dir: string): PolicySummary[] {
             name, rules: set.rules.length, definitions: [...set.definitions.values()].length, decides: decidesOf(set),
             errors: set.problems.filter(p => p.severity === 'error').length, warnings: set.problems.filter(p => p.severity === 'warning').length,
             problems: set.problems.map(p => ({ line: p.line, severity: p.severity, message: p.message })),
-            tests: scenarioCount(feature), models: attachingModels(dir, name), lines: policyLines(text, [...set.definitions.keys()]),
+            tests: scenarioCount(feature), models: attachingModels(dir, name), lines: isNotation(text) ? notationLines(text, vocabularyOf(dir)) : policyLines(text, [...set.definitions.keys()]),
         };
     });
 }

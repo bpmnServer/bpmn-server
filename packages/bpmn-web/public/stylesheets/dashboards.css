@@ -86,3 +86,10 @@
 .dash .pv-value { color: #2e7d32; background: #edf7ed; border-radius: 2px; }
 .dash .pv-name { font-weight: 600; }
 .dash .pv-comment { color: #888; font-style: italic; }
+/* the policy language's categories (docs/design/policy-language.md §9) */
+.dash .pv-construct { color: #6b3fb5; background: #f1ebfb; border-radius: 2px; padding: 0 2px; }
+.dash .pv-var { color: #0b7a75; background: #e3f4f2; border-radius: 2px; padding: 0 2px; }
+.dash .pv-prop { color: #b35a00; background: #fdf0e1; border-radius: 2px; padding: 0 2px; }
+.dash .pv-concept { color: #1f5fbf; background: #e7effc; border-radius: 2px; padding: 0 2px; font-weight: 500; }
+.dash .pv-error { color: #b3261e; text-decoration: wavy underline; }
+.dash .policy-view [title] { cursor: help; }

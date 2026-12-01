@@ -33,26 +33,26 @@ test('the Design page lists each policy: what it decides, its rules, tests, the 
     assert.match(page, /<h2 id="policies"[^>]*>Policies<span class="count">4<\/span>/);
     const approval = rowOf(page, 'Approval');
     assert.match(approval, /href="\/model\/rules-policy\/Approval"/, 'opens in its editor');
-    assert.match(approval, /6 rules, 1 definition/);
+    assert.match(approval, /6 rules, 3 definitions/);
     for (const d of ['who', 'when', 'told', 'escalation', 'times', 'access']) assert.match(approval, new RegExp(`policy-decides">${d}<`), d);
-    assert.match(approval, /8 tests/, 'its scenarios: an outline once for each example');
+    assert.match(approval, /9 tests/, 'its scenarios: an outline once for each example');
     assert.match(approval, /used by Policy Leave \(Approve\)/);
     assert.match(rowOf(page, 'Case watch'), /used by Policy Leave \(the process\)/);
     assert.match(rowOf(page, 'Field service'), /used by Field Visit \(Visit\)/);
     assert.match(rowOf(page, 'Who approves'), /used by Leave by Department \(Approve\)/);
-    // its table: the field columns model terms, the action columns the DSL's, the cells values
-    const table = viewOf(page, 'Who approves');
-    assert.match(table, /<span class="pv-term"> days <\/span><span class="pv-dsl">\|<\/span><span class="pv-term"> department <\/span><span class="pv-dsl">\|<\/span><span class="pv-dsl"> assign to/, 'its header');
-    assert.match(table, /<span class="pv-value">&quot;Sales Managers&quot;<\/span>/, 'a cell');
-    // the viewer: the policy laid out, its keywords set apart
+    // the reader's view: each element without its mark, styled by its category; its hover the stored form and owner
     const view = viewOf(page, 'Approval');
     assert.match(view, /<summary>View<\/summary>/);
     assert.match(view, /<span class="pv-kw">Rule:<\/span><span class="pv-name"> Late approval goes up<\/span>/);
-    // marked: the DSL's words, the model's terms (fields, defined terms), values ("HR", numbers)
-    assert.match(view, /<span class="pv-kw">When<\/span><span class="pv-dsl"> the task is still not done <\/span><span class="pv-value">2<\/span><span class="pv-dsl"> days after it was created<\/span>/);
-    assert.match(view, /<span class="pv-dsl"> when <\/span><span class="pv-term">&quot;days&quot;<\/span><span class="pv-dsl"> is more than <\/span><span class="pv-value">10<\/span>/, 'a field: a model term');
-    assert.match(view, /<span class="pv-dsl"> the <\/span><span class="pv-term">leave is long<\/span>/, 'a defined term');
-    assert.match(view, /<span class="pv-dsl"> assign it to <\/span><span class="pv-value">&quot;HR&quot;<\/span>/, 'a value');
+    assert.match(view, /<span class="pv-kw">When<\/span><span class="pv-dsl"> <\/span><span class="pv-value" title="2 days: a value">2 days<\/span><span class="pv-dsl"> after <\/span><span class="pv-construct" title="&lt;task created&gt;: event, OWF core[^"]*">task created<\/span>/, 'a construct: its name, its kind and owner on hover');
+    assert.match(view, /<span class="pv-var" title="\$\{data.days\}: a context variable">data.days<\/span><span class="pv-dsl"> &gt; <\/span><span class="pv-value"[^>]*>10<\/span>/, 'a variable, a value');
+    assert.match(view, /<span class="pv-prop" title="@manager: [^"]*">manager<\/span><span class="pv-dsl"> of <\/span><span class="pv-var"[^>]*>actors.requestor<\/span>/, 'a property of an actor');
+    assert.match(view, /<span class="pv-concept"[^>]*>long leave<\/span>/, 'a concept');
+    assert.match(view, /<span class="pv-construct"[^>]*>assign<\/span><span class="pv-dsl"> to role <\/span><span class="pv-value" title="&quot;HR&quot;: a value">HR<\/span>/, 'a value, its quotes hidden');
+    // its table, in the same marks
+    const table = viewOf(page, 'Who approves');
+    assert.match(table, /<span class="pv-var"[^>]*>data.days<\/span>/, 'its header: a variable');
+    assert.match(table, /<span class="pv-value"[^>]*>Sales Managers<\/span>/, 'a cell');
     assert.match(page, /class="policy-legend"/);
     assert.match(view, /<span class="pv-comment">#/);
     // a new one: its editor, with a starting point
@@ -97,4 +97,21 @@ test('a policy\'s editor: its text and tests, the models that attach it; Save sa
     assert.deepEqual(JSON.parse(list.text).policies.map(p => p.name).sort(), ['Approval', 'Brand new', 'Case watch', 'Field service', 'Who approves']);
     // not for someone who does not design
     assert.equal((await staff.get('/model/rules-policy/Approval')).status, 403);
+});
+
+test("the policy's editor helps: the vocabulary to insert from; the policy checked as it is typed, its problems by line, how a reader sees it", async () => {
+    const vocabulary = JSON.parse((await designer.get('/model/rules-policy-vocabulary')).text);
+    for (const [name, kind] of [['task created', 'event'], ['assign', 'action'], ['fewest open tasks', 'criterion'], ['licensed in', 'predicate'], ['due date', 'date']])
+        assert.ok(vocabulary.constructs.some(c => c.name === name && c.kind === kind), `${name}: ${kind}`);
+    assert.ok(vocabulary.properties.some(p => p.name === 'manager'));
+    assert.ok(vocabulary.variables.includes('${actors.<name>}'));
+    const checked = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\nScope: task\n\nRule: R\n  When <task created>\n  Then asign to role "HR"\n' } });
+    assert.equal(checked.status, 200, why(checked));
+    assert.ok(checked.body.problems.some(p => p.line === 6 && /"asign" .* did you mean <assign>\?/.test(p.message)), JSON.stringify(checked.body.problems));
+    const fine = await designer.request('POST', '/model/rules-policy/Draft/check', { json: { text: 'Policy: Draft\nScope: task\n\nRule: R\n  When <task created>\n  Then <assign> to role "HR"\n' } });
+    assert.deepEqual(fine.body.problems, []);
+    assert.deepEqual(fine.body.rules, ['R']);
+    const line = fine.body.lines.find(l => l.pieces.some(x => x.cls === 'construct' && x.text === 'assign'));
+    assert.deepEqual(line.pieces.map(x => [x.cls, x.text]), [['kw', 'Then'], ['dsl', ' '], ['construct', 'assign'], ['dsl', ' to role '], ['value', 'HR']]);
+    assert.ok(!fs.existsSync(path.join(web.definitionsPath, 'policies', 'Draft.rules')), 'checking saves nothing');
 });

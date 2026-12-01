@@ -167,14 +167,17 @@ block dash
 										summary View
 										p.policy-legend
 											span.pv-kw When
-											span.pv-dsl  the DSL's words
-											span.pv-term model terms: fields, defined terms
-											span.pv-value values: "HR", messages, numbers
+											span.pv-dsl  connectives
+											span.pv-construct constructs (events, actions, predicates)
+											span.pv-var variables and expressions
+											span.pv-prop properties
+											span.pv-concept concepts
+											span.pv-value values
 										pre.policy-view
 											each l in p.lines
 												| #{l.indent}
 												each x in l.pieces
-													span(class=`pv-${x.cls}`)= x.text
+													span(class=`pv-${x.cls}`, title=x.title)= x.text
 												| #{'\n'}
 										if p.problems.length
 											ul.policy-problems
