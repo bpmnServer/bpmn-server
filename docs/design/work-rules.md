@@ -1,0 +1,414 @@
+# Work rules: one policy for what happens
+
+**Status:** design, not built (2026-12-01, branch `scheduling-performance`). It replaces the separate scheduling and monitoring
+policies of [scheduling-performance.md](scheduling-performance.md) §2 and §3, and the classification of
+[work-concepts.md](work-concepts.md). Access Control stays its own ([security-policies.md](security-policies.md)).
+
+## 1. The idea
+
+A business person says what should happen to work in sentences: *when the task Approve is created, assign it to the requester's
+manager; if it is still not done 2 days later, escalate it to the senior manager and tell the manager.* One sentence assigns,
+schedules, watches the time, escalates and notifies. Splitting it into an assignment table, a monitoring table and a notification
+table makes them learn our categories, and describes one situation in three files.
+
+So: **one set of rules per process, with no policy types**, written in plain English in a fixed shape. Each rule says **when** (an
+event or a time), **if** (conditions), and **what to do** (one or more actions).
+
+**The rules are one; the machinery is not.** What a rule asks for is done by separate pieces (§5), each replaceable: something that
+hears events and watches the clock, something that finds people, something that delivers messages, the engine's own operations.
+The rules are the sentences; the pieces are the verbs.
+
+**Access Control is not a rule here.** It is asked on every view and action (*may Erin see the medical reason?*), refuses by default,
+and must be readable in one place: it stays the security policy. A constraint on choosing people (*never someone with a conflict of
+interest*) is a rule here; who may see or do something is Access Control.
+
+## 2. The language
+
+A rules file reads like a Gherkin feature. Its keywords are Gherkin's; its sentences are a fixed vocabulary (§3), so that a rule is
+read the same way by a person and by the server.
+
+```gherkin
+Rules: Leave Application
+
+  Rule: Approval goes to the manager
+    When the task "Approve" is created
+    Then assign it to the requester's manager
+    And it is due in 2 working days
+
+  Rule: Late approval goes up
+    When the task "Approve" is still not done 2 days after it was created
+    Then escalate it to the senior manager
+    And tell the manager "Your approval of ${requester}'s leave was passed to ${assignee}"
+
+  Rule: Long leave skips the manager
+    When the task "Approve" is created
+    And "days" is more than 10
+    Then offer it to "HR"
+    And it is urgent
+    And it is due in 1 working day
+```
+
+* **`Rule:`** a name a person understands (it is what the Rationale and the tests quote).
+* **`When`** one event or time (§3.1). Exactly one per rule.
+* **`And`** after `When`, before `Then`: conditions (§3.2), all of which must hold. `If` may be written for `And` when it reads better.
+* **`Then`** and the `And`s after it: actions (§3.3), done in order.
+* **`But`**: an action with its own condition (*But after 3 failures tell HR*).
+* **Text in quotes** is a name (a task, a group, a field) or a message; `${...}` in a message is filled from the case (as templates
+  are today).
+* **Comments** with `#`, as in Gherkin.
+
+### Where the rules are
+
+* `<Model name>.rules` beside the model (as `<Model name>.feature` is): the rules of that process.
+* `common.rules` in the models folder: rules for every process (*if a system call fails...*). A process's own rules come first (§4).
+
+The model editor shows a process's rules beside its tests, and checks them as it does the model (§7).
+
+## 3. The vocabulary
+
+The sentences below are the language. Each is matched like a Gherkin step: a pattern with places for names, numbers, durations and
+people. A sentence that matches no pattern is an error, named in the model's problems, never silently ignored. Add-ons may register
+more sentences (§5), as the application's own verbs.
+
+### 3.1 When: events and times
+
+**A case**
+
+```
+When a case starts
+When the case completes
+When the case is cancelled
+When the case fails
+When the case is stuck                                   (waits on no person, timer or message)
+When "<field>" changes
+```
+
+**A task** (`the task "<name>"`, or `a task`, or `a user task` for any)
+
+```
+When the task "<name>" is created
+When the task "<name>" is assigned | claimed | released | reassigned | escalated
+When the task "<name>" is completed
+When the task "<name>" is completed with "<field>" = <value>
+When the task "<name>" is sent back
+When the task "<name>" is cancelled
+When the task "<name>" fails
+```
+
+**Time**, which is where *still not done* lives: a time rule fires only if what it waits for has not happened by then.
+
+```
+When the task "<name>" is still not done <duration> after it was created
+When the task "<name>" is still not claimed <duration> after it was created
+When the task "<name>" is due in <duration>
+When the task "<name>" is due
+When the task "<name>" is <duration> overdue
+When the case is still open <duration> after it started
+When it is <duration> before | after the date in "<field>"
+When it is <schedule>                                    (every Monday at 9:00; the 1st of each month)
+```
+
+**People and the outside**
+
+```
+When the assignee asks to escalate
+When the assignee is away
+When <person> leaves the organisation
+When a message "<name>" arrives
+When the service "<name>" fails
+When the service "<name>" answers "<code>"
+When a message to <person> cannot be delivered
+```
+
+### 3.2 And / If: conditions
+
+```
+And "<field>" is | is not | is more than | is less than | contains <value>
+And the requester is in "<group>"
+And the requester is a manager
+And the task has no assignee
+And it has been escalated <n> times
+And it has failed <n> times
+And it is outside working hours
+And no one qualifies
+```
+
+### 3.3 Then: actions
+
+**Who does it**
+
+```
+Then assign it to <person>
+Then offer it to <people>
+Then give it to <person>                                  (reassign)
+Then escalate it to <person>                               (reassign, and count an escalation)
+Then take it back                                         (unassign: back to its candidates)
+Then also needs <people> after <task or person>           (one more approval)
+```
+
+**When**
+
+```
+Then it is due in <duration>
+Then it is urgent | it is high | normal | low priority
+Then follow up in <duration>
+Then hold it until <time>                                 (defer: not in anyone's work list before then)
+Then stop the clock                                       (until it comes back; time rules wait)
+Then move the due dates with "<field>"
+```
+
+**Telling**
+
+```
+Then tell <people> "<message or template>"
+Then tell <people> "<message or template>" by "<channel>"
+Then remind <people>
+Then tell <people> every <duration> until it is done
+```
+
+**The work**
+
+```
+Then send it back to <person> "<reason>"
+Then try again in <duration>
+Then cancel the task | cancel the case
+Then undo what was done                                   (the case's compensations, in reverse order)
+Then mark it late
+Then start "<process>" with "<field>" = <value>
+Then send the message "<name>"
+Then call "<service>"
+Then set "<field>" to <value>
+Then record "<text>"                                      (in the case's history)
+```
+
+### 3.4 People
+
+Anywhere an action or a condition names people:
+
+```
+the requester · the assignee · the candidates · the manager · whoever completed "<task>" · whoever handled it last
+the requester's manager · the assignee's manager · the senior manager · <person>'s deputy
+"<group>" · user "<name>"
+someone <criteria>                                        (§6: found from the directory)
+the process owner · the administrator
+```
+
+**`someone <criteria>`** is how the complicated choices are said:
+
+```
+Then assign it to someone in "Adjusters"
+     licensed in "${lossState}"
+     who knows "${lossType}"
+     with the fewest open tasks
+```
+
+Criteria: `in "<group>"`, `licensed in <place>`, `admitted to <court>`, `certified for "<what>"`, `who knows "<skill>"`,
+`who speaks "<language>"`, `covering "<area>"`, `available on <date>`, `senior`, `not <person>`, `with no conflict with
+"<party>"`; and to choose one among them: `with the fewest open tasks`, `nearest to "<place>"`, `who can start today`,
+`preferring <criteria>`, `preferring whoever handled it last`.
+
+### 3.5 Durations and times
+
+`4 hours`, `2 days`, `2 working days`, `30 minutes`; `the next working day at 9:00`; `the date in "<field>"`. Working days and hours
+come from the business calendar (one per application to start; per region later).
+
+## 4. How rules combine
+
+* **Every rule whose `When` happens and whose conditions hold, applies.** Notifications add up: two rules that tell, both tell.
+* **One decision, one winner.** Where two rules decide the same thing (who the task goes to; its due date; its priority), the **more
+  specific** rule wins: one that names the task over one that does not; more conditions over fewer; a process's rules over
+  `common.rules`. Equal: the one written first. The Rationale names both, and which won.
+* **Actions in order.** A rule's actions are done in the order written; one that fails is recorded, the rest still run, the case
+  goes on (as a notification failing never stops a case today).
+* **Time rules are checked when their time comes**: *still not done 2 days after* looks at the task then. A task that ended, a clock
+  that is stopped, a case that was cancelled: the rule does not fire. A stopped clock adds the time it was stopped.
+* **An escalation counts.** `escalate` raises the task's count, so a rule can say *if it has been escalated twice*, and a ladder is
+  written as rules: *still not done 2 days after → the senior manager; still not done 1 day after it was escalated → HR*.
+* **No loops.** A rule's actions raise events (an escalation, an assignment); rules answer them, but a rule never fires twice for the
+  same event of the same task, and a chain stops after 10 steps with a problem recorded.
+
+## 5. The pieces underneath
+
+| Piece | Does | Today |
+|---|---|---|
+| **Rule runner** | reads the rules; hears the engine's events; keeps the times rules wait for (`wf_rule_timers`), fires them, checks *still*; resolves conflicts; records the Rationale | new (what the monitoring design's pass was) |
+| **People finder** | turns `someone <criteria>` and `the requester's manager` into people, from the directory (§6) | the assignment add-on's actors and `appServices.managerOf`, extended |
+| **Messenger** | `tell`, `remind`: the message filled in, kept, delivered by the application (`appDelegate.notify`) | the notification add-on's delivery and `wf_notifications` |
+| **Engine operations** | assign, offer, reassign, due date, priority, cancel, start, message, set data | the engine's API |
+| **Business calendar** | working days and hours, holidays | new |
+
+Each is an add-on or the engine, separately replaceable. The rule runner calls the others through their public interfaces, and
+**registers the vocabulary**: each piece contributes the sentences it carries out (the messenger, `tell` and `remind`; the people
+finder, the criteria). An application can register its own sentences with its own code behind them (*Then open a ticket in
+ServiceNow*), which is how `appDelegate` stays the escape hatch.
+
+The engine knows none of this: it raises its events and answers its operations, as now.
+
+## 6. The directory: what the rules need to know about people
+
+The people finder reads facts the organisation holds, not the process:
+
+| Fact | Example | Usually from |
+|---|---|---|
+| groups and roles | *Adjusters*, *People Manager* | the application (today) |
+| manager, deputy | Bob's manager is Carol; Bob's deputy is Dana | the application (`managerOf` today) |
+| licenses, by place, with expiry | licensed in Texas until 2027-03-31 | the application or an HR system |
+| admissions, certifications | admitted to the New York bar; injury certificate | the same |
+| skills, languages | knows *property*; speaks Spanish | the same |
+| coverage areas | postal codes 75001 to 75099 | the same |
+| absences, working hours | away 1 to 12 May | a calendar |
+| conflicts | has acted for *Acme Corp* | a conflicts register |
+| workload | open tasks | OWF (counted) |
+
+OWF does not own these. The application answers a question (*who in Adjusters is licensed in Texas, knows property, and is free?*)
+through a directory interface, the same way it answers `managerOf` today; OWF counts open tasks itself. An application that has none
+of this still has groups and managers, and the simple rules work.
+
+## 7. Checks, tests and the Rationale
+
+* **Checks** (as the model is saved): a sentence that matches nothing; a task or field name the model does not have; a group or
+  service no one knows; two rules that conflict with no way to choose; a time rule on a task that can never wait.
+* **Tests:** the existing Gherkin scenarios, with time moved on: `@wait 2 days`, then `@check the task "Approve" is assigned to
+  "Carol"`, `@check "Bob" was told "..."`.
+* **The Rationale** says, for every decision, the rule and why: *assigned to Carol: rule "Late approval goes up", still not done 2
+  days after it was created; it beat rule "...".*
+
+## 8. What carries on
+
+* **Existing policies keep working.** Assignment and notification decision tables (the HR demo's `LeaveApproval`, `LeaveNotices`),
+  the model's own attributes (`assignee`, `candidateGroups`, `dueDate`), and timers drawn in the model: unchanged. A model may have
+  rules and policies both; for the same decision, rules are more specific than a policy, and a policy than the model's attribute.
+* **Access Control** (the security policy) is unchanged and separate. Every action a rule takes is still an operation Access Control
+  allows or refuses, as the system acting.
+* **Performance** reads what happened (§ of scheduling-performance.md), including the escalations and late marks rules make.
+
+## 9. Order of work
+
+| Step | What | Proved by |
+|---|---|---|
+| 1 | The language: parser, the vocabulary registry, the checks; rules on task and case events with the engine operations and `tell` | the leave rules: created → the manager; completed → the requester is told |
+| 2 | Time: `wf_rule_timers`, *still not done*, due dates, stop the clock, escalation counts | with time moved on: the escalation ladder; a completed task gets nothing |
+| 3 | Conflicts, specificity, the Rationale, loop guard | two matching rules, the right one wins, and the Rationale says why |
+| 4 | The people finder with `someone <criteria>` and the directory interface | the insurance examples with a test directory: licensed in the state, the skill, the fewest open |
+| 5 | Exceptions: service failures, try again, send back, undo, stuck cases | the HR system refuses: retried, then HR told |
+| 6 | The business calendar | 2 working days from Friday is Tuesday |
+| 7 | The editor: the rules beside the model, problems, a test that moves time | |
+
+## 10. Examples
+
+The catalogue the language was drawn from: leave, expenses, purchase orders, onboarding, complaints, invoices, insurance claims,
+legal matters, tax returns, field service, referrals, translation, and their exceptions. Written in the language:
+
+```gherkin
+Rules: Leave Application
+
+  Rule: Approval goes to the manager
+    When the task "Approve" is created
+    Then assign it to the requester's manager
+    And it is due in 2 working days
+
+  Rule: A manager's own leave goes to their manager
+    When the task "Approve" is created
+    And the requester is a manager
+    Then assign it to the requester's manager
+    # more specific than the rule above only by its condition: it wins
+
+  Rule: Long leave skips the manager
+    When the task "Approve" is created
+    And "days" is more than 10
+    Then offer it to "HR"
+    And it is urgent
+    And it is due in 1 working day
+
+  Rule: The manager is away
+    When the task "Approve" is assigned
+    And the assignee is away
+    Then give it to the assignee's deputy
+
+  Rule: Remind before it is due
+    When the task "Approve" is due in 1 day
+    Then remind the assignee
+
+  Rule: Late approval goes up
+    When the task "Approve" is still not done 2 days after it was created
+    Then escalate it to the senior manager
+    And tell the manager "Your approval of ${requester}'s leave was passed on"
+
+  Rule: Still late, HR takes it
+    When the task "Approve" is still not done 1 day after it was escalated
+    And it has been escalated 1 times
+    Then escalate it to "HR"
+    And tell the requester "Your request is delayed; HR is looking at it"
+
+  Rule: Approved
+    When the task "Approve" is completed with "decision" = "approved"
+    Then tell the requester "Your leave from ${from} is approved"
+
+  Rule: The HR system refuses the record
+    When the service "hr/recordLeave" fails
+    Then try again in 1 hour
+    But after 3 failures tell "HR Administration" "Leave for ${requester} could not be recorded"
+
+  Rule: No leave left
+    When the service "hr/recordLeave" answers "INSUFFICIENT_BALANCE"
+    Then send it back to the manager "The balance is too low: approve as unpaid or reject"
+
+  Rule: Undecided after a week
+    When the case is still open 5 working days after it started
+    Then tell "HR" "Leave request for ${requester} undecided after 5 days"
+```
+
+```gherkin
+Rules: Insurance Claim
+
+  Rule: A claim goes to a licensed adjuster who knows the loss
+    When the task "Adjust" is created
+    Then assign it to someone in "Adjusters"
+         licensed in "${lossState}"
+         preferring who knows "${lossType}"
+         with no conflict with "${policyholder}"
+         with the fewest open tasks
+
+  Rule: Large claims need a senior adjuster
+    When the task "Adjust" is created
+    And "amount" is more than 250000
+    Then assign it to someone in "Adjusters" licensed in "${lossState}" senior with the fewest open tasks
+
+  Rule: Nobody licensed there
+    When the task "Adjust" is created
+    And no one qualifies
+    Then assign it to "Independent Adjusters ${lossState}"
+    And tell "Claims Manager" "No adjuster licensed in ${lossState} for claim ${claimNumber}"
+
+  Rule: The license expires while the claim is open
+    When it is 0 days before the date in "adjusterLicenseExpiry"
+    Then give it to someone in "Adjusters" licensed in "${lossState}" with the fewest open tasks
+    And tell the assignee "Claim ${claimNumber} was reassigned: your ${lossState} license expires"
+```
+
+```gherkin
+Rules: common
+
+  Rule: A system that is down is tried again
+    When a service fails
+    Then try again in 5 minutes
+    But after 3 failures tell the process owner "${service} failed for ${caseName}: ${error}"
+
+  Rule: A stuck case is reported
+    When the case is stuck
+    Then tell the administrator "${caseName} waits on nothing at ${elementName}"
+
+  Rule: Someone who left
+    When the assignee leaves the organisation
+    Then give it to the assignee's manager
+
+  Rule: A message that cannot be delivered
+    When a message to the assignee cannot be delivered
+    Then tell the assignee's manager "${assignee} could not be reached about ${taskName}"
+```
+
+## 11. Open
+
+1. The directory interface: the questions OWF asks the application, and their shape.
+2. The business calendar: one per application first; per region or per person (time zones, local holidays) later.
+3. Whether the vocabulary is English only, or the sentences can be given in other languages (Gherkin has them).

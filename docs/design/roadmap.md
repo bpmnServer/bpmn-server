@@ -29,12 +29,12 @@ Built ([notification-policies.md](notification-policies.md)): the policies, the 
 Notifications page. Next: the `overdue` event (a task past its due date: its own notification, and the task's
 reminder without a boundary timer) and `started`.
 
-## Scheduling, monitoring and performance
+## Work rules and performance
 
-Designed ([scheduling-performance.md](scheduling-performance.md)), not built: due dates and priority from the assignment
-policy; monitoring policies (reminders, the `overdue` event above, escalation that asks the assignment policy again at
-the next level) and a Monitor page; when a task was assigned kept on the item; a Performance dashboard (how long cases
-and task steps take, waiting and working).
+Designed, not built: one set of rules per process for what happens to work, in plain English with Gherkin's keywords
+(assigning, due dates, reminders, escalation, telling people, exceptions; finding people by licence, skill, area)
+([work-rules.md](work-rules.md)); a Performance dashboard ([scheduling-performance.md](scheduling-performance.md) §4).
+Access Control stays the security policy.
 
 ## Security policies
 

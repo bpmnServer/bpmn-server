@@ -1,6 +1,7 @@
 # Concepts: how work is performed
 
-**Status:** a conceptual map (2026-12-01, revised to the functional groups). It follows
+**Status:** superseded by [work-rules.md](work-rules.md) (2026-12-01): the rules are one policy with no types, and this
+classification is kept only as background. A conceptual map (2026-12-01, revised to the functional groups). It follows
 [functional-groups.md](functional-groups.md): the BPMN engine says **what** work needs to be performed; three groups of add-ons say
 **how** it is performed. Details are in each concept's own design; what is built, designed or only an idea is in §7.
 

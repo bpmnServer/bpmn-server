@@ -1,6 +1,8 @@
 # Scheduling, monitoring and performance
 
-**Status:** design, not built (2026-11-30, branch `scheduling-performance`; revised 2026-12-01).
+**Status:** design, not built (2026-11-30, branch `scheduling-performance`; revised 2026-12-01). **§2 and §3 (scheduling in the
+assignment policy; monitoring policies) are replaced by [work-rules.md](work-rules.md)**: one set of rules for what happens, no policy
+types. §4 (Performance) stands.
 
 * **Scheduling is part of Assignment:** the assignment policy says who works on a task **and by when** (due date, follow-up,
   priority).
