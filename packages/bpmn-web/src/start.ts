@@ -180,19 +180,20 @@ export async function setup(server: BPMNServer, users: UserService | null = unde
 
 /**
  * MONGO_DB_URL=memory: a MongoDB in this process (the application's mongodb-memory-server), for trying
- * bpmn-web without a database server; what it holds is gone when the process stops.
+ * bpmn-web without a database server; what it holds is gone when the process stops. It is a one-node replica
+ * set, so it has transactions (the messaging and item sync add-ons need them), as a production MongoDB does.
  */
 async function startMemoryDatabase() {
 	const name = 'mongodb-memory-server';
-	let MongoMemoryServer;
+	let MongoMemoryReplSet;
 	try {
-		({ MongoMemoryServer } = await import(name));
+		({ MongoMemoryReplSet } = await import(name));
 	}
 	catch {
 		throw new Error('MONGO_DB_URL=memory needs mongodb-memory-server: npm install mongodb-memory-server');
 	}
-	console.log('starting a MongoDB in memory (the first start downloads it): data is lost when the server stops');
-	const mongod = await MongoMemoryServer.create();
+	console.log('starting a MongoDB in memory, a one-node replica set (the first start downloads it): data is lost when the server stops');
+	const mongod = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
 	process.env.MONGO_DB_URL = mongod.getUri('bpmn');
 	process.once('exit', () => { mongod.stop().catch(() => {}); });
 }

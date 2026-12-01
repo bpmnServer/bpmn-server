@@ -223,7 +223,7 @@ them by the dispatcher delivering to it, which is what the adapters are for.
 |---|---|---|
 | SQLite | Not offered | Not realistic for this load (decided 2026-11-30): messaging and item sync refuse it |
 | Memory | Not offered | The same |
-| MongoDB | Yes, **only on a replica set** (or sharded cluster) | A standalone `mongod` refuses a transaction. Production deployments (Atlas, a managed or self-run replica set) have one. The template's `docker-compose.yml` becomes a one-node replica set, and `init --memory` starts the in-memory server as one |
+| MongoDB | Yes, **only on a replica set** (or sharded cluster) | A standalone `mongod` refuses a transaction. Production deployments (Atlas, a managed or self-run replica set) have one. The template's `docker-compose.yml` and `docker/docker-compose.mongo.yml` are one-node replica sets, and `MONGO_DB_URL=memory` starts one (built 2026-11-30) |
 | An application's own adapter | Only if it implements `transaction` | |
 
 **No quiet downgrade.** With `OUTBOX` or `INBOX` on and a store with no transaction, the server **refuses to start**, naming the

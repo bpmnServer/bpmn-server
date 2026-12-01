@@ -11,6 +11,10 @@ background pass, retried when they fail, and shown on **Dashboard ▸ Messages**
 It runs on **MongoDB on a replica set** (a one-node replica set will do; a standalone `mongod` refuses transactions). SQLite and the
 memory store are not for this: on any other store the server **does not start** and says why, rather than run with a weaker guarantee. [Why one transaction](../../design/communication-interaction.md)
 
+On your machine, both ways OWF offers a MongoDB are one-node replica sets already: the `docker-compose.yml` that `init` writes
+(`docker compose up -d`; its health check starts the set the first time) and `MONGO_DB_URL=memory`. Atlas is one too. A `mongod` you
+run yourself needs `--replSet rs0` and, once, `rs.initiate()` in `mongosh`.
+
 ## The outbox
 
 A message or signal a model throws that **no process receives** (a message end event, a send task) is written to the outbox **by the

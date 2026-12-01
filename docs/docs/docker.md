@@ -61,7 +61,7 @@ ENFORCE_SECURITY=true
 
 These are example settings; the generated file also includes API keys, the session secret, `SECRETS_KEY` (it encrypts the secrets the server stores, a connector's own key: keep it, a backup needs the same one) and the initial admin password. Keep `.env` private. `env_file` passes the file to the container, while `PORT` controls its host mapping (the internal port is 3000). After edits, recreate the service rather than using `docker compose restart`.
 
-MongoDB is the default: setup adds `docker-compose.mongo.yml`, a MongoDB container of its own that is not exposed outside the Docker network, with its data in a volume, so users, instances and models survive recreating the server's container.
+MongoDB is the default: setup adds `docker-compose.mongo.yml`, a MongoDB container of its own that is not exposed outside the Docker network, with its data in a volume, so users, instances and models survive recreating the server's container. It is a one-node replica set (its health check starts the set the first time), so it has transactions, which the messaging and item sync add-ons need.
 
 `MONGO_DB_URL=memory` needs no MongoDB container, to try it out, but loses users and workflow instances on restart. It uses `mongodb-memory-server`; the first start may need internet access to fetch a MongoDB binary. Model files persist in a Docker volume either way.
 

@@ -1,6 +1,8 @@
 # Optional persistent database: use together with docker-compose.yml.
 # Set MONGO_DB_URL=mongodb://mongo:27017/bpmn in .env, then:
 # docker compose -f docker-compose.yml -f docker-compose.mongo.yml up -d
+# A one-node replica set, so it has transactions (the messaging and item sync add-ons need them); the
+# health check starts the set the first time, and the server waits for it.
 services:
   server:
     depends_on:
@@ -10,13 +12,13 @@ services:
     image: mongo:8.0
     environment:
       GLIBC_TUNABLES: "glibc.pthread.rseq=1"
-    command: ["--wiredTigerCacheSizeGB", "0.5"]
+    command: ["--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
     volumes:
       - database:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"]
       interval: 5s
-      timeout: 5s
+      timeout: 10s
       retries: 30
     restart: unless-stopped
 volumes:
