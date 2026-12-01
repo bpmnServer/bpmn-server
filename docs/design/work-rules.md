@@ -57,6 +57,61 @@ Rules: Leave Application
   are today).
 * **Comments** with `#`, as in Gherkin.
 
+### Definitions: terms defined once, used by name
+
+A rules file may start with **definitions**: the business's own terms, each defined once and used by name in the rules after it. A
+long set of criteria is then written once, and a change of meaning is made in one place.
+
+```gherkin
+Rules: Field Service
+
+  Definitions:
+    A qualified technician is someone in "Technicians"
+      covering "${postalCode}"
+      certified for "${equipmentModel}"
+      with a valid safety license on the visit date, if the equipment is gas or high-voltage
+
+    The equipment is gas or high-voltage when "equipmentType" is "gas" or "high-voltage"
+
+    A customer is premium when "contract" is "premium"
+
+    The visit date is the date in "requestedDate", or the next working day if none was given
+
+    The promised time is
+      4 hours after the request, if the customer is premium,
+      otherwise the next working day at 17:00
+
+    The travel charge is "distanceKm" × 0.80, at least 25
+
+  Rule: A repair goes to the nearest qualified technician
+    When the task "Visit" is created
+    Then assign it to a qualified technician who can come before the promised time, nearest to the site
+    And it is due by the promised time
+
+  Rule: Premium with no one in time
+    When the task "Visit" is created
+    And the customer is premium
+    And no qualified technician can come before the promised time
+    Then assign it to a qualified technician from the next region
+    And tell "Dispatch" "No technician in time for ${customer}; sent one from the next region"
+```
+
+| Kind | Written as | Used as |
+|---|---|---|
+| **People** | *A qualified technician is someone ...* (the criteria of §3.4) | *assign it to a qualified technician* |
+| **A condition** | *A customer is premium when ...* | *And the customer is premium* |
+| **A value, a calculation** | *The promised time is ...*; *the travel charge is ...* | *due by the promised time*; *set "charge" to the travel charge* |
+| **A determination by table** | *The risk level is, by the first row that matches:* and a table | *And the risk level is "high"* |
+
+* **Definitions build on definitions** (*a qualified technician* uses *the visit date*); a definition that refers to itself, directly
+  or in a loop, is an error.
+* **Worked out when used**, from the case as it is then. The Rationale says what each came to (*the promised time = 14:00: the
+  customer is premium*).
+* **Shared terms** (*a senior manager*, *working hours*) are defined in `common.rules` and used by every process; a process's own
+  definition of the same term wins, with a warning, never silently.
+* **Checked:** a term used and not defined is an error; a definition no rule uses is a warning.
+* `Definitions:` is an addition to Gherkin (Gherkin's `Background` is steps run before each scenario, which is something else).
+
 ### Two ways to write a policy: rules or a decision table
 
 A policy is the rules for what happens; **it may be written as these sentences or as a DMN decision table**, whichever reads better:
