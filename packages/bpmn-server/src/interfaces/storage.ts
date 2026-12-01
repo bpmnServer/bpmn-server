@@ -32,11 +32,11 @@ export interface IDocumentStore {
     createIndex(database: string, collection: string, index: Record<string, 1 | -1>, options?: { unique?: boolean }): Promise<string | null>;
     /**
      * Runs `fn` as one transaction: every write made through `tx` happens, or none does (`fn` throwing, or the commit failing,
-     * rolls all back). Optional: a store without it has no transaction, and what needs one (the messaging add-on's outbox, written
-     * in the instance's own save) refuses it. Reads through `tx` see what is committed, not the transaction's own writes.
+     * rolls all back). Optional, and MongoDB's alone (on a replica set): the messaging and replication add-ons, which write in the
+     * instance's own save, run on MongoDB and refuse any other store. SQLite and memory have none. Reads through `tx` see what is committed.
      */
     transaction?<T>(fn: (tx: IDocumentTransaction) => Promise<T>): Promise<T>;
-    /** Whether {@link transaction} will work here, asked before relying on it (MongoDB: only on a replica set). Optional: with `transaction`, yes. */
+    /** Whether {@link transaction} will work here, asked before relying on it (MongoDB: only on a replica set). */
     transactionsSupported?(): Promise<boolean>;
     /** Releases connections. Idempotent. */
     close(): Promise<void>;
@@ -44,18 +44,6 @@ export interface IDocumentStore {
 
 /** What a transaction offers: the store's reads and writes, the writes made together. */
 export type IDocumentTransaction = Pick<IDocumentStore, 'find' | 'insert' | 'update' | 'remove'> & Partial<Pick<IDocumentStore, 'count'>>;
-
-/** A store's operations written down, to be run together when a transaction commits (SQLite and memory). */
-export class BufferedTransaction implements IDocumentTransaction {
-    readonly ops: { op: 'insert' | 'update' | 'remove'; args: any[] }[] = [];
-    constructor(private readonly store: IDocumentStore) { }
-    find(database: string, collection: string, query: StorageQuery, projection?: StorageProjection, sort?: StorageSort, limit?: number) {
-        return this.store.find(database, collection, query, projection, sort, limit);
-    }
-    async insert(database: string, collection: string, documents: any[]) { this.ops.push({ op: 'insert', args: [database, collection, documents] }); return documents.length; }
-    async update(database: string, collection: string, query: StorageQuery, update: Record<string, any>, options?: { upsert?: boolean }) { this.ops.push({ op: 'update', args: [database, collection, query, update, options ?? {}] }); return 1; }
-    async remove(database: string, collection: string, query: StorageQuery) { this.ops.push({ op: 'remove', args: [database, collection, query] }); return { deletedCount: 0 }; }
-}
 
 /** Thrown by {@link IDocumentStore.insert} for a unique-index conflict, and only for that. `code` is MongoDB's, for code that tested it. */
 export class DuplicateKeyError extends Error {

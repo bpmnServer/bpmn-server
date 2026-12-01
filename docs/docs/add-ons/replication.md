@@ -3,7 +3,8 @@
 An application may want its user tasks in **its own relational database**, to list, join and report on them as it likes. The
 **Replication** add-on writes a full **snapshot of an item** each time it changes (starts, waits, is assigned or reassigned, ends,
 is cancelled), to the [outbox](messaging.md), **in the same transaction as the instance's state**. The messaging add-on delivers it
-(a webhook, a connector, a queue) with retries. **Both must be on**: `"addOns": ["messaging", "replication"]`.
+(a webhook, a connector, a queue) with retries. **Both must be on**: `"addOns": ["messaging", "replication"]`, on **MongoDB on a
+replica set** (as messaging needs).
 
 What the application writes, in what shape, where, and who may read it, are the application's: OWF holds no replica and writes no schema.
 Nothing writes workflow state in the replica; a claim, an assignment or a completion goes to the API and comes back as the next change.

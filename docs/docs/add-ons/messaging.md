@@ -8,9 +8,8 @@ background pass, retried when they fail, and shown on **Dashboard ▸ Messages**
 { "addOns": ["assignment", "notification", "messaging"] }
 ```
 
-It needs a store with transactions: SQLite, the memory store, or **MongoDB on a replica set** (a one-node replica set will do;
-a standalone `mongod` refuses transactions). Without one the server **does not start** and says why, rather than run with a weaker
-guarantee. [Why one transaction](../../design/communication-interaction.md)
+It runs on **MongoDB on a replica set** (a one-node replica set will do; a standalone `mongod` refuses transactions). SQLite and the
+memory store are not for this: on any other store the server **does not start** and says why, rather than run with a weaker guarantee. [Why one transaction](../../design/communication-interaction.md)
 
 ## The outbox
 

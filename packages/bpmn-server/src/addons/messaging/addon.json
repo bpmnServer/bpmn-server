@@ -2,7 +2,7 @@
   "name": "messaging",
   "title": "Messaging",
   "brief": "Messages in and out that are kept, retried and shown: an outbox and an inbox.",
-  "description": "Reliable messages. A BPMN message or signal a model throws that no process receives is kept in an outbox, written in the same transaction as the instance's state, and delivered by a background dispatcher (a connector's operation, a webhook, a queue's adapter) with retries; what comes in from outside (a webhook, a queue) can be kept in an inbox first, with duplicates dropped, and applied to the engine later, marked done in the transaction that applied it. Needs a store with transactions (SQLite, memory, MongoDB on a replica set).",
+  "description": "Reliable messages. A BPMN message or signal a model throws that no process receives is kept in an outbox, written in the same transaction as the instance's state, and delivered by a background dispatcher (a connector's operation, a webhook, a queue's adapter) with retries; what comes in from outside (a webhook, a queue) can be kept in an inbox first, with duplicates dropped, and applied to the engine later, marked done in the transaction that applied it. Runs on MongoDB on a replica set (its transactions); refuses to start on any other store.",
   "docs": "add-ons/messaging/",
   "defaultOn": false,
   "attributes": [],

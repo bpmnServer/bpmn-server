@@ -1,8 +1,8 @@
 /**
  * The messaging add-on (docs/design/communication-interaction.md): an outbox for the messages and signals a model throws that no
  * process receives, and an inbox for what comes in from outside, both written in the instance's own transaction. Off until an
- * application names it in app-config.json (`{ "addOns": ["messaging"] }`): it needs a store with transactions, and refuses to start
- * without one rather than run with a weaker guarantee. It depends on the engine only (its registration points), no other add-on.
+ * application names it in app-config.json (`{ "addOns": ["messaging"] }`): it runs on MongoDB on a replica set (its transactions),
+ * and refuses to start on any other store rather than run with a weaker guarantee. It depends on the engine only (its registration points), no other add-on.
  */
 import manifest from './addon.json' with { type: 'json' };
 import type { IAddOn, IAddOnManifest } from '../../engine/AddOns.js';
@@ -29,9 +29,10 @@ export const messagingAddOn: IAddOn = {
         registrations.addStartup(async (running, options) => {
             const { store, database } = storeOf(running);
             // no quiet downgrade: without a transaction the outbox could not be written with the state
-            if (typeof store?.transaction !== 'function')
-                throw new Error('The messaging add-on needs a store with transactions: this one has none. Use SQLite, memory, or MongoDB on a replica set, or take messaging out of app-config.json');
-            if (typeof store.transactionsSupported === 'function' && !(await store.transactionsSupported()))
+            // MongoDB on a replica set, or it does not start: the outbox must be written with the state, in one transaction
+            if (typeof store?.transaction !== 'function' || typeof store.transactionsSupported !== 'function')
+                throw new Error('The messaging add-on runs on MongoDB (a replica set): this server\'s store is not MongoDB. Set DATABASE to MongoDB, or take messaging out of app-config.json');
+            if (!(await store.transactionsSupported()))
                 throw new Error('The messaging add-on needs MongoDB transactions, which only a replica set has: run MongoDB as a replica set (a one-node one will do), or take messaging out of app-config.json');
             await store.createIndex(database, OUTBOX_COLLECTION, { key: 1 }, { unique: true });
             await store.createIndex(database, OUTBOX_COLLECTION, { status: 1, nextAt: 1 });

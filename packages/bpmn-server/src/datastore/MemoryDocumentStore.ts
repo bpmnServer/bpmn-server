@@ -1,4 +1,3 @@
-import { BufferedTransaction, type IDocumentTransaction } from '../interfaces/storage.js';
 import { orderedId } from './orderedId.js';
 import { DuplicateKeyError } from '../interfaces/storage.js';
 import type { IDocumentStore, StorageQuery, StorageProjection, StorageSort } from '../interfaces/storage.js';
@@ -57,25 +56,6 @@ export class MemoryDocumentStore implements IDocumentStore {
         const kept = docs.filter(d => !DocumentQuery.matches(d, query ?? {}));
         this.collections.set(this.name(database, collection), kept);
         return { deletedCount: docs.length - kept.length };
-    }
-
-    /**
-     * A transaction: what `fn` writes is kept, and applied together at its end; if any one fails (a unique index), the stores' documents
-     * go back to what they were, so all of it happens or none.
-     */
-    async transaction<T>(fn: (tx: IDocumentTransaction) => Promise<T>): Promise<T> {
-        const tx = new BufferedTransaction(this);
-        const result = await fn(tx);
-        const before = new Map([...this.collections].map(([name, docs]) => [name, structuredClone(docs)]));
-        try {
-            for (const { op, args } of tx.ops) await (this as any)[op](...args);
-        }
-        catch (error) {
-            this.collections.clear();
-            for (const [name, docs] of before) this.collections.set(name, docs);
-            throw error;
-        }
-        return result;
     }
 
     async createIndex(database: string, collection: string, index: Record<string, 1 | -1>, options: { unique?: boolean } = {}): Promise<string | null> {

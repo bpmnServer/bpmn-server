@@ -194,7 +194,7 @@ class DataStore extends ServerComponent  implements IDataStore {
 		const triggers = registrationsOf(this.server).saveTriggers;
 		if (triggers.length) {
 			if (typeof this.db.transaction !== 'function')
-				throw new Error('Something registered to run inside the instance\'s save needs a store with transactions (this one has none): use SQLite, memory, or MongoDB on a replica set');
+				throw new Error('Something registered to run inside the instance\'s save needs MongoDB transactions (a replica set): this store has none');
 			await this.db.transaction(async tx => {
 				await write(tx);
 				for (const trigger of triggers) await trigger(tx, instance, execution);

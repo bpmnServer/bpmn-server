@@ -1,6 +1,6 @@
 # Communication and interaction: the design
 
-**Status:** built on the `communication-interaction` branch (2026-11-30), **not tested**: the store transaction and save triggers (§8), the messaging add-on (outbox, inbox, §3, §4), interaction endpoints (§5) and replication (§10) as add-ons that are off until `app-config.json` names them. Not built: queue adapters (§6), notifications through the outbox (§7), the contract card's steps for these, the item event coverage test. The design as first written (2026-11-30): It follows [communication-architecture.md](communication-architecture.md), which
+**Status:** built on the `communication-interaction` branch (2026-11-30), **not tested**: the MongoDB transaction and save triggers (§8; messaging and replication run on MongoDB on a replica set only, decided 2026-11-30), the messaging add-on (outbox, inbox, §3, §4), interaction endpoints (§5) and replication (§10) as add-ons that are off until `app-config.json` names them. Not built: queue adapters (§6), notifications through the outbox (§7), the contract card's steps for these, the item event coverage test. The design as first written (2026-11-30): It follows [communication-architecture.md](communication-architecture.md), which
 decides *what* is where: the engine executes workflows, the host application manages communication and external interaction.
 This document says how that is done on what OWF has today, in what order, and what is still open.
 
@@ -201,9 +201,8 @@ neither does. There is no window to reason about, no duplicate to deduplicate on
 useful to any host:
 
 1. **A transaction on the document-store port**, optional: `transaction(fn: (tx: IDocumentStore) => Promise<T>): Promise<T>`,
-   all of `fn`'s writes or none. SQLite has it already (its private `write` is `BEGIN IMMEDIATE`/`COMMIT`/`ROLLBACK`; it is made
-   public on the port); the memory store buffers the writes and applies them whole (or restores a snapshot); MongoDB uses a
-   session (`withTransaction`).
+   all of `fn`'s writes or none. MongoDB uses a session (`withTransaction`), on a replica set; SQLite and memory
+   have none, and the add-ons that need it refuse them.
 2. **A save trigger**, registered by the host: `server.onSave(trigger)`. `DataStore.saveInstance` runs the instance's insert or
    update **and** every trigger in one `transaction`; a trigger is called `(tx, state, execution)` and writes through `tx`. That is
    all the engine does: it calls what the host registered, inside its transaction, and knows nothing of what the trigger writes. A
@@ -222,8 +221,8 @@ them by the dispatcher delivering to it, which is what the adapters are for.
 
 | Store | Transaction | Notes |
 |---|---|---|
-| SQLite | Yes, in the adapter | A single writer; fine for the file-database use it is for |
-| Memory | Yes (writes applied whole) | Tests and a host's local tries |
+| SQLite | Not offered | Not realistic for this load (decided 2026-11-30): messaging and replication refuse it |
+| Memory | Not offered | The same |
 | MongoDB | Yes, **only on a replica set** (or sharded cluster) | A standalone `mongod` refuses a transaction. Production deployments (Atlas, a managed or self-run replica set) have one. The template's `docker-compose.yml` becomes a one-node replica set, and `init --memory` starts the in-memory server as one |
 | An application's own adapter | Only if it implements `transaction` | |
 
@@ -369,7 +368,7 @@ Each step has tests and documentation in the same change, as the repository's ru
 
 | # | Step | Proves |
 |---|---|---|
-| 0 | **The transaction**: `transaction` on the store port (SQLite, memory, MongoDB replica set), the save trigger and the one-transaction save, V1 to V4; the start-up refusal; the compose file and `init --memory` as replica sets | A step that throws a message and then fails leaves no entry; a crash between any two writes leaves state and entry together or neither; a store with no transaction is refused |
+| 0 | **The transaction**: `transaction` on the store port (MongoDB on a replica set), the save trigger and the one-transaction save, V1 to V4; the start-up refusal; the compose file and `init --memory` as replica sets | A step that throws a message and then fails leaves no entry; a crash between any two writes leaves state and entry together or neither; a store with no transaction is refused |
 | 0b | **Correlation, first slice** (§9): the edge middleware, the id in `API_TRACE` and the response, `traceparent` on connector calls, the id in the card's evidence; V3, whether the launched engine's call carries it | A request is found across the application, OWF and back; nothing here depends on the services below |
 | 1 | **Outbox**: store, dispatcher with claim and backoff, `connector` and `webhook` adapters, the delegate's `messageThrown`, the Messages page | A thrown message is delivered, survives a restart, retries, dedupes, and is visible; an unrouted one is dead with a reason |
 | 2 | **Interaction Endpoints**: `message`, `start`, `complete`; the safe GET, the POST, revocation, expiry, the 404 rule; API v3 create/list/revoke; the contract card's step "an endpoint answers" | A link works without a sign-in; a scanner's GET changes nothing; a second submission is the engine's refusal; a revoked or expired token is a 404 |
