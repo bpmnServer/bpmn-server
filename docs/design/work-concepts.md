@@ -58,7 +58,10 @@ components.
 
 ### Examples
 
-**Assignment and scheduling in one table** (the assignment policy `LeaveApproval`, for the task *Approve*):
+**Assignment and scheduling in one table** (the assignment policy `LeaveApproval`, for the task *Approve*).
+`escalation` is the task's **escalation level**: how many times it has been escalated. `0` as it starts, `1` after the first
+escalation, `>= 2` the second and any after. The policy is asked again at each level, so the rows are a ladder: the manager, then
+any People Manager, then the HR Director.
 
 | escalation | data.days | candidateGroups | dueDate | priority |
 |---|---|---|---|---|
