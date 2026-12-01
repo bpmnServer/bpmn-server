@@ -57,6 +57,32 @@ Rules: Leave Application
   are today).
 * **Comments** with `#`, as in Gherkin.
 
+### Two ways to write a policy: rules or a decision table
+
+A policy is the rules for what happens; **it may be written as these sentences or as a DMN decision table**, whichever reads better:
+
+* **A table** for a decision with many combinations (who approves, by amount × department × region; which due date, by priority ×
+  customer type): twenty rows read better than twenty sentences.
+* **Sentences** for what happens over time: events, *still not done 2 days later*, several actions in a row, exceptions.
+
+They combine both ways:
+
+1. **A rule asks a table for its decision:**
+
+   ```gherkin
+   Rule: Approval
+     When the task "Approve" is created
+     Then assign it as the decision "LeaveApproval" says
+     And it is due as the decision "ApprovalTimes" says
+   ```
+
+   The table says who (or when); the rule says when to ask and what else to do. One table can serve several rules.
+2. **A whole policy can be a table**, as the assignment and notification policies are (released in 3.7.5): its input columns are the
+   *When* and the conditions, its outputs the *Then* (`assignee`, `candidateGroups`, `dueDate`, `notify`, `template`). The rule runner
+   reads such a table as rules, so combining (§4), the Rationale and the tests are the same for both.
+
+The decision tables are not a legacy format; they are one of the two.
+
 ### Where the rules are
 
 * `<Model name>.rules` beside the model (as `<Model name>.feature` is): the rules of that process.
