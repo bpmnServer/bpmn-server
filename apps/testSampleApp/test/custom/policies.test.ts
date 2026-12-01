@@ -35,7 +35,7 @@ const said = (run) => run.log().join('\n');
 
 test("each policy's own tests pass (policies/*.rules.feature)", async () => {
     const results = await testRulesFolder(POLICIES);
-    assert.deepEqual(results.map(r => r.file).sort(), ['Approval.rules.feature', 'Case watch.rules.feature', 'Field service.rules.feature']);
+    assert.deepEqual(results.map(r => r.file).sort(), ['Approval.rules.feature', 'Case watch.rules.feature', 'Field service.rules.feature', 'Who approves.rules.feature']);
     for (const { file, result } of results) {
         assert.deepEqual(result.problems, [], `${file}: its policy has no problems`);
         const failed = result.scenarios.filter(s => !s.passed).map(s => `${s.name}: ${s.failures.join('; ')}`);
@@ -180,4 +180,22 @@ test('hung: a step left in status start is told to the administrator once, and w
     assert.match(said(run), /is hung/);
     const told = (await notifications()).filter(n => n.instanceId === run.id);
     assert.ok(told.some(n => n.to.includes('admin') && n.message === `Case ${run.id} is stuck at Approve`), JSON.stringify(told.map(n => n.message)));
+});
+
+test("a table in a rule (the docs' example): who approves by the first row; who is told by every row", async () => {
+    const long = await app.start('Leave by Department', { days: 12, department: 'Support' }, 'ann');
+    const approve = long.item('Approve');
+    assert.deepEqual([].concat(approve.candidateGroups ?? []), ['HR'], 'row 1: more than 10 days');
+    assert.equal(approve.priority, 'high');
+    assert.match(said(long), /policy Who approves, rule "Who approves, and by when", row 1/);
+    const sales = await app.start('Leave by Department', { days: 3, department: 'Sales' }, 'ann');
+    assert.deepEqual([].concat(sales.item('Approve').candidateGroups ?? []), ['Sales Managers'], 'row 2');
+    const other = await app.start('Leave by Department', { days: 7, department: 'Support' }, 'ann');
+    assert.equal(other.item('Approve').assignee, 'bob', "row 3: the requester's manager");
+    // claimed: its reminder is cancelled
+    assert.ok((await pendingTimers(app.server, [sales.item('Approve').id])).some(t => t.ruleId === 'Remind until someone takes it' && t.cancelEvent.includes('task.claimed')));
+    await other.complete('Approve', { decision: 'approved' }, 'bob');
+    const told = (await notifications()).filter(n => n.instanceId === other.id).map(n => `${n.to.join(',')}: ${n.message}`);
+    assert.ok(told.includes('ann: Your leave is approved'), JSON.stringify(told));
+    assert.ok(told.includes('Team Calendar: ann is away'), 'row 2 of the second table: more than 5 days');
 });

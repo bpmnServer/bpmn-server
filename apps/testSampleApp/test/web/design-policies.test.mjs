@@ -19,7 +19,7 @@ test.before(async () => {
     fs.mkdirSync(path.join(web.definitionsPath, 'policies'), { recursive: true });
     for (const f of fs.readdirSync(path.join(SAMPLE, 'policies')))
         fs.copyFileSync(path.join(SAMPLE, 'policies', f), path.join(web.definitionsPath, 'policies', f));
-    for (const f of ['Policy Leave.bpmn', 'Field Visit.bpmn']) fs.copyFileSync(path.join(SAMPLE, f), path.join(web.definitionsPath, f));
+    for (const f of ['Policy Leave.bpmn', 'Field Visit.bpmn', 'Leave by Department.bpmn']) fs.copyFileSync(path.join(SAMPLE, f), path.join(web.definitionsPath, f));
 });
 test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
 
@@ -30,7 +30,7 @@ test('the Design page lists each policy: what it decides, its rules, tests, the 
     const res = await designer.get('/dashboard/design');
     assert.equal(res.status, 200, why(res));
     const page = res.text;
-    assert.match(page, /<h2 id="policies"[^>]*>Policies<span class="count">3<\/span>/);
+    assert.match(page, /<h2 id="policies"[^>]*>Policies<span class="count">4<\/span>/);
     const approval = rowOf(page, 'Approval');
     assert.match(approval, /href="\/model\/rules-policy\/Approval"/, 'opens in its editor');
     assert.match(approval, /6 rules, 1 definition/);
@@ -39,6 +39,8 @@ test('the Design page lists each policy: what it decides, its rules, tests, the 
     assert.match(approval, /used by Policy Leave \(Approve\)/);
     assert.match(rowOf(page, 'Case watch'), /used by Policy Leave \(the process\)/);
     assert.match(rowOf(page, 'Field service'), /used by Field Visit \(Visit\)/);
+    assert.match(rowOf(page, 'Who approves'), /used by Leave by Department \(Approve\)/);
+    assert.match(viewOf(page, 'Who approves'), /<span class="pv-table">\s*\| days \| department/, 'its table, as written');
     // the viewer: the policy laid out, its keywords set apart
     const view = viewOf(page, 'Approval');
     assert.match(view, /<summary>View<\/summary>/);
@@ -84,7 +86,7 @@ test('a policy\'s editor: its text and tests, the models that attach it; Save sa
     assert.ok(tested.body.scenarios.length >= 8 && tested.body.scenarios.every(s => s.passed), JSON.stringify(tested.body.scenarios.filter(s => !s.passed)));
     // listed for the editor's Policies entry
     const list = await designer.get('/model/policies?kind=rules');
-    assert.deepEqual(JSON.parse(list.text).policies.map(p => p.name).sort(), ['Approval', 'Brand new', 'Case watch', 'Field service']);
+    assert.deepEqual(JSON.parse(list.text).policies.map(p => p.name).sort(), ['Approval', 'Brand new', 'Case watch', 'Field service', 'Who approves']);
     // not for someone who does not design
     assert.equal((await staff.get('/model/rules-policy/Approval')).status, 403);
 });
