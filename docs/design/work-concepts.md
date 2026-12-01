@@ -1,173 +1,127 @@
-# Concepts: how work is organised in OWF
+# Concepts: how work is performed
 
-**Status:** a conceptual map (2026-12-01). It says what each concept means, which question it answers, and how they depend on one
-another. Where a concept is built, designed or only an idea is said in §9. Details are in each concept's own design.
+**Status:** a conceptual map (2026-12-01, revised to the functional groups). It follows
+[functional-groups.md](functional-groups.md): the BPMN engine says **what** work needs to be performed; three groups of add-ons say
+**how** it is performed. Details are in each concept's own design; what is built, designed or only an idea is in §7.
 
-## 1. The things everything else is about
+## 1. The engine and the three groups
+
+| | Question | Concepts |
+|---|---|---|
+| **BPMN engine** | What work needs to be performed, according to the model? | model, case, task, data |
+| **Resource Management** | Who should perform the work, and when? | assignment, scheduling, availability, capacity, qualification, reallocation |
+| **Monitoring and Notification** | Is the work proceeding as expected, and what response is required? | monitoring, time constraints, reminders, escalation, exception handling, notification |
+| **Access Control** | Who is permitted to see or act on the work? | authorization, permissions, visibility, role-, context- and operation-level access |
+
+Each group is outside the engine, optional, and may be several components. The groups cooperate through defined contracts: Monitoring
+finds an overdue task and asks Resource Management to reassign it; Access Control decides whether that operation is permitted.
+
+## 2. What the engine provides
 
 | Concept | What it is |
 |---|---|
-| **Model** (process) | The way a kind of work is done: its steps, their order, its decisions. Drawn in BPMN. *Leave Application.* |
-| **Case** (instance) | One piece of that work, from start to end, with its data. *Ann's leave for 3 days in May.* |
-| **Task** (item) | One step of a case. A **user task** waits for a person; others are done by the system (a service, a script, a timer, a message). *Approve Ann's leave.* |
-| **Person, group, role** | Who can do work. Groups and roles are the application's (*People Manager*, *HR*); OWF reads them, it does not own them. |
-| **Data** | What the case knows: what the person entered, what services returned. Every decision reads it. |
+| **Model** (process) | The way a kind of work is done: its steps, their order, its decisions. *Leave Application.* |
+| **Case** (instance) | One piece of that work, start to end, with its data. *Ann's leave for 3 days in May.* |
+| **Task** (item) | One step of a case. A **user task** waits for a person. *Approve Ann's leave.* |
+| **Data** | What the case knows. Every policy reads it. |
+| **Events** | What happens to a case and its tasks: started, assigned, waiting, completed, ended. The groups observe them. |
 
-Every other concept answers a question about these: **who, when, who is told, who may, how long, what is it called, how does it
-connect.**
+People, groups and roles are the application's; the groups read them.
 
-## 2. The questions, and the concept that answers each
+## 3. Resource Management: who, and when
 
-| Question | Concept | Answered by |
+Allocating the right resources to perform work at the right time, considering qualification, availability, workload and priority.
+It works on both sides: what the work requires, and what the resources can do.
+
+| Capability | Question | In OWF |
 |---|---|---|
-| Who works on this task? | **Assignment** | the assignment policy |
-| By when, and how urgent? | **Scheduling** | the assignment policy (dates, priority); the business calendar |
-| Is it on time? What happens if not? | **Monitoring** and **escalation** | the monitoring policy |
-| Who is told, and what? | **Notification** | the notification policy |
-| Who may see it, or act on it? | **Access** (security) | the security policy |
-| What is the case or task called in a list? | **Labels** | the labels |
-| What does the person fill in? | **Forms** | the task's form |
-| How long does work take, where is the time lost? | **Performance** | read from what happened |
-| Why did this happen? | **Rationale and history** | kept as it happens |
-| How does an application take part? | **Integration** | the contract, the API, services, messages |
+| **Qualification** | Who is qualified? | groups and roles today; skills and eligibility rules later |
+| **Assignment** | Who is selected? | the **assignment policy**: assignee and candidates, as a task starts; a person claims |
+| **Scheduling** | When should it be performed? | priority, due date, follow-up date (the assignment policy's dates); a business calendar; deferral; a planned slot for a person |
+| **Availability** | Who is available? | who is away or off hours (later) |
+| **Capacity** | How is work distributed? | each person's workload, taken into account when assigning (later) |
+| **Reallocation** | When is work reassigned or rescheduled? | by a person (reassign), or at Monitoring's request (escalation): the assignment policy asked again, at the next level |
 
-A **policy** is a decision table (DMN) that a business person can read and change without changing the model. All policies read the
-same things (the task, the case's data, the people involved) and each answers one question. A model names its policies; a task can
-have its own besides its process's.
+Scheduling ranges from simple to complex; each step builds on the one before:
 
-## 3. Assignment: who
-
-* **Assignee:** the one person the task is for. **Candidates:** the people or groups who may take it (**claim** it).
-* Decided as the task starts: by the model (a lane, an attribute), or by the **assignment policy**, which replaces what the model said.
-* Changed later by a person (a **claim**, a **reassignment**) or by an **escalation** (§5), which asks the assignment policy again.
-* Kept on the task, with who decided it and why.
-
-## 4. Scheduling: when
-
-Scheduling ranges from simple to complex. Each level builds on the one before it:
-
-| Level | What it means | Example |
-|---|---|---|
-| **Priority** | how urgent, relative to other work | *high* when the leave is over 10 days |
-| **Due date** | when it must be done | two days after it starts |
-| **Follow-up date** | when someone should look at it again | one day after it starts |
-| **Business calendar** | durations count working time: hours, weekends, holidays | two days from Friday is Tuesday |
-| **Deferral** | not to be worked on before a time; out of the work list until then | *not before Monday* |
-| **Planned slot** | a date and time for a particular person to do it | *Ann, Tuesday 10:00 to 11:00* |
-| **Availability and capacity** | who is away, how much each person has; assignment takes it into account | skip a manager who is on leave |
-| **Scheduled cases** | cases that start on a calendar, not on a request | a review on the 1st of each month; a renewal 30 days before a contract ends |
-
-* Priority and dates are answered **with the assignment** (the same table says who and by when), since both are decided as the task
-  starts and read the same data.
-* The **business calendar** is shared: due dates, monitoring and availability all count time with it.
-* Planned slots and availability make scheduling and assignment one decision (*who is free, and when*); they come last.
-
-## 5. Monitoring and escalation: is it on time
-
-* **Monitoring** watches the time of waiting tasks against their schedule. Its **monitoring policy** says when to **remind**, whether
-  a task becomes **overdue** at its due date, and when to **escalate**.
-* **Escalation** is what happens when a task is late: its **level** goes up, and the **assignment policy is asked again at that level**,
-  so the task can move to someone else (*level 1: the manager's group; level 2: HR*), with a new priority or due date. A level with
-  no rule stops it.
-* Monitoring also shows what needs attention **now**: overdue, escalated, unclaimed for too long, stuck cases, failed messages.
-* Monitoring **decides when**; Assignment **decides who**; Notification **tells**. None of the three does another's job.
-
-## 6. Notification: who is told
-
-* A **notification** is a message to people about something that happened: a task waits for them, it was completed, the case ended,
-  a reminder, an overdue, an escalation.
-* The **notification policy** says whom, with what message (a template), by which channel. Every rule that matches notifies.
-* **The application delivers** (email, its own inbox, a chat): OWF decides who and what, and keeps every notification, sent or not.
-* A notification never stops the work: one that fails is kept as failed and the case goes on.
-
-## 7. Access, labels and forms: what each person sees
-
-* **Access** (the security policy): who may see a case, see its data, claim, complete, reassign, restart. It limits what the others
-  offer: a person assigned a task they may not see cannot act on it.
-* **Labels:** what a case and a task are called in lists, from their data (*Leave: Ann, 3 days*).
-* **Forms:** what a person sees and enters for a task or a start: fields, choices, rules on what is valid.
-
-## 8. Looking back: performance, rationale and history
-
-* **Performance** measures what happened: how long cases take, how long each step takes, split into **waiting** (nobody on it) and
-  **working** (someone on it), on time or late, how often escalated, per model, step, and (if the organisation chooses) person.
-  It only reads; it changes nothing.
-* **Rationale:** why each decision was made (*assigned to People Manager by policy LeaveApproval, rule 2*), kept with the case.
-* **History:** what the case went through, step by step.
-
-## 9. Connecting: how an application takes part
-
-| Concept | What it is |
+| Level | Example |
 |---|---|
-| **Integration contract** | What the application and OWF agree: its API, its roles, its services, its screens |
-| **Services and connectors** | OWF calling the application (or another system) during a case: *record the leave in HR* |
-| **API** | The application calling OWF: start a case, list a person's tasks, complete one |
-| **Messaging** | Messages in and out that are kept with the case's state and retried until delivered (an outbox and an inbox) |
-| **Interaction endpoints** | A link that does one thing without a sign-in: approve from an email, a webhook from another system |
-| **Item sync** | The application's own copy of the tasks, in its own database, kept up to date |
-| **Correlation** | One id that follows a request through the application, OWF and the services it calls |
+| Priority | *high* when the leave is over 10 days |
+| Due and follow-up dates | due two days after it starts |
+| Business calendar | two days from Friday is Tuesday |
+| Deferral | not before Monday |
+| Planned slot | Ann, Tuesday 10:00 to 11:00 |
+| Availability and capacity | skip a manager on leave; balance the load |
 
-## 10. How they relate
+Assignment and scheduling belong together (the same decision as a task starts reads the same data), and may stay separate
+components.
 
-Along a task's life, each concept acts at its moment:
+## 4. Monitoring and Notification: is it going as expected
+
+Observing work, evaluating it against expectations, and responding.
+
+| Step | What |
+|---|---|
+| **Observe** | events, time, state and data |
+| **Evaluate** | business conditions, policies, expectations |
+| **Respond** | notify, remind, escalate, or another corrective action |
+
+| Capability | In OWF |
+|---|---|
+| **Monitoring** | the **monitoring policy**: what to watch and what is expected; today designed for time, to cover events, state and data |
+| **Time constraints** | a task's due date; a deadline for a whole case (an SLA) |
+| **Reminders** | before a task is due |
+| **Escalation** | when a task is late: asks Resource Management to reallocate (the next level), and tells whom it should |
+| **Exception handling** | a deviation (a failed task, a stuck case, a condition in the data): a response by policy |
+| **Notification** | the **notification policy**: who is informed, with what message; the application delivers |
+
+Monitoring decides **when** a response is needed; Resource Management decides **who**; Notification **communicates**. Notification is
+one response among others.
+
+## 5. Access Control: who may
+
+Who may see a case, see its data, and perform each operation (claim, complete, reassign, restart), by role, by context (the case's
+data, the person's relation to it) and by operation: the **security policy**.
+
+Access Control is independent of assignment: being assigned a task does not by itself define every permission on it.
+
+*To settle:* today a person a task is offered to may claim and complete it unless a security policy says otherwise. Keep that
+default, or have permission come only from Access Control?
+
+## 6. How they work together
+
+Along a task's life:
 
 ```
-case starts ── task starts ──► Assignment: who ──► Scheduling: by when, how urgent
-                                   │                      │
-                                   ▼                      ▼
-                             Notification:          Monitoring: watches the time
-                             "a task waits for you"       │
-                                                          ├─ before due ─► reminder ─► Notification
-                                                          ├─ at due ─────► overdue ──► Notification
-                                                          └─ after due ──► escalation ─► Assignment again (next level)
-                                                                                         └► Notification
-          person claims ─► works (Forms; Access decides what they may do)
-          person completes ─► Notification: "completed" ─► next task ...
-case ends ─► Notification: "ended"
-
-Throughout:  Labels name it in lists · Rationale and History record why and what · Item sync copies it to the application
-Afterwards:  Performance measures it
+Engine: task starts
+  └► Resource Management: who (assignment), when (scheduling), considering who is qualified and available
+       └► Monitoring and Notification: "a task waits for you" (notification); time constraints start being watched
+            ├─ before due ─► reminder
+            ├─ at due ─────► overdue ─► notification
+            └─ after due ──► escalation ─► Resource Management reallocates (next level) ─► notification
+  person claims, works, completes ─ Access Control decides each operation and what they see
+Engine: task completed ─► Monitoring and Notification: "completed" ─► next task
 ```
 
-What depends on what:
-
-| Concept | Uses | Used by |
+| Group | Uses | Asked by |
 |---|---|---|
-| Assignment | data, people, the escalation level | Scheduling (same table), Escalation, Access (limits it), Performance |
-| Scheduling | Assignment's table, the business calendar | Monitoring, Performance (on time or late), the work list (deferral, priority) |
-| Monitoring | Scheduling's dates, the calendar | Escalation, Notification, the Monitor page |
-| Escalation | Monitoring (when), Assignment (who) | Notification, Performance |
-| Notification | events from all of the above | the application (delivers) |
-| Access | people, data | every list, page and action |
-| Performance | what happened: start, assignment, end, due dates, escalations | the Performance page, the application |
-| Messaging | the case's own save | Item sync, interaction endpoints (deferred), notifications (later) |
+| Resource Management | the task, the case's data, people and groups, the escalation level | the engine (a task starts), Monitoring (reallocate), a person (reassign) |
+| Monitoring and Notification | the engine's events, the task's dates, the case's data | itself, as time passes; the engine's events |
+| Access Control | people, the case's data, the operation | every view and operation, including Resource Management's and Monitoring's |
 
-## 11. Principles that hold for all of them
+Principles: one question, one place (who only in Resource Management, when to respond only in Monitoring, what to say only in
+Notification); policies are decision tables the business can read and change; the engine knows none of the groups.
 
-1. **One question, one place.** Who is answered only by Assignment, when only by Scheduling, who is told only by Notification.
-   An escalation does not name people; a monitoring rule has no message text.
-2. **Policies are the business's.** Decision tables a business person can read and change; the model stays the way the work flows.
-3. **The engine knows none of them.** Each is an add-on, off until the application turns it on; turned off, the application can do
-   the same itself through the API.
-4. **The application owns its people and its screens.** OWF reads its users and roles, and leaves delivery, sign-in and its own UI to it.
-5. **Everything is explained.** Every decision is kept with its reason (the Rationale), and every one can be tested in a scenario.
-
-## 12. Status
+## 7. Status
 
 | Concept | Status |
 |---|---|
-| Model, case, task, data | built |
 | Assignment (policy, claim, reassignment) | built |
 | Priority, due and follow-up dates from the model | built |
-| Priority and dates from the assignment policy | designed ([scheduling-performance.md](scheduling-performance.md)) |
+| Priority and dates from the assignment policy; reallocation by escalation | designed ([scheduling-performance.md](scheduling-performance.md)) |
 | Business calendar | designed, later step |
-| Deferral, planned slots, availability and capacity | ideas |
-| Scheduled cases | built in the model (timer start events); a policy or calendar for them is an idea |
-| Monitoring and escalation | designed ([scheduling-performance.md](scheduling-performance.md)) |
+| Qualification beyond groups and roles; availability; capacity; deferral; planned slots | ideas |
+| Monitoring of time: reminders, overdue, escalation | designed ([scheduling-performance.md](scheduling-performance.md)) |
+| Monitoring of events, state and data; case deadlines (SLAs); exception handling by policy | ideas |
 | Notification (assigned, completed, ended) | built ([notification-policies.md](notification-policies.md)); reminder, overdue, escalated designed |
-| Access (security policy) | built, a first slice ([security-policies.md](security-policies.md)) |
-| Labels, forms | built ([labels.md](labels.md), [form-rules.md](form-rules.md)) |
-| Rationale, history | built |
-| Performance | designed ([scheduling-performance.md](scheduling-performance.md)) |
-| Integration contract, services, connectors, API, correlation | built |
-| Messaging, interaction endpoints, item sync | built, not tested (branch `communication-interaction`, [communication-interaction.md](communication-interaction.md)) |
+| Access Control (security policy) | built, a first slice ([security-policies.md](security-policies.md)) |

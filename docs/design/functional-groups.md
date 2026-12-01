@@ -1,6 +1,6 @@
 # OWF – Functional Add-on Groups
 
-*As given (2026-12-01). How it maps onto the concepts and the add-ons: [work-concepts.md](work-concepts.md).*
+*As given (2026-12-01). The concepts of each group: [work-concepts.md](work-concepts.md).*
 
 ## 1. Overview
 
