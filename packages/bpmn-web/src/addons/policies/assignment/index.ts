@@ -8,7 +8,8 @@ import { DMNParser } from 'bpmn-server';
 import { owfAttribute } from 'bpmn-server';
 import { taskAttribute } from 'bpmn-server';
 import { assignmentFilter } from './filters.js';
-import manifest from './addon.json' with { type: 'json' };
+// part of the Policies add-on (../addon.json): its own manifest kept for what named it before 3.8
+const manifest = {"name": "assignment", "title": "Assignment", "brief": "Who works on each task, and who may start a process.", "description": "Who works on each task and who may start a process: the task's assignee and candidates, its lane, assignment policies (decision tables that decide them), and the actors (owf:actor).", "docs": "add-ons/assignment/", "attributes": ["camunda:assignee", "camunda:candidateUsers", "camunda:candidateGroups", "camunda:candidateStarterUsers", "camunda:candidateStarterGroups", "owf:assignmentPolicy", "owf:actor"], "settings": []};
 import { registerPolicyBasics } from '../basics/index.js';
 import type { IAddOnManifest } from 'bpmn-server';
 import type { IAddOn, IAddOnModelCheck, IAddOnDecisionFile, IModelCheck } from 'bpmn-server';

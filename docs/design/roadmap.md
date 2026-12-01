@@ -29,6 +29,13 @@ Built ([notification-policies.md](notification-policies.md)): the policies, the 
 Notifications page. Next: the `overdue` event (a task past its due date: its own notification, and the task's
 reminder without a boundary timer) and `started`.
 
+## Work rules and performance
+
+Designed, not built: one set of rules per process for what happens to work, in plain English with Gherkin's keywords
+(assigning, due dates, reminders, escalation, telling people, exceptions; finding people by licence, skill, area)
+([work-rules.md](work-rules.md)); a Performance dashboard ([scheduling-performance.md](scheduling-performance.md) §4).
+Access Control stays the security policy. The business calendar (working hours, holidays) is future.
+
 ## Security policies
 
 Built as a first slice ([security-policies.md](security-policies.md)). Next: `verifyModel`'s own checks for them

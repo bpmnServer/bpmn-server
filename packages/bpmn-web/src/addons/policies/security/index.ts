@@ -7,12 +7,14 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import manifest from './addon.json' with { type: 'json' };
+// part of the Policies add-on (../addon.json): its own manifest kept for what named it before 3.8
+const manifest = {"name": "security", "title": "Access Control", "brief": "Who may see a case, and what they may do in it.", "description": "Who may see a case and what they may do in it (claim, complete, assign, restart): security policies, decision tables the API asks before each read and each action.", "docs": "add-ons/security/", "attributes": ["owf:securityPolicy"], "settings": [{"name": "SECURITY_POLICY", "label": "Security policies", "main": true}]};
 import { registerPolicyBasics } from '../basics/index.js';
 import type { IAddOnManifest } from 'bpmn-server';
 import type { IAddOn, IAddOnDecisionFile, IModelCheck } from 'bpmn-server';
 import { SECURITY_FOLDER, DEFAULT_SECURITY_POLICY } from './SecurityPolicy.js';
-import { CaseAccess } from './CaseAccess.js';
+import { CaseAccess, securityUser } from './CaseAccess.js';
+import { requestAnswer, seeQueryOfRules, RequestDenied } from '../rules/requests.js';
 import { movePolicyFolder } from '../basics/folders.js';
 
 export * from './SecurityPolicy.js';
@@ -71,20 +73,30 @@ export const securityAddOn: IAddOn = {
         server.listener.on?.('pre-query', async (context) => {
             // the cases a user reads: its conditions are on a case (any of its items), not on each item a task list reads
             if (context?.source?.query !== 'instances') return;
+            // the policies' see rules (allow, deny), as the store's condition
+            const asker = securityUser(context.user);
+            const byRules = seeQueryOfRules(server.configuration?.definitionsPath, asker);
+            if (byRules) context.conditions.push(byRules);
             const access = caseAccess(server);
             if (!access.on) return;
             const condition = await access.seeQuery(context.user);
             if (condition) context.conditions.push(condition);
         });
-        // what the user may do: a case's policy refuses (PolicyDenied, 403); without a rule, today's rules hold
+        // what the user may do: a policy's rule denies (403) and wins; one that allows, allows unless a security table
+        // denies; without either, the security tables' rules and today's hold
         server.listener.on?.('pre-action', async (context) => {
             const { action, user, item, instance } = context ?? {};
+            if (!instance) return;
+            const asker = securityUser(user);
+            const answered = await requestAnswer(server, asker, instance, action, (ITEM_ACTIONS as readonly string[]).includes(action) ? item : null);
+            if (answered?.answer === 'deny') throw new RequestDenied(action, answered);
             const access = caseAccess(server);
-            if (!access.on || !instance) return;
+            if (!access.on) return;
+            const allowed = (decided) => answered?.answer === 'allow' && decided[action] !== false ? { ...decided, [action]: true } : decided;
             if ((ITEM_ACTIONS as readonly string[]).includes(action) && item)
-                CaseAccess.require(await access.decide(user, instance, { elementId: item.elementId, itemId: item.id }), action, true);
+                CaseAccess.require(allowed(await access.decide(user, instance, { elementId: item.elementId, itemId: item.id })), action, true);
             else if (action === 'restart' || action === 'events')
-                CaseAccess.require(await access.decide(user, instance), action);
+                CaseAccess.require(allowed(await access.decide(user, instance)), action);
         });
         server.registrations.addModelCheck(modelCheck);
         server.registrations.addDecisionLookup((ref, folder) => {

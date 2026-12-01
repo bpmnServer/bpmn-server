@@ -1,0 +1,29 @@
+# Attached to a process (owf:policy on the process): its case events, and who may see its cases.
+Policy: Case watch
+
+  Rule: Hung cases go to the administrator
+    When the case is hung
+    Then tell "admin" "Case ${caseId} is stuck at ${hungStep}"
+
+  Rule: A cancelled case is reported
+    When the case is cancelled
+    Then tell the requester "Your request was cancelled"
+
+  Rule: A case open too long
+    When the case is still open 5 days after it started
+    Then tell "HR" "Case ${caseId} is still open"
+
+  Rule: HR sees every case
+    When someone asks to see the case
+    And they are in "HR"
+    Then allow
+
+  Rule: The requester sees their own
+    When someone asks to see the case
+    And they are the requester
+    Then allow
+
+  Rule: Who works on it sees it
+    When someone asks to see the case
+    And they are the assignee or the candidates
+    Then allow

@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import { SecurityPolicy, FULL_ACCESS } from './SecurityPolicy.js';
 import type { IAccess, ISecurityUser } from './SecurityPolicy.js';
+import { anyRequestRules, requestAnswer, seeAllowRules } from '../rules/requests.js';
 
 type SecureUser = { userName?: string; userGroups?: string[]; isAdmin(): boolean };
 
@@ -38,15 +39,31 @@ export class CaseAccess {
         if (this._policy?.definitionsPath !== folder) this._policy = new SecurityPolicy(folder, this.server.appDelegate);
         return this._policy;
     }
-    /** Whether security policies decide here. */
-    get on(): boolean { return this.policy.on; }
+    /** Whether security decides here: the security tables (security/), or a policy's request rules (allow, deny). */
+    get on(): boolean { return this.policy.on || this.rulesOn; }
+    /** Whether a policy of the models folder answers requests (Policies' rules: `When someone asks to ...`). */
+    get rulesOn(): boolean { return anyRequestRules(this.server.configuration?.definitionsPath); }
 
-    /** What this user may do with the case, or with one of its tasks (`task.elementId`). */
+    /**
+     * What this user may do with the case, or with one of its tasks (`task.elementId`): the security tables' answer (or
+     * full access without them); then the policies' see rules: a deny hides the case, an allow shows it, and where a
+     * policy allows only some, the others do not see it (as the case list's query says).
+     */
     async decide(user: SecureUser, instance, task?: { elementId: string; itemId?: string }): Promise<IAccess> {
-        if (!this.on) return FULL_ACCESS;
-        const errors: string[] = [];
-        const access = await this.policy.decide(securityUser(user), instance, task, errors);
-        for (const error of errors) this.server.logger?.log?.(`security policy: ${error}`);
+        let access = FULL_ACCESS;
+        if (this.policy.on) {
+            const errors: string[] = [];
+            access = await this.policy.decide(securityUser(user), instance, task, errors);
+            for (const error of errors) this.server.logger?.log?.(`security policy: ${error}`);
+        }
+        if (!this.rulesOn || !instance) return access;
+        const asker = securityUser(user);
+        if (asker.unrestricted) return access;
+        const answer = await requestAnswer(this.server, asker, instance, 'see');
+        const sees = answer?.answer === 'deny' ? false : answer?.answer === 'allow' ? true
+            : !seeAllowRules(this.server.configuration?.definitionsPath, instance);
+        if (!sees) return { ...access, see: 'none' };
+        if (answer?.answer === 'allow' && access.see === 'none') return { ...access, see: 'full' };
         return access;
     }
 
@@ -55,7 +72,7 @@ export class CaseAccess {
      * so a list reads fewer cases before asking the policy for each; null when off, or any case may be seen.
      */
     async seeQuery(user: SecureUser): Promise<object | null> {
-        if (!this.on) return null;
+        if (!this.policy.on) return null;
         const dir = this.server.configuration?.definitionsPath;
         let models: string[] = [];
         try { models = fs.readdirSync(dir).filter(f => f.endsWith('.bpmn')).map(f => f.slice(0, -'.bpmn'.length)); } catch { /* none */ }
@@ -158,7 +175,7 @@ export class CaseAccess {
             completedBy: item.status === 'end' ? item.userName ?? null : null,
             who: [] as any[],
         }));
-        if (!this.on) return { on: false, cases: [], tasks };
+        if (!this.policy.on) return { on: false, cases: [], tasks };
         const answers = await this.policy.whoMay(instance, { ...directory, users: (directory.users ?? []).map(u => ({ userName: u.userName, userGroups: u.userGroups ?? [] })) });
         const dataOf = (access: IAccess) => access.data.all ? 'all' : [access.data.forms ? 'what forms entered' : null, ...access.data.paths].filter(Boolean).join(', ') || 'none';
         const rulesOf = (rules: IAccess['rules']) => [...new Set(rules.map(r => `${r.policy} ${r.rule}`))].join('; ');

@@ -138,7 +138,8 @@ export class WebApp {
 		// `policies`, one add-on before 3.7.5: any of the three it became (an application's own pages may ask for it)
 		app.locals.addOnOn = (name: string) => {
 			addOnsOn ??= new Set(addOnsOf(this.bpmnServer).map(a => a.name));
-			return name === 'policies' ? ['assignment', 'notification', 'security'].some(n => addOnsOn.has(n)) : addOnsOn.has(name);
+			// assignment, notification, security, rules: parts of the Policies add-on since 3.8 (a page may still ask by them)
+			return ['assignment', 'notification', 'security', 'rules'].includes(name) ? addOnsOn.has('policies') || addOnsOn.has(name) : addOnsOn.has(name);
 		};
 		// first: every request has a correlation id, for what it logs and calls (routes/middleware/correlation.ts)
 		app.use(correlation());

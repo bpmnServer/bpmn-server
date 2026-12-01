@@ -317,6 +317,13 @@ features:
     docs: [docs/design/add-ons.md, docs/design/context-object.md, docs/docs/add-ons/assignment.md, docs/docs/add-ons/security.md, docs/docs/add-ons/notification.md, docs/docs/add-ons/labels.md, docs/docs/add-ons/forms.md, docs/docs/add-ons/modeling.md, docs/docs/add-ons/ai.md]
     code: [packages/bpmn-server/src/engine/AddOns.ts, packages/bpmn-server/src/engine/Context.ts, packages/bpmn-server/src/API/API.ts, packages/bpmn-server/src/elements/FormRules.ts, packages/bpmn-web/src/addons/index.ts, packages/bpmn-server/src/common/DefaultConfiguration.ts]
     tests: [packages/bpmn-server/test/add-ons.test.mjs, packages/bpmn-server/test/context.test.mjs, apps/testSampleApp/test/web/add-ons.test.mjs, apps/testSampleApp/test/ui/modeler-add-ons.test.mjs]
+  - id: work-rules
+    area: modeling
+    name: "Work rules"
+    what: "A process's rules in plain English (<Model name>.rules, common.rules): When an event or a time, conditions, Then actions: assign, offer, escalate (the next level), due date, priority, follow-up, tell, remind, set, record; people by relation or by criteria (group, license, skill, area, validity, availability, the fewest open tasks, nearest) from the application's people(); definitions (people, conditions, calculations, tables); decision tables in a rule or a named DMN; the more specific rule wins; times kept in wf_rule_timers and fired when still due; checked with the model; tested on their own (<Model name>.rules.feature: made-up people and case, a clock that moves, coverage). Working days are Monday to Friday; the business calendar is future. Built on the scheduling-performance branch; its tests are written, not run yet."
+    docs: [docs/docs/add-ons/rules.md, docs/design/work-rules.md]
+    code: [packages/bpmn-server/src/addons/rules/index.ts, packages/bpmn-server/src/addons/rules/language.ts, packages/bpmn-server/src/addons/rules/evaluate.ts, packages/bpmn-server/src/addons/rules/runner.ts, packages/bpmn-server/src/addons/rules/testing.ts, packages/bpmn-server/src/addons/rules/time.ts]
+    tests: [packages/bpmn-server/test/work-rules.test.mjs]
   - id: assignment-policies
     area: modeling
     name: "Assignment policies"

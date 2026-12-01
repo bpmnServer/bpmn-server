@@ -1,56 +1,31 @@
 /**
- * The add-ons bpmn-server comes with (engine/AddOns.ts), and which are on. Each is apart from the others; this is where
- * they are put together. The application's `app-config.json` says which are on (`{ "addOns": ["assignment"] }`); with
- * no file, or no `addOns` in it, every one is on, so an application written before keeps what it had. `policies`, one
- * add-on before 3.7.5, names the three it became: Assignment, Notifications, Access Control (security).
+ * The add-ons the host comes with (docs/design/add-ons.md: the engine has none; the host houses them and the engine calls
+ * back), and which are on. Each is apart from the others; this is where they are put together. The application's
+ * `app-config.json` says which are on (`{ "addOns": ["policies", "labels"] }`); with no file, or no `addOns` in it,
+ * every one is on, so an application written before keeps what it had. `assignment`, `notification`, `security` and
+ * `rules`, each an add-on before 3.8, are parts of one now: Policies.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import type { IAddOn, IAddOnManifest } from 'bpmn-server';
-import { assignmentAddOn, assignmentManifest } from './assignment/index.js';
-import { notificationAddOn, notificationManifest } from './notification/index.js';
-import { securityAddOn, securityManifest } from './security/index.js';
+import { policiesAddOn, policiesManifest, POLICY_PARTS, assignmentAddOn, notificationAddOn, securityAddOn } from './policies/index.js';
 import { labelsAddOn, labelsManifest } from './labels/index.js';
 import { formsAddOn, formsManifest } from './forms/index.js';
 import { modelingAddOn, modelingManifest } from './modeling/index.js';
 import { aiAddOn, aiManifest } from './ai/index.js';
 
-export * from './assignment/index.js';
-export * from './notification/index.js';
-export * from './security/index.js';
-export * from './basics/actors.js';
-export { registerPolicyBasics } from './basics/index.js';
-export { movePolicyFolder, OLD_POLICIES_FOLDER } from './basics/folders.js';
-export type { PolicyKind } from './basics/folders.js';
+export * from './policies/index.js';
 export * from './labels/index.js';
 export * from './forms/index.js';
 export * from './modeling/index.js';
 export * from './ai/index.js';
 
-/** The policies' three add-ons, in the order they are registered: who works on a task is decided before anyone is told. */
-export const POLICY_ADD_ONS = ['assignment', 'notification', 'security'];
-
-/** @deprecated the three add-ons' manifests together: what `policies` was before 3.7.5 */
-export const policiesManifest: IAddOnManifest = {
-    name: 'policies', title: 'Policies',
-    description: 'Before 3.7.5, one add-on: now Assignment, Notifications and Access Control, each its own. Named in app-config.json, it is the three.',
-    attributes: [...new Set([assignmentManifest, notificationManifest, securityManifest].flatMap(m => m.attributes ?? []))],
-    settings: [],
-} as IAddOnManifest;
-
-/** @deprecated the three add-ons, registered together: what `policies` was before 3.7.5 */
-export const policiesAddOn: IAddOn = {
-    name: 'policies',
-    register(server) {
-        for (const part of [assignmentAddOn, notificationAddOn, securityAddOn]) part.register(server);
-    },
-};
+/** @deprecated the parts of the Policies add-on, by the names they had as add-ons (before 3.8) */
+export const POLICY_ADD_ONS = POLICY_PARTS;
 
 /** Every add-on bpmn-server comes with, by name, and its manifest (read even when it is off). */
 const AVAILABLE: { addOn: IAddOn; manifest: IAddOnManifest }[] = [
-    { addOn: assignmentAddOn, manifest: assignmentManifest },
-    { addOn: notificationAddOn, manifest: notificationManifest },
-    { addOn: securityAddOn, manifest: securityManifest },
+    { addOn: policiesAddOn, manifest: policiesManifest },
     { addOn: labelsAddOn, manifest: labelsManifest },
     { addOn: formsAddOn, manifest: formsManifest },
     { addOn: modelingAddOn, manifest: modelingManifest },
@@ -91,12 +66,15 @@ function optionOn(manifest: IAddOnManifest): boolean {
     return !(manifest.partOf && manifest.name === 'forms' && /^(false|off|0|no)$/i.test(String(process.env.EXTENDED_FORMS ?? '').trim()));
 }
 
-/** The names an app-config.json's `addOns` means: `policies` (before 3.7.5) is the three it became. */
+/** The names an app-config.json's `addOns` means: a part of Policies (assignment, notification, security, rules) is Policies. */
 export function addOnNames(names: string[]): string[] {
-    return [...new Set(names.flatMap(n => n === 'policies' ? POLICY_ADD_ONS : [n]))];
+    return [...new Set(names.map(n => POLICY_PARTS.includes(n) ? 'policies' : n))];
 }
 
-/** The policies' add-ons, alone (Assignment, Notifications, Access Control): what a server had before `app-config.json`. */
+/** The Policies add-on alone: what a server had before `app-config.json`. */
 export function policyAddOns(): IAddOn[] {
-    return [assignmentAddOn, notificationAddOn, securityAddOn];
+    return [policiesAddOn];
 }
+
+/** @deprecated each part of Policies as it was an add-on before 3.8 (Assignment, Notifications, Access Control) */
+export const policyParts = () => [assignmentAddOn, notificationAddOn, securityAddOn];
