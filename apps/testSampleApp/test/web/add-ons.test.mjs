@@ -27,21 +27,20 @@ test('none on: the menu has no Notifications; on the Settings page each add-on\'
     assert.ok(!home.text.includes('href="/dashboard/notifications"'), 'Notifications are the Notifications add-on\'s');
     const settings = (await admin.get('/dashboard/settings')).text;
     // an add-on's area is there, marked off, with nothing of what it has (its policies) while it is off
-    const card = settings.split('data-addon="assignment">')[1].split('Set up')[0];
+    const card = settings.split('data-addon="policies">')[1].split('Set up')[0];
     assert.match(card, /aria-label="Off"/, 'its card says it is off');
-    assert.doesNotMatch(card, /polic/);
-    const area = (await admin.get('/dashboard/settings/assignment')).text;
+    const area = (await admin.get('/dashboard/settings/policies')).text;
     assert.match(area, /Its settings are kept while it is off/);
-    assert.doesNotMatch(area, /<dt>Assignment policies<\/dt>/);
+    assert.doesNotMatch(area, /<dt>Policies<\/dt>/);
     // the roles are the server's: their area whichever add-ons are on
     assert.ok(settings.includes('<a class="integration-card" href="/dashboard/settings/roles" id="roles">'));
     assert.match((await admin.get('/dashboard/settings/roles')).text, /<dt>Roles<\/dt>/);
-    // the Policies add-on, before 3.7.5: its area now Assignment's
-    const old = await admin.get('/dashboard/settings/policies');
+    // Assignment, an add-on of its own in 3.7.5: a part of Policies since 3.8
+    const old = await admin.get('/dashboard/settings/assignment');
     assert.equal(old.status, 301);
-    assert.equal(old.location, '/dashboard/settings/assignment');
+    assert.equal(old.location, '/dashboard/settings/policies');
     // Extended Forms is part of Model Options: no card of its own
-    for (const name of ['assignment', 'notification', 'security', 'labels', 'modeling', 'ai'])
+    for (const name of ['policies', 'labels', 'modeling', 'ai'])
         assert.match(settings.split(`data-addon="${name}">`)[1].split('Set up')[0], /aria-label="Off"/, `${name} off`);
     assert.ok(!settings.includes('data-addon="forms"'), 'Extended Forms: on the Model Options card');
 });
@@ -52,7 +51,7 @@ test('none on: the editor is told so, and has no Test or History tab', async () 
     assert.equal(page.status, 200, why(page));
     const options = optionsOf(page.text);
     assert.deepEqual(options.addOns, []);
-    assert.deepEqual(options.manifests.map(m => m.name), ['assignment', 'notification', 'security', 'labels', 'forms', 'modeling', 'ai'], 'every one\'s manifest, for the report');
+    assert.deepEqual(options.manifests.map(m => m.name), ['policies', 'labels', 'forms', 'modeling', 'ai'], 'every one\'s manifest, for the report');
     assert.ok(!page.text.includes('id="js-tab-test"'), 'no Test tab');
     assert.ok(!page.text.includes('id="js-tab-history"'), 'no History tab: no versions kept');
 });

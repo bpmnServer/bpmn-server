@@ -120,6 +120,22 @@
       ],
       "x-restart": false
     },
+    "RULES_POLL_SECONDS": {
+      "description": "How often the policies' timers are checked, in seconds (docs/design/work-rules-syntax.md): a rule's time (2 days after it was created, before due, month end) fires at most this late. Default 60",
+      "x-where": "env",
+      "x-group": "access",
+      "type": "integer",
+      "minimum": 1,
+      "x-restart": true
+    },
+    "HUNG_AFTER_MINUTES": {
+      "description": "A step started and not finished (status start) this many minutes ago is hung: the policies' `When the case is hung` rules are told, once, and its Rationale says so. Default 10",
+      "x-where": "env",
+      "x-group": "access",
+      "type": "integer",
+      "minimum": 0,
+      "x-restart": false
+    },
     "SECURITY_POLICY": {
       "description": "Security policies (docs/design/security-policies.md): unset, they are on when the models folder has `security/`; `default` turns them on with the built-in default policy; `off` turns them off",
       "x-where": "env",

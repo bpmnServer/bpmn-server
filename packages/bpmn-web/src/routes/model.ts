@@ -11,7 +11,7 @@ import path from 'node:path';
 import { layoutModel } from './layout.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 
-import { movePolicyFolder } from '../index.js';
+import { movePolicyFolder, rulePolicyNames, policyFileOf, testRules, compileRules, commonRules, POLICY_POOL } from '../index.js';
 import type { PolicyKind } from '../index.js';
 import { BPMNServer, BPMNAdminAPI, verifyModel, Definition, policyNames, evaluatePolicy, isExpression, POLICIES_FOLDER, POLICY_FIELDS, SecurityPolicy, SECURITY_FOLDER, decisionContext, actorsOf, NOTIFICATION_FOLDER, notificationPolicyNames } from '../index.js';
 import { Common } from './common.js';
@@ -615,7 +615,7 @@ export class Model extends Common {
 
         // each kind of policy is its add-on's (docs/design/add-ons.md: assignment, security, notification): off, its pages
         // and calls are not there
-        router.use(['/policies', '/policy', ...Object.keys(OTHER_POLICIES).map(kind => `/${kind}-policy`)], (request, response, next) => {
+        router.use(['/policies', '/policy', '/rules-policy', ...Object.keys(OTHER_POLICIES).map(kind => `/${kind}-policy`)], (request, response, next) => {
             const kind = /\/policies\b/.test(request.originalUrl) ? String(request.query.kind ?? 'assignment')
                 : /\/(\w+)-policy\b/.exec(request.originalUrl)?.[1] ?? 'assignment';
             return request.app.locals.addOnOn?.(kind) === false ? response.status(404).send(`The ${kind} add-on is off (app-config.json)`) : next();
@@ -625,6 +625,9 @@ export class Model extends Common {
         router.get('/policies', awaitHandlerFactory(async (request, response) => {
             const folder = bpmnServer.configuration.definitionsPath;
             const kind = String(request.query.kind ?? 'assignment');
+            // the policies since 3.8: policies/<Name>.rules (owf:policy), each with its text
+            if (kind === 'rules')
+                return response.json({ kind, policies: rulePolicyNames(folder).map(name => ({ name, text: FS.readFileSync(policyFileOf(folder, name), 'utf8') })) });
             if (kind !== 'assignment') {
                 const other = OTHER_POLICIES[kind];
                 if (!other) return response.status(400).json({ error: `kind is assignment, ${Object.keys(OTHER_POLICIES).join(' or ')}` });
@@ -682,6 +685,65 @@ export class Model extends Common {
                 response.json({ results: await runDecisionTestsInEngine(bpmnServer, `${other.folder}/${name}.dmn.xml`, tests) });
             }));
         }
+
+        // ---- the policies since 3.8 (docs/design/work-rules-syntax.md): policies/<Name>.rules and its tests
+        // (<Name>.rules.feature), edited as text on their own page; Save checks it, Test runs its scenarios
+        const featureFileOf = (name: string) => policyFileOf(bpmnServer.configuration.definitionsPath, name).replace(/\.rules$/, '.rules.feature');
+        const starterPolicy = (name: string) => `Policy: ${name}
+
+  Rule: Who does it
+    When the task is created
+    Then assign it to the requester's manager
+    And set dueDate to 2 working days
+`;
+        const starterFeature = (name: string) => `Feature: ${name}
+  Background:
+    Given the people:
+      | name | groups   | manager |
+      | Ann  | Staff    | Bob     |
+      | Bob  | Managers |         |
+
+  Scenario: It goes to the requester's manager
+    Given a task with "requester" = "Ann"
+    When the task is created
+    Then it is assigned to "Bob"
+`;
+        router.get('/rules-policy/:policy', awaitHandlerFactory(async (request, response) => {
+            const name = request.params.policy;
+            if (!isSafeModelName(name)) return response.status(400).send('Invalid policy name');
+            const file = policyFileOf(bpmnServer.configuration.definitionsPath, name);
+            const exists = FS.existsSync(file);
+            response.render('rules-policy', {
+                name, exists, file: `${POLICY_POOL}/${name}.rules`,
+                text: exists ? FS.readFileSync(file, 'utf8') : starterPolicy(name),
+                feature: FS.existsSync(featureFileOf(name)) ? FS.readFileSync(featureFileOf(name), 'utf8') : starterFeature(name),
+            });
+        }));
+        /** Saves the policy and its tests: { text, feature }; answers its problems (a line, a message). */
+        router.post('/rules-policy/:policy', awaitHandlerFactory(async (request, response) => {
+            const name = request.params.policy;
+            if (!isSafeModelName(name)) return response.status(400).json({ error: 'Invalid policy name' });
+            const { text, feature } = request.body ?? {};
+            if (typeof text !== 'string') return response.status(400).json({ error: 'text: the policy' });
+            const folder = bpmnServer.configuration.definitionsPath;
+            FS.mkdirSync(path.join(folder, POLICY_POOL), { recursive: true });
+            FS.writeFileSync(policyFileOf(folder, name), text);
+            if (typeof feature === 'string') FS.writeFileSync(featureFileOf(name), feature);
+            response.json({ saved: `${POLICY_POOL}/${name}.rules`, problems: compileRules(text, name, commonRules(folder)).problems });
+        }));
+        /** Runs the policy's tests: what it has saved, or { text, feature } given. */
+        router.post('/rules-policy/:policy/test', awaitHandlerFactory(async (request, response) => {
+            const name = request.params.policy;
+            if (!isSafeModelName(name)) return response.status(400).json({ error: 'Invalid policy name' });
+            const folder = bpmnServer.configuration.definitionsPath;
+            const file = policyFileOf(folder, name);
+            const text = typeof request.body?.text === 'string' ? request.body.text : FS.existsSync(file) ? FS.readFileSync(file, 'utf8') : null;
+            const feature = typeof request.body?.feature === 'string' ? request.body.feature : FS.existsSync(featureFileOf(name)) ? FS.readFileSync(featureFileOf(name), 'utf8') : null;
+            if (text == null || feature == null) return response.status(404).json({ error: `No ${POLICY_POOL}/${name}.rules or its .rules.feature` });
+            const commonFile = path.join(folder, 'common.rules');
+            const result = await testRules({ rules: text, feature, file: name, decisionsFolder: folder, common: FS.existsSync(commonFile) ? FS.readFileSync(commonFile, 'utf8') : null });
+            response.json(result);
+        }));
 
         router.get('/policy/:policy', awaitHandlerFactory(async (request, response) => {
             const name = request.params.policy;

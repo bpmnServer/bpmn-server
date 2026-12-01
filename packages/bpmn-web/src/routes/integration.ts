@@ -466,7 +466,14 @@ export function summaryOf(id: string, info: any, settings: any[]): { lines: stri
             return { lines: [count(roles.list?.length ?? 0, 'role')],
                 attention: roles.unlisted?.length ? `${count(roles.unlisted.length, 'role')} used but not listed` : undefined };
         }
-        // the policies' add-ons: what each has, known while it is on
+        // Policies (one add-on since 3.8): its policies, and the decision tables of before where there are any
+        case 'policies': {
+            if (!info.policies) return { lines: [] };
+            const tables = (info.assignment?.length ?? 0) + (info.security?.length ?? 0) + (info.notification?.length ?? 0);
+            return { lines: [count(info.policies.length, 'policy', 'policies'), ...(tables ? [count(tables, 'decision table of before 3.8', 'decision tables of before 3.8')] : []),
+                `Delivered by ${info.notify ? 'the application' : 'email'}; ${count(info.total ?? 0, 'notification')} kept`] };
+        }
+        // the policies' add-ons before 3.8: what each has, known while it is on
         case 'assignment':
             return { lines: info.assignment ? [count(info.assignment.length, 'assignment policy', 'assignment policies')] : [] };
         case 'security':

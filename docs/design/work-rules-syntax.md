@@ -1,17 +1,16 @@
 # Work Rules: syntax and testing
 
 *2026-12-01. Companion to [work-rules.md](work-rules.md) (the design); the user page is
-[docs/docs/add-ons/rules.md](../docs/add-ons/rules.md).*
+[docs/docs/add-ons/policies.md](../docs/add-ons/policies.md).*
 
 ## Status
 
-One policy language covers who does a task, by when, who is told, and what happens when it is late. There are no policy
-types: assignment, scheduling, reminders, escalation and notification are all just rules.
-
-- **Built** on the `scheduling-performance` branch (Work Rules add-on). Not released; 3.7.5 and 3.7.6 have none of it.
-- **Tests written, not run yet.**
-- **Moving:** the add-on is still in bpmn-server on its branch. Under the add-ons-in-host decision
-  ([add-ons.md](add-ons.md)) it moves to bpmn-web when that branch is rebased.
+**Built on the `policies` branch (3.8)**, as the Policies add-on of the host (`packages/bpmn-web/src/addons/policies`):
+the user page [docs/docs/add-ons/policies.md](../docs/add-ons/policies.md) is the current specification (policies in
+`policies/<Name>.rules` attached with `owf:policy`, never naming a task; timers with `itemId`, `timeDue`, `policyId`,
+`ruleId`, `cancelEvent`, `action`; the Rationale; allow and deny). This page is the design as it was first written; where
+they differ, the user page holds. Tested: `packages/bpmn-server/test/work-rules.test.mjs`,
+`apps/testSampleApp/test/custom/policies.test.ts` and `apps/testSampleApp/processes/policies/*.rules.feature`.
 
 ## The policy file
 

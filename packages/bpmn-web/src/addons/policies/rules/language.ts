@@ -283,7 +283,7 @@ const CRITERIA: [RegExp, (m: RegExpExecArray, terms: Set<string>) => Criterion |
     [new RegExp(`^covering ${VALUE}`, 'i'), m => ({ c: 'covering', v: m[1] })],
     [new RegExp(`^with no conflict with ${VALUE}`, 'i'), m => ({ c: 'noConflict', v: m[1] })],
     [new RegExp(`^with a valid ([a-z][a-z -]*?) on ${VALUE}`, 'i'), m => ({ c: 'valid', attr: m[1].trim(), at: m[2] })],
-    [new RegExp(`^who can come before ${VALUE}`, 'i'), m => ({ c: 'before', at: m[1] })],
+    [new RegExp(`^(?:who )?can come before ${VALUE}`, 'i'), m => ({ c: 'before', at: m[1] })],
     [new RegExp(`^available on ${VALUE}`, 'i'), m => ({ c: 'available', at: m[1] })],
     [/^who can start today/i, () => ({ c: 'today' })],
     [/^senior\b/i, () => ({ c: 'senior' })],
@@ -313,7 +313,7 @@ export function parseCriteria(text: string, terms: Set<string>): Criterion[] | n
             break;
         }
         if ((m = /^if\s+(.+?)(?=,\s*(?:who|with|covering|certified|licensed|preferring|nearest)\b|$)/i.exec(rest)) && found.length) {
-            const condition = parseCondition(m[1], terms, new Set());
+            const condition = parseCondition(m[1], terms, compiling.keys, compiling.values);
             if (!condition) return null;
             found[found.length - 1].if = condition;
             rest = rest.slice(m[0].length);
@@ -335,6 +335,9 @@ export function parseCriteria(text: string, terms: Set<string>): Criterion[] | n
     }
     return found;
 }
+
+/** The defined conditions and values of the policy being compiled: what a criterion's `, if ...` may name. */
+const compiling: { keys: Set<string>; values: Set<string> } = { keys: new Set(), values: new Set() };
 
 const OPS: [RegExp, CondSpec['is'] extends any ? any : never][] = [
     [/^is not\s+/i, 'is not'], [/^is more than\s+/i, 'more'], [/^is less than\s+/i, 'less'],
@@ -583,6 +586,8 @@ export function compileRules(text: string, file = 'rules', common?: RuleSet | nu
 
     const definitions = new Map<string, RuleDefinition>(common ? [...common.definitions] : []);
     const own = new Set<string>();
+    compiling.keys = conditionKeys;
+    compiling.values = valueTerms;
     for (const { d } of named) {
         const made = parseDefinition(d, peopleTerms, conditionKeys, valueTerms);
         if ('error' in made) { say(d.line, made.error); continue; }
@@ -606,9 +611,9 @@ export function compileRules(text: string, file = 'rules', common?: RuleSet | nu
             if (step.keyword === 'When') { say(step.line, `rule "${r.name}": one When per rule`); ok = false; continue; }
             if (step.keyword === 'Then') then = true;
             if (!then && (step.keyword === 'And' || step.keyword === 'If')) {
+                if (/working hours/i.test(step.text)) { say(step.line, 'working hours need the business calendar, which is future'); ok = false; continue; }
                 const condition = parseCondition(step.text, peopleTerms, conditionKeys, valueTerms);
                 if (!condition) { say(step.line, `rule "${r.name}": "${clean(step.text)}" is not a condition the rules know`); ok = false; continue; }
-                if (/outside working hours/i.test(step.text)) { say(step.line, 'working hours need the business calendar, which is future'); ok = false; continue; }
                 conditions.push(condition);
                 conditionTexts.push(clean(step.text));
                 continue;

@@ -28,7 +28,15 @@ export const owf = {
             ]
         },
         {
-            // a user task's assignment policy (addons/assignment/AssignmentPolicy.ts)
+            // the policies a user task or a process attaches (addons/policies, docs/design/work-rules-syntax.md):
+            // policies/<Name>.rules, comma-separated
+            name: 'Policies',
+            isAbstract: true,
+            extends: ['bpmn:Process', 'bpmn:UserTask'],
+            properties: [{ name: 'policy', isAttr: true, type: 'String' }]
+        },
+        {
+            // a user task's assignment policy (addons/policies/assignment/AssignmentPolicy.ts), before 3.8
             name: 'AssignmentPolicy',
             isAbstract: true,
             extends: ['bpmn:UserTask'],

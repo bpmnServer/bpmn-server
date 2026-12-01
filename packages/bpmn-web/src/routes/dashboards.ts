@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
+import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, rulePolicyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -943,6 +943,10 @@ export class Dashboards extends Common {
             // the Security area: what each role may do on this server now, and the restrictions that take a right
             // from everyone (userAccess/roles.ts, docs/design/security-profiles.md)
             info.secure = rolePermissions(rolesStore().names, SecureUser.granted);
+            // Policies (one add-on since 3.8): its policies (policies/*.rules), the decision tables of before, the notifications
+            if (addOnsRunning.includes('policies'))
+                info.policies = { policies: rulePolicyNames(dir), assignment: policyNames(dir), security: security.names(), securityOn: security.on,
+                    notification: notificationPolicyNames(dir), byStatus, total: notifications.length, notify: methods.includes('notify') };
             if (addOnsRunning.includes('assignment')) info.assignment = { assignment: policyNames(dir) };
             if (addOnsRunning.includes('security')) info.security = { security: security.names(), securityOn: security.on };
             if (addOnsRunning.includes('notification'))
@@ -982,10 +986,12 @@ export class Dashboards extends Common {
             message: req.query.message,
         });
         // what was /dashboard/integration before 3.7.5, and its areas now an add-on's or renamed
-        const MOVED: Record<string, string> = { notifications: 'notification', policies: 'assignment', forms: 'modeling' };
+        // assignment, notification and security, three add-ons from 3.7.5, are parts of Policies since 3.8 (and the rules)
+        const MOVED: Record<string, string> = { notifications: 'policies', assignment: 'policies', notification: 'policies', security: 'policies', rules: 'policies', forms: 'modeling' };
         router.get(['/integration', '/integration/:point'], (req, res) => res.redirect(301, '/dashboard/settings' + (req.params.point ? '/' + (MOVED[String(req.params.point)] ?? req.params.point) : '')));
-        // the Policies add-on, before the three it became; and Notifications, its area before
-        router.get(['/settings/notifications', '/settings/policies', '/settings/forms'], (req, res) => res.redirect(301, '/dashboard/settings/' + MOVED[req.path.split('/').pop()]));
+        // Policies' parts, each an add-on in 3.7.5; Notifications, its area before; Extended Forms, Model Options' now
+        router.get(['/settings/notifications', '/settings/assignment', '/settings/notification', '/settings/security', '/settings/rules', '/settings/forms'],
+            (req, res) => res.redirect(301, '/dashboard/settings/' + MOVED[req.path.split('/').pop()]));
         // the overview: each point, what it has in a few words, and the add-ons; and one point's page, its settings
         router.get('/settings', mayIntegrate, handler(async (req, res) => settingsPage(req, res, await integrationPoints(req))));
         // an administrator turns add-ons on and off: app-config.json, read when the server restarts

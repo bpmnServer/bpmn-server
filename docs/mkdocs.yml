@@ -192,6 +192,7 @@ nav:
   - 'Example: Buy Used Car, three ways': examples/buy-used-car.md
 
 - Add-ons:
+  - Policies: add-ons/policies.md
   - Assignment: add-ons/assignment.md
   - Assignment policies: assignment-policies.md
   - Notifications: add-ons/notification.md
@@ -201,7 +202,6 @@ nav:
   - Model Options: add-ons/modeling.md
   - Extended Forms: add-ons/forms.md
   - AI Agents: add-ons/ai.md
-  - Work Rules: add-ons/rules.md
 
 - Operate:
   - Installation: setup.md

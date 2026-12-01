@@ -575,6 +575,15 @@ block dash
             +connectors(point.info)
           when 'roles'
             +roles(point.info)
+          when 'policies'
+            if point.info.policies
+              +policyList('Policies', point.info.policies)
+              if point.info.assignment && point.info.assignment.length
+                +policyList('Assignment tables (before 3.8)', point.info.assignment)
+              if point.info.security && point.info.security.length
+                +policyList('Security tables (before 3.8)', point.info.security, point.info.securityOn ? 'on' : 'off')
+              if point.info.notification
+                +notifications(point.info)
           when 'assignment'
             if point.info.assignment
               +policyList('Assignment policies', point.info.assignment)

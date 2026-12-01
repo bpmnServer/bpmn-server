@@ -1,0 +1,52 @@
+extends layout
+
+//- A policy (policies/<Name>.rules) and its tests (<Name>.rules.feature), edited as text: Save checks the policy and
+//- says its problems by line; Test runs its scenarios (routes/model.ts, docs/design/work-rules-syntax.md)
+block content
+  .container-fluid.rules-policy
+    h3 Policy #{name}
+      small.text-muted.ms-2= file
+    if !exists
+      p.text-muted Not saved yet: a starting point below.
+    .row
+      .col-lg-6
+        label.form-label(for='policy-text') The policy
+        textarea#policy-text.form-control.font-monospace(rows='28', spellcheck='false')= text
+      .col-lg-6
+        label.form-label(for='policy-feature') Its tests: made-up people and a case, a clock that moves, what it decides
+        textarea#policy-feature.form-control.font-monospace(rows='28', spellcheck='false')= feature
+    .my-3
+      button#policy-save.btn.btn-primary(type='button') Save
+      button#policy-test.btn.btn-outline-secondary.ms-2(type='button') Test
+      span#policy-status.ms-3.text-muted
+    #policy-problems
+    #policy-results
+  script.
+    (function () {
+      const name = !{JSON.stringify(name)};
+      const base = '/model/rules-policy/' + encodeURIComponent(name);
+      const el = id => document.getElementById(id);
+      const body = () => JSON.stringify({ text: el('policy-text').value, feature: el('policy-feature').value });
+      const post = (url) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body() }).then(r => r.json());
+      const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const problems = list => el('policy-problems').innerHTML = !list || !list.length ? '' :
+        '<ul class="text-danger">' + list.map(p => '<li>line ' + p.line + ' (' + p.severity + '): ' + esc(p.message) + '</li>').join('') + '</ul>';
+      el('policy-save').onclick = async () => {
+        const answer = await post(base);
+        el('policy-status').textContent = answer.error ? answer.error : 'Saved ' + answer.saved + (answer.problems && answer.problems.length ? ', with problems' : '');
+        problems(answer.problems);
+      };
+      el('policy-test').onclick = async () => {
+        el('policy-status').textContent = 'Testing…';
+        const result = await post(base + '/test');
+        if (result.error) { el('policy-status').textContent = result.error; return; }
+        const passed = result.scenarios.filter(s => s.passed).length;
+        el('policy-status').textContent = passed + ' of ' + result.scenarios.length + ' scenarios pass';
+        problems(result.problems);
+        el('policy-results').innerHTML = '<table class="table table-sm"><tbody>' + result.scenarios.map(s =>
+          '<tr class="' + (s.passed ? 'table-success' : 'table-danger') + '"><td>' + (s.passed ? '✔' : '✖') + '</td><td>' + esc(s.name) +
+          (s.failures.length ? '<div class="small">' + s.failures.map(esc).join('<br>') + '</div>' : '') +
+          '<details class="small"><summary>what happened</summary>' + s.happened.map(esc).join('<br>') + '</details></td></tr>').join('') +
+          '</tbody></table>' + (result.notReached.length ? '<p class="text-muted small">Not reached by any scenario: ' + result.notReached.map(esc).join(', ') + '</p>' : '');
+      };
+    })();

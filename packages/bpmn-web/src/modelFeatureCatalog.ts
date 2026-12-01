@@ -290,6 +290,14 @@ export const MODEL_FEATURES: { id: string, name: string, area: string, xml: stri
         ]
     },
     {
+        "id": "policies",
+        "name": "Policies",
+        "area": "modeling",
+        "xml": [
+            "[owf:policy]"
+        ]
+    },
+    {
         "id": "assignment-policies",
         "name": "Assignment policies",
         "area": "modeling",

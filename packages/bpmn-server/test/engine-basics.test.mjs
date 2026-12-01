@@ -6,6 +6,7 @@ import {
   NoCacheManager, Logger, DefaultAppDelegate, ScriptHandler,
 } from '../dist/index.js';
 import { MemoryMongoDB } from './MemoryMongoDB.mjs';
+import { enabledAddOns } from '../../bpmn-web/dist/addons/index.js';
 
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,6 +36,8 @@ function makeServer() {
     dataStore: (s) => { const ds = new DataStore(s); ds.db = new MemoryMongoDB(ds.dbConfiguration, logger); return ds; },
     scriptHandler: () => new ScriptHandler(),
     cacheManager: (s) => new NoCacheManager(s),
+    // the host's add-ons, as bpmn-web gives them: a task's assignee and candidates are set by them as it starts
+    addOns: () => enabledAddOns(),
   });
   return new BPMNServer(configuration, logger, { cron: false });
 }

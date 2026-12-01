@@ -1,11 +1,12 @@
-// @features: work-rules
-// Work rules (docs/design/work-rules.md): a process's rules in plain English, compiled and checked, tested on their own
-// with made-up people and a clock that moves, and answering a running case's events and the times they wait for.
+// @features: policies
+// Policies (docs/design/work-rules-syntax.md): rules in plain English, compiled and checked, tested on their own with
+// made-up people and a clock that moves, and answering a running case's events, the times they wait for and requests.
+// A policy is policies/<Name>.rules, attached to a task or a process (owf:policy). The host's (bpmn-web) Policies add-on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { compileRules, testRules, addDuration, parseDuration, parseMoment, pollTimers, RULES_TIMERS } from '../dist/index.js';
+import { compileRules, testRules, addDuration, parseDuration, parseMoment, nextOccurrence, pollTimers, pendingTimers, timersFor, answerRequest } from './with-addons.mjs';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
 const LEAVE_RULES = `
@@ -88,6 +89,9 @@ test('a sentence the rules do not know is a problem on its line, never ignored',
   Rule: Every Monday
     When it is every Monday at 9:00
     Then tell "HR" "Weekly"
+  Rule: Allow outside a request
+    When the task "A" is created
+    Then allow
   Rule: Two events
     When the task "A" is created
     When the task "A" is completed
@@ -99,7 +103,7 @@ test('a sentence the rules do not know is a problem on its line, never ignored',
     const errors = set.problems.filter(p => p.severity === 'error');
     assert.ok(errors.some(p => p.line === 4 && /paint it blue/.test(p.message)), JSON.stringify(set.problems));
     assert.ok(errors.some(p => p.line === 7 && /business calendar/.test(p.message)), 'working hours: the calendar is future');
-    assert.ok(set.problems.some(p => p.severity === 'warning' && /schedule/.test(p.message)), 'a schedule is understood, not carried out yet');
+    assert.ok(errors.some(p => /allow and deny answer a request/.test(p.message)), 'allow outside a request');
     assert.ok(errors.some(p => /one When per rule/.test(p.message)));
     assert.ok(errors.some(p => /qualified technician/.test(p.message)), 'a term no definition names');
     assert.deepEqual(set.rules.map(r => r.name), ['Every Monday']);
@@ -262,7 +266,7 @@ ${TECHNICIANS}
     And it is Friday 15:00
     When the task "Visit" is created
     Then it is assigned to "Ana"
-    And it is due Monday 17:00
+    And it is due Monday 12 January 17:00
     And "charge" is 40
 
   Scenario: Away today, the other one; none, Dispatch
@@ -346,7 +350,7 @@ ${PEOPLE}
     const [s] = result.scenarios;
     assert.equal(s.passed, false);
     assert.match(s.failures[0], /assigned to Bob/);
-    assert.match(s.failures[1], /not one the rules tests know/);
+    assert.match(s.failures[1], /not one the policy tests know/);
 });
 
 test('a rule asks a DMN decision for who and when', async () => {
@@ -387,30 +391,30 @@ ${PEOPLE}
 // ---- with the engine
 
 const MODEL = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="Defs" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="Request" isExecutable="true">
     <bpmn:startEvent id="Start"><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
-    <bpmn:userTask id="Approve" name="Approve"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="Approve" name="Approve" owf:policy="Approval"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:userTask>
     <bpmn:endEvent id="End"><bpmn:incoming>f2</bpmn:incoming></bpmn:endEvent>
     <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Approve" /><bpmn:sequenceFlow id="f2" sourceRef="Approve" targetRef="End" />
   </bpmn:process>
 </bpmn:definitions>`;
 
 const ENGINE_RULES = `
-Rules: Request
+Policy: Approval
   Rule: Approval goes to the manager
-    When the task "Approve" is created
+    When the task is created
     Then assign it to the requester's manager
-    And it is due in 2 days
-    And it is high
+    And set dueDate to 2 days
+    And set priority to "high"
 
   Rule: Late approval goes up
-    When the task "Approve" is still not done 2 days after it was created
+    When the task is still not done 2 days after it was created
     Then escalate it to the senior manager
     And tell the manager "Passed on"
 
   Rule: Approved
-    When the task "Approve" is completed
+    When the task is completed
     Then tell the requester "Done"
 `;
 
@@ -423,7 +427,8 @@ const DIRECTORY = [
 async function engineWithRules(rules = ENGINE_RULES) {
     const dir = definitionsFolder();
     fs.writeFileSync(path.join(dir, 'Request.bpmn'), MODEL);
-    fs.writeFileSync(path.join(dir, 'Request.rules'), rules);
+    fs.mkdirSync(path.join(dir, 'policies'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'policies', 'Approval.rules'), rules);
     const notified = [];
     const made = await makeServer({ dir, services: { people: () => DIRECTORY } });
     made.server.appDelegate.notify = async n => { notified.push(n); };
@@ -447,10 +452,14 @@ test('with the engine: the task as it starts is assigned, due and prioritised by
 test('with the engine: a time a rule waits for is kept, and when it comes the task is escalated and the manager told', async () => {
     const { server: srv, notified } = await engineWithRules();
     const { id } = await srv.engine.start('Request', { requester: 'ann' }, null, 'ann');
-    const store = srv.documentStore ?? srv.dataStore.db;
-    const database = (srv.configuration?.database?.MongoDB ?? { db: 'bpmn' }).db ?? 'bpmn';
-    const timers = await store.find(database, RULES_TIMERS, { instanceId: id });
-    assert.ok(timers.some(t => t.rule === 'Late approval goes up' && t.status === 'pending'), JSON.stringify(timers));
+    const [started] = await srv.dataStore.findInstances({ id }, 'full');
+    const approve = started.items.find(i => i.elementId === 'Approve');
+    const timers = await pendingTimers(srv, [approve.id]);
+    const late = timers.find(t => t.ruleId === 'Late approval goes up');
+    assert.ok(late, JSON.stringify(timers));
+    assert.equal(late.policyId, 'Approval');
+    assert.deepEqual(late.cancelEvent, ['task.completed', 'task.cancelled', 'case.ended', 'case.cancelled', 'case.deleted']);
+    assert.deepEqual(late.action, ['escalate it to the senior manager', 'tell the manager "Passed on"']);
     // not yet
     assert.equal(await pollTimers(srv, new Date()), 0);
     // three days on
@@ -459,7 +468,7 @@ test('with the engine: a time a rule waits for is kept, and when it comes the ta
     const [instance] = await srv.dataStore.findInstances({ id }, 'full');
     const task = instance.items.find(i => i.elementId === 'Approve');
     assert.equal(task.assignee, 'carol');
-    assert.equal(task.escalations, 1);
+    assert.equal(task.vars?.policy?.escalations, 1, 'kept with the item, in its vars');
     assert.ok(notified.some(n => n.to.includes('bob') && n.message === 'Passed on' && n.rule === 'Late approval goes up'), JSON.stringify(notified));
     // fired once
     assert.equal(await pollTimers(srv, new Date(Date.now() + 3 * 86_400_000)), 0);
@@ -471,28 +480,126 @@ test('with the engine: a task completed before its time comes is not escalated; 
     const { id } = await srv.engine.start('Request', { requester: 'ann' }, null, 'ann');
     await srv.engine.invoke({ id, 'items.elementId': 'Approve' }, {}, 'bob');
     assert.ok(notified.some(n => n.to.includes('ann') && n.message === 'Done'), JSON.stringify(notified));
-    await pollTimers(srv, new Date(Date.now() + 3 * 86_400_000));
     const [instance] = await srv.dataStore.findInstances({ id }, 'full');
     const task = instance.items.find(i => i.elementId === 'Approve');
+    assert.deepEqual(await pendingTimers(srv, [task.id]), [], 'its completion cancelled its timer');
+    assert.equal(await pollTimers(srv, new Date(Date.now() + 3 * 86_400_000)), 0);
     assert.equal(task.assignee, 'bob', 'not escalated');
     assert.ok(!notified.some(n => n.message === 'Passed on'));
     await srv.shutdown();
 });
 
-test('with the engine: the model check reports the rules\' problems and the tasks the model does not have', async () => {
+test('with the engine: the model check reports a policy\'s problems, and a policy the models folder does not have', async () => {
     const { verifyModel } = await import('../dist/index.js');
-    const { server: srv, dir } = await engineWithRules(`Rules: Request
+    const { server: srv, dir } = await engineWithRules(`Policy: Approval
   Rule: Broken
-    When the task "Approve" is created
+    When the task is created
     Then paint it blue
-  Rule: Wrong task
-    When the task "Nope" is created
-    Then it is high
 `);
-    const result = await verifyModel(fs.readFileSync(path.join(dir, 'Request.bpmn'), 'utf8'), srv, 'Request');
-    const issues = JSON.stringify(result.issues);
+    const source = fs.readFileSync(path.join(dir, 'Request.bpmn'), 'utf8');
+    let issues = JSON.stringify((await verifyModel(source, srv, 'Request')).issues);
     assert.match(issues, /rules-problem/);
     assert.match(issues, /paint it blue/);
-    assert.match(issues, /rules-task-unknown/);
+    issues = JSON.stringify((await verifyModel(source.replace('owf:policy="Approval"', 'owf:policy="Nope"'), srv, 'Request')).issues);
+    assert.match(issues, /policy-unknown/);
+    assert.match(issues, /policies\/Nope\.rules/);
     await srv.shutdown();
+});
+
+// ---- the language since 3.8: one policy, no task named; times; requests
+
+test('the sentences of a policy: case events, a delay after any event, before due, times of the calendar, until, set, allow and deny', () => {
+    const set = compileRules(`Policy: P
+  Rule: a
+    When the case is cancelled
+    Then tell the requester "x"
+  Rule: b
+    When the case has an error
+    Then tell "admin" "x"
+  Rule: c
+    When the case is hung
+    Then tell "admin" "x"
+  Rule: d
+    When 2 days after the task is assigned
+    Then remind the assignee
+  Rule: e
+    When 1 day before the task is due
+    Then remind the assignee
+  Rule: f
+    When it is the last working day of the month at 17:00
+    Then remind the assignee
+  Rule: g
+    When the task is still not done 2 days after it was created, until it is reassigned
+    Then escalate it to the senior manager
+  Rule: h
+    When the task is created
+    Then set dueDate to 2 working days
+    And set priority to "urgent"
+  Rule: i
+    When someone asks to complete the task
+    And they are not the assignee
+    And they are not in "HR"
+    Then deny
+`, 'P');
+    assert.deepEqual(set.problems, []);
+    const when = Object.fromEntries(set.rules.map(r => [r.name, r.when]));
+    assert.deepEqual([when.a.what, when.b.what, when.c.what], ['cancelled', 'fails', 'stuck']);
+    assert.deepEqual([when.d.kind, when.d.after], ['after', { on: 'task', what: 'assigned' }]);
+    assert.equal(when.e.kind, 'dueIn');
+    assert.deepEqual([when.f.kind, when.f.schedule.every, when.f.schedule.at], ['schedule', 'month-end', '17:00']);
+    assert.deepEqual(when.g.until, ['task.reassigned']);
+    assert.deepEqual(set.rules.find(r => r.name === 'h').actions.map(a => [a.verb, a.value ?? a.in?.amount]), [['due', 2], ['priority', 'urgent']]);
+    assert.deepEqual([when.i.on, when.i.action], ['request', 'complete']);
+});
+
+test('the times of the calendar: the last working day of the month, every weekday', () => {
+    // Thursday 29 January 2026: the month ends on a Saturday, its last working day is Friday the 30th
+    const monthEnd = nextOccurrence({ every: 'month-end', at: '17:00' }, new Date(2026, 0, 29, 9, 0));
+    assert.deepEqual([monthEnd.getDate(), monthEnd.getMonth(), monthEnd.getHours()], [30, 0, 17]);
+    const next = nextOccurrence({ every: 'month-end', at: '17:00' }, monthEnd);
+    assert.deepEqual([next.getDate(), next.getMonth()], [27, 1], 'then the 27th of February (a Friday)');
+    const monday = nextOccurrence({ every: 'weekday', weekday: 1, at: '9:00' }, new Date(2026, 0, 5, 10, 0));
+    assert.deepEqual([monday.getDate(), monday.getHours()], [12, 9], 'past Monday 9:00: the next Monday');
+});
+
+test('a timer carries the events that cancel it, by its kind; until adds one; a case\'s end cancels them all', () => {
+    const set = compileRules(`Policy: T
+  Rule: not done
+    When the task is still not done 1 day after it was created, until it is reassigned
+    Then remind the assignee
+  Rule: not claimed
+    When the task is still not claimed 1 day after it was created
+    Then remind the assignee
+  Rule: due
+    When 1 day before the task is due
+    Then remind the assignee
+`, 'T');
+    const now = new Date(2026, 0, 5, 9, 0);
+    const task = { id: 't1', name: 'Approve', elementId: 'Approve', status: 'wait', createdAt: now, escalations: 0, dueDate: new Date(2026, 0, 7, 9, 0) };
+    const scope = { sets: [set], case: { id: 'c', process: 'P', data: {}, startedAt: now, status: 'running', tasks: [task] }, task, now, directory: { people: () => [] } };
+    const timers = Object.fromEntries(timersFor(scope, 'created', task).map(t => [t.ruleId, t]));
+    assert.deepEqual(timers['not done'].cancelEvent, ['task.completed', 'task.cancelled', 'task.reassigned', 'case.ended', 'case.cancelled', 'case.deleted']);
+    assert.ok(timers['not claimed'].cancelEvent.includes('task.claimed'));
+    assert.ok(timers.due.cancelEvent.includes('task.dueChanged'));
+    assert.equal(timers.due.timeDue.getDate(), 6, 'a day before Wednesday');
+    assert.ok(Object.values(timers).every(t => t.itemId === 't1' && t.policyId === 'T' && t.action.length));
+});
+
+test('a request: deny wins over allow; with no rule that answers, null', async () => {
+    const set = compileRules(`Policy: R
+  Rule: HR may
+    When someone asks to restart the case
+    And they are in "HR"
+    Then allow
+  Rule: not the requester
+    When someone asks to restart the case
+    And they are the requester
+    Then deny
+`, 'R');
+    const scope = (name, groups) => ({ sets: [set], case: { id: 'c', process: 'P', data: {}, requester: 'ann', startedAt: new Date(), status: 'running', tasks: [] },
+        task: null, now: new Date(), directory: { people: () => [] }, asker: { name, groups } });
+    assert.equal((await answerRequest(scope('hana', ['HR']), 'restart')).answer, 'allow');
+    assert.equal((await answerRequest(scope('ann', ['HR']), 'restart')).answer, 'deny', 'in HR and the requester: deny wins');
+    assert.equal((await answerRequest(scope('dave', ['Staff']), 'restart')).answer, null);
+    assert.equal((await answerRequest(scope('hana', ['HR']), 'complete')).answer, null, 'no rule answers complete');
 });

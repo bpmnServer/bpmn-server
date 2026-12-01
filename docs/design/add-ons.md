@@ -281,3 +281,10 @@ own tests, run with the engine alone.
 - Which package the add-ons ship in (see *Where an add-on lives*).
 - Whether actors stay standard, or the `owf:actor` naming belongs to the policies that read it.
 - What the minimal `init` preset includes: whether the workbench's My Work needs assignment to make sense.
+
+## 3.8: Policies, one add-on
+
+Assignment, Notifications, Access Control and the work rules are one add-on, Policies (`src/addons/policies`, one
+`addon.json`; their parts in its folder, the actors they share in `basics/`). One kind of policy, `policies/<Name>.rules`,
+attached with `owf:policy`, says who does a task, by when, who is told, what happens when it is late and who may see and
+do what; the decision tables of before still work. See [docs/docs/add-ons/policies.md](../docs/add-ons/policies.md).
