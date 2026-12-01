@@ -383,10 +383,111 @@ of this still has groups and managers, and the simple rules work.
 
 * **Checks** (as the model is saved): a sentence that matches nothing; a task or field name the model does not have; a group or
   service no one knows; two rules that conflict with no way to choose; a time rule on a task that can never wait.
-* **Tests:** the existing Gherkin scenarios, with time moved on: `@wait 2 days`, then `@check the task "Approve" is assigned to
-  "Carol"`, `@check "Bob" was told "..."`.
+* **Tests:** rules are tested **on their own**, with no model and no case (§7.1), then with the model through the existing Gherkin
+  scenarios.
 * **The Rationale** says, for every decision, the rule and why: *assigned to Carol: rule "Late approval goes up", still not done 2
   days after it was created; it beat rule "...".*
+
+### 7.1 Testing rules on their own
+
+A rules test makes up a case and people, sets the clock, raises events, and checks what the rules **decided**. No model runs and
+nothing is done: assigning, telling, retrying, calling a service are recorded for the test to check, not performed. `<Model
+name>.rules.feature` beside the rules.
+
+```gherkin
+Feature: Field Service rules
+
+  Background:
+    Given the people:
+      | name | groups      | covers      | certified for | safety license until | location     |
+      | Tom  | Technicians | 75001-75099 | X200, X300    | 2027-06-30           | 32.78,-96.80 |
+      | Ana  | Technicians | 75001-75099 | X200          |                      | 32.90,-96.70 |
+      | Raj  | Technicians | 76001-76099 | X200, X300    | 2026-12-31           | 32.75,-97.33 |
+    And the working hours are Monday to Friday, 8:00 to 17:00
+
+  Scenario: A premium gas repair goes to the nearest technician with a safety license
+    Given a case:
+      | postalCode | equipmentModel | equipmentType | contract | site         |
+      | 75010      | X200           | gas           | premium  | 32.80,-96.79 |
+    And it is Monday 10:00
+    When the task "Visit" is created
+    Then it is assigned to "Tom"
+    And it is due Monday 14:00
+    And the promised time is Monday 14:00
+    And a qualified technician is "Tom"
+    And rule "A repair goes to the nearest qualified technician" decided it
+
+  Scenario: Premium with no one in the region goes to the next one
+    Given a case:
+      | postalCode | equipmentModel | equipmentType | contract |
+      | 75010      | X300           | gas           | premium  |
+    And "Tom" is away today
+    And it is Monday 10:00
+    When the task "Visit" is created
+    Then it is assigned to "Raj"
+    And "Dispatch" is told "No technician in time for ${customer}; sent one from the next region"
+```
+
+**Many cases from a table of test data** (Gherkin's Scenario Outline):
+
+```gherkin
+  Scenario Outline: Who approves a leave
+    Given a case:
+      | requester   | days   | department   |
+      | <requester> | <days> | <department> |
+    When the task "Approve" is created
+    Then it is offered to <who>
+    And it is due in <due>
+
+    Examples:
+      | requester | days | department | who              | due            |
+      | Ann       | 3    | Support    | "Bob"            | 2 working days |
+      | Ann       | 12   | Support    | "HR"             | 1 working day  |
+      | Carl      | 5    | Sales      | "Sales Managers" | 2 working days |
+      | Bob       | 2    | Support    | "Carol"          | 2 working days |
+```
+
+**Time moves on**, so *still not done* rules are tested in minutes:
+
+```gherkin
+  Scenario: Late approval goes up, then to HR
+    Given a case with "requester" = "Ann" and "days" = 3
+    And it is Monday 9:00
+    When the task "Approve" is created
+    Then it is assigned to "Bob"
+    When 1 day passes
+    Then "Bob" is reminded
+    When 1 more day passes
+    Then it is assigned to "Carol"
+    And "Bob" is told "Your approval of Ann's leave was passed on"
+    When 1 more day passes
+    Then it is offered to "HR"
+
+  Scenario: Approved in time, nothing more happens
+    Given a case with "requester" = "Ann" and "days" = 3
+    And it is Monday 9:00
+    When the task "Approve" is created
+    And 1 day passes
+    And the task "Approve" is completed with "decision" = "approved"
+    And 5 days pass
+    Then nothing else happened
+
+  Scenario: The HR system refuses three times
+    Given a case with "requester" = "Ann"
+    When the service "hr/recordLeave" fails
+    Then it is tried again in 1 hour
+    When the service "hr/recordLeave" fails 2 more times
+    Then "HR Administration" is told "Leave for Ann could not be recorded"
+```
+
+* **Test data:** people (with their groups, manager, licenses, skills, areas, absences), the calendar, and case data, as tables in
+  the feature or in shared files (`test/people.csv`) that several features use. The test's people stand in for the directory (§6).
+* **What can be checked:** who it is assigned or offered to; the due date, priority, follow-up; who was told what; what was
+  retried, sent back, cancelled, set; what a definition came to; which rule, and which row of a table, decided; that nothing else
+  happened.
+* **Coverage:** after a run, the rules, table rows and definitions no scenario reached: the tests still to write.
+* **Where:** the command line and CI; the model editor, beside the rules (as the Test tab is).
+* **Then with the model:** the same scenarios, run with the model by the existing Gherkin runner, prove the rules and the process fit.
 
 ## 8. What carries on
 
@@ -401,7 +502,8 @@ of this still has groups and managers, and the simple rules work.
 
 | Step | What | Proved by |
 |---|---|---|
-| 1 | The language: parser, the vocabulary registry, the checks; rules on task and case events with the engine operations and `tell` | the leave rules: created → the manager; completed → the requester is told |
+| 1 | The language: parser, definitions, inline tables, the vocabulary registry, the checks; **the standalone test runner** (§7.1) with recorded actions | the leave rules tested on their own: created → the manager; completed → the requester is told |
+| 1b | Rules on the engine's task and case events, carried out by the engine operations and `tell` | the same scenarios with the model |
 | 2 | Time: `wf_rule_timers`, *still not done*, due dates, stop the clock, escalation counts | with time moved on: the escalation ladder; a completed task gets nothing |
 | 3 | Conflicts, specificity, the Rationale, loop guard | two matching rules, the right one wins, and the Rationale says why |
 | 4 | The people finder with `someone <criteria>` and the directory interface | the insurance examples with a test directory: licensed in the state, the skill, the fewest open |
