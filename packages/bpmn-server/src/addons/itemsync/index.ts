@@ -54,7 +54,7 @@ function ruleOf(said: any): Rule | undefined {
 }
 
 /** The filter `items` says (default: every user task). */
-export function rulesOf(items: unknown): Rule[] {
+export function itemSyncRules(items: unknown): Rule[] {
     return (Array.isArray(items) && items.length ? items : ['userTask']).map(ruleOf).filter(Boolean) as Rule[];
 }
 
@@ -71,7 +71,7 @@ function configOf(server: any): { to?: { adapter: string; target: string }; rule
     const to = said.to?.webhook ? { adapter: 'webhook', target: String(said.to.webhook) }
         : said.to?.connector ? { adapter: 'connector', target: String(said.to.connector) }
         : said.to?.queue ? { adapter: 'queue', target: String(said.to.queue) } : undefined;
-    return { to, rules: rulesOf(said.items), data: Array.isArray(said.data) ? said.data.map(String) : [] };
+    return { to, rules: itemSyncRules(said.items), data: Array.isArray(said.data) ? said.data.map(String) : [] };
 }
 
 /** An item as it is sent: what a list of work needs, and the fields of the case the application named. */

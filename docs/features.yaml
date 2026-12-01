@@ -650,24 +650,24 @@ features:
     what: "The messaging add-on (off until app-config.json names it; runs on MongoDB on a replica set; the server refuses to start on any other store). A message or signal a model throws that no process receives is written to wf_outbox by a trigger of the instance's own save, in the same transaction as its state, and delivered by a background dispatcher (claimed through the lock port) through a connector's operation, a signed webhook or an adapter a package adds (a queue), retried after 1 min, 5, 30, 2 h, 12 h and given up as dead after OUTBOX_MAX_ATTEMPTS; delivery is at least once, with a stable X-OWF-Key, traceparent and X-Correlation-Id. Where it goes: app-contract.json messages, else a connector operation of that name, else a dead entry with the reason. What comes in from outside can be kept first in wf_inbox (a second delivery of the same source and external id is not run again), applied by a processor and marked done in the transaction of the instance it changed; a message that arrives before its receiver waits is tried again for INBOX_RACE_MINUTES. Dashboard, Messages: counts, the entries, retry and discard. The engine gains only generic points: a transaction on the store port, save triggers, an outgoing handler, an incoming receiver, adapters, start-up and shutdown work."
     docs: [docs/docs/add-ons/messaging.md]
     code: [packages/bpmn-server/src/addons/messaging/index.ts, packages/bpmn-server/src/addons/messaging/Outbox.ts, packages/bpmn-server/src/addons/messaging/Inbox.ts, packages/bpmn-server/src/addons/messaging/adapters.ts, packages/bpmn-server/src/engine/AddOns.ts, packages/bpmn-server/src/datastore/DataStore.ts, packages/bpmn-web/src/views/dashboards/messages.pug]
-    tests: []
-    note: "Built on the communication-interaction branch; its tests are not written yet."
+    tests: [packages/bpmn-server/test/communication.test.mjs]
+    note: "Built on the communication-interaction branch; its tests are written, not run yet."
   - id: interaction-endpoints
     area: pages
     name: "Interaction endpoints"
     what: "The endpoints add-on (off until app-config.json names it): a secret address, /e/<token>, bound to one engine operation, with no sign-in: start a process, complete a user task, deliver a message or a signal, trigger an event. Made, listed and revoked through API v3 (the service key); the token is in the url once and the record keeps its hash. It acts as the person it names (never ADMIN, SYSTEM or DESIGNER), a link to a person ends (14 days unless asked), and it is revoked by its id. GET changes nothing (it draws the task's or the start's form, or says what the address does); POST does the operation and the engine says whether it is still valid (a completed task is refused, a start starts another case, a message goes to correlation). Unknown, expired or revoked: the same 404. No cookie, no caching or referrer, the token never logged (the endpoint id and the correlation id are), a rate limit and a body limit. A deferred one keeps what comes in first in the messaging add-on's inbox."
     docs: [docs/docs/add-ons/endpoints.md]
     code: [packages/bpmn-web/src/routes/endpoints.ts, packages/bpmn-web/src/routes/api/endpoints.ts, packages/bpmn-server/src/addons/endpoints/index.ts, packages/bpmn-web/src/routes/api/v3.ts]
-    tests: []
-    note: "Built on the communication-interaction branch; its tests are not written yet."
+    tests: [apps/testSampleApp/test/web/endpoints.test.mjs]
+    note: "Built on the communication-interaction branch; its tests are written, not run yet."
   - id: item-sync
     area: pages
     name: "Item sync"
     what: "The item sync add-on (itemsync; off until app-config.json names it, with messaging): as an item (the filter app-contract.json itemSync.items: rules by type, model, element and change, with * wildcards, any one matching; every user task by default) starts, waits, is assigned, ends or is cancelled, a full snapshot of it (its state, assignee and candidates, dates, the case's fields itemSync.data names, and the instance's version) is written to the outbox by a trigger of the instance's own save, in its transaction, and delivered by the messaging add-on to itemSync.to (a webhook, a connector, a queue). The application writes its own database from it and holds the copy; OWF writes no schema, holds no replica and the replica is read-only workflow state. Eventually consistent; at least once and possibly out of order, so a receiver applies a snapshot whose instanceVersion is not older than its row's. Deletion is not replicated."
     docs: [docs/docs/add-ons/item-sync.md]
     code: [packages/bpmn-server/src/addons/itemsync/index.ts]
-    tests: []
-    note: "Built on the communication-interaction branch; its tests are not written yet."
+    tests: [packages/bpmn-server/test/communication.test.mjs]
+    note: "Built on the communication-interaction branch; its tests are written, not run yet."
   - id: ai-remote-development
     area: pages
     name: "Models and their tests over the API"
