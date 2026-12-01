@@ -63,6 +63,31 @@ further feature is an **add-on** that is turned on when it's needed.
 
 `test/add-ons.test.mjs` checks rules 2 and 4 by reading the sources, and rule 6 by running a broken add-on.
 
+## Decision (2026-12-01): the host houses the add-ons; the engine calls back
+
+**The engine has no add-ons. The host houses them, and the engine calls back.** The engine (bpmn-server) offers its
+events and its registration points, and with nothing registered it runs BPMN alone. The **host** (bpmn-web, an OWF host)
+loads the add-ons and registers each one's functions with the engine it runs. At its fixed points the engine calls what
+was registered, without knowing whose it is.
+
+* **Two kinds of call-back.** *Events* (`listener.subscribe`: a task starts, is assigned, ends; a case starts, ends): the
+  engine announces and goes on; a listener that fails is reported (rule 6). *Hooks* the engine waits for and uses: save
+  triggers in the save's transaction, the outgoing handler, startups and shutdowns, expression names, query filters, the
+  API's `pre-action`, field rules and choices, instance readers, model checks, decision lookups. A hook can stop what it is
+  part of, by design: a save trigger that fails fails the save (the outbox written with the state, or neither), a
+  security check refuses the action, a startup stops the server. Rule 6 is about events; a hook's failure is the
+  operation's.
+* **Where they are today, and where they go.** Every add-on is in `packages/bpmn-server/src/addons/`, and the default
+  configuration imports their list (`DefaultConfiguration.addOns` → `enabledAddOns`): the one place the engine package
+  names add-ons. Under this decision they move to the host, and the engine's default is no add-ons; the host's
+  configuration gives its list. The ones not released (Work Rules, Messaging, Interaction Endpoints, Item Sync) can move
+  at no cost; the released ones (Assignment, Notification, Access Control, Labels, Forms, Modeling, AI) move with
+  bpmn-server re-exporting them for a version, so that an application on bpmn-server alone keeps them meanwhile.
+* **To work out before moving:** an engine run in its own process (`BPMNServer.launch` with an engine elsewhere,
+  `startEngineService`). Its call-backs are the host's, so either that process loads the host's add-ons (their engine
+  halves), or the hooks cross the process boundary as calls, as the application's delegate does. Which one is the next
+  design question.
+
 ## Standard or add-on
 
 | Feature | | Why |
