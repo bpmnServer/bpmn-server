@@ -56,4 +56,4 @@ A message that arrives before its receiver is waiting is tried again for `INBOX_
 | `INBOX_RACE_MINUTES` | How long a message waits for its receiver (10) |
 | `OUTBOX_WEBHOOK_SECRET` | The secret that signs webhooks |
 
-See also [Interaction endpoints](endpoints.md) and [Replication](replication.md).
+See also [Interaction endpoints](endpoints.md) and [Item sync](item-sync.md).

@@ -196,7 +196,7 @@ export class Registrations {
     /** Who takes what comes in from outside, when something keeps it first (an inbox); with none, the sender calls the engine directly. */
     incoming: IncomingHandler | null = null;
     setIncoming(handler: IncomingHandler | null) { this.incoming = handler; }
-    /** Delivery adapters by name, shared by whatever delivers: the outbox, a replica. */
+    /** Delivery adapters by name, shared by whatever delivers: the outbox, item sync. */
     readonly adapters = new Map<string, IDeliveryAdapter>();
     addAdapter(adapter: IDeliveryAdapter) { this.adapters.set(adapter.name, adapter); }
 

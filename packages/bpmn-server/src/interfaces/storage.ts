@@ -32,7 +32,7 @@ export interface IDocumentStore {
     createIndex(database: string, collection: string, index: Record<string, 1 | -1>, options?: { unique?: boolean }): Promise<string | null>;
     /**
      * Runs `fn` as one transaction: every write made through `tx` happens, or none does (`fn` throwing, or the commit failing,
-     * rolls all back). Optional, and MongoDB's alone (on a replica set): the messaging and replication add-ons, which write in the
+     * rolls all back). Optional, and MongoDB's alone (on a replica set): the messaging and item sync add-ons, which write in the
      * instance's own save, run on MongoDB and refuse any other store. SQLite and memory have none. Reads through `tx` see what is committed.
      */
     transaction?<T>(fn: (tx: IDocumentTransaction) => Promise<T>): Promise<T>;

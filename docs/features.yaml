@@ -660,12 +660,12 @@ features:
     code: [packages/bpmn-web/src/routes/endpoints.ts, packages/bpmn-web/src/routes/api/endpoints.ts, packages/bpmn-server/src/addons/endpoints/index.ts, packages/bpmn-web/src/routes/api/v3.ts]
     tests: []
     note: "Built on the communication-interaction branch; its tests are not written yet."
-  - id: item-replication
+  - id: item-sync
     area: pages
-    name: "Replication of items"
-    what: "The replication add-on (off until app-config.json names it, with messaging): as an item (a user task by default; any BPMN type by app-contract.json replicate.items) starts, waits, is assigned, ends or is cancelled, a full snapshot of it (its state, assignee and candidates, dates, the case's fields replicate.data names, and the instance's version) is written to the outbox by a trigger of the instance's own save, in its transaction, and delivered by the messaging add-on to replicate.to (a webhook, a connector, a queue). The application writes its own database from it and holds the copy; OWF writes no schema, holds no replica and the replica is read-only workflow state. Eventually consistent; at least once and possibly out of order, so a receiver applies a snapshot whose instanceVersion is not older than its row's. Deletion is not replicated."
-    docs: [docs/docs/add-ons/replication.md]
-    code: [packages/bpmn-server/src/addons/replication/index.ts]
+    name: "Item sync"
+    what: "The item sync add-on (itemsync; off until app-config.json names it, with messaging): as an item (a user task by default; any BPMN type by app-contract.json itemSync.items) starts, waits, is assigned, ends or is cancelled, a full snapshot of it (its state, assignee and candidates, dates, the case's fields itemSync.data names, and the instance's version) is written to the outbox by a trigger of the instance's own save, in its transaction, and delivered by the messaging add-on to itemSync.to (a webhook, a connector, a queue). The application writes its own database from it and holds the copy; OWF writes no schema, holds no replica and the replica is read-only workflow state. Eventually consistent; at least once and possibly out of order, so a receiver applies a snapshot whose instanceVersion is not older than its row's. Deletion is not replicated."
+    docs: [docs/docs/add-ons/item-sync.md]
+    code: [packages/bpmn-server/src/addons/itemsync/index.ts]
     tests: []
     note: "Built on the communication-interaction branch; its tests are not written yet."
   - id: ai-remote-development

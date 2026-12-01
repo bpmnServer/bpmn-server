@@ -190,7 +190,7 @@ class DataStore extends ServerComponent  implements IDataStore {
 			}
 		};
 
-		// what add-ons registered to run in this save's transaction (an outbox's entries, a replica): written with the instance, or not at all
+		// what add-ons registered to run in this save's transaction (an outbox's entries, item sync's snapshots): written with the instance, or not at all
 		const triggers = registrationsOf(this.server).saveTriggers;
 		if (triggers.length) {
 			if (typeof this.db.transaction !== 'function')

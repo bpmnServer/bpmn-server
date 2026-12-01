@@ -1,6 +1,6 @@
 # Communication and interaction: the design
 
-**Status:** built on the `communication-interaction` branch (2026-11-30), **not tested**: the MongoDB transaction and save triggers (§8; messaging and replication run on MongoDB on a replica set only, decided 2026-11-30), the messaging add-on (outbox, inbox, §3, §4), interaction endpoints (§5) and replication (§10) as add-ons that are off until `app-config.json` names them. Not built: queue adapters (§6), notifications through the outbox (§7), the contract card's steps for these, the item event coverage test. The design as first written (2026-11-30): It follows [communication-architecture.md](communication-architecture.md), which
+**Status:** built on the `communication-interaction` branch (2026-11-30), **not tested**: the MongoDB transaction and save triggers (§8; messaging and item sync run on MongoDB on a replica set only, decided 2026-11-30), the messaging add-on (outbox, inbox, §3, §4), interaction endpoints (§5) and replication (§10) as add-ons that are off until `app-config.json` names them. Not built: queue adapters (§6), notifications through the outbox (§7), the contract card's steps for these, the item event coverage test. The design as first written (2026-11-30): It follows [communication-architecture.md](communication-architecture.md), which
 decides *what* is where: the engine executes workflows, the host application manages communication and external interaction.
 This document says how that is done on what OWF has today, in what order, and what is still open.
 
@@ -221,7 +221,7 @@ them by the dispatcher delivering to it, which is what the adapters are for.
 
 | Store | Transaction | Notes |
 |---|---|---|
-| SQLite | Not offered | Not realistic for this load (decided 2026-11-30): messaging and replication refuse it |
+| SQLite | Not offered | Not realistic for this load (decided 2026-11-30): messaging and item sync refuse it |
 | Memory | Not offered | The same |
 | MongoDB | Yes, **only on a replica set** (or sharded cluster) | A standalone `mongod` refuses a transaction. Production deployments (Atlas, a managed or self-run replica set) have one. The template's `docker-compose.yml` becomes a one-node replica set, and `init --memory` starts the in-memory server as one |
 | An application's own adapter | Only if it implements `transaction` | |
@@ -304,7 +304,10 @@ traces here: OWF records the id where it records anything, and the lookup is a s
 **First slice, before the rest of this design.** It is useful alone and the services then inherit it: the edge middleware, the id in
 `API_TRACE` and the response header, the outgoing `traceparent` on connector calls, and the id shown in the card's evidence.
 
-## 10. Replicating items to another database
+## 10. Replicating items to another database (the item sync add-on)
+
+Built as the **item sync** add-on (`itemsync`, contract key `itemSync`), named so to keep it apart from a MongoDB replica set
+(renamed from "replication", 2026-11-30).
 
 **The capability, and no more.** An application may want its user tasks (or other items) in its own relational database. OWF does not
 design that replica. It gives the host **the place to do it**: a **save trigger** (§8), the same one the outbox uses, called inside
