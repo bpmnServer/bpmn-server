@@ -56,6 +56,30 @@ Scheduling ranges from simple to complex; each step builds on the one before:
 Assignment and scheduling belong together (the same decision as a task starts reads the same data), and may stay separate
 components.
 
+### Examples
+
+**Assignment and scheduling in one table** (the assignment policy `LeaveApproval`, for the task *Approve*):
+
+| escalation | data.days | candidateGroups | dueDate | priority |
+|---|---|---|---|---|
+| `0` | `> 10` | `"HR"` | `"P1D"` | `"high"` |
+| `0` | - | `actors.manager` | `"P2D"` | `"normal"` |
+| `1` | - | `"People Manager"` | `"P1D"` | `"high"` |
+| `>= 2` | - | `"HR Director"` | | `"urgent"` |
+
+Ann asks for 3 days: the task goes to her manager, due in two days. Ann asks for 12 days: it goes to HR, due tomorrow, high.
+
+| Capability | Example |
+|---|---|
+| Qualification | *Approve* needs a People Manager; a contract in French needs someone with the skill *French* (later: a skill, not a group) |
+| Assignment | *Approve* is offered to Ann's manager, Bob; Bob claims it |
+| Scheduling | due in two working days; follow up after one |
+| Deferral | *Prepare the desk* for a new hire: not before a week ahead of their start date |
+| Planned slot | *Orientation*: the new hire and Carol from IT, Tuesday 10:00 to 11:00 |
+| Availability | Bob is on leave until 12 May: his *Approve* tasks go to his deputy, Dana |
+| Capacity | three HR officers: a new *Record leave* goes to the one with the fewest open tasks |
+| Reallocation | Bob reassigns a task to Carol himself; or *Approve* is two days late and escalates to the People Manager group |
+
 ## 4. Monitoring and Notification: is it going as expected
 
 Observing work, evaluating it against expectations, and responding.
@@ -78,6 +102,37 @@ Observing work, evaluating it against expectations, and responding.
 Monitoring decides **when** a response is needed; Resource Management decides **who**; Notification **communicates**. Notification is
 one response among others.
 
+### Examples
+
+**What is watched on a task** (the monitoring policy `ApprovalWatch`, for *Approve*):
+
+| escalation | data.days | remind | overdue | escalate |
+|---|---|---|---|---|
+| `0` | `> 10` | 4 hours before due | yes | 1 day after due |
+| `0` | - | 1 day before due | yes | 2 days after due |
+| `1` | - | 4 hours before due | | 1 day after due |
+| `>= 2` | - | | | |
+
+**Who is told, and what** (the notification policy `LeaveNotices`):
+
+| event | task | notify | message |
+|---|---|---|---|
+| `assigned` | `"Approve"` | the assignee, the candidates | *Leave request from ${data.requester}: ${data.days} days* |
+| `reminder` | `"Approve"` | the assignee, the candidates | *A leave request waits for you, due ${item.dueDate}* |
+| `escalated` | `"Approve"` | the new candidates, the earlier ones | *Escalated to you: a leave request is ${item.escalation} level(s) late* |
+| `completed` | `"Approve"` | the requester | *Your leave is ${data.decision}* |
+
+| Capability | Observe | Evaluate | Respond |
+|---|---|---|---|
+| Reminder | time | *Approve* due tomorrow, still waiting | remind Bob |
+| Time constraint (task) | time | *Approve* past its due date | mark it overdue, tell Bob |
+| Time constraint (case) | time | a leave request not decided 5 working days after it was asked | tell HR |
+| Escalation | time | overdue for 2 days | Resource Management reallocates to the People Manager group; tell them and Bob |
+| Data | data | a request for more than 20 days | tell the HR Director as it starts |
+| Event | events | *Record leave* in the HR system failed | exception handling: retry in an hour, then tell HR administration |
+| State | state | a case waits on nothing (no task, no timer, no message) | show it as stuck; tell the administrator |
+| Notification | events | Bob approved | tell Ann *Your leave is approved* |
+
 ## 5. Access Control: who may
 
 Who may see a case, see its data, and perform each operation (claim, complete, reassign, restart), by role, by context (the case's
@@ -87,6 +142,17 @@ Access Control is independent of assignment: being assigned a task does not by i
 
 *To settle:* today a person a task is offered to may claim and complete it unless a security policy says otherwise. Keep that
 default, or have permission come only from Access Control?
+
+### Examples
+
+| Kind | Example |
+|---|---|
+| Visibility | Ann sees her own leave requests; Bob sees his team's; HR sees all |
+| Data | the field *medical reason* is seen by HR only, not by Bob, though Bob approves the request |
+| Role-based | only HR may restart a case |
+| Context-based | a manager may not approve **their own** leave, even when it is offered to their group (separation of duties) |
+| Operation-level | Dana, Bob's deputy, may complete *Approve* but not reassign it |
+| Independent of assignment | Ann's request escalates to the People Manager group, and Ann is a People Manager herself: the group is offered it, but Ann may not act on her own request |
 
 ## 6. How they work together
 
@@ -108,6 +174,23 @@ Engine: task completed ─► Monitoring and Notification: "completed" ─► ne
 | Resource Management | the task, the case's data, people and groups, the escalation level | the engine (a task starts), Monitoring (reallocate), a person (reassign) |
 | Monitoring and Notification | the engine's events, the task's dates, the case's data | itself, as time passes; the engine's events |
 | Access Control | people, the case's data, the operation | every view and operation, including Resource Management's and Monitoring's |
+
+### One case, start to end
+
+Ann asks for 12 days of leave on Monday at 9:00.
+
+| When | Who acts | What happens |
+|---|---|---|
+| Mon 9:00 | Engine | the case starts; the task *Approve* starts |
+| Mon 9:00 | Resource Management | 12 days: offered to HR, due Tue 9:00, high |
+| Mon 9:00 | Monitoring and Notification | HR is told *Leave request from Ann: 12 days*; reminder set for Tue 5:00, escalation for Wed 9:00 |
+| Tue 5:00 | Monitoring and Notification | nobody has claimed it: HR is reminded |
+| Tue 9:00 | Monitoring and Notification | overdue: HR is told |
+| Wed 9:00 | Monitoring → Resource Management | escalation, level 1: reallocated to the People Manager group, due Thu 9:00; they and HR are told |
+| Wed 10:30 | Access Control, Resource Management | Erin (People Manager) opens it: she may see it but not the medical reason; she claims it |
+| Wed 11:00 | Access Control, Engine | Erin may complete it; she approves; the task ends, nothing more is watched |
+| Wed 11:00 | Monitoring and Notification | Ann is told *Your leave is approved* |
+| Wed 11:00 | Engine | the next task, *Record leave*, starts, and the same steps begin for it |
 
 Principles: one question, one place (who only in Resource Management, when to respond only in Monitoring, what to say only in
 Notification); policies are decision tables the business can read and change; the engine knows none of the groups.
