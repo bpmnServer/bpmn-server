@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DMNEngine } from 'bpmn-server';
 import { addDuration, nextWorkingDay, parseDuration, parseMoment } from './time.js';
+import { peopleOfCell } from './notation.js';
 import { parseCondition, parsePeopleList, type CondSpec, type Criterion, type RuleDefinition, type PeopleSpec, type RuleSet } from './language.js';
 
 /** A person, as the directory knows them. Lists may be given as text with commas. */
@@ -38,6 +39,8 @@ export interface Directory {
     /** a person's manager and deputy when the people do not say (the application's managerOf, as policies use it) */
     managerOf?(name: string): Promise<string | null> | string | null;
     deputyOf?(name: string): Promise<string | null> | string | null;
+    /** the application's predicate (vocabulary.ts: a predicate's service): whether the person holds it for the value */
+    predicate?(service: string, person: string, value: any): Promise<boolean> | boolean;
 }
 
 export interface TaskState {
@@ -67,6 +70,8 @@ export interface CaseState {
     data: Record<string, any>;
     startedAt: Date;
     requester?: string | null;
+    /** who did what (instance.actors): initiator, assignee, candidate, an owf:actor's name */
+    actors?: Record<string, any>;
     status: 'running' | 'end' | 'cancelled';
     tasks: TaskState[];
 }
@@ -117,7 +122,9 @@ const fieldOf = (data: Record<string, any>, field: string) =>
 /** `${name}` parts filled from the case: its data, and requester, assignee, caseName, taskName, process. */
 export function fill(text: string, scope: Scope): string {
     return String(text ?? '').replace(/\$\{([^}]+)\}/g, (_, name: string) => {
-        const key = name.trim();
+        const key = name.trim().replace(/^(data|case)\./, '');
+        const scoped = scopedValue(name.trim(), scope);
+        if (scoped !== undefined) return scoped instanceof Date ? scoped.toISOString() : scoped == null ? '' : Array.isArray(scoped) ? scoped.join(', ') : String(scoped);
         const names: Record<string, any> = {
             requester: scope.case.requester, assignee: scope.task?.assignee, caseName: scope.case.process, process: scope.case.process, caseId: scope.case.id,
             taskName: scope.task?.name, escalation: scope.task?.escalations,
@@ -125,6 +132,28 @@ export function fill(text: string, scope: Scope): string {
         const value = fieldOf(scope.case.data ?? {}, key) ?? names[key];
         return value instanceof Date ? value.toISOString() : value == null ? '' : String(value);
     });
+}
+
+/**
+ * A value of the notation's scopes (docs/design/policy-language.md §4): `actors.<name>` (the case's), `task.<field>`
+ * (the task's), `user` (the person asking), `case.id`; undefined for a data field (`data.x` is the data's `x`).
+ */
+export function scopedValue(name: string, scope: Scope): any {
+    if (name === 'user') return scope.asker?.name ?? null;
+    if (name === 'case.id') return scope.case.id;
+    let m: RegExpExecArray | null;
+    if ((m = /^actors\.(\w+)$/.exec(name))) {
+        if (m[1] === 'assignee') return scope.task?.assignee ?? scope.case.actors?.assignee ?? null;
+        if (m[1] === 'candidate' || m[1] === 'candidates') return [...(scope.task?.candidateUsers ?? []), ...(scope.task?.candidateGroups ?? [])];
+        if (m[1] === 'initiator') return scope.case.actors?.initiator ?? scope.case.requester ?? null;
+        return scope.case.actors?.[m[1]] ?? null;
+    }
+    if ((m = /^task\.(\w+)$/.exec(name))) {
+        const task: any = scope.task ?? {};
+        if (m[1] === 'candidates') return [...(task.candidateUsers ?? []), ...(task.candidateGroups ?? [])];
+        return task[m[1]] ?? null;
+    }
+    return undefined;
 }
 
 export const toDate = (value: any): Date | null => {
@@ -282,6 +311,7 @@ export async function holds(spec: CondSpec, scope: Scope): Promise<boolean> {
                 case 'atLeast': return compare(value, '>=', values[0]);
                 case 'atMost': return compare(value, '<=', values[0]);
                 case 'contains': return Array.isArray(value) ? value.some(v => same(v, values[0])) : String(value ?? '').toLowerCase().includes(String(values[0] ?? '').toLowerCase());
+                case 'notContains': return !(Array.isArray(value) ? value.some(v => same(v, values[0])) : String(value ?? '').toLowerCase().includes(String(values[0] ?? '').toLowerCase()));
             }
             return false;
         }
@@ -332,6 +362,11 @@ export async function holds(spec: CondSpec, scope: Scope): Promise<boolean> {
             return result;
         }
         case 'valueIs': return compare(await valueOf(spec.term, scope), '=', await valueOf(spec.value, scope));
+        case 'not': return !(await holds(spec.part, scope));
+        case 'compare': {
+            const left = await refValue(spec.left, scope), right = spec.right == null ? null : await refValue(spec.right, scope);
+            return compareOp(left, spec.op, right);
+        }
         case 'all': {
             for (const part of spec.parts) if (!(await holds(part, scope))) return false;
             return true;
@@ -340,6 +375,40 @@ export async function holds(spec: CondSpec, scope: Scope): Promise<boolean> {
             for (const part of spec.parts) if (await holds(part, scope)) return true;
             return false;
         }
+    }
+    return false;
+}
+
+/** A value of a comparison: a variable, a literal, a number, a person's property. */
+async function refValue(ref: any, scope: Scope): Promise<any> {
+    if (!ref) return null;
+    if ('num' in ref) return ref.num;
+    if ('lit' in ref) return fill(String(ref.lit).replace(/^"|"$/g, ''), scope);
+    if ('var' in ref) {
+        const scoped = scopedValue(ref.var, scope);
+        return scoped !== undefined ? scoped : fieldOf(scope.case.data ?? {}, String(ref.var).replace(/^(data|case)\./, ''));
+    }
+    if ('prop' in ref) {
+        const of = await peopleOf([ref.of], scope);
+        const people = await directoryPeople(scope);
+        return of.users.flatMap(u => listOf(people.find(p => same(p.name, u))?.[ref.prop]));
+    }
+    return null;
+}
+
+function compareOp(a: any, op: string, b: any): boolean {
+    const list = (v: any) => Array.isArray(v) ? v : listOf(v);
+    switch (op) {
+        case 'is': return Array.isArray(a) ? a.some(x => same(x, b)) : compare(a, '=', b);
+        case 'is not': return !(Array.isArray(a) ? a.some(x => same(x, b)) : compare(a, '=', b));
+        case 'more': return compare(a, '>', b);
+        case 'less': return compare(a, '<', b);
+        case 'atLeast': return compare(a, '>=', b);
+        case 'atMost': return compare(a, '<=', b);
+        case 'contains': return list(a).some(x => same(x, b));
+        case 'notContains': return !list(a).some(x => same(x, b));
+        case 'given': return a != null && a !== '' && !(Array.isArray(a) && !a.length);
+        case 'notGiven': return a == null || a === '' || (Array.isArray(a) && !a.length);
     }
     return false;
 }
@@ -409,14 +478,32 @@ async function personOf(spec: PeopleSpec, scope: Scope): Promise<Who> {
         }
         case 'completedBy': return user(scope.case.tasks.find(t => same(t.name, spec.task) || same(t.elementId, spec.task))?.completedBy);
         case 'name': {
-            if (spec.user) return user(spec.name);
+            if (spec.user) return user(fill(spec.name, scope) || null);
             const people = await directoryPeople(scope);
             const name = fill(spec.name, scope);
             return people.some(p => same(p.name, name)) ? user(name) : { users: [], groups: [name] };
         }
         case 'someone': return { users: await choose(spec.criteria, scope), groups: [] };
+        case 'group': return { users: [], groups: [fill(spec.name, scope)] };
+        case 'actor': {
+            const value = scopedValue(`actors.${spec.name}`, scope);
+            return { users: listOf(value), groups: [] };
+        }
+        case 'prop': {
+            const of = await personOf(spec.of, scope);
+            const people = await directoryPeople(scope);
+            return { users: of.users.flatMap(u => listOf(people.find(p => same(p.name, u))?.[spec.prop])), groups: [] };
+        }
         case 'term': {
             const definition = definitionOf(scope, spec.term);
+            // a concept by lookup: the approver is @manager of user ${data.requester}
+            if (definition?.who) {
+                scope.trace?.add(`definition:${definition.term}`);
+                const found = await peopleOf(definition.who, scope);
+                if (isEmpty(found)) scope.reasons?.push(`'${definition.term}': no one (${describeLookup(definition.who)})`);
+                scope.worked?.set(definition.term, found.users);
+                return found;
+            }
             if (!definition?.criteria) return none();
             scope.trace?.add(`definition:${definition.term}`);
             const users = await choose([...definition.criteria, ...spec.extra], scope);
@@ -463,6 +550,12 @@ async function meets(person: Person, criterion: Criterion, scope: Scope): Promis
         case 'available': return !isAway(person, toDate(await valueOf(criterion.at, scope)) ?? scope.now);
         case 'senior': return person.senior === true || /^(yes|true)$/i.test(String(person.senior ?? ''));
         case 'not': return !(await peopleOf([criterion.who], scope)).users.some(u => same(u, person.name));
+        case 'predicate': {
+            const wanted = await valueOf(criterion.v, scope);
+            if (criterion.service && typeof scope.directory.predicate === 'function')
+                return !!(await scope.directory.predicate(criterion.service, person.name, wanted));
+            return criterion.attribute ? listOf(person[criterion.attribute]).some(v => same(v, wanted)) : false;
+        }
         default: return true;
     }
 }
@@ -543,6 +636,7 @@ async function criterionText(criterion: Criterion, scope: Scope): Promise<string
         case 'senior': return 'senior';
         case 'available': case 'before': case 'today': return 'available';
         case 'not': return 'allowed (excluded)';
+        case 'predicate': return `${criterion.name} ${await v(criterion.v)}`;
     }
     return criterion.c;
 }
@@ -557,6 +651,8 @@ export function peopleInCell(cell: string, scope: Scope): PeopleSpec[] | null {
     const terms = new Set<string>();
     for (const set of scope.sets) for (const d of set.definitions.values()) if (d.kind === 'people') terms.add(d.term);
     const text = String(cell ?? '').trim();
+    // the notation: role "HR", user ${data.requester}, the 'approver', ${actors.assignee}, @manager of …
+    if (/^(user|role|group)\b|^\$\{|^@|^(the|a|an)\s+'|^'/.test(text)) return peopleOfCell(text, terms);
     // a bare name in a table is a group or a person: "HR" or HR
     return parsePeopleList(/^[\w .-]+$/.test(text) && !/^(the|someone|a|an)\b/i.test(text) ? `"${text}"` : text, terms);
 }
@@ -583,4 +679,11 @@ export async function decide(name: string, scope: Scope): Promise<{ rule: number
     const result = await dmn.evaluateAsync(context);
     const outputs: any[] = Array.isArray(result) ? result : result ? [result] : [];
     return outputs.map((o, i) => ({ rule: dmn.matched?.[i] ?? i + 1, outputs: o ?? {} }));
+}
+
+/** A lookup in words, for the Rationale: `@manager of user ${data.requester}`. */
+function describeLookup(who: PeopleSpec[]): string {
+    const one = (p: any): string => p.kind === 'of' ? `@${p.rel} of ${one(p.of)}` : p.kind === 'prop' ? `@${p.prop} of ${one(p.of)}`
+        : p.kind === 'name' ? `user ${p.name}` : p.kind === 'group' ? `role "${p.name}"` : p.kind === 'actor' ? `\${actors.${p.name}}` : p.kind === 'role' ? p.role : p.kind === 'term' ? `'${p.term}'` : p.kind;
+    return who.map(one).join(', ');
 }

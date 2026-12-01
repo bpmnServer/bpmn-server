@@ -13,6 +13,7 @@
  *       And it is due in 2 working days
  */
 import { DURATION, parseDuration, type Duration } from './time.js';
+import { compileNotation, isNotation } from './notation.js';
 
 export interface Problem { severity: 'error' | 'warning'; line: number; message: string; file?: string }
 
@@ -47,7 +48,11 @@ export type PeopleSpec =
     | { kind: 'completedBy'; task: string }
     | { kind: 'name'; name: string; user?: boolean }
     | { kind: 'someone'; criteria: Criterion[] }
-    | { kind: 'term'; term: string; extra: Criterion[] };
+    | { kind: 'term'; term: string; extra: Criterion[] }
+    /** the notation's (policy-language.md): a role or group by name; a person's property; one of the case's actors */
+    | { kind: 'group'; name: string }
+    | { kind: 'prop'; prop: string; of: PeopleSpec }
+    | { kind: 'actor'; name: string };
 
 export type Criterion = { if?: CondSpec } & (
     | { c: 'in'; v: string }
@@ -61,10 +66,15 @@ export type Criterion = { if?: CondSpec } & (
     | { c: 'fewest' }
     | { c: 'nearest'; v: string }
     | { c: 'prefer'; inner: Criterion }
-    | { c: 'preferLast' });
+    | { c: 'preferLast' }
+    /** a predicate the application registers (vocabulary.ts): its service answers, or the person's attribute holds it */
+    | { c: 'predicate'; name: string; service?: string; attribute?: string; v: string });
 
 export type CondSpec =
-    | { is: 'field'; field: string; op: 'is' | 'is not' | 'more' | 'less' | 'atLeast' | 'atMost' | 'contains' | 'given' | 'notGiven'; values: string[] }
+    | { is: 'field'; field: string; op: 'is' | 'is not' | 'more' | 'less' | 'atLeast' | 'atMost' | 'contains' | 'notContains' | 'given' | 'notGiven'; values: string[] }
+    | { is: 'not'; part: CondSpec }
+    /** the notation's comparison of any two values: a variable, a literal, a number, a person's property */
+    | { is: 'compare'; left: any; op: string; right: any }
     | { is: 'inGroup'; who: PeopleSpec; group: string; not?: boolean }
     /** `they are the requester`, `they are not a qualified technician`: the person asking is one of them */
     | { is: 'askerIs'; who: PeopleSpec[]; not?: boolean }
@@ -79,7 +89,7 @@ export type CondSpec =
     | { is: 'any'; parts: CondSpec[] };
 
 export type ActionSpec = { text: string; line: number; only?: { n: number; of: 'failures' | 'escalations' } } & (
-    | { verb: 'assign' | 'offer' | 'give' | 'escalate'; who: PeopleSpec[] }
+    | { verb: 'assign' | 'offer' | 'give' | 'escalate'; who: PeopleSpec[]; /** `or to … if there is none` */ orElse?: PeopleSpec[] }
     | { verb: 'takeBack' }
     | { verb: 'decision'; lead: string; decision: string }
     | { verb: 'due'; in?: Duration; by?: string }
@@ -123,6 +133,8 @@ export interface RuleDefinition {
     expr?: string;
     header?: string[];
     rows?: string[][];
+    /** a people concept by lookup (the notation's `'approver' : @manager of user ${data.requester}`) */
+    who?: PeopleSpec[];
 }
 
 export interface RuleSet {
@@ -131,6 +143,8 @@ export interface RuleSet {
     rules: WorkRule[];
     definitions: Map<string, RuleDefinition>;
     problems: Problem[];
+    /** the notation's Scope: task or case */
+    scope?: string;
 }
 
 // ---- reading the file into steps
@@ -569,7 +583,9 @@ function termOf(text: string): { term: string; kind: 'people' | 'condition' | 'v
  * A rules file compiled: its rules and definitions, and its problems. `common`: common.rules, compiled, whose
  * definitions this file may use (its own of the same term win, with a warning).
  */
-export function compileRules(text: string, file = 'rules', common?: RuleSet | null): RuleSet {
+export function compileRules(text: string, file = 'rules', common?: RuleSet | null, folder?: string | null): RuleSet {
+    // the policy language (docs/design/policy-language.md): every element marked
+    if (isNotation(text)) return compileNotation(text, file, common, folder);
     const raw = read(text);
     const problems: Problem[] = raw.problems.map(p => ({ ...p, file }));
     const say = (line: number, message: string, severity: Problem['severity'] = 'error') => problems.push({ severity, line, message, file });
@@ -658,6 +674,9 @@ export function compileRules(text: string, file = 'rules', common?: RuleSet | nu
     for (const term of own)
         if (!new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(used.replace(new RegExp(`"term":"${term}"`, 'g'), '')))
             say(definitions.get(term)!.line, `"${term}" is defined and not used`, 'warning');
+    // the first plain sentences: still read, to be written in the notation
+    if (raw.rules.length) problems.push({ severity: 'warning', line: 1, file,
+        message: "written in the first plain sentences: write it in the policy language (Scope:, <constructs>, ${data.…}, 'concepts', docs/design/policy-language.md)" });
     return { name: raw.name || file, file, rules, definitions, problems };
 }
 

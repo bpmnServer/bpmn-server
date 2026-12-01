@@ -30,7 +30,7 @@ export function commonRules(folder: string | null | undefined): RuleSet | null {
     if (mtime < 0) return null;
     const cached = commonCache.get(file);
     if (cached?.mtime === mtime) return cached.set;
-    const set = compileRules(fs.readFileSync(file, 'utf8'), COMMON_RULES);
+    const set = compileRules(fs.readFileSync(file, 'utf8'), COMMON_RULES, null, folder);
     commonCache.set(file, { mtime, set });
     return set;
 }
@@ -47,7 +47,7 @@ export function policySet(folder: string | null | undefined, name: string): Rule
     const commonMtime = mtimeOf(path.join(folder, COMMON_RULES));
     let cached = cache.get(file);
     if (!cached || cached.mtime !== mtime || cached.commonMtime !== commonMtime) {
-        cached = { mtime, commonMtime, set: compileRules(fs.readFileSync(file, 'utf8'), name, commonRules(folder)) };
+        cached = { mtime, commonMtime, set: compileRules(fs.readFileSync(file, 'utf8'), name, commonRules(folder), folder) };
         cache.set(file, cached);
     }
     return cached.set;
@@ -164,6 +164,8 @@ export function caseOf(instance: any, items: any[]): CaseState {
     return {
         id: instance?.id, process: instance?.name, data, startedAt: toDate(instance?.startedAt) ?? new Date(),
         requester: data.requester ?? initiatorOf(instance, items) ?? null,
+        // who did what (basics/actors.ts keeps them on the case): ${actors.initiator}, ${actors.<owf:actor>}
+        actors: { ...(instance?.actors ?? {}), initiator: instance?.actors?.initiator ?? initiatorOf(instance, items) ?? null },
         status: instance?.status === 'end' ? 'end' : instance?.status === 'terminated' ? 'cancelled' : 'running',
         tasks: items.filter(isUserTask).map(taskOf),
     };
@@ -175,6 +177,11 @@ export function directoryOf(server: any, services: any): Directory {
         people: async () => (typeof services?.people === 'function' ? (await services.people()) ?? [] : []),
         managerOf: typeof services?.managerOf === 'function' ? (name: string) => services.managerOf(name) : undefined,
         deputyOf: typeof services?.deputyOf === 'function' ? (name: string) => services.deputyOf(name) : undefined,
+        // a predicate the application registers (app-contract.json vocabulary): its service answers (person, value)
+        predicate: async (service: string, person: string, value: any) => {
+            if (typeof services?.[service] !== 'function') throw new Error(`the application has no service ${service} (a predicate of its vocabulary)`);
+            return !!(await services[service](person, value));
+        },
         openTasks: async (name: string) => {
             try { return (await server.dataStore.findItems({ 'items.assignee': name, 'items.status': 'wait' })).filter((i: any) => i.assignee === name && i.status === 'wait').length; }
             catch { return 0; }

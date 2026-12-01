@@ -171,7 +171,12 @@ async function outcomesOf(rule: WorkRule, action: ActionSpec, scope: Scope): Pro
     const one = (o: Omit<Outcome, 'rule'>): Outcome[] => [{ rule, ...o }];
     switch (action.verb) {
         case 'assign': case 'offer': case 'give': case 'escalate': {
-            const who = await peopleOf(action.who, scope);
+            let who = await peopleOf(action.who, scope);
+            // `or to … if there is none`: the lookup gave no one
+            if (isEmpty(who) && action.orElse?.length) {
+                scope.reasons?.push('no one: the fallback (or to … if there is none)');
+                who = await peopleOf(action.orElse, scope);
+            }
             return one({ verb: action.verb, who, applied: !isEmpty(who), error: isEmpty(who) ? 'no one qualifies' : undefined });
         }
         case 'takeBack': return one({ verb: 'takeBack', applied: true });

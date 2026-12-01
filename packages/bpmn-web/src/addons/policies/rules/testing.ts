@@ -223,7 +223,11 @@ async function runScenario(world: World, steps: Step[], failures: string[]) {
                 continue;
             }
             if ((m = /^an? (?:case|task) with (.+)$/i.exec(text))) {
-                for (const [, field, value] of m[1].matchAll(/"([^"]+)"\s*=\s*("[^"]*"|[^\s"]+)/g)) world.case.data[field] = literal(value);
+                for (const [, field, value] of m[1].matchAll(/"([^"]+)"\s*=\s*("[^"]*"|[^\s"]+)/g)) {
+                    // the case's actors: "actors.requestor" = "Ann"
+                    if (/^actors\./.test(field)) (world.case.actors ??= {})[field.slice(7)] = literal(value);
+                    else world.case.data[field.replace(/^data\./, '')] = literal(value);
+                }
                 world.case.requester = world.case.data.requester ?? world.case.requester;
                 continue;
             }
@@ -350,7 +354,7 @@ async function runScenario(world: World, steps: Step[], failures: string[]) {
                 if (sees !== expected) { fail(`${m[1]} ${sees ? 'can' : 'cannot'} see it`); continue; }
                 // the case list's query says the same (a superset: it may show more, never less)
                 const query = seeQueryOfSets(world.sets, { userName: asker.name, userGroups: asker.groups }, world.case.process);
-                const doc = { name: world.case.process, data: world.case.data, actors: { initiator: world.case.requester },
+                const doc = { name: world.case.process, data: world.case.data, actors: { initiator: world.case.requester, ...(world.case.actors ?? {}) },
                     items: world.case.tasks.map(t => ({ assignee: t.assignee, candidateUsers: t.candidateUsers, candidateGroups: t.candidateGroups })) };
                 const listed = query === null ? true : query === false ? false : DocumentQuery.matches(doc, query);
                 if (sees && !listed) fail(`the case list's query would not show it to ${m[1]} (${JSON.stringify(query)})`);
@@ -478,8 +482,8 @@ function reachable(set: RuleSet): string[] {
  */
 export async function testRules({ rules, feature, common, file = 'rules', decisionsFolder = null }:
     { rules: string | RuleSet; feature: string; common?: string | null; file?: string; decisionsFolder?: string | null }): Promise<RulesTestResult> {
-    const commonSet = common ? compileRules(common, 'common.rules') : null;
-    const set = typeof rules === 'string' ? compileRules(rules, file, commonSet) : rules;
+    const commonSet = common ? compileRules(common, 'common.rules', null, decisionsFolder) : null;
+    const set = typeof rules === 'string' ? compileRules(rules, file, commonSet, decisionsFolder) : rules;
     const sets = [set, ...(commonSet ? [commonSet] : [])];
     const read = readFeature(feature);
     const scenarios: RulesTestScenario[] = [];

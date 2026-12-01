@@ -1,28 +1,29 @@
 # A visit goes to a technician who has the skill and the license for the state the request names. The request (the
-# case) says what it needs: skill, state, and maybe language; the directory says what each person has.
+# case's data) says what it needs: skill, state, and maybe language; the directory says what each person has.
 Policy: Field service
+Scope: task
 
-  Definitions:
-    A qualified technician is someone in "Technicians"
-      who knows "${skill}"
-      licensed in "${state}"
-      who speaks "${language}", if "language" is given
+Definitions:
+  - 'qualified technician' : <member of role> "Technicians"
+      with <has skill> ${data.skill}
+      and <licensed in> ${data.state}
+      and <speaks> ${data.language}
+        if ${data.language} is provided
 
-  Rule: The visit goes to a qualified technician
-    When the task is created
-    Then assign it to a qualified technician
-      preferring whoever handled it last
-      with the fewest open tasks
-    And set dueDate to 1 working day
+Rule: Assign the visit
+  When <task created>
+    if a 'qualified technician' exists
+      Then <assign> to a 'qualified technician'
+        <prefer previous handler>
+        <fewest open tasks>
+      And <set due date> to 1 working day
+    else
+      Then <assign> to role "Dispatch"
+      And <set priority> to "high"
+      And <set due date> to 1 working day
+      And <notify> role "Dispatch" with "No ${data.skill} technician licensed in ${data.state}"
 
-  Rule: No one qualifies
-    When the task is created
-    And no one qualifies
-    Then assign it to "Dispatch"
-    And set priority to "high"
-    And tell "Dispatch" "No ${skill} technician licensed in ${state}"
-
-  Rule: Only a qualified technician completes it
-    When someone asks to complete the task
-    And they are not a qualified technician
-    Then deny
+Rule: Only a qualified technician completes it
+  When <completion requested>
+    if ${user} is not a 'qualified technician'
+      Then <deny>

@@ -94,6 +94,9 @@ function peopleQuery(who: PeopleSpec[], asker: Asker): Query {
             }
             return null;
         }
+        if (spec.kind === 'group') return groups.some(g => same(g, spec.name));
+        // one of the case's actors, kept on it: actors.<name>
+        if (spec.kind === 'actor') return { [`actors.${spec.name}`]: name };
         if (spec.kind === 'name') return same(spec.name, name) || groups.some(g => same(g, spec.name));
         return null;
     });
@@ -113,6 +116,7 @@ function conditionQuery(spec: CondSpec, rule: WorkRule, sets: RuleSet[], asker: 
             if (values.some(v => v === undefined)) return null;
             const field = `data.${spec.field}`;
             switch (spec.op) {
+                case 'notContains': return { [field]: { $nin: values } };
                 case 'given': return { [field]: { $exists: true, $nin: [null, ''] } };
                 case 'notGiven': return { $or: [{ [field]: { $exists: false } }, { [field]: { $in: [null, ''] } }] };
                 case 'is': return { [field]: { $in: values } };
@@ -133,6 +137,7 @@ function conditionQuery(spec: CondSpec, rule: WorkRule, sets: RuleSet[], asker: 
             const q = peopleQuery(spec.who, asker);
             return spec.not ? not(q) : q;
         }
+        case 'not': return not(conditionQuery(spec.part, rule, sets, asker, depth + 1));
         case 'defined': {
             const d = sets.map(s => s.definitions.get(spec.key)).find(Boolean);
             return d?.condition ? conditionQuery(d.condition, rule, sets, asker, depth + 1) : null;

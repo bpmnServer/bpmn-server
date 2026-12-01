@@ -49,7 +49,7 @@ test('a policy attached to a task assigns it; the Rationale says the policy, the
     assert.equal(visit.assignee, 'tom', 'Tom and Rosa qualify; Tom is first with the fewest open tasks');
     assert.ok(visit.dueDate, 'set dueDate to 1 working day');
     const log = said(run);
-    assert.match(log, /policy Field service, rule "The visit goes to a qualified technician"/);
+    assert.match(log, /policy Field service, rule "Assign the visit: if a 'qualified technician' exists"/);
     assert.match(log, /qualified: tom, rosa/);
     assert.match(log, /ana is not licensed in TX/);
     assert.match(log, /lee is not someone who knows gas boiler/);
@@ -63,7 +63,7 @@ test('no one qualifies: Dispatch is offered it, high priority, and told', async 
     assert.equal(visit.priority, 'high');
     const told = (await notifications()).filter(n => n.instanceId === run.id);
     assert.ok(told.some(n => n.to.includes('Dispatch') && n.message === 'No heat pump technician licensed in NM'), JSON.stringify(told));
-    assert.match(said(run), /policy Field service, rule "No one qualifies"/);
+    assert.match(said(run), /policy Field service, rule "Assign the visit: else"/);
 });
 
 test('timers are kept for the item, with the events that cancel them and the actions they will do; completing it cancels them', async () => {
@@ -71,7 +71,7 @@ test('timers are kept for the item, with the events that cancel them and the act
     const approve = run.item('Approve');
     assert.equal(approve.assignee, 'bob', "the requester's manager");
     const timers = await pendingTimers(app.server, [approve.id]);
-    assert.deepEqual(timers.map(t => t.ruleId).sort(), ['Late approval goes up', 'Month end', 'Remind the day before it is due']);
+    assert.deepEqual(timers.map(t => t.ruleId).sort(), ['Late approval goes up', 'Month end', 'Remind before it is due']);
     for (const t of timers) {
         assert.equal(t.itemId, approve.id);
         assert.equal(t.policyId, 'Approval');
@@ -80,7 +80,7 @@ test('timers are kept for the item, with the events that cancel them and the act
         assert.ok(t.action.length);
     }
     assert.deepEqual(timers.find(t => t.ruleId === 'Late approval goes up')!.action,
-        ['escalate it to the senior manager', 'tell the manager "Your approval of ${requester}\'s leave was passed to ${assignee}"']);
+        ["<escalate> to the 'senior approver'", '<notify> the \'approver\' with "Your approval of ${actors.requestor}\'s leave was passed to ${actors.assignee}"'], 'its actions, as the rule writes them');
     // a case's rule's timer is its start item's
     const start = run.item('Start');
     assert.deepEqual((await pendingTimers(app.server, [start.id])).map(t => `${t.policyId}: ${t.ruleId}`), ['Case watch: A case open too long']);

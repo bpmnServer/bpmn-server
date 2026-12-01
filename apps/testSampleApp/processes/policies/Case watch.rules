@@ -1,29 +1,25 @@
-# Attached to a process (owf:policy on the process): its case events, and who may see its cases.
+# Attached to a process (owf:policy on the process): its case's events, and who may see its cases.
+# The requestor is the actor of the process's start event (owf:actor="requestor").
 Policy: Case watch
+Scope: case
 
-  Rule: Hung cases go to the administrator
-    When the case is hung
-    Then tell "admin" "Case ${caseId} is stuck at ${hungStep}"
+Rule: A hung case
+  When <case hung>
+  Then <notify> role "admin" with "Case ${case.id} is stuck at ${data.hungStep}"
 
-  Rule: A cancelled case is reported
-    When the case is cancelled
-    Then tell the requester "Your request was cancelled"
+Rule: A cancelled case
+  When <case cancelled>
+  Then <notify> ${actors.requestor} with "Your request was cancelled"
 
-  Rule: A case open too long
-    When the case is still open 5 days after it started
-    Then tell "HR" "Case ${caseId} is still open"
+Rule: A case open too long
+  When 5 days after <case started>
+  Then <notify> role "HR" with "Case ${case.id} is still open"
 
-  Rule: HR sees every case
-    When someone asks to see the case
-    And they are in "HR"
-    Then allow
-
-  Rule: The requester sees their own
-    When someone asks to see the case
-    And they are the requester
-    Then allow
-
-  Rule: Who works on it sees it
-    When someone asks to see the case
-    And they are the assignee or the candidates
-    Then allow
+Rule: Who sees the case
+  When <view requested>
+    if ${user} <member of role> "HR"
+      Then <allow>
+    else if ${user} is ${actors.requestor}
+      Then <allow>
+    else if ${user} is ${actors.assignee} or ${user} is ${actors.candidate}
+      Then <allow>

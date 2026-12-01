@@ -1,24 +1,29 @@
-# The docs' example of a table inside a rule (docs/docs/add-ons/policies.md, Definitions and tables): who approves a
-# leave and by when, by the first row that matches; who is told when it is decided, for every row that matches.
-# Attached to Leave by Department's Approve (owf:policy="Who approves").
+# The docs' example of a table inside a rule: who approves a leave and by when, by the first row that matches; who is
+# told when it is decided, for every row that matches. Attached to Leave by Department's Approve (owf:policy).
+# The requestor is the actor of the process's start event (owf:actor="requestor").
 Policy: Who approves
+Scope: task
 
-  Rule: Who approves, and by when
-    When the task is created
-    Then assign it by the first row that matches:
-      | days | department | assign to               | due in         | priority |
-      | > 10 | -          | "HR"                    | 1 working day  | high     |
-      | -    | "Sales"    | "Sales Managers"        | 2 working days | normal   |
-      | -    | -          | the requester's manager | 2 working days | normal   |
+Definitions:
+  - 'approver' : @manager of ${actors.requestor}
 
-  Rule: Remind until someone takes it
-    When 1 day after the task is created, until it is claimed
-    Then remind the candidates
+Rule: Who approves, and by when
+  When <task created>
+  Then by the first row that matches:
+    | ${data.days} | ${data.department} | <assign>              | <set due date> | <set priority> |
+    | > 10         | -                  | role "HR"             | 1 working day  | "high"         |
+    | -            | "Sales"            | role "Sales Managers" | 2 working days | "normal"       |
+    | -            | -                  | the 'approver'        | 2 working days | "normal"       |
 
-  Rule: Who is told when it is decided
-    When the task is completed
-    Then tell, for every row that matches:
-      | decision   | days | tell            | message                      |
-      | "approved" | -    | the requester   | Your leave is approved       |
-      | "approved" | > 5  | "Team Calendar" | ${requester} is away         |
-      | "rejected" | -    | the requester   | Your leave is not approved   |
+Rule: Remind until someone takes it
+  When 1 day after <task created>
+    until <task claimed>
+  Then <remind> ${actors.candidate}
+
+Rule: Who is told when it is decided
+  When <task completed>
+  Then for every row that matches:
+    | ${data.decision} | ${data.days} | <notify>              | with                          |
+    | "approved"       | -            | ${actors.requestor}   | "Your leave is approved"      |
+    | "approved"       | > 5          | group "Team Calendar" | "${actors.requestor} is away" |
+    | "rejected"       | -            | ${actors.requestor}   | "Your leave is not approved"  |

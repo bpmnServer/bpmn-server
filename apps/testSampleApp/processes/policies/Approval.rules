@@ -1,36 +1,39 @@
-# Who approves a request, by when, and what happens when it is late. Attached to a task (owf:policy="Approval"):
-# it never names the task, so any approval task of any process can use it.
+# Who approves a request, by when, what happens when it is late, and who may complete it. Attached to a task
+# (owf:policy="Approval"): it never names the task, so any approval task of any process can use it.
+# The requestor is the actor of the process's start event (owf:actor="requestor").
 Policy: Approval
+Scope: task
 
-  Definitions:
-    The leave is long when "days" is more than 10
+Definitions:
+  - 'long leave' : ${data.days} > 10
+  - 'approver' : @manager of ${actors.requestor}
+  - 'senior approver' : @manager of the 'approver'
 
-  Rule: Approval goes to the manager
-    When the task is created
-    Then assign it to the requester's manager
-    And set dueDate to 2 working days
+Rule: Who approves
+  When <task created>
+    if 'long leave'
+      Then <assign> to role "HR"
+      And <set priority> to "high"
+      And <set due date> to 2 working days
+    else
+      Then <assign> to the 'approver'
+        or to role "HR" if there is none
+      And <set due date> to 2 working days
 
-  Rule: Long leave goes to HR
-    When the task is created
-    And the leave is long
-    Then assign it to "HR"
-    And set priority to "high"
+Rule: Remind before it is due
+  When 1 day before <due date>
+  Then <remind> ${actors.assignee}
 
-  Rule: Remind the day before it is due
-    When 1 day before the task is due
-    Then remind the assignee
+Rule: Late approval goes up
+  When 2 days after <task created>
+  Then <escalate> to the 'senior approver'
+  And <notify> the 'approver' with "Your approval of ${actors.requestor}'s leave was passed to ${actors.assignee}"
 
-  Rule: Late approval goes up
-    When the task is still not done 2 days after it was created
-    Then escalate it to the senior manager
-    And tell the manager "Your approval of ${requester}'s leave was passed to ${assignee}"
+Rule: Month end
+  When <last working day of the month> at 17:00
+  Then <remind> ${actors.assignee}
 
-  Rule: Month end
-    When it is the last working day of the month at 17:00
-    Then remind the assignee
-
-  Rule: Only the assignee or HR completes it
-    When someone asks to complete the task
-    And they are not the assignee
-    And they are not in "HR"
-    Then deny
+Rule: Who may complete it
+  When <completion requested>
+    if ${user} is not ${actors.assignee} and not ${user} <member of role> "HR"
+      Then <deny>

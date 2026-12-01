@@ -8,24 +8,31 @@ Feature: Approval policy
       | Hana  | HR       | Carol   |
       | Dave  | Staff    | Bob     |
 
-  Scenario: A short leave goes to the requester's manager, due in 2 working days
-    Given a task with "requester" = "Ann" and "days" = 3
+  Scenario: A short leave goes to the approver, due in 2 working days
+    Given a task with "actors.requestor" = "Ann" and "days" = 3
     And it is Monday 9:00
     When the task is created
     Then it is assigned to "Bob"
     And it is due Wednesday 9:00
-    And rule "Approval goes to the manager" decided it
+    And rule "Who approves: else" decided it
 
-  Scenario: A long leave goes to HR, high priority (more conditions win)
-    Given a task with "requester" = "Ann" and "days" = 12
+  Scenario: A long leave goes to HR, high priority
+    Given a task with "actors.requestor" = "Ann" and "days" = 12
     And it is Monday 9:00
     When the task is created
     Then it is assigned to "HR"
     And it is high
-    And the Rationale says "the leave is long"
+    And rule "Who approves: if 'long leave'" decided it
+    And the Rationale says "'long leave'"
+
+  Scenario: No approver: HR instead
+    Given a task with "actors.requestor" = "Carol" and "days" = 3
+    When the task is created
+    Then it is assigned to "HR"
+    And the Rationale says "the fallback"
 
   Scenario: Reminded the day before, then escalated when late
-    Given a task with "requester" = "Ann" and "days" = 3
+    Given a task with "actors.requestor" = "Ann" and "days" = 3
     And it is Monday 9:00
     When the task is created
     And 1 day passes
@@ -36,7 +43,7 @@ Feature: Approval policy
     And "Bob" is told "Your approval of Ann's leave was passed to Carol"
 
   Scenario: Completing it cancels its timers
-    Given a task with "requester" = "Ann" and "days" = 3
+    Given a task with "actors.requestor" = "Ann" and "days" = 3
     And it is Monday 9:00
     When the task is created
     Then 3 timers are waiting
@@ -47,7 +54,7 @@ Feature: Approval policy
     Then nothing happened
 
   Scenario: The last working day of the month reminds whoever has it
-    Given a task with "requester" = "Ann" and "days" = 3
+    Given a task with "actors.requestor" = "Ann" and "days" = 3
     And it is Thursday 29 January 9:00
     When the task is created
     And the task is reassigned to "Dave"
@@ -56,7 +63,7 @@ Feature: Approval policy
     And it was escalated 0 times
 
   Scenario Outline: Who may complete it
-    Given a task with "requester" = "Ann" and "days" = 3
+    Given a task with "actors.requestor" = "Ann" and "days" = 3
     When the task is created
     And "<who>" asks to complete the task
     Then it is <answer>
@@ -66,7 +73,7 @@ Feature: Approval policy
       | Ann  | denied  |
 
   Scenario: The assignee and HR are not refused
-    Given a task with "requester" = "Ann" and "days" = 3
+    Given a task with "actors.requestor" = "Ann" and "days" = 3
     When the task is created
     And "Bob" asks to complete the task
     Then the Rationale says "no rule answers"
