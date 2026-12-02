@@ -129,8 +129,8 @@ export function reassigned(execution, item, before: Record<string, any>, changed
     const claim = userName && !before.assignee && changed.assignee === userName
         && !POLICY_FIELDS.some(f => f !== 'assignee' && f in changed);
     if (claim)
-        return execution.decision({ seq: item.seq, element, action: `is claimed by ${userName}`, why: [was] });
-    execution.decision({ seq: item.seq, element, action: `is reassigned by ${userName ?? 'the system'}: ${whom(now)}`, why: [was] });
+        return execution.decision({ seq: item.seq, element, action: `claimed: ${userName}`, why: [was] });
+    execution.decision({ seq: item.seq, element, action: `reassigned: ${whom(now)}, by ${userName ?? 'the system'}`, why: [was] });
 }
 
 /**

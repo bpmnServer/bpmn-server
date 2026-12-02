@@ -100,6 +100,12 @@ interface IEngine {
     deleteInstances(query: any): Promise<{ deletedCount: number }>;
     /** Marks a saved instance with a tag of the caller's. */
     tagInstance(instanceId: string, tag: any): Promise<void>;
+    /**
+     * Adds decisions to a saved case's history (its log), when no run of it is going: a timer of an add-on fired, a request
+     * denied. Each is written as a run writes one (Execution.decision): its step (seq, element), its action, why. Under the
+     * case's lock; called from within a run of the same case it throws (that run's execution.decision is the way there).
+     */
+    appendDecisions(instanceId: string, decisions: { seq?: number; element: string; action: string; why?: (string | string[])[] }[]): Promise<boolean>;
 
     /**
      *

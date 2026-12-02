@@ -470,6 +470,38 @@ export function applyToState(scope: Scope, outcomes: Outcome[]): Applied {
 }
 
 /** An outcome in words, for the Rationale and the tests' messages. */
+/** An outcome as a line of the case's history: its verb, then what (docs/design/case-timeline.md). */
+export function actionOf(o: Outcome): string {
+    const users = o.who?.users ?? [], groups = o.who?.groups ?? [];
+    const who = [...users, ...groups].join(', ') || 'no one';
+    switch (o.verb) {
+        case 'assign': case 'give': return users.length ? `assigned: ${who}` : `offered: ${who}`;
+        case 'offer': return `offered: ${who}`;
+        case 'escalate': return `escalated: ${who}`;
+        case 'takeBack': return 'taken back';
+        case 'due': return `due: ${o.at ? whenText(o.at) : '?'}`;
+        case 'priority': return `priority: ${o.value}`;
+        case 'followUp': return `follow-up: ${o.at ? whenText(o.at) : '?'}`;
+        case 'tell': return `notified: ${who}`;
+        case 'remind': return `reminded: ${who}`;
+        case 'set': return `set: ${o.field} = ${JSON.stringify(o.value)}`;
+        case 'record': return o.failed ? `${/^not decided/.test(o.error ?? '') ? 'not decided' : 'failed'}: ${o.failed}` : `noted: ${o.message}`;
+        case 'markLate': return 'late';
+        case 'allow': return 'allowed';
+        case 'deny': return 'denied';
+        case 'other': return `noted: ${o.name} ${JSON.stringify(o.args)}`;
+    }
+    return `noted: ${o.verb}`;
+}
+
+/** A time as the history says it: Wed 7 Jan 2026 09:00 (the server's time). */
+export function whenText(d: Date | string): string {
+    const t = new Date(d);
+    const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][t.getDay()];
+    const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getMonth()];
+    return `${day} ${t.getDate()} ${month} ${t.getFullYear()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+}
+
 export function describe(o: Outcome): string {
     const who = o.who ? [...o.who.users, ...o.who.groups].join(', ') || 'no one' : '';
     const why = `rule "${o.rule.name}"${o.row ? `, row ${o.row}` : ''}${o.decision ? ` of decision ${o.decision}` : ''}`;

@@ -172,7 +172,7 @@ test('a claim keeps what offered the task; a reassignment by someone else is the
     const saved = async () => {
         const [instance] = await srv.dataStore.findInstances({ 'items.id': task.id }, 'full');
         const item = instance.items.find(i => i.id === task.id);
-        const entries = instance.logs.filter(l => l.type === 'decision' && l.seq === item.seq && /^is (claimed|reassigned)/.test(l.action ?? ''));
+        const entries = instance.logs.filter(l => l.type === 'decision' && l.seq === item.seq && /^(claimed|reassigned):/.test(l.action ?? ''));
         return { item, entries, lines: instance.logs.map(l => l.message).join('\n') };
     };
 
@@ -180,14 +180,14 @@ test('a claim keeps what offered the task; a reassignment by someone else is the
     let { item, entries } = await saved();
     assert.equal(item.assignee, 'dora');
     assert.deepEqual(item.assignment, { policy: 'Approval', rule: 1 }, 'claimed: what offered it to her still explains it');
-    assert.equal(entries.at(-1).action, 'is claimed by dora');
+    assert.equal(entries.at(-1).action, 'claimed: dora');
     assert.match(entries.at(-1).message, /it was offered to Director \(policy Approval, rule 1\)/);
 
     await srv.engine.assign({ 'items.id': task.id }, {}, { assignee: 'ed', candidateGroups: ['Board'] }, 'mgr');
     let lines;
     ({ item, entries, lines } = await saved());
     assert.deepEqual(item.assignment, { userName: 'mgr' }, 'reassigned: his, in place of the policy');
-    assert.equal(entries.at(-1).action, 'is reassigned by mgr: assigned to ed, and offered to Board');
+    assert.equal(entries.at(-1).action, 'reassigned: assigned to ed, and offered to Board, by mgr');
     assert.match(entries.at(-1).message, /it was assigned to dora, and offered to Director \(policy Approval, rule 1\)/);
     assert.match(lines, /Assigned by mgr to:\{"assignee":"ed","candidateGroups":\["Board"\]\} \(it was \{"assignee":"dora"/);
 

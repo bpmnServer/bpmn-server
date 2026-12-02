@@ -229,6 +229,16 @@ export function decisionEntry(d: RationaleEntry) {
  */
 export async function appendRationale(server: any, instanceId: string, entries: RationaleEntry[]): Promise<boolean> {
     if (!instanceId || !entries.length) return false;
+    // the engine's: the case's history, written as a run writes it, under the case's lock
+    const engine = server?.engine;
+    if (typeof engine?.appendDecisions === 'function') {
+        try { return await engine.appendDecisions(instanceId, entries); }
+        catch (error) {
+            server?.logger?.log?.(`[policies] the Rationale of ${instanceId} not written: ${error?.message ?? error}`);
+            return false;
+        }
+    }
+    // an engine of before: the store, as it was
     const dataStore = server?.dataStore;
     const collection = dataStore?.dbConfiguration?.Instance_collection ?? 'wf_instances';
     const { store, database } = storeOf(server);
@@ -247,6 +257,19 @@ export async function appendRationale(server: any, instanceId: string, entries: 
     finally {
         if (locked) { try { await locker.release(instanceId); } catch { /* released or gone */ } }
     }
+}
+
+/**
+ * The actions of a case's history (its log), each the verb before the first colon of a decision's `action`
+ * (docs/design/case-timeline.md): who has the work, its times, what was said, what was refused or failed.
+ */
+export const RATIONALE_VERBS = ['assigned', 'offered', 'claimed', 'reassigned', 'escalated', 'taken back', 'due', 'priority', 'follow-up',
+    'reminded', 'notified', 'set', 'noted', 'late', 'allowed', 'denied', 'failed', 'not decided', 'timer set', 'timer fired', 'timer cancelled',
+    'timer dropped', 'hung'] as const;
+/** A history line's verb: the part of its action before the first colon, when it is one of RATIONALE_VERBS; else null (a line of before, or the engine's own). */
+export function actionVerb(action: string): string | null {
+    const head = String(action ?? '').split(':')[0].trim();
+    return (RATIONALE_VERBS as readonly string[]).includes(head) ? head : null;
 }
 
 /** An item said as the Rationale names it: `user task 'Approve' (Approve)`. */

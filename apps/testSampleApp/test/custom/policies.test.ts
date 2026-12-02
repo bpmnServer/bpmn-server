@@ -84,7 +84,7 @@ test('timers are kept for the item, with the events that cancel them and the act
     // a case's rule's timer is its start item's
     const start = run.item('Start');
     assert.deepEqual((await pendingTimers(app.server, [start.id])).map(t => `${t.policyId}: ${t.ruleId}`), ['Case watch: A case open too long']);
-    assert.match(said(run), /timer set for .*\n.*\n.*policy Approval, rule "Late approval goes up"/);
+    assert.match(said(run), /timer set: .*\n.*\n.*policy Approval, rule "Late approval goes up"/);
 
     await run.complete('Approve', { approved: true }, 'bob');
     assert.equal(run.status, 'end');
@@ -105,8 +105,8 @@ test('a timer fires: the escalation goes through the engine, and the Rationale a
     assert.equal(run.item('Approve').vars?.policy?.escalations, 1, 'kept with the item (vars.policy)');
     assert.equal(run.item('Approve').vars?.policy?.lastAssignee, 'bob');
     const log = said(run);
-    assert.match(log, /timer for .* fired/);
-    assert.match(log, /escalated to carol/);
+    assert.match(log, /timer fired: /);
+    assert.match(log, /escalated: carol/);
     const told = (await notifications()).filter(n => n.instanceId === run.id);
     assert.ok(told.some(n => n.to.includes('bob') && n.message === "Your approval of ann's leave was passed to carol"), JSON.stringify(told.map(n => n.message)));
     assert.ok(!(await pendingTimers(app.server, [approve.id])).some(t => t.ruleId === 'Late approval goes up'), 'fired once, then gone');
@@ -132,7 +132,7 @@ test('deny: the API refuses someone the task is offered to whom the policy does 
         (error: any) => error.status === 403 && /Not allowed to complete: policy Field service, rule "Only a qualified technician completes it"/.test(error.message));
     await run.refresh();
     assert.equal(run.item('Visit').status, 'wait', 'not completed');
-    assert.match(said(run), /sam asked to complete: denied/);
+    assert.match(said(run), /denied: complete, sam/);
 });
 
 test('allow: who the policy does not refuse completes it', async () => {
@@ -177,7 +177,7 @@ test('hung: a step left in status start is told to the administrator once, and w
     assert.ok(await pollHung(app.server, new Date()) >= 1);
     assert.equal(await pollHung(app.server, new Date()), 0, 'told once');
     await run.refresh();
-    assert.match(said(run), /is hung/);
+    assert.match(said(run), /action: hung/);
     const told = (await notifications()).filter(n => n.instanceId === run.id);
     assert.ok(told.some(n => n.to.includes('admin') && n.message === `Case ${run.id} is stuck at Approve`), JSON.stringify(told.map(n => n.message)));
 });

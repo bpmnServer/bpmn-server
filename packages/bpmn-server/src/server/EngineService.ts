@@ -137,6 +137,7 @@ export function engineCalls(server: BPMNServer): Record<string, (...args: any[])
         status: async () => engine.status(),
         deleteInstances: async (query) => engine.deleteInstances(query),
         tagInstance: async (instanceId: string, tag) => engine.tagInstance(instanceId, tag),
+        appendDecisions: async (instanceId: string, decisions) => engine.appendDecisions(instanceId, decisions),
         // the locks are the engine's (docs/design/engine-isolation.md): released and claimed here, not by the host
         /** An administrator's release: one instance's lock (`id`), or every lock (none). */
         releaseLocks: async (id?: string) => {

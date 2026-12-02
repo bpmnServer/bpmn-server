@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { Execution } from '../engine/Execution.js';
+import { Execution, formatDecision, type ExecutionDecision } from '../engine/Execution.js';
 import { ServerComponent } from '../server/ServerComponent.js';
 import { EXECUTION_EVENT, EXECUTION_STATUS, ITEM_STATUS } from '../interfaces/Enums.js';
 import type { IEngine, IUpgradeReport, IUpgradeInstanceReport } from '../interfaces/server.js';
@@ -688,6 +688,22 @@ class Engine extends ServerComponent implements IEngine{
 			}
 		}
 		return { deletedCount };
+	}
+
+	/**
+	 * Adds decisions to a saved case's history (its log) when no run of it is going (an add-on's timer, a denied request):
+	 * each as a run writes one (formatDecision), under the case's lock. False when the store cannot, or the case is not there.
+	 */
+	async appendDecisions(instanceId: string, decisions: ExecutionDecision[]): Promise<boolean> {
+		this.assertOpen();
+		if (!instanceId || !decisions?.length || typeof this.dataStore.appendLogs !== 'function') return false;
+		await this.lock(instanceId);
+		try {
+			const entries = decisions.map(d => ({ date: new Date(), message: formatDecision(d), type: 'decision', level: 0, seq: d.seq, element: d.element, action: d.action }));
+			await this.dataStore.appendLogs(instanceId, entries);
+			return true;
+		}
+		finally { await this.release(null, instanceId); }
 	}
 
 	/** Marks a saved instance with a tag of the caller's (a test's run), as the data store does. */

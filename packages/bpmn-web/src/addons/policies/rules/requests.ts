@@ -47,7 +47,7 @@ export async function requestAnswer(server: any, asker: Asker, instance: any, ac
     if (answer.answer === 'deny' && action !== 'see' && answer.by) {
         const by = answer.by;
         await appendRationale(server, instance.id, [{
-            seq: item?.seq, element: item ? elementText(item) : 'the instance', action: `${asker.userName} asked to ${action}: denied`,
+            seq: item?.seq, element: item ? elementText(item) : 'the instance', action: `denied: ${action}, ${asker.userName}`,
             why: [`policy ${by.rule.file}, rule "${by.rule.name}"`, ...(by.why ?? [])],
         }]);
     }

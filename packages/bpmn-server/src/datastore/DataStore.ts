@@ -328,6 +328,12 @@ class DataStore extends ServerComponent  implements IDataStore {
 	}
 
 	/** Marks a saved instance with a tag of the caller's: a field of its own, which the engine's saves leave as it is. */
+	/** Adds entries to a saved instance's log (its history), after the others; the engine's saves keep them. The caller holds its lock. */
+	async appendLogs(instanceId: string, entries: any[]): Promise<void> {
+		for (const entry of entries)
+			await this.db.update(this.dbConfiguration.db, this.dbConfiguration.Instance_collection, { id: instanceId }, { $push: { logs: entry } });
+	}
+
 	async tagInstance(instanceId: string, tag: any): Promise<void> {
 		await this.db.update(this.dbConfiguration.db, this.dbConfiguration.Instance_collection, { id: instanceId }, { $set: { tag } });
 	}

@@ -37,6 +37,8 @@ interface IDataStore {
     updateInstanceSource(instanceId: string, source: string): Promise<void>;
     /** Marks a saved instance with a tag of the caller's, which the engine's saves leave as it is. */
     tagInstance(instanceId: string, tag: any): Promise<void>;
+    /** Adds entries to a saved instance's log, after the others; the caller holds the instance's lock. */
+    appendLogs?(instanceId: string, entries: any[]): Promise<void>;
     /** Releases the store's connections. */
     close?(): Promise<void>;
     loadInstance(instanceId: any,options:any): Promise<{

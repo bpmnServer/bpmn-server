@@ -73,6 +73,7 @@ export class LaunchedEngine {
     throwSignal(...args: any[]) { return this.#ask('throwSignal', args); }
     deleteInstances(query) { return this.#ask('deleteInstances', [query]); }
     tagInstance(instanceId: string, tag) { return this.#ask('tagInstance', [instanceId, tag]); }
+    appendDecisions(instanceId: string, decisions) { return this.#ask('appendDecisions', [instanceId, decisions]); }
     /** Releases one instance's lock (its id), or every lock: an administrator's. */
     releaseLocks(id?: string): Promise<boolean> { return this.#ask('releaseLocks', [id]); }
     /** Claims a key for a moment (a task being claimed): whether this caller has it; releaseClaim gives it back. */
@@ -249,7 +250,7 @@ export class LaunchedServer {
         }, ['server', 'db', 'dataStore']);
         return view(dataStore, {
             save: INSTANCES_ARE_THE_ENGINES, saveInstance: INSTANCES_ARE_THE_ENGINES, deleteInstances: INSTANCES_ARE_THE_ENGINES,
-            tagInstance: INSTANCES_ARE_THE_ENGINES, updateInstanceSource: INSTANCES_ARE_THE_ENGINES, archive: INSTANCES_ARE_THE_ENGINES,
+            tagInstance: INSTANCES_ARE_THE_ENGINES, appendLogs: INSTANCES_ARE_THE_ENGINES, updateInstanceSource: INSTANCES_ARE_THE_ENGINES, archive: INSTANCES_ARE_THE_ENGINES,
             install: 'The engine sets up its stores: server.engine.install',
         }, ['server', 'db', 'monitor'], { locker });
     }

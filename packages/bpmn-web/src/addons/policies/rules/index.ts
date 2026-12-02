@@ -11,7 +11,7 @@
  */
 import crypto from 'node:crypto';
 import type { IAddOn, IAddOnManifest, IModelCheck } from 'bpmn-server';
-import { applyToState, describe, fire, handle, timersFor, timerText, CASE_ENDS, type Applied, type Outcome, type RuleEvent, type Timer } from './runner.js';
+import { applyToState, describe, actionOf, whenText, fire, handle, timersFor, timerText, CASE_ENDS, type Applied, type Outcome, type RuleEvent, type Timer } from './runner.js';
 import { fillAsync, type Scope, type TaskState } from './evaluate.js';
 import {
     attachedOf, attachedOfInstance, appendRationale, caseOf, directoryOf, elementText, isStartEvent, isUserTask, policiesOf, policySet, setsFor,
@@ -20,7 +20,7 @@ import {
 
 export * from './language.js';
 export * from './time.js';
-export { handle, fire, timersFor, applyToState, describe, answerRequest, actionTexts, timerText, CASE_ENDS } from './runner.js';
+export { handle, fire, timersFor, applyToState, describe, actionOf, whenText, answerRequest, actionTexts, timerText, CASE_ENDS } from './runner.js';
 export type { Outcome, RuleEvent, Timer, Applied, RequestAnswer } from './runner.js';
 export * from './evaluate.js';
 export * from './testing.js';
@@ -51,7 +51,7 @@ type Say = (entry: { action: string; why: string[] }) => void;
 /** An outcome, for the Rationale: what it came to, by which policy and rule, and why. */
 export function outcomeEntry(o: Outcome, extra?: string): { action: string; why: string[] } {
     return {
-        action: describe(o).replace(/ \(rule .*$/, ''),
+        action: actionOf(o),
         why: [`policy ${String(o.rule.file).replace(/\.rules$/i, '')}, rule "${o.rule.name}"${o.row ? `, row ${o.row}` : ''}${o.decision ? ` of decision ${o.decision}` : ''}`,
             ...(o.why ?? []), ...(o.beatenBy ? [`rule "${o.beatenBy}" won`] : []), ...(o.error ? [o.error] : []), ...(extra ? [extra] : [])],
     };
@@ -107,7 +107,7 @@ async function keepTimers(server: any, timers: Timer[], say?: Say) {
     if (typeof store?.insert !== 'function') return;
     await store.insert(database, RULES_TIMERS, timers.map(t => ({ id: crypto.randomUUID(), ...t, timeDue: new Date(t.timeDue) })));
     for (const t of timers)
-        say?.({ action: `timer set for ${iso(t.timeDue)}`, why: [timerText(t), ...(t.basis ? [t.basis] : []), `cancelled by ${t.cancelEvent.join(', ')}`, `then: ${t.action.join('; ')}`] });
+        say?.({ action: `timer set: ${whenText(t.timeDue)}`, why: [timerText(t), ...(t.basis ? [t.basis] : []), `cancelled by ${t.cancelEvent.join(', ')}`, `then: ${t.action.join('; ')}`] });
     startPolling(server);
 }
 
@@ -134,7 +134,7 @@ export async function cancelTimers(server: any, itemIds: string[], event: string
         const { deletedCount } = await store.remove(storeOf(server).database, RULES_TIMERS, { id: t.id });
         if (!deletedCount) continue;
         removed++;
-        say?.({ action: `timer for ${iso(t.timeDue)} cancelled`, why: [timerText(t), `cancelled by ${event}`] });
+        say?.({ action: `timer cancelled: ${event}`, why: [timerText(t), `cancelled by ${event}`] });
     }
     return removed;
 }
@@ -198,10 +198,10 @@ async function fireTimer(server: any, entry: Timer, now: Date) {
     const scope: Scope = { sets, case: theCase, task, now, directory: directoryOf(server, services), decisionsFolder: folder };
     const result = set ? await fire(scope, entry) : { stale: `there is no policy ${entry.policyId} (${POLICY_POOL}/${entry.policyId}.rules)` };
     if ('stale' in result) {
-        say({ action: `timer for ${iso(entry.timeDue)} dropped`, why: [timerText(entry), result.stale] });
+        say({ action: `timer dropped: ${whenText(entry.timeDue)}`, why: [timerText(entry), result.stale] });
         return void await appendRationale(server, instance.id, entries);
     }
-    say({ action: `timer for ${iso(entry.timeDue)} fired`, why: [timerText(entry), ...(result.length ? [] : ['its conditions do not hold: nothing done'])] });
+    say({ action: `timer fired: ${whenText(entry.timeDue)}`, why: [timerText(entry), ...(result.length ? [] : ['its conditions do not hold: nothing done'])] });
     const applied = applyToState(scope, result);
     if (task && task.status === 'wait') {
         const changes = itemChanges(task, applied, item);
@@ -246,7 +246,7 @@ export async function pollHung(server: any, now: Date = new Date()): Promise<num
         const sets = setsFor(folder, attachedOfInstance(folder, instance, stuck.elementId).process);
         const entries: RationaleEntry[] = [];
         const say: Say = e => entries.push({ seq: stuck.seq, element: elementText(stuck), ...e });
-        say({ action: 'is hung', why: [`started ${iso(new Date(stuck.startedAt))} and not finished (status start) after ${minutes} minutes`] });
+        say({ action: 'hung', why: [`started ${iso(new Date(stuck.startedAt))} and not finished (status start) after ${minutes} minutes`] });
         if (sets.length) {
             const services = await server.appDelegate?.getServicesProvider?.();
             const scope: Scope = { sets, case: caseOf(instance, instance.items ?? []), task: null, now, directory: directoryOf(server, services), decisionsFolder: folder };

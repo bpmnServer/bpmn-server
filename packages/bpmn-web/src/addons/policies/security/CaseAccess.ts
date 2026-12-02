@@ -157,7 +157,10 @@ export class CaseAccess {
                 : item.assignee || candidates.length ? 'by the task itself (its assignee, candidates or lane)' : '';
             const notes = logs.filter(l => l?.type === 'decision' && l.seq === item.seq).flatMap(l => {
                 const action = String(l.action ?? '');
-                if (/^is claimed by /.test(action)) return [`Claimed by ${action.replace(/^is claimed by /, '')}`];
+                // the history's verbs (claimed: X; reassigned: whom, by Y), and the lines of before (is claimed by X; is reassigned by Y: whom)
+                let m: RegExpExecArray | null;
+                if ((m = /^claimed: (.+)$/.exec(action)) || (m = /^is claimed by (.+)$/.exec(action))) return [`Claimed by ${m[1]}`];
+                if ((m = /^reassigned: (.+), by ([^,]+)$/.exec(action))) return [`Reassigned by ${m[2]}: ${m[1]}${why(l) ? ` (${why(l)})` : ''}`];
                 if (/^is reassigned by /.test(action)) return [`Reassigned by ${action.replace(/^is reassigned by /, '')}${why(l) ? ` (${why(l)})` : ''}`];
                 if (/^is not assigned by its policy/.test(action) && !item.assignment?.policy) return [`Its assignment policy gave no one (${why(l)}): the task itself decided`];
                 return [];
