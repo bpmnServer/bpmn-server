@@ -186,8 +186,8 @@ Every construct, resource term, case field and actor is registered, with its kin
 |---|---|
 | OWF core | events, dates, the actors `initiator`, `assignee`, `candidate`, the case field `hungStep` |
 | An add-on (Policies) | actions, selection criteria |
-| The directory (`people()`) | the resource terms every application has: `@manager` `@deputy` `@groups` `@skills` `@licensedStates` `@languages` `@certifications` `@areas` `@admissions` |
-| The application (`app-contract.json`, `vocabulary`) | its own resource terms: a field of `people()`, or a service that answers (`appServices.<service>(resource, value)`); its case fields |
+| The directory (`resources()`) | the resource terms every application has: `@manager` `@deputy` `@groups` `@skills` `@licensedStates` `@languages` `@certifications` `@areas` `@admissions` |
+| The application (`app-contract.json`, `vocabulary`) | its own resource terms: a field of `resources()`, or a service that answers (`appServices.<service>(resource, value)`); its case fields |
 | A designer (`policies/vocabulary.json`) | resource terms requested of the application (each a service of its name, to implement) and case fields; added with **New term…** |
 | The models that attach the policy | their case fields (form fields, data objects, `data.x` in expressions) and their actors (`owf:actor`) |
 | The policy | its concepts |

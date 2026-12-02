@@ -54,7 +54,7 @@ Rules: Leave Application
 
 const PEOPLE = `
   Background:
-    Given the people:
+    Given the resources:
       | name  | groups          | manager |
       | Ann   | Staff           | Bob     |
       | Bob   | Managers        | Carol   |
@@ -235,7 +235,7 @@ Rules: Field Service
 
 const TECHNICIANS = `
   Background:
-    Given the people:
+    Given the resources:
       | name | groups      | covers      | certified for | safety license until | location     |
       | Tom  | Technicians | 75001-75099 | X200, X300    | 2027-06-30           | 32.78,-96.80 |
       | Ana  | Technicians | 75001-75099 | X200          |                      | 32.90,-96.70 |
@@ -430,7 +430,7 @@ async function engineWithRules(rules = ENGINE_RULES) {
     fs.mkdirSync(path.join(dir, 'policies'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'policies', 'Approval.rules'), rules);
     const notified = [];
-    const made = await makeServer({ dir, services: { people: () => DIRECTORY } });
+    const made = await makeServer({ dir, services: { resources: () => DIRECTORY } });
     made.server.appDelegate.notify = async n => { notified.push(n); };
     return { ...made, dir, notified };
 }
@@ -576,7 +576,7 @@ test('a timer carries the events that cancel it, by its kind; until adds one; a 
 `, 'T');
     const now = new Date(2026, 0, 5, 9, 0);
     const task = { id: 't1', name: 'Approve', elementId: 'Approve', status: 'wait', createdAt: now, escalations: 0, dueDate: new Date(2026, 0, 7, 9, 0) };
-    const scope = { sets: [set], case: { id: 'c', process: 'P', data: {}, startedAt: now, status: 'running', tasks: [task] }, task, now, directory: { people: () => [] } };
+    const scope = { sets: [set], case: { id: 'c', process: 'P', data: {}, startedAt: now, status: 'running', tasks: [task] }, task, now, directory: { resources: () => [] } };
     const timers = Object.fromEntries(timersFor(scope, 'created', task).map(t => [t.ruleId, t]));
     assert.deepEqual(timers['not done'].cancelEvent, ['task.completed', 'task.cancelled', 'task.reassigned', 'case.ended', 'case.cancelled', 'case.deleted']);
     assert.ok(timers['not claimed'].cancelEvent.includes('task.claimed'));
@@ -597,9 +597,28 @@ test('a request: deny wins over allow; with no rule that answers, null', async (
     Then deny
 `, 'R');
     const scope = (name, groups) => ({ sets: [set], case: { id: 'c', process: 'P', data: {}, requester: 'ann', startedAt: new Date(), status: 'running', tasks: [] },
-        task: null, now: new Date(), directory: { people: () => [] }, asker: { name, groups } });
+        task: null, now: new Date(), directory: { resources: () => [] }, asker: { name, groups } });
     assert.equal((await answerRequest(scope('hana', ['HR']), 'restart')).answer, 'allow');
     assert.equal((await answerRequest(scope('ann', ['HR']), 'restart')).answer, 'deny', 'in HR and the requester: deny wins');
     assert.equal((await answerRequest(scope('dave', ['Staff']), 'restart')).answer, null);
     assert.equal((await answerRequest(scope('hana', ['HR']), 'complete')).answer, null, 'no rule answers complete');
+});
+
+test('the timer pass ends with its server: after shutdown, no pass reads the store', async () => {
+    const before = process.env.RULES_POLL_SECONDS;
+    process.env.RULES_POLL_SECONDS = '1';
+    try {
+        const { server } = await makeServer();
+        const store = server.documentStore ?? server.dataStore.db;
+        let reads = 0;
+        const find = store.find.bind(store);
+        store.find = (...args) => { reads++; return find(...args); };
+        await new Promise(resolve => setTimeout(resolve, 1300));
+        assert.ok(reads > 0, 'while it runs, the pass reads the timers');
+        await server.shutdown();
+        reads = 0;
+        await new Promise(resolve => setTimeout(resolve, 1300));
+        assert.equal(reads, 0, 'none after its server shut down');
+    }
+    finally { if (before === undefined) delete process.env.RULES_POLL_SECONDS; else process.env.RULES_POLL_SECONDS = before; }
 });

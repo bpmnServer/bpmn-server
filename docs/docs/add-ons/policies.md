@@ -104,7 +104,7 @@ decided, the timers waiting); **Keep these** puts them in place of the `?` and r
 OWF registers the events, requests, dates, calendar times and the actors `initiator`, `assignee`, `candidate`; the
 Policies add-on the actions and the ways of choosing one. The resource terms every directory has: `@manager`,
 `@deputy`, `@groups`, `@skills`, `@licensedStates`, `@languages`, `@certifications`, `@areas`, `@admissions` (fields of
-`people()`). An application adds its own in `app-contract.json`:
+`resources()`). An application adds its own in `app-contract.json`:
 
 ```json
 "vocabulary": {
@@ -114,7 +114,7 @@ Policies add-on the actions and the ways of choosing one. The resource terms eve
 ```
 
 A term with a `service` is answered by the application (`appServices.isInsuredFor(resource, value)`); else by the
-resource's field in `people()`. An application's `predicates` of before are read as such terms.
+resource's field in `resources()`. An application's `predicates` of before are read as such terms.
 
 A designer adds terms with **New term…** in the editor (`policies/vocabulary.json`): a resource term is then a service
 the application is to implement, shown *requested* in the tree until it does, and listed on the model's Contract card.
@@ -123,7 +123,7 @@ tree; a `${data.x}` none of them knows is a warning.
 
 ## The application's resources
 
-OWF asks the application's `people()` for everyone, and checks each. A large application adds
+OWF asks the application's `resources()` for everyone, and checks each. A large application adds
 `appServices.findResources(request)`: it returns who may qualify and the terms its own query applied; OWF checks the rest
 and chooses (docs/design/policy-architecture.md). A lookup that fails (the directory, a manager, a term's service) is not
 "no one": the rule is not decided, its fallback is not used, a request is denied, and the Rationale says what failed.
@@ -148,7 +148,7 @@ resources by "groups", "licensedStates"`.
 ```gherkin
 Feature: Approval policy
   Background:
-    Given the people:
+    Given the resources:
       | name | groups   | manager |
       | Ann  | Staff    | Bob     |
       | Bob  | Managers | Carol   |
@@ -162,7 +162,7 @@ Feature: Approval policy
     And the Rationale says "escalated"
 ```
 
-Steps: `the people:`, `a task with "f" = v and "actors.x" = v …`, `it is Monday 9:00`, `the task is created` /
+Steps: `the resources:`, `a task with "f" = v and "actors.x" = v …`, `it is Monday 9:00`, `the task is created` /
 `completed` / `claimed by "x"` / `reassigned to "x"`, `the case ends` / `is cancelled` / `is hung`, `2 days pass`, `"Lee"
 asks to complete the task`; `it is assigned to "x"`, `it is due …`, `it is high`, `"x" is told "…"`, `"x" is reminded`,
 `it is denied`, `"Ann" can see the case`, `the Rationale says "…"`, `3 timers are waiting`, `rule "…" decided it`,

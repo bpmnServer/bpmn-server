@@ -31,7 +31,7 @@ export interface Person {
     [attribute: string]: any;
 }
 
-/** Where the rules learn about people: the application's (appServices.people), or a test's table. */
+/** Where the rules learn about resources: the application's (appServices.resources), or a test's table. */
 /**
  * A lookup that failed: the directory, a manager, a term's service did not answer. Not "no one": a rule that needs it
  * does not act (its fallback neither), and the Rationale says what failed; a request it would answer is denied.
@@ -58,15 +58,16 @@ export interface FindResourcesRequest { terms: TermCondition[]; preferences: str
 export interface FindResourcesAnswer { resources: (Person | string)[]; applied?: string[] }
 
 export interface Directory {
-    people(): Promise<Person[]> | Person[];
+    /** The application's resources: the people (or other resources) a policy may qualify. */
+    resources(): Promise<Person[]> | Person[];
     /** how many open tasks a person has (the fewest open tasks); counted by OWF when not given */
     openTasks?(name: string): Promise<number> | number;
-    /** a person's manager and deputy when the people do not say (the application's managerOf, as policies use it) */
+    /** a person's manager and deputy when the resources do not say (the application's managerOf, as policies use it) */
     managerOf?(name: string): Promise<string | null> | string | null;
     deputyOf?(name: string): Promise<string | null> | string | null;
     /** the application's predicate (vocabulary.ts: a predicate's service): whether the person holds it for the value */
     predicate?(service: string, person: string, value: any): Promise<boolean> | boolean;
-    /** the application finds who may qualify itself (its database, its rules); without it, people() and each term */
+    /** the application finds who may qualify itself (its database, its rules); without it, resources() and each term */
     findResources?(request: FindResourcesRequest): Promise<FindResourcesAnswer> | FindResourcesAnswer;
 }
 
@@ -492,7 +493,7 @@ function compareOp(a: any, op: string, b: any): boolean {
 // ---- people
 
 async function directoryPeople(scope: Scope): Promise<Person[]> {
-    return (await asked('the directory (people)', () => scope.directory.people())) ?? [];
+    return (await asked('the directory (resources)', () => scope.directory.resources())) ?? [];
 }
 
 const periods = (away: Person['away']) => away === true ? [{ from: new Date(0), to: new Date(8.64e15) }]
@@ -628,7 +629,7 @@ async function meets(person: Person, criterion: Criterion, scope: Scope): Promis
         case 'prop': {
             const wanted = criterion.op === 'given' || criterion.op === 'notGiven' ? null : await valueOf(criterion.v, scope);
             if (criterion.service) {
-                const yes = await answers(criterion.service, criterion.field, person.name, wanted, scope, person);
+                const yes = await answers(criterion.service, criterion.field, person.name, wanted, scope, person, criterion.op);
                 return /^(is not|notContains)$/.test(criterion.op) ? !yes : yes;
             }
             const value = person[criterion.field];
@@ -693,7 +694,7 @@ async function termOf(criterion: Criterion, scope: Scope): Promise<TermCondition
 
 /**
  * The resources a qualifier is checked against: the application's findResources when it has one (it may have applied
- * some terms in its own query: those are not checked again), else everyone people() gives.
+ * some terms in its own query: those are not checked again), else everyone resources() gives.
  */
 async function candidatesOf(hard: Criterion[], ordering: Criterion[], scope: Scope): Promise<{ people: Person[]; applied: Set<string> }> {
     const find = scope.directory.findResources;
@@ -757,14 +758,20 @@ export async function choose(criteria: Criterion[], scope: Scope): Promise<strin
     return one ? sorted.slice(0, 1) : sorted;
 }
 
+/** The comparisons that order (`@creditLimit >= ${data.amount}`): a resource's own attribute is compared, not matched. */
+const ORDERS = new Set(['more', 'less', 'atLeast', 'atMost']);
+
 /**
  * A resource term the application answers (appServices.<service>(resource, value)); in a test, or with no application
- * service, the resource's own attribute of that name answers (made-up resources say what they have).
+ * service, the resource's own attribute of that name answers (made-up resources say what they have): compared by the
+ * term's comparison when it orders (`>=`), else matched.
  */
-async function answers(service: string, field: string, name: string, value: any, scope: Scope, person?: Person): Promise<boolean> {
+async function answers(service: string, field: string, name: string, value: any, scope: Scope, person?: Person, op?: string): Promise<boolean> {
     if (typeof scope.directory.predicate === 'function') return !!(await asked(`the service ${service}`, () => scope.directory.predicate!(service, name, value)));
     const who = person ?? (await directoryPeople(scope)).find(p => same(p.name, name));
-    return listOf(who?.[field] ?? who?.[service]).some(v => same(v, value));
+    const own = who?.[field] ?? who?.[service];
+    if (op && ORDERS.has(op)) return compareOp(own, op, value);
+    return listOf(own).some(v => same(v, value));
 }
 
 /** Why a resource failed a term, for the Rationale: `licensedStates does not include TX`. */

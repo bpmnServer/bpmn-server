@@ -3,7 +3,7 @@
  * (`${data.…}`) a policy may use, with its kind, its place in the tree, what it takes and its owner.
  *
  *   Events, Times, Actions, Choosing one   OWF core and the Policies add-on (constructs)
- *   Resources (@)                         a field of the directory (people()), or answered by the application's service
+ *   Resources (@)                         a field of the directory (resources()), or answered by the application's service
  *                                         (appServices.<service>(resource, value)), or requested by a designer
  *                                         (policies/vocabulary.json) for the application to implement
  *   Case data (${data.…})                 the fields of the models that attach the policy, the application's, the designer's
@@ -38,7 +38,7 @@ export interface Property {
     name: string;
     owner: string;
     help: string;
-    /** directory: a field of people(); service: the application's appServices.<service>(resource, value) answers;
+    /** directory: a field of resources(); service: the application's appServices.<service>(resource, value) answers;
      *  requested: a designer's, for the application to implement as a service */
     source: 'directory' | 'service' | 'requested';
     /** the directory's field it reads (its name unless said) */
@@ -122,17 +122,17 @@ export const CORE_CONSTRUCTS: Construct[] = [
     addOn('nearest to', 'criterion', 'Choosing one', 'of those who qualify: the nearest to a place ("lat,lng")', { takes: 'place', example: '<nearest to> ${data.site}' }),
 ];
 
-/** The directory's resource terms every application has: fields of people(). */
+/** The directory's resource terms every application has: fields of resources(). */
 export const CORE_PROPERTIES: Property[] = [
-    { name: 'manager', owner: 'the directory', help: "a resource's manager (people().manager, or managerOf)", source: 'directory', resources: true, takes: 'user' },
-    { name: 'deputy', owner: 'the directory', help: "a resource's deputy (people().deputy, or deputyOf)", source: 'directory', resources: true, takes: 'user' },
+    { name: 'manager', owner: 'the directory', help: "a resource's manager (resources().manager, or managerOf)", source: 'directory', resources: true, takes: 'user' },
+    { name: 'deputy', owner: 'the directory', help: "a resource's deputy (resources().deputy, or deputyOf)", source: 'directory', resources: true, takes: 'user' },
     { name: 'groups', owner: 'the directory', help: "a resource's roles and groups", source: 'directory', takes: 'role' },
-    { name: 'skills', owner: 'the directory', help: 'what a resource knows (people().knows)', source: 'directory', field: 'knows', takes: 'Skill' },
-    { name: 'licensedStates', owner: 'the directory', help: 'where a resource is licensed (people().licensedIn)', source: 'directory', field: 'licensedIn', takes: 'State' },
-    { name: 'languages', owner: 'the directory', help: 'the languages a resource speaks (people().speaks)', source: 'directory', field: 'speaks', takes: 'Language' },
-    { name: 'certifications', owner: 'the directory', help: 'what a resource is certified for (people().certifiedFor)', source: 'directory', field: 'certifiedFor', takes: 'Model' },
-    { name: 'areas', owner: 'the directory', help: 'the areas a resource covers; ranges like 75001-75099 (people().covers)', source: 'directory', field: 'covers', takes: 'Area' },
-    { name: 'admissions', owner: 'the directory', help: 'where a resource is admitted (people().admittedTo)', source: 'directory', field: 'admittedTo', takes: 'Court' },
+    { name: 'skills', owner: 'the directory', help: 'what a resource knows (resources().knows)', source: 'directory', field: 'knows', takes: 'Skill' },
+    { name: 'licensedStates', owner: 'the directory', help: 'where a resource is licensed (resources().licensedIn)', source: 'directory', field: 'licensedIn', takes: 'State' },
+    { name: 'languages', owner: 'the directory', help: 'the languages a resource speaks (resources().speaks)', source: 'directory', field: 'speaks', takes: 'Language' },
+    { name: 'certifications', owner: 'the directory', help: 'what a resource is certified for (resources().certifiedFor)', source: 'directory', field: 'certifiedFor', takes: 'Model' },
+    { name: 'areas', owner: 'the directory', help: 'the areas a resource covers; ranges like 75001-75099 (resources().covers)', source: 'directory', field: 'covers', takes: 'Area' },
+    { name: 'admissions', owner: 'the directory', help: 'where a resource is admitted (resources().admittedTo)', source: 'directory', field: 'admittedTo', takes: 'Court' },
 ];
 
 const cache = new Map<string, { stamp: string; vocabulary: Vocabulary }>();

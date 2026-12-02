@@ -1,6 +1,6 @@
 Feature: Case watch policy
   Background:
-    Given the people:
+    Given the resources:
       | name | groups   | manager |
       | Ann  | Staff    | Bob     |
       | Bob  | Managers |         |

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="6.5.1">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="6.5.1">
   <bpmn:collaboration id="Collaboration_PropertyInsuranceClaim">
     <bpmn:participant id="Participant_PropertyInsuranceClaim" name="Property Insurance Claim" processRef="Process_PropertyInsuranceClaim" />
   </bpmn:collaboration>
@@ -32,7 +32,7 @@
       <bpmn:outgoing>Flow_Covered_Assign</bpmn:outgoing>
       <bpmn:outgoing>Flow_NotCovered_Reject</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:userTask id="Task_AssessClaim" name="Assess claim" camunda:candidateGroups="ClaimsAssessors">
+    <bpmn:userTask id="Task_AssessClaim" name="Assess claim" camunda:candidateGroups="ClaimsAssessors" owf:policy="Claim handling">
       <bpmn:incoming>Flow_Covered_Assign</bpmn:incoming>
       <bpmn:outgoing>Flow_Assess_PaymentWait</bpmn:outgoing>
     </bpmn:userTask>

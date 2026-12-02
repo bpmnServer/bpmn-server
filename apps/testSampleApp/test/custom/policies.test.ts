@@ -2,7 +2,7 @@
 // Policies (docs/design/work-rules-syntax.md) run by the engine: processes/policies/*.rules attached to a task or a process
 // (owf:policy). Field Visit's Visit has "Field service" (skills and state); Policy Leave's Approve has "Approval" (manager,
 // due date, reminder, escalation, month end, who may complete it) and its process has "Case watch" (hung, cancelled, a case
-// open too long, who may see it). The people are the application's directory (a stub here).
+// open too long, who may see it). The resources are the application's directory (a stub here).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ import { testApp, type TestApp } from '../support/testApp.js';
 
 const POLICIES = fileURLToPath(new URL('../../processes/policies/', import.meta.url));
 
-const PEOPLE = [
+const RESOURCES = [
     { name: 'ann', groups: 'Staff', manager: 'bob' },
     { name: 'bob', groups: 'Managers', manager: 'carol' },
     { name: 'carol', groups: 'Managers' },
@@ -24,7 +24,7 @@ const PEOPLE = [
 ];
 
 let app: TestApp;
-before(async () => { app = await testApp({ quiet: true, services: { people: () => PEOPLE } }); });
+before(async () => { app = await testApp({ quiet: true, services: { resources: () => RESOURCES } }); });
 after(async () => { await app.stop(); });
 
 const store = () => (app.server as any).documentStore ?? (app.server as any).dataStore.db;
@@ -35,7 +35,7 @@ const said = (run) => run.log().join('\n');
 
 test("each policy's own tests pass (policies/*.rules.feature)", async () => {
     const results = await testRulesFolder(POLICIES);
-    assert.deepEqual(results.map(r => r.file).sort(), ['Approval.rules.feature', 'Case watch.rules.feature', 'Field service.rules.feature', 'Who approves.rules.feature']);
+    assert.deepEqual(results.map(r => r.file).sort(), ['Approval.rules.feature', 'Case watch.rules.feature', 'Claim handling.rules.feature', 'Field service.rules.feature', 'Purchase approval.rules.feature', 'Who approves.rules.feature']);
     for (const { file, result } of results) {
         assert.deepEqual(result.problems, [], `${file}: its policy has no problems`);
         const failed = result.scenarios.filter(s => !s.passed).map(s => `${s.name}: ${s.failures.join('; ')}`);
@@ -94,7 +94,7 @@ test('timers are kept for the item, with the events that cancel them and the act
     assert.match(log, /cancelled by case\.ended/);
 });
 
-test('a timer fires: the escalation goes through the engine, and the Rationale and the people are told', async () => {
+test('a timer fires: the escalation goes through the engine, and the Rationale and the resources are told', async () => {
     const run = await app.start('Policy Leave', { days: 3 }, 'ann');
     const approve = run.item('Approve');
     const late = (await pendingTimers(app.server, [approve.id])).find(t => t.ruleId === 'Late approval goes up')!;

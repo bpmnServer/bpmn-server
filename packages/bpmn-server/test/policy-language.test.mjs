@@ -109,7 +109,7 @@ Rule: R
   then <assign> to a 'qualified'`);
     const result = await testRules({ rules, file: 'P', feature: `Feature: F
   Scenario: by the attributes the test gives them
-    Given the people:
+    Given the resources:
       | name | groups | licensed in | knows |
       | Tom  | Techs  | TX          | roofs |
       | Ann  | Techs  | NM          | roofs |
@@ -187,7 +187,7 @@ Rule: Only a tech completes it
     if \${user} is not a 'tech'
       then <deny>
 `;
-    const people = `    Given the people:
+    const people = `    Given the resources:
       | name | groups | manager | licensed in |
       | Ann  | Staff  | Bob     |             |
       | Bob  | Techs  |         | TX          |
@@ -213,10 +213,10 @@ ${people}    And the directory is down
     assert.ok(!up.proposals[0].steps.includes('it is denied'), 'Bob is a tech: not denied when the directory answers');
     assert.ok(down.passed, JSON.stringify(down.failures));
     const said = down.steps.map(st => st.did).join(' | ');
-    assert.match(said, /(^| \| )not done: the directory \(people\) failed: the directory does not answer( \||$)/, said);
+    assert.match(said, /(^| \| )not done: the directory \(resources\) failed: the directory does not answer( \||$)/, said);
     assert.doesNotMatch(said, /assigned to HR|offered to HR/, 'the fallback is for no one found, not for a failure');
     assert.ok(!down.proposals[0].steps.some(st => /assigned|offered/.test(st)), 'no one has the task');
-    assert.match(down.steps.map(st => st.why.join(' ')).join(' | '), /could not decide: the directory \(people\) failed/);
+    assert.match(down.steps.map(st => st.why.join(' ')).join(' | '), /could not decide: the directory \(resources\) failed/);
 });
 
 test('a term answered by a service that fails: not a "no", the rule is not decided', async () => {
@@ -239,7 +239,7 @@ Rule: R
 `;
     const feature = `Feature: P
   Scenario: S
-    Given the people:
+    Given the resources:
       | name | groups  |
       | Ann  | Drivers |
     And the service "insuredFor" is down
@@ -268,7 +268,7 @@ Rule: R
 `;
     const feature = (finds) => `Feature: P
   Scenario: S
-    Given the people:
+    Given the resources:
       | name | groups | licensed in | knows      | open tasks |
       | Tom  | Techs  | TX          | gas boiler | 4          |
       | Rosa | Techs  | TX          | gas boiler | 1          |
@@ -290,4 +290,33 @@ ${finds}    And a task with "state" = "TX" and "skill" = "gas boiler"
     assert.ok(why.includes('found by the application: 3 candidates, by groups, licensedStates'), why.join(' | '));
     assert.ok(why.some(w => /^Lee: skills does not include gas boiler$/.test(w)), 'the term it did not apply: checked by OWF, said');
     assert.ok(!why.some(w => /^(Ana|Sam):/.test(w)), 'left out by its query: not checked again');
+});
+
+test('a term the application answers, compared (>=): in a test, the resource\'s own attribute of that name is compared, not matched', async () => {
+    const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'policy-vocabulary-'));
+    fs.writeFileSync(path.join(dir, 'app-contract.json'), JSON.stringify({ vocabulary: { properties: { creditLimit: { service: 'creditLimit', takes: 'Money' } } } }));
+    const rules = policy(`Definitions:
+  - 'approver' : a resource whose @groups includes "Finance"
+      and @creditLimit >= \${data.amount}
+
+Rule: Large
+  on <task created>
+    then <assign> to an 'approver'
+`);
+    const feature = `Feature: P
+  Scenario: Enough authority
+    Given the resources:
+      | name  | groups  | credit limit |
+      | Fiona | Finance | 50000        |
+      | Sam   | Finance | 5000         |
+    And a task with "amount" = 12000
+    When the task is created
+    Then it is assigned to "Fiona"
+`;
+    try {
+        const [run] = (await testRules({ rules, feature, file: 'P', decisionsFolder: dir })).scenarios;
+        assert.ok(run.passed, JSON.stringify(run.failures));
+    }
+    finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

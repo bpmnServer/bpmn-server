@@ -1,0 +1,22 @@
+# Routing and completion rules for the existing Property Insurance Claim model.
+Policy: Claim handling
+
+Definitions:
+  - 'claims assessor' : a resource whose @groups includes "ClaimsAssessors"
+  - 'senior claims assessor' : a resource whose @groups includes "Senior Claims Assessors"
+
+Rule: Route the claim
+  on <task created>
+    if ${data.claimAmount} > 10000
+      then <assign> to a 'senior claims assessor'
+        <fewest open tasks>
+      and <set due date> to 2 working days
+    else
+      then <assign> to a 'claims assessor'
+        <fewest open tasks>
+      and <set due date> to 3 working days
+
+Rule: Only claims staff complete it
+  on <completion requested>
+    if ${user} is not a 'claims assessor' and ${user} is not a 'senior claims assessor'
+      then <deny>

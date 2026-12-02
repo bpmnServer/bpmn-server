@@ -17,6 +17,25 @@ class AppServices {
     constructor(delegate) {
         this.appDelegate = delegate;
     }
+
+    /**
+     * The sample application's policy directory. A real application would read this from its identity or work
+     * management system; keeping it here makes the policy examples runnable without another dependency.
+     */
+    async resources() {
+        return SAMPLE_PEOPLE;
+    }
+
+    /** A directory lookup used by policies when a person's manager is not present on the person row. */
+    async managerOf(name: string) {
+        return SAMPLE_PEOPLE.find(person => person.name.toLowerCase() === String(name).toLowerCase())?.manager ?? null;
+    }
+
+    /** A policy predicate: whether a person can approve the requested amount. */
+    async creditLimit(name: string, amount: any) {
+        const person = SAMPLE_PEOPLE.find(candidate => candidate.name.toLowerCase() === String(name).toLowerCase());
+        return !!person && Number(person.creditLimit ?? 0) >= Number(amount);
+    }
     /**
      * A case id that is never used twice: the prefix, the year and a number, e.g. `LV-2026-0007`. The number comes from the
      * data store's counter, so cases that start at once, or on several servers, never share one. A start event's script
@@ -199,4 +218,16 @@ class AppServices {
         context.item.data.service1Result = 'Service1Exec';
     }
 }
+
+const SAMPLE_PEOPLE = [
+    { name: 'ann', groups: 'Employees', manager: 'bob', creditLimit: 2500 },
+    { name: 'bob', groups: 'Managers', manager: 'carol', creditLimit: 10000 },
+    { name: 'carol', groups: 'Managers', creditLimit: 25000 },
+    { name: 'maya', groups: 'ClaimsAssessors', manager: 'noah', licensedIn: 'ON, QC' },
+    { name: 'noah', groups: 'Senior Claims Assessors', manager: 'carol', licensedIn: 'ON, QC', creditLimit: 50000 },
+    { name: 'fiona', groups: 'Finance', manager: 'carol', creditLimit: 50000 },
+    { name: 'sam', groups: 'Finance', manager: 'carol', creditLimit: 5000 },
+    { name: 'tom', groups: 'Technicians', knows: 'gas boiler, heat pump', licensedIn: 'TX, OK', speaks: 'English' },
+    { name: 'rosa', groups: 'Technicians', knows: 'gas boiler', licensedIn: 'TX', speaks: 'English, Spanish' },
+];
 export {AppServices}

@@ -6,7 +6,7 @@
 **Since (merged 2026-12-01):** much of this was built, some of it differently: case labels (the Labels add-on), the
 list columns (`ListColumns`, [list-columns.md](../docs/list-columns.md)), and assignment as policies
 ([policy-language.md](policy-language.md), [policy-architecture.md](policy-architecture.md): `owf:policy`, the
-application's `people()`, `managerOf` and `findResources`) in place of `appDelegate.resolveAssignment`. Kept as the
+application's `resources()`, `managerOf` and `findResources`) in place of `appDelegate.resolveAssignment`. Kept as the
 contributors' proposal.
 
 **Target:** 3.7

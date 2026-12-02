@@ -37,7 +37,7 @@ test("the history's verbs: the part of an action before its first colon, from th
     assert.equal(actionOf({ rule, verb: 'assign', who: who([], ['HR']) }), 'offered: HR');
     assert.equal(actionOf({ rule, verb: 'escalate', who: who(['carol']) }), 'escalated: carol');
     assert.equal(actionOf({ rule, verb: 'tell', who: who([], ['HR']) }), 'notified: HR');
-    assert.equal(actionOf({ rule, verb: 'record', failed: 'the directory (people) failed', error: 'not decided: the directory (people) failed' }), 'not decided: the directory (people) failed');
+    assert.equal(actionOf({ rule, verb: 'record', failed: 'the directory (resources) failed', error: 'not decided: the directory (resources) failed' }), 'not decided: the directory (resources) failed');
     for (const o of [{ verb: 'assign', who: who(['a']) }, { verb: 'priority', value: 'high' }, { verb: 'remind', who: who(['a']) }, { verb: 'allow' }, { verb: 'deny' }, { verb: 'markLate' }])
         assert.ok(RATIONALE_VERBS.includes(actionVerb(actionOf({ rule, ...o }))), JSON.stringify(o));
 });

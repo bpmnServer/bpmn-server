@@ -144,9 +144,11 @@ const polling = new WeakMap<object, ReturnType<typeof setInterval>>();
 function startPolling(server: any) {
     if (polling.has(server)) return;
     const seconds = Math.max(1, Number(process.env.RULES_POLL_SECONDS) || 60);
+    // said, not thrown: the engine's logger.error throws, and a poll's failure is no one's to catch
+    const said = (error: any) => { try { server.logger?.log?.(`[policies] ${error?.message ?? error}`); } catch { /* the log is best effort */ } };
     const timer = setInterval(() => {
-        void pollTimers(server).catch(error => server.logger?.error?.(`[policies] ${error?.message ?? error}`));
-        void pollHung(server).catch(error => server.logger?.error?.(`[policies] ${error?.message ?? error}`));
+        void pollTimers(server).catch(said);
+        void pollHung(server).catch(said);
     }, seconds * 1000);
     timer.unref?.();
     polling.set(server, timer);
@@ -360,6 +362,8 @@ export const rulesAddOn: IAddOn = {
     name: manifest.name,
     register(server) {
         server.registrations.addModelCheck(modelCheck);
+        // the timer pass ends with its server: it would go on, every minute, against a store that is closed
+        server.registrations.addShutdown?.((s: any) => stopRulesTimers(s));
         startPolling(server);
         server.listener.subscribe({
             async onEvent({ type, context, details }) {

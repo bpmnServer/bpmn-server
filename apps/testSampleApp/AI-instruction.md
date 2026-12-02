@@ -10,10 +10,11 @@ TypeScript directly; check every change with the commands below before you repor
 |---|---|
 | `processes/<Name>.bpmn` | The models. The file name is the model's name (`engine.start('Buy Used Car')`). |
 | `processes/<Name>.svg` | A model's diagram preview. It is **not** regenerated from the XML when you edit the XML. |
-| `delegates/appServices.ts` | `AppServices`: the services service tasks call (`echo`, `add`, `webService`, ...). |
+| `delegates/appServices.ts` | `AppServices`: the services service tasks call (`echo`, `add`, `webService`, ...), plus the policy directory (`resources()`) and policy predicates. |
 | `connectors/*.json` | Element templates (Camunda 7 format) the model editor offers for configured tasks. |
 | `delegates/appDelegate.ts` | `AppDelegate` (extends bpmn-web's `WebAppDelegate`): returns `AppServices`, loads data objects (`loadDataObject`), engine events. |
 | `delegates/ApprovalManager.ts`, `ApprovalRules.ts`, `appUtils.ts` | Logic the services and scripts use. |
+| `processes/policies/*.rules` | Plain-language policies attached by `owf:policy`; their terms come from the OWF vocabulary and `app-contract.json`. |
 | `settings/config.ts` | bpmn-server settings that replace bpmn-web's defaults (the models folder). |
 | `index.ts` | Starts bpmn-web with the above (`npm start`). |
 | `test/` | Tests of bpmn-web and of the engine. All the models are in `processes/`. The tests run on them, so a change to a model there can fail a test: a web test server starts with a few of them (`FIXTURE_MODELS` in `test/support/webApp.mjs`), the engine scenarios (`<model>.engine.feature`) use them directly, and a model named `*-engine-test` is theirs alone. |
@@ -97,6 +98,14 @@ A REST API with an OpenAPI document needs no service: an administrator adds it a
 (Administration, Connectors; or `coa` in `npm run cli`), and the model calls it with a `camunda:connector` naming
 `<connector>/<operationId>`, with the connector's own input and output parameters. Never put its key in a model
 or in code.
+
+## Policies
+
+Policies are application-facing rules, not a second service-task language. A policy may use the directory returned by
+`AppServices.people()` and `managerOf`, or a term declared in `app-contract.json` whose `service` is an
+`AppServices` method. `processes/policies/*.rules.feature` files are executable examples of the notation. The sample's
+`Property Insurance Claim` uses `Claim handling`; `Purchase Request` uses `Purchase approval` and the service-backed
+`@creditLimit` term.
 
 ## Checks: run them, report their results
 

@@ -1,6 +1,6 @@
 Feature: Field service policy
   Background:
-    Given the people:
+    Given the resources:
       | name | groups      | knows                 | licensed in | speaks           | open tasks |
       | Tom  | Technicians | gas boiler, heat pump | TX, OK      | English          | 4          |
       | Rosa | Technicians | gas boiler            | TX          | English, Spanish | 6          |

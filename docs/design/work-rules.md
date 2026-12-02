@@ -402,7 +402,7 @@ name>.rules.feature` beside the rules.
 Feature: Field Service rules
 
   Background:
-    Given the people:
+    Given the resources:
       | name | groups      | covers      | certified for | safety license until | location     |
       | Tom  | Technicians | 75001-75099 | X200, X300    | 2027-06-30           | 32.78,-96.80 |
       | Ana  | Technicians | 75001-75099 | X200          |                      | 32.90,-96.70 |

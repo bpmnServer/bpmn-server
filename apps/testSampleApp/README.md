@@ -25,6 +25,7 @@ npm run dev               # from the packages' sources, restarting on changes (d
 | `index.ts` | Starts bpmn-web with the above. |
 | `test/` | bpmn-web's tests, run against this app (`npm test`, `npm run test:ui`). |
 | `processes/*.feature` | The models' tests, in Gherkin, beside them; `*.engine.feature` are the engine's own, on this app's delegate (`npm run test:scenarios`). |
+| `processes/policies/` | Plain-language policies and their text `.rules.feature` examples. `app-contract.json` declares the application's policy vocabulary; `delegates/appServices.ts` supplies the `resources()` directory and service-backed terms. |
 | `test/custom/` | Tests of this app's models (`npm run test:custom`), in memory on its delegate and services, in TypeScript (`*.test.ts`, with `test/support/testApp.ts`). |
 
 ## Connectors

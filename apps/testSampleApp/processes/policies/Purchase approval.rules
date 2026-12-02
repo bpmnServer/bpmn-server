@@ -1,0 +1,22 @@
+# Approval policy for the new Purchase Request model. The creditLimit term is answered by appServices.creditLimit.
+Policy: Purchase approval
+
+Definitions:
+  - 'requester manager' : the @manager-of ${actors.requestor}
+  - 'credit approver' : a resource whose @groups includes "Finance"
+      and @creditLimit >= ${data.amount}
+
+Rule: Route the purchase
+  on <task created>
+    if ${data.amount} > 5000
+      then <assign> to a 'credit approver'
+      and <set priority> to "high"
+      and <set due date> to 2 working days
+    else
+      then <assign> to the 'requester manager'
+      and <set due date> to 3 working days
+
+Rule: Only the assigned approver completes it
+  on <completion requested>
+    if ${user} is not ${actors.assignee}
+      then <deny>

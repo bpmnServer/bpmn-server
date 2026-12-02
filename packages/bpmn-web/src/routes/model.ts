@@ -701,7 +701,7 @@ Rule: Who does it
 `;
         const starterFeature = (name: string) => `Feature: ${name}
   Background:
-    Given the people:
+    Given the resources:
       | name | groups   | manager |
       | Ann  | Staff    | Bob     |
       | Bob  | Managers |         |

@@ -156,7 +156,7 @@ Every rule is built from these sentences. Quoted names and fields are your own; 
 - **Choosing one:** `preferring <criterion>`, `preferring whoever handled it last`, `with the fewest open tasks`,
   `nearest to the site`.
 
-The directory is the application's services: `people()` returns a list of `{ name, groups, manager, deputy, licensedIn,
+The directory is the application's services: `resources()` returns a list of `{ name, groups, manager, deputy, licensedIn,
 certifiedFor, knows, speaks, covers, conflicts, senior, location, away, … }`, with `managerOf(name)` and `deputyOf(name)`
 when the list does not say. OWF counts open tasks itself.
 
@@ -230,7 +230,7 @@ case, moves a clock, and checks what the rules decided. Nothing is sent and no m
 ```gherkin
 Feature: Leave rules
   Background:
-    Given the people:
+    Given the resources:
       | name  | groups   | manager |
       | Ann   | Staff    | Bob     |
       | Bob   | Managers | Carol   |
@@ -264,7 +264,7 @@ A Scenario Outline runs once per Examples row.
 
 | Step | Sentences |
 | --- | --- |
-| Given | `the people:` (a table), `a case:` (a table), `a case with "f" = v and …`, `it is Monday 9:00`, `"Tom" is away today` |
+| Given | `the resources:` (a table), `a case:` (a table), `a case with "f" = v and …`, `it is Monday 9:00`, `"Tom" is away today` |
 | When | `the task "X" is created` / `completed [with "f" = v]` / `claimed by "x"` / `reassigned to "x"` / `cancelled`, `2 days pass`, `the service "x" fails [2 more times]`, `answers "CODE"` |
 | Then | `it is assigned to "x"` / `offered to "HR"`, `it is due Monday 14:00` / `due in 2 days`, `it is high`, `"x" is told "…"`, `"x" is reminded`, `it is tried again in 1 hour`, `it was escalated 1 times`, `rule "…" decided it`, `the promised time is …`, `a qualified technician is "Tom"`, `"field" is v`, `nothing else happened` |
 

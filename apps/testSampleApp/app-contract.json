@@ -12,6 +12,23 @@
     { "name": "Tester", "title": "Tester", "description": "Checks the work before it is accepted" },
     { "name": "clerk", "title": "Clerk", "description": "Takes an order" },
     { "name": "pizza chef", "title": "Pizza chef", "description": "Makes the order" },
-    { "name": "Delivery boy", "title": "Delivery", "description": "Delivers the order" }
-  ]
+    { "name": "Delivery boy", "title": "Delivery", "description": "Delivers the order" },
+    { "name": "ClaimsAssessors", "title": "Claims assessors", "description": "Assess covered insurance claims" },
+    { "name": "Senior Claims Assessors", "title": "Senior claims assessors", "description": "Assess high-value insurance claims" },
+    { "name": "Finance", "title": "Finance", "description": "Approve purchases within delegated authority" }
+  ],
+  "vocabulary": {
+    "properties": {
+      "creditLimit": {
+        "service": "creditLimit",
+        "takes": "Money",
+        "help": "Whether a person has enough delegated credit authority for the requested amount"
+      }
+    },
+    "case": {
+      "amount": "Money",
+      "claimAmount": "Money",
+      "state": "State"
+    }
+  }
 }

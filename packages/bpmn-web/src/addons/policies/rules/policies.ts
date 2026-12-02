@@ -188,10 +188,11 @@ export function caseOf(instance: any, items: any[]): CaseState {
     };
 }
 
-/** The application's people (appServices.people), its managerOf and deputyOf, and the open tasks OWF counts. */
+/** The application's resources (appServices.resources), its managerOf and deputyOf, and the open tasks OWF counts. */
 export function directoryOf(server: any, services: any): Directory {
+    const resources = typeof services?.resources === 'function' ? services.resources.bind(services) : undefined;
     return {
-        people: async () => (typeof services?.people === 'function' ? (await services.people()) ?? [] : []),
+        resources: async () => resources ? (await resources()) ?? [] : [],
         managerOf: typeof services?.managerOf === 'function' ? (name: string) => services.managerOf(name) : undefined,
         deputyOf: typeof services?.deputyOf === 'function' ? (name: string) => services.deputyOf(name) : undefined,
         // a predicate the application registers (app-contract.json vocabulary): its service answers (person, value)

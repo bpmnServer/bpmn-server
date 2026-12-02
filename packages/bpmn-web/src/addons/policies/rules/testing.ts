@@ -1,12 +1,12 @@
 /**
- * Policies tested on their own (docs/design/work-rules-syntax.md, Testing rules on their own): a feature makes up people
+ * Policies tested on their own (docs/design/work-rules-syntax.md, Testing rules on their own): a feature makes up resources
  * and a case, sets the clock, raises events, asks requests and moves time on, and checks what the policy decided and why.
  * No model runs, and nothing is done: telling, retrying, calling are recorded for the checks. `<Name>.rules.feature`
  * beside `<Name>.rules` in policies/.
  *
  *   Feature: Approval policy
  *     Background:
- *       Given the people:
+ *       Given the resources:
  *         | name | groups | manager |
  *         | Ann  | Staff  | Bob     |
  *     Scenario: Late approval goes up
@@ -141,7 +141,7 @@ class World {
             sets: this.sets, case: this.case, task, now: this.now, decisionsFolder: this.decisionsFolder, trace: this.trace, worked: new Map(),
             failures: undefined, asker,
             directory: {
-                people: () => { if (this.down.has('directory')) throw new Error('the directory does not answer'); return this.people; },
+                resources: () => { if (this.down.has('directory')) throw new Error('the directory does not answer'); return this.people; },
                 managerOf: (name: string) => { if (this.down.has('directory')) throw new Error('the directory does not answer'); return this.people.find(p => same(p.name, name))?.manager ?? null; },
                 ...(this.finds ? { findResources: (request: any) => {
                     this.asked.push(request);
@@ -294,7 +294,7 @@ async function runScenario(world: World, steps: Step[], failures: string[], chec
         const fail = (message: string) => failures.push(`line ${step.line}: ${text}: ${message}`);
         try {
             // ---- Given
-            if (/^the people:?$/i.test(text)) { world.people = peopleOf(step.table ?? []); continue; }
+            if (/^the resources:?$/i.test(text)) { world.people = peopleOf(step.table ?? []); continue; }
             // a lookup that fails: the directory is down, the service "isLicensedIn" is down
             if ((m = /^the (directory|service "([^"]+)") is down$/i.exec(text))) { world.down.add((m[2] ?? 'directory').toLowerCase()); continue; }
             // the application finds resources itself, applying these terms in its query: by "groups", "licensedStates"
@@ -326,7 +326,7 @@ async function runScenario(world: World, steps: Step[], failures: string[], chec
             }
             if ((m = /^"([^"]+)" is away today$/i.exec(text))) {
                 const person = world.people.find(p => same(p.name, m![1]));
-                if (!person) { fail(`there is no ${m[1]} in the people`); continue; }
+                if (!person) { fail(`there is no ${m[1]} in the resources`); continue; }
                 const from = new Date(world.now); from.setHours(0, 0, 0, 0);
                 const to = new Date(world.now); to.setHours(23, 59, 59, 999);
                 person.away = { from, to };
@@ -640,4 +640,3 @@ export async function testRulesFolder(folder: string): Promise<{ file: string; r
     }
     return out;
 }
-
