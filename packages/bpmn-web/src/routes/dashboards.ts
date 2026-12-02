@@ -36,6 +36,7 @@ import { bpmnToSvg } from './bpmnToSvg.js';
 import crypto from 'node:crypto';
 import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
 import { policySummaries, runPolicyTests } from './policyView.js';
+import { performanceReport } from './performance.js';
 import { attachedInSource, servicesNeeded } from '../index.js';
 import { INTEGRATION_POINTS, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
@@ -239,6 +240,31 @@ export class Dashboards extends Common {
             });
             render(req, res, 'notifications', { title: 'Notifications', notifications: list, filter, all: isAdmin, mine });
         }));
+
+        // ---- performance ------------------------------------------------------------------------------------
+        // how long cases and their steps take (docs/design/scheduling-performance.md §4): for those who design or run
+        // the processes; the page, and the same figures as JSON
+        const performanceOf = async (req) => {
+            const range = ['7', '30', '90', '365'].includes(String(req.query.range)) ? String(req.query.range) : '30';
+            const model = typeof req.query.model === 'string' && req.query.model.trim() ? req.query.model.trim() : null;
+            const tests = req.query.tests === '1';
+            // a step type (bpmn:UserTask …): only those steps; the cases stay as they are
+            const type = typeof req.query.type === 'string' && /^bpmn:\w+$/.test(req.query.type) ? req.query.type : null;
+            const now = new Date();
+            const report = await performanceReport(server, { from: new Date(now.getTime() - Number(range) * 86400000), to: now, model, includeTests: tests }, now);
+            const types = [...new Set(report.steps.map(s => s.type))].sort();
+            if (type) report.steps = report.steps.filter(s => s.type === type);
+            return { query: { range, model, tests, type }, report, types };
+        };
+        const mayMeasure = (req, res, next) => { const r = roles(req); return r.isAdmin || r.isDesigner ? next() : res.status(403).send('Performance is for those who design or run the processes'); };
+        router.get('/performance', mayMeasure, handler(async (req, res) => {
+            const { query, report, types } = await performanceOf(req);
+            let modelNames: string[] = [];
+            try { modelNames = (await server.definitions.getList?.()) ?? []; } catch { /* the names of the report's cases, then */ }
+            modelNames = [...new Set([...modelNames.map((m: any) => typeof m === 'string' ? m : m?.name).filter(Boolean), ...report.models.map(m => m.model)])].sort();
+            render(req, res, 'performance', { title: 'Performance', query, report, modelNames, types });
+        }));
+        router.get('/performance/data', mayMeasure, handler(async (req, res) => res.json((await performanceOf(req)).report)));
 
         // a form field's choices (<owf:list>, <owf:lookup>), for the drawn forms' drop-downs and searches
         // (public/javascripts/formLookup.js): as the person, through API v3's operations; JSON

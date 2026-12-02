@@ -710,6 +710,15 @@ features:
     docs: [docs/docs/bpmn-web.md, docs/docs/execution.md, docs/design/case-timeline.md]
     code: [packages/bpmn-web/src/views/InstanceDetails.pug, packages/bpmn-web/modeler/src/instance/view.js, packages/bpmn-web/modeler/src/instance/timeline.js, packages/bpmn-web/src/routes/caseTimeline.ts, packages/bpmn-web/modeler/src/simulation/simulation.js, packages/bpmn-web/public/javascripts/SVGHelper.js]
     tests: [apps/testSampleApp/test/web/pages.test.mjs, apps/testSampleApp/test/ui/instance-filters.test.mjs, apps/testSampleApp/test/unit/case-timeline.test.mjs, apps/testSampleApp/test/ui/case-timeline.test.mjs]
+  - id: performance-dashboard
+    area: pages
+    name: "Performance"
+    status: partial
+    what: "Dashboard ▸ Performance: how long cases and their steps take over a range (7, 30, 90, 365 days), all models or one, a step type or all, test runs left out unless asked for. Cases by model (started, finished, stopped, running, duration median and 90%, finished per day or week); steps (done; waiting, working and total, median and 90%; where the time goes; open now and the oldest; on time; escalated). Waiting and working from each case's history. Computed in the server from the cases in the range, at most 5,000; nothing stored. For administrators and designers; the same as JSON at /dashboard/performance/data."
+    note: "Per person, PERFORMANCE_GROUPS and API v3's /performance routes are designed, not built."
+    docs: [docs/design/scheduling-performance.md]
+    code: [packages/bpmn-web/src/routes/performance.ts, packages/bpmn-web/src/views/dashboards/performance.pug, packages/bpmn-web/src/routes/dashboards.ts]
+    tests: [apps/testSampleApp/test/unit/performance.test.mjs, apps/testSampleApp/test/web/performance.test.mjs]
   - id: tasks-forms-web
     area: pages
     name: "Doing a task in the browser"

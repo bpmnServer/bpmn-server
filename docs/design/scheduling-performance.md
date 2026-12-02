@@ -136,6 +136,15 @@ Older items have neither, and count in the totals only. *Backwards compatible: n
 
 ### Dashboard ▸ Performance
 
+**Built on the `policies` branch (2026-12-01)**, as below, with these differences: a step type filter (user tasks, service tasks …) narrows the steps; the page is for administrators and
+those who design the processes (no `PERFORMANCE_GROUPS` yet); per person is not built; the figures are also
+`/dashboard/performance/data` (JSON), and API v3's `/performance` routes are not built; it is computed as
+[How it is computed](#how-it-is-computed) says now. Waiting and working come from the case's history (its `offered`,
+`assigned`, `claimed`, `escalated` lines, as the [case timeline](case-timeline.md) reads them), not from `assignedAt`
+fields; a task with no such line counts in the total only.
+
+![Performance: cases by model with their duration and weekly trend; steps with waiting, working, total, open, on time, escalated](images/performance.png)
+
 Filters: a time range (default the last 30 days, by when the task or case ended), a model; test runs left out.
 
 * **Per model:** cases started, finished, running; how long a case takes: the **median** and the **90th percentile**; a weekly trend.
@@ -147,9 +156,12 @@ Who sees it: administrators, and the groups of a setting `PERFORMANCE_GROUPS`.
 
 ### How it is computed
 
-On request, from MongoDB: an aggregation over the instances' items (`$unwind`, `$match` by end time and model, `$group` by model and
-element); percentiles with `$percentile` (MongoDB 7.0 and later), otherwise in the server over a capped number of rows. Nothing of its
-own is stored. The add-on creates an index on `items.endedAt`. A nightly summary only if a large deployment needs it.
+On request, in the server (`routes/performance.ts`): the cases that ended in the range and those running now, newest first, at
+most 5,000 (the page says when there were more), test runs left out unless asked for; for each, its steps and its history read
+as its timeline reads them; medians and 90th percentiles by nearest rank. The stores (MongoDB, SQLite) are asked only for the
+cases, so it runs on either. Nothing of its own is stored. *Designed first:* a MongoDB aggregation; it does not run on SQLite,
+and the server's reading is fast enough at this scale. An index on `endedAt`, or a nightly summary, if a large deployment
+needs it.
 
 `GET /api/v3/performance/processes`, `/performance/tasks`, `/performance/people` (when on), the same figures, the same access.
 

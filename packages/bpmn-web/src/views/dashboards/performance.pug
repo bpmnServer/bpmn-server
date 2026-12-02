@@ -1,0 +1,137 @@
+extends layout
+
+//- Performance (docs/design/scheduling-performance.md §4): how long cases and their steps take, across all cases, over a
+//- time range (routes/performance.ts). A task's waiting and working from its case's history, as its timeline reads it.
+
+block intro
+	p.dash-intro How long cases and their steps take: the cases that ended in the range, and those running now. A task waits while offered and no one has it, then is worked on. Median, and 90% (nine in ten took no longer).
+
+block dash
+	-
+		const span = msec => {
+			if (msec == null) return '—';
+			const m = Math.round(msec / 60000);
+			if (m < 1) return `${Math.max(0, Math.round(msec / 1000))} s`;
+			if (m < 60) return `${m} m`;
+			const h = Math.floor(m / 60), d = Math.floor(h / 24);
+			return d ? `${d} d${h % 24 ? ` ${h % 24} h` : ''}` : `${h} h${m % 60 ? ` ${m % 60} m` : ''}`;
+		};
+		const pair = s => s && s.n ? `${span(s.median)} · ${span(s.p90)}` : '—';
+		const day = iso => { const d = new Date(iso); return `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]} ${d.getDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]}`; };
+		// bpmn:UserTask: User task
+		const typeName = t => { const n = String(t).replace(/^bpmn:/, '').replace(/([a-z])([A-Z])/g, '$1 $2'); return n.charAt(0) + n.slice(1).toLowerCase(); };
+		const ranges = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last year']];
+	style.
+		.perf-form { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 4px 0 14px; }
+		.perf-form label { font-weight: normal; display: flex; gap: 6px; align-items: center; margin: 0; }
+		.perf-note { color: #637588; font-size: 12px; margin-left: auto; }
+		.perf-trend { vertical-align: middle; border-bottom: 1px solid #c9d3de; }
+		#perf-cases th, #perf-steps th { text-align: left !important; }   /* main.css centres every th, !important */
+		#perf-cases th.num, #perf-steps th.num { text-align: right !important; }
+		.perf-trend rect { fill: #2f6fb3; }
+		.perf-split { display: inline-block; width: 140px; height: 10px; background: #eef1f5; border-radius: 2px; overflow: hidden; vertical-align: middle; }
+		.perf-split span { display: inline-block; height: 100%; }
+		.perf-split .w { background: #d4d9e1; }
+		.perf-split .k { background: #2f6fb3; }
+		.dash td.perf-model a { font-weight: 600; }
+		.perf-late { color: #b3261e; }
+	form.perf-form(method='get', action='/dashboard/performance')
+		label
+			| Range
+			select.form-control.input-sm(name='range', onchange='this.form.submit()')
+				each r in ranges
+					option(value=r[0], selected=String(query.range) === r[0])= r[1]
+		label
+			| Model
+			select.form-control.input-sm(name='model', onchange='this.form.submit()')
+				option(value='', selected=!query.model) All models
+				each name in modelNames
+					option(value=name, selected=query.model === name)= name
+		label
+			| Step type
+			select.form-control.input-sm(name='type', onchange='this.form.submit()')
+				option(value='', selected=!query.type) All steps
+				each t in (types || [])
+					option(value=t, selected=query.type === t)= typeName(t)
+		label
+			input(type='checkbox', name='tests', value='1', checked=query.tests, onchange='this.form.submit()')
+			|  Include test runs
+		span.perf-note
+			| #{day(report.from)} → #{day(report.to)} · #{report.cases} cases
+			if report.capped
+				|  · the newest #{report.cases} only (more are in the range)
+			|  · computed #{new Date().toTimeString().slice(0, 5)}
+
+	section.dash-card#perf-cases
+		h2 Cases
+			span.count= report.models.length
+		if !report.models.length
+			p.dash-empty No case ended in the range, and none is running.
+		else
+			table
+				thead
+					tr
+						th Model
+						th.num Started
+						th.num Finished
+						th.num Stopped
+						th.num Running
+						th Case duration (median · 90%)
+						th Finished, by #{report.periods.length > 1 && (new Date(report.periods[0].to) - new Date(report.periods[0].from)) <= 86400000 ? 'day' : 'week'}
+				tbody
+					each m in report.models
+						tr(data-model=m.model)
+							td.perf-model: a(href=`/dashboard/performance?range=${query.range}&model=${encodeURIComponent(m.model)}${query.type ? `&type=${encodeURIComponent(query.type)}` : ''}${query.tests ? '&tests=1' : ''}`)= m.model
+							td.num= m.started
+							td.num= m.finished
+							td.num= m.stopped
+							td.num= m.running
+							td= pair(m.duration)
+							td
+								- const top = Math.max(1, ...m.trend)
+								svg.perf-trend(width=m.trend.length * 16, height=22, role='img', aria-label=`finished per period: ${m.trend.join(', ')}`)
+									each n, i in m.trend
+										rect(x=i * 16 + 1, y=22 - Math.max(n ? 2 : 0, Math.round(n / top * 20)), width=13, height=Math.max(n ? 2 : 0, Math.round(n / top * 20)))
+											title= `${day(report.periods[i].from)}: ${n} finished`
+
+	section.dash-card#perf-steps
+		h2 #{query.type ? `${typeName(query.type)}s` : 'Steps'}#{query.model ? ` of ${query.model}` : ''}
+			span.count= report.steps.length
+		if !report.steps.length
+			p.dash-empty No #{query.type ? typeName(query.type).toLowerCase() : 'step'} done in the range, and none open.
+		else
+			table
+				thead
+					tr
+						if !query.model
+							th Model
+						th Step
+						th.num Done
+						th Waiting (median · 90%)
+						th Working (median · 90%)
+						th Total (median · 90%)
+						th Where the time goes
+						th.num Open
+						th Oldest open
+						th.num On time
+						th.num Escalated
+				tbody
+					each s in report.steps
+						tr(data-step=s.elementId)
+							if !query.model
+								td= s.model
+							td(title=`${s.elementId} (${typeName(s.type)})`)= s.name
+							td.num= s.done
+							td= pair(s.waiting)
+							td= pair(s.working)
+							td= pair(s.total)
+							td
+								if s.waiting && s.working && (s.waiting.median + s.working.median) > 0
+									- const w = Math.round(s.waiting.median / (s.waiting.median + s.working.median) * 100)
+									span.perf-split(title=`waiting ${w}% · working ${100 - w}% (medians)`)
+										span.w(style=`width:${w}%`)
+										span.k(style=`width:${100 - w}%`)
+							td.num= s.open || ''
+							td= s.oldest != null ? span(s.oldest) : ''
+							td.num(class=s.onTime.due && s.onTime.met / s.onTime.due < 0.8 ? 'perf-late' : undefined)= s.onTime.due ? `${Math.round(s.onTime.met / s.onTime.due * 100)} %` : ''
+							td.num= s.escalated || ''
