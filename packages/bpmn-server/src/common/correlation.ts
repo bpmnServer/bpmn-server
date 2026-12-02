@@ -24,7 +24,10 @@ export interface Correlation {
     from: 'traceparent' | 'header' | 'generated';
 }
 
-const store = new AsyncLocalStorage<Correlation>();
+// one per process, however many copies of this module are loaded (a host and the engine reaching bpmn-server by different
+// paths, e.g. C: and c: on Windows): a copy of its own would not see the correlation another set
+const SHARED = Symbol.for('bpmn-server.correlation');
+const store: AsyncLocalStorage<Correlation> = (globalThis as any)[SHARED] ??= new AsyncLocalStorage<Correlation>();
 const TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/;
 /** An id a caller names: letters, digits and a few separators, at most 64 (no space or line break: it goes into logs and headers). */
 const SAFE = /^[A-Za-z0-9._:=+/-]{1,64}$/;

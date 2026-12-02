@@ -3,7 +3,7 @@
  * (the log's verbs: who had a task, from when; timers, reminders, denials) and the messages it sent (wf_notifications).
  * Plain data for the instance page to draw; nothing is stored.
  */
-import { actionVerb } from '../index.js';
+import { actionVerb } from '../addons/policies/rules/policies.js';   // not the entry: pages → performance → here would loop back through it
 
 /** A stretch of a task's time: waiting (offered, no one has it) or working (someone has it), and who. */
 export interface TimelineSegment { from: string; to: string; phase: 'waiting' | 'working'; who: string | null }

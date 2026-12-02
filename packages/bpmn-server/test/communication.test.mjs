@@ -8,11 +8,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { MemoryDocumentStore, MongoDB, runWithCorrelation, correlationFrom } from '../dist/index.js';
+// the add-ons are the host's (docs/design/add-ons.md): bpmn-web's
 import {
-    MemoryDocumentStore, MongoDB, messagingAddOn, itemSyncAddOn, Dispatcher, InboxProcessor, receiver,
+    messagingAddOn, itemSyncAddOn, Dispatcher, InboxProcessor, receiver,
     OUTBOX_COLLECTION, INBOX_COLLECTION, listOutbox, outboxCounts, retryOutbox, discardOutbox, listInbox, retryInbox,
-    itemSyncRules, itemSelected, snapshotOf, runWithCorrelation, correlationFrom,
-} from '../dist/index.js';
+    itemSyncRules, itemSelected, snapshotOf,
+} from '../../bpmn-web/dist/addons/index.js';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
 const DB = 'bpmn_test';
@@ -46,11 +48,11 @@ class TxStore extends MemoryDocumentStore {
 }
 
 const NOTIFY = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Defs" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:message id="Msg_1" name="leaveApproved" />
   <bpmn:process id="Notify" isExecutable="true">
     <bpmn:startEvent id="Start"><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
-    <bpmn:intermediateThrowEvent id="Throw"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing><bpmn:messageEventDefinition id="m1" messageRef="Msg_1" /></bpmn:intermediateThrowEvent>
+    <bpmn:intermediateThrowEvent id="Throw"><bpmn:extensionElements><camunda:inputOutput><camunda:outputParameter name="days">$(data.days)</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing><bpmn:messageEventDefinition id="m1" messageRef="Msg_1" /></bpmn:intermediateThrowEvent>
     <bpmn:userTask id="Wait" name="Wait"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f3</bpmn:outgoing></bpmn:userTask>
     <bpmn:endEvent id="End"><bpmn:incoming>f3</bpmn:incoming></bpmn:endEvent>
     <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Throw" /><bpmn:sequenceFlow id="f2" sourceRef="Throw" targetRef="Wait" /><bpmn:sequenceFlow id="f3" sourceRef="Wait" targetRef="End" />
@@ -179,6 +181,12 @@ test('an entry carries the correlation id of the request that made it', async ()
     const [entry] = await outbox(store);
     assert.equal(entry.correlationId, 'order-42');
     await server.shutdown();
+});
+
+test('the correlation is one per process: a second copy of the module sees what the first set', async () => {
+    const copy = await import('../dist/common/correlation.js?copy');   // another instance of the module, as a host reaching it by another path gets
+    const seen = await runWithCorrelation(correlationFrom({ 'x-correlation-id': 'order-43' }), async () => copy.currentCorrelation()?.id);
+    assert.equal(seen, 'order-43');
 });
 
 // ---- the dispatcher

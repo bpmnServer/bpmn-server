@@ -9,7 +9,8 @@ import { tokenUser } from './api/tokens.js';
 import { hasFormKey } from './formKey.js';
 import { markdownHtml } from './markdown.js';
 import { ruleAttributes } from './formAttributes.js';
-import { formFieldLookup, labelInstances } from '../index.js';
+import { formFieldLookup } from '../addons/forms/FormLookup.js';
+import { labelInstances } from '../addons/labels/Labels.js';
 
 /*
  * /e/<token>: interaction endpoints (docs/design/communication-interaction.md §5, docs/docs/endpoints.md). The token is the whole

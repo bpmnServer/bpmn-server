@@ -38,7 +38,7 @@ test('an add-on reaches the engine only through its package, and imports no othe
     const offending = [];
     const folders = fs.readdirSync(ADDONS, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => path.join(ADDONS, e.name));
     const addOns = folders.filter(dir => fs.existsSync(path.join(dir, 'addon.json')));
-    assert.deepEqual(addOns.map(dir => path.basename(dir)).sort(), ['ai', 'forms', 'labels', 'modeling', 'policies']);
+    assert.deepEqual(addOns.map(dir => path.basename(dir)).sort(), ['ai', 'endpoints', 'forms', 'itemsync', 'labels', 'messaging', 'modeling', 'policies']);
     for (const part of ['assignment', 'notification', 'security', 'rules', 'basics'])
         assert.ok(fs.existsSync(path.join(ADDONS, 'policies', part)) && !fs.existsSync(path.join(ADDONS, 'policies', part, 'addon.json')), `${part}: a part of Policies, no add-on of its own`);
     for (const file of sources(ADDONS))

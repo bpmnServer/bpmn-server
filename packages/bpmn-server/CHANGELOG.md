@@ -27,6 +27,7 @@ and here
 - `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
 
 ### Fixed
+- **The request's correlation is one per process**, however many copies of bpmn-server are loaded (a host reaching it by another path, such as `C:` and `c:` on Windows): a copy of its own saw no correlation, so an outbox entry lost its `correlationId`.
 - A connector made from an address worked out from where its document is (the contract card's Make connector) no longer doubles a segment the document's own paths begin with: `http://h/hr/api/openapi.json` with paths `/api/employees` is based at `http://h/hr`, not `http://h/hr/api` (`withoutOverlap`). The error for a document with no `operationId` says the application's API must give each operation one.
 
 ### Changed
