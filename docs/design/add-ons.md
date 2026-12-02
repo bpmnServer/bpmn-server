@@ -81,11 +81,15 @@ was registered, without knowing whose it is.
   engine announces and goes on; a listener that fails is reported (rule 6). *Hooks* the engine waits for and uses: the
   outgoing handler, startups and shutdowns, expression names, query filters, the API's `pre-action`, field rules and
   choices, instance readers, model checks, decision lookups. A hook can stop what it is part of, by design: a security
-  check refuses the action, a startup stops the server. (Save triggers in the save's transaction were listed here; there
-  are none. The stores have no transaction across documents, so the outbox is written around the save instead: staged,
-  saved, numbered. See [outbox.md](outbox.md).) Rule 6 is about events; a hook's failure is the
+  check refuses the action, a startup stops the server. Save triggers run inside an instance's save, in its transaction
+  (`addOns.addSaveTrigger`, from the communication work: [communication-interaction.md](communication-interaction.md)
+  §8), on a store with transactions only (MongoDB on a replica set); the Messaging add-on writes its outbox in one. The
+  engine's own outbox of what happened, designed for every store, is written around the save instead: staged, saved,
+  numbered ([outbox.md](outbox.md), not built). Rule 6 is about events; a hook's failure is the
   operation's.
-* **Where they are today, and where they go.** Every add-on is in `packages/bpmn-server/src/addons/`, and the default
+* **Where they are today, and where they go.** *Done in 3.8: every add-on is in `packages/bpmn-web/src/addons/` (Policies,
+  Labels, Forms, Modeling, AI, Messaging, Interaction Endpoints, Item Sync) and the engine has none
+  (`add-ons.test.mjs` checks it). What follows is the decision as it was taken.* Every add-on was in `packages/bpmn-server/src/addons/`, and the default
   configuration imports their list (`DefaultConfiguration.addOns` → `enabledAddOns`): the one place the engine package
   names add-ons. Under this decision they move to the host, and the engine's default is no add-ons; the host's
   configuration gives its list. The ones not released (Work Rules, Messaging, Interaction Endpoints, Item Sync) can move

@@ -4,6 +4,7 @@ import { levelsFor, issueAiLink, aiLinkHolder, revokeAiLinks } from './routes/ai
 import { originOf } from './routes/modelApi.js';
 import { apiTrace } from './routes/middleware/apiTrace.js';
 import { correlation } from './routes/middleware/correlation.js';
+import { endpointsRouter } from './routes/endpoints.js';
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -409,6 +410,8 @@ export class WebApp {
 
 		// the pages an application hands a person to, by a handoff: their own session, not the pages' sign-in (routes/embed.ts)
 		this.app.use('/owf', embedRouter());
+		// interaction endpoints (the endpoints add-on): a secret address that does one operation, no session (routes/endpoints.ts)
+		this.app.use('/e', endpointsRouter());
 		this.app.use('/dashboard', (new Dashboards(this)).config());
 		// /user was a second copy of the workflow pages (routes/endUser.ts, gone in 3.7: the Fable Review, M2): its
 		// addresses go to the one set; a form posted there is sent on as it was (307)

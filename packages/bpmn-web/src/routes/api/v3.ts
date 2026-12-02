@@ -1,5 +1,6 @@
 import express from 'express';
 import { performanceReport, mayMeasure, byPersonOn } from '../performance.js';
+import { Endpoints } from './endpoints.js';
 import { receivedFromApp } from '../integrationSteps.js';
 import { accessDirectory } from '../caseAccess.js';
 import { door } from './door.js';
@@ -43,6 +44,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     const router = express.Router();
     const tokens = new Tokens(server);
     const handoffs = new Handoffs(server);
+    const str = (value: unknown) => typeof value === 'string' && value ? value : undefined;
     const tasks = new TaskOperations(server);
     const guides = new GuideOperations(server);
     const instances = new InstanceOperations(server);
@@ -288,6 +290,17 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
         receivedFromApp('handoff', { userName: issued.userName, groups: req.body?.groups, page: issued.page, issuedBy: req.apiUser.userName });
         return issued;
     }, 201));
+
+    // interaction endpoints (the endpoints add-on, docs/docs/endpoints.md): a secret address that does one operation without a sign-in.
+    // Made, listed and revoked with the service key; the token is in the url answered once, and is not kept
+    const endpoints = new Endpoints(server);
+    const endpointsOn = (req, res, next) => req.app?.locals?.addOnOn?.('endpoints') ? next()
+        : res.status(404).json({ error: { code: 'ADDON_OFF', message: 'The endpoints add-on is off (app-config.json: { "addOns": ["endpoints"] })' } });
+    router.post('/endpoints', serviceOnly, endpointsOn, handler(async req => endpoints.issue(req.body ?? {}, req.apiUser.userName, process.env.SITE_URL || originOf(req)), 201));
+    router.get('/endpoints', serviceOnly, endpointsOn, handler(async req => ({
+        items: await endpoints.list({ task: str(req.query.task), instance: str(req.query.instance), process: str(req.query.process), messageId: str(req.query.messageId) }),
+    })));
+    router.delete('/endpoints/:id', serviceOnly, endpointsOn, handler(async req => ({ revoked: await endpoints.revoke(req.params.id) })));
 
     // revoke a user's tokens: ?userName=
     router.delete('/tokens', serviceOnly, ownTokens, handler(async req => {

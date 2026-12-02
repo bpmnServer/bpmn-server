@@ -202,6 +202,9 @@ nav:
   - Model Options: add-ons/modeling.md
   - Extended Forms: add-ons/forms.md
   - AI Agents: add-ons/ai.md
+  - Messaging: add-ons/messaging.md
+  - Interaction endpoints: add-ons/endpoints.md
+  - Item sync: add-ons/item-sync.md
 
 - Operate:
   - Installation: setup.md

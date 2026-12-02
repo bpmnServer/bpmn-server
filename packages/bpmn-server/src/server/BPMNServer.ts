@@ -148,6 +148,8 @@ class BPMNServer implements IBPMNServer {
 	private async start(options) {
 		await this.appDelegate.startUp(options);
 		await this.checkAppContract();
+		// what add-ons start (an outbox's dispatcher): one that throws stops the server from starting
+		for (const startup of this.registrations.startups) await startup(this, options ?? {});
 		if (options['cron'] == false) return;
 		await this.cron.start();
 	}
@@ -192,6 +194,7 @@ class BPMNServer implements IBPMNServer {
 		this.cron.stop();
 		const idle = await this.engine.drain(this.configuration.shutdownTimeout ?? 10_000);
 		if (!idle) this.logger.warn?.('bpmn-server shutdown: executions still running after the timeout; their locks expire after the stale age');
+		for (const shutdown of this.registrations.shutdowns) await Promise.resolve(shutdown(this)).catch(() => undefined);
 		await this.cache.shutdown();
 		this.listener.removeAllListeners();
 		this.listener.clearSubscriptions();

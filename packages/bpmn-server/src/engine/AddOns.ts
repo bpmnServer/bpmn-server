@@ -13,6 +13,7 @@
  * An event's subscriber that throws is reported and the process goes on (server/Listener.ts): an add-on never fails a process.
  */
 import type { IModelIssue } from '../elements/verifyModel.js';
+import type { IDocumentTransaction } from '../interfaces/storage.js';
 
 /** The fields that say who works on a user task: its assignee and its candidates. The engine's, an add-on may set them. */
 export const ASSIGNMENT_FIELDS = ['assignee', 'candidateUsers', 'candidateGroups'] as const;
@@ -53,6 +54,8 @@ export interface IAddOnManifest {
     description?: string;
     /** what it is, in a few words (its card on the Settings page) */
     brief?: string;
+    /** false: off until the application's app-config.json names it (infrastructure an application opts into); else on with no file, as before */
+    defaultOn?: boolean;
     /** its settings are its options, each switched on or off on its card (Model Options): it has no on/off of its own */
     options?: boolean;
     /** one of another add-on's options (Extended Forms, Model Options'): no card of its own; on as that option says */
@@ -141,7 +144,62 @@ export type DecisionLookup = (ref: string, folder: string) => { folder: string; 
  * What the add-ons registered where the engine has no event: the engine runs them, and knows no add-on. One for each
  * server (`server.registrations`), filled as its add-ons are registered.
  */
+/**
+ * Work done inside the transaction of an instance's save, in the same database (docs/design/communication-interaction.md §8): called
+ * `(tx, state, execution)` after the instance's own write, writing through `tx`. It throws to refuse: the save is rolled back with it.
+ * The engine runs what is registered and knows nothing of what a trigger writes.
+ */
+export type SaveTrigger = (tx: IDocumentTransaction, state: any, execution?: any) => Promise<void> | void;
+
+/** A message or signal a model threw that no process received: the engine hands it to the one that handles such (an outbox), if there is one. */
+export interface OutgoingMessage { kind: 'message' | 'signal'; id: string; data: any; matchingKey: any; item: any }
+export type OutgoingHandler = (message: OutgoingMessage) => Promise<void> | void;
+
+/** What comes in from outside for the engine: a message, a signal, a start, a task's completion. `source` says whence, `externalId` is the sender's own id of it. */
+export interface IncomingMessage {
+    source: string;
+    externalId?: string;
+    type: 'message' | 'signal' | 'start' | 'complete' | 'event';
+    /** the message or signal id, the process, the task or element */
+    target: string;
+    payload?: any;
+    matchingKey?: any;
+    /** the instance, for a task's completion or an event */
+    instanceId?: string;
+    /** the user it is done as, when it is for a person */
+    actsAs?: { userName: string; groups?: string[] };
+    correlationId?: string;
+}
+/** What the receiver of incoming messages answers: whether it took the message, and whether it will be dealt with later (kept first). */
+export interface IncomingReceipt { accepted: boolean; deferred?: boolean; id?: string; duplicate?: boolean }
+export type IncomingHandler = (message: IncomingMessage) => Promise<IncomingReceipt>;
+
+/** How an entry is delivered, by its adapter's name (`connector`, `webhook`, `email`, a queue's): an add-on's, or a package that adds one. */
+export interface IDeliveryAdapter {
+    name: string;
+    deliver(entry: { id: string; key?: string; kind: string; target: string; payload: any; headers?: Record<string, string> }, context: { server: any }): Promise<void>;
+}
+
 export class Registrations {
+    /** Work an add-on does as the server starts (after the delegate's start-up): it may refuse to start by throwing. `options.cron === false`: no background work. */
+    readonly startups: ((server: any, options: Record<string, any>) => Promise<void> | void)[] = [];
+    addStartup(fn: (server: any, options: Record<string, any>) => Promise<void> | void) { this.startups.push(fn); }
+    /** Work an add-on does as the server stops (its loops, its connections). */
+    readonly shutdowns: ((server: any) => Promise<void> | void)[] = [];
+    addShutdown(fn: (server: any) => Promise<void> | void) { this.shutdowns.push(fn); }
+    /** What runs inside an instance's save, in its transaction (see {@link SaveTrigger}). */
+    readonly saveTriggers: SaveTrigger[] = [];
+    addSaveTrigger(trigger: SaveTrigger) { this.saveTriggers.push(trigger); }
+    /** Who handles a message nobody received (an outbox), at most one. */
+    outgoing: OutgoingHandler | null = null;
+    setOutgoing(handler: OutgoingHandler | null) { this.outgoing = handler; }
+    /** Who takes what comes in from outside, when something keeps it first (an inbox); with none, the sender calls the engine directly. */
+    incoming: IncomingHandler | null = null;
+    setIncoming(handler: IncomingHandler | null) { this.incoming = handler; }
+    /** Delivery adapters by name, shared by whatever delivers: the outbox, item sync. */
+    readonly adapters = new Map<string, IDeliveryAdapter>();
+    addAdapter(adapter: IDeliveryAdapter) { this.adapters.set(adapter.name, adapter); }
+
     readonly modelChecks: IModelCheck[] = [];
     readonly decisionLookups: DecisionLookup[] = [];
     readonly queryFilters: IQueryFilter[] = [];

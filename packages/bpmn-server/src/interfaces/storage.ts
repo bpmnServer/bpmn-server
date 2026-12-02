@@ -30,9 +30,20 @@ export interface IDocumentStore {
     remove(database: string, collection: string, query: StorageQuery): Promise<{ deletedCount: number }>;
     /** Declares an index; `{ unique: true }` makes {@link insert} refuse a second document with the same values. Idempotent. */
     createIndex(database: string, collection: string, index: Record<string, 1 | -1>, options?: { unique?: boolean }): Promise<string | null>;
+    /**
+     * Runs `fn` as one transaction: every write made through `tx` happens, or none does (`fn` throwing, or the commit failing,
+     * rolls all back). Optional, and MongoDB's alone (on a replica set): the messaging and item sync add-ons, which write in the
+     * instance's own save, run on MongoDB and refuse any other store. SQLite and memory have none. Reads through `tx` see what is committed.
+     */
+    transaction?<T>(fn: (tx: IDocumentTransaction) => Promise<T>): Promise<T>;
+    /** Whether {@link transaction} will work here, asked before relying on it (MongoDB: only on a replica set). */
+    transactionsSupported?(): Promise<boolean>;
     /** Releases connections. Idempotent. */
     close(): Promise<void>;
 }
+
+/** What a transaction offers: the store's reads and writes, the writes made together. */
+export type IDocumentTransaction = Pick<IDocumentStore, 'find' | 'insert' | 'update' | 'remove'> & Partial<Pick<IDocumentStore, 'count'>>;
 
 /** Thrown by {@link IDocumentStore.insert} for a unique-index conflict, and only for that. `code` is MongoDB's, for code that tested it. */
 export class DuplicateKeyError extends Error {

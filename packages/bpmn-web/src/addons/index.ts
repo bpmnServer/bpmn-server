@@ -13,12 +13,20 @@ import { labelsAddOn, labelsManifest } from './labels/index.js';
 import { formsAddOn, formsManifest } from './forms/index.js';
 import { modelingAddOn, modelingManifest } from './modeling/index.js';
 import { aiAddOn, aiManifest } from './ai/index.js';
+import { messagingAddOn, messagingManifest } from './messaging/index.js';
+import { endpointsAddOn, endpointsManifest } from './endpoints/index.js';
+import { itemSyncAddOn, itemSyncManifest } from './itemsync/index.js';
 
 export * from './policies/index.js';
 export * from './labels/index.js';
 export * from './forms/index.js';
 export * from './modeling/index.js';
 export * from './ai/index.js';
+export * from './messaging/index.js';
+// both Policies and Messaging have a storeOf (the same: the server's store and its database): the one exported is Policies'
+export { storeOf } from './policies/index.js';
+export * from './endpoints/index.js';
+export * from './itemsync/index.js';
 
 /** @deprecated the parts of the Policies add-on, by the names they had as add-ons (before 3.8) */
 export const POLICY_ADD_ONS = POLICY_PARTS;
@@ -30,6 +38,9 @@ const AVAILABLE: { addOn: IAddOn; manifest: IAddOnManifest }[] = [
     { addOn: formsAddOn, manifest: formsManifest },
     { addOn: modelingAddOn, manifest: modelingManifest },
     { addOn: aiAddOn, manifest: aiManifest },
+    { addOn: messagingAddOn, manifest: messagingManifest },
+    { addOn: endpointsAddOn, manifest: endpointsManifest },
+    { addOn: itemSyncAddOn, manifest: itemSyncManifest },
 ];
 
 export const APP_CONFIG_FILE = 'app-config.json';
@@ -54,7 +65,7 @@ export function addOnManifests(): IAddOnManifest[] {
  */
 export function enabledAddOns(file?: string, warn: (message: string) => void = console.warn): IAddOn[] {
     const said = readAppConfig(file)?.addOns;
-    if (!said) return AVAILABLE.filter(a => optionOn(a.manifest)).map(a => a.addOn);
+    if (!said) return AVAILABLE.filter(a => optionOn(a.manifest) && a.manifest.defaultOn !== false).map(a => a.addOn);
     const names = addOnNames(said);
     for (const name of names.filter(n => !AVAILABLE.some(a => a.manifest.name === n)))
         warn(`[add-ons] ${APP_CONFIG_FILE} names '${name}', which is not an add-on (${AVAILABLE.map(a => a.manifest.name).join(', ')})`);

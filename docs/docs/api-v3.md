@@ -66,6 +66,9 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [GET /performance/processes](#get-performanceprocesses) | How long each model's cases take: started, finished, stopped, running, the duration (median, 90th percentile, milliseconds), finished per period. For the service key, administrators, designers, the groups PERFORMANCE_GROUPS names |
 | [GET /performance/steps](#get-performancesteps) | How long each step takes: done; a user task's waiting and working; total; open now and the oldest; on time; escalated (milliseconds) |
 | [GET /performance/people](#get-performancepeople) | Each person's (tasks theirs at the end, their working time, theirs open) and each group's (tasks offered to it, how long they waited, offered now). Only with PERFORMANCE_BY_PERSON on |
+| [GET /endpoints](#get-endpoints) | The endpoints that exist, with no token (the service key; the endpoints add-on) |
+| [POST /endpoints](#post-endpoints) | An interaction endpoint: a secret address that does one operation, with no sign-in (the service key; the endpoints add-on) |
+| [DELETE /endpoints/{id}](#delete-endpointsid) | Revoke an endpoint: its address answers not found from then on (the service key) |
 
 ## Who am I
 
@@ -917,6 +920,67 @@ Each person's (tasks theirs at the end, their working time, theirs open) and eac
 | Answer | Means | Body |
 |---|---|---|
 | 200 | By person and group | { from, to, model, cases, capped, items } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### GET /endpoints
+
+The endpoints that exist, with no token (the service key; the endpoints add-on).
+
+Credential: The service key (API_KEY): the service account only.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `task` | query | string |  |  |
+| `instance` | query | string |  |  |
+| `process` | query | string |  |  |
+| `messageId` | query | string |  |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The endpoints, newest first | { items } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### POST /endpoints
+
+An interaction endpoint: a secret address that does one operation, with no sign-in (the service key; the endpoints add-on).
+
+Credential: The service key (API_KEY): the service account only.
+
+Body (JSON, required):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `operation` | object | yes | `{ type: 'start', process, startNodeId? }`, `{ type: 'complete', task }` (the item id), `{ type: 'message', messageId, matchingKey? }`, `{ type: 'signal', signalId, matchingKey? }` or `{ type: 'event', instance, element }` |
+| `actsAs` | { userName, groups } |  | For a start and a completion: `{ userName, groups }`, the person it is done as (never ADMIN, SYSTEM or DESIGNER) |
+| `expiresIn` | number |  | Minutes until it ends |
+| `presentation` | `"form"` or `"none"` |  | Draw the form on opening it (the default for a start and a completion) |
+| `deferred` | boolean |  | Keep what comes in first (the messaging add-on's inbox) and answer that it was taken |
+
+| Answer | Means | Body |
+|---|---|---|
+| 201 | The endpoint: give the url to its user, or to the sender | { id, url, expiresAt } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### DELETE /endpoints/{id}
+
+Revoke an endpoint: its address answers not found from then on (the service key).
+
+Credential: The service key (API_KEY): the service account only.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `id` | path | string | yes |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | Whether it was revoked | { revoked } |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
 | 403 | Not this user's to do | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |

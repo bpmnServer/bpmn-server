@@ -133,7 +133,7 @@ class DataStore extends ServerComponent  implements IDataStore {
 
 	// save instance to DB
 	static seq = 0;
-	async saveInstance(instance,options={}) {
+	async saveInstance(instance,options={},execution?) {
 //		this.logger.log("Saving...");
 
 		// Each save is one version: 0 when first saved, one more on each later save; saved as it is.
@@ -165,31 +165,44 @@ class DataStore extends ServerComponent  implements IDataStore {
 				saveObject['savePoints'][lastItem]=savePoint;
 			}
 
-		var recs;
-		if (!instance.saved) {
+		// the write, on the store or on a transaction of it: a new instance is inserted, a saved one updated. Repeatable (a transaction may be retried).
+		const isNew = !instance.saved;
+		const savedAt = isNew ? new Date() : instance.saved;
+		const write = async (db) => {
+			if (isNew) {
+				saveObject['saved'] = savedAt;
+				saveObject['id']=instance.id;
 
-			instance.saved = new Date();
-			saveObject['saved'] = instance.saved;
-			saveObject['id']=instance.id;
-
-			if (this.saveSource===true)
-			{
-				saveObject['source'] = instance.source;
-				saveObject['svg'] = instance.svg;
-			}
-
-			await this.db.insert(this.dbConfiguration.db, this.dbConfiguration.Instance_collection, [saveObject]);
-
-		}
-		else {
-
-			await this.db.update(this.dbConfiguration.db, this.dbConfiguration.Instance_collection,
-				{ id: instance.id },
+				if (this.saveSource===true)
 				{
-					$set: saveObject
-				});
+					saveObject['source'] = instance.source;
+					saveObject['svg'] = instance.svg;
+				}
 
+				await db.insert(this.dbConfiguration.db, this.dbConfiguration.Instance_collection, [saveObject]);
+			}
+			else {
+				await db.update(this.dbConfiguration.db, this.dbConfiguration.Instance_collection,
+					{ id: instance.id },
+					{
+						$set: saveObject
+					});
+			}
+		};
+
+		// what add-ons registered to run in this save's transaction (an outbox's entries, item sync's snapshots): written with the instance, or not at all
+		const triggers = registrationsOf(this.server).saveTriggers;
+		if (triggers.length) {
+			if (typeof this.db.transaction !== 'function')
+				throw new Error('Something registered to run inside the instance\'s save needs MongoDB transactions (a replica set): this store has none');
+			await this.db.transaction(async tx => {
+				await write(tx);
+				for (const trigger of triggers) await trigger(tx, instance, execution);
+			});
 		}
+		else
+			await write(this.db);
+		if (isNew) instance.saved = savedAt;
 
 		this.logger.log('..DataStore:saving Complete');
 

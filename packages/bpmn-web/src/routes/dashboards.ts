@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, rulePolicyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting } from '../index.js';
+import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, rulePolicyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting, outboxCounts, listOutbox, listInbox, retryOutbox, discardOutbox, retryInbox } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -265,6 +265,35 @@ export class Dashboards extends Common {
             render(req, res, 'performance', { title: 'Performance', query, report, modelNames, types });
         }));
         router.get('/performance/data', mayMeasure, handler(async (req, res) => res.json((await performanceOf(req)).report)));
+        // the Messaging add-on's page (docs/design/communication-interaction.md): the outbox and the inbox, what is waiting and what failed,
+        // with a retry or a discard; administrators'. With the add-on off, not there.
+        const messagingOn = (req, res) => {
+            if (req.app.locals.addOnOn?.('messaging')) return true;
+            res.status(404).send('The Messaging add-on is off (app-config.json: { "addOns": ["messaging"] })');
+            return false;
+        };
+        router.get('/messages', this.isAdmin, handler(async (req, res) => {
+            if (!messagingOn(req, res)) return;
+            const status = typeof req.query.status === 'string' ? req.query.status : '';
+            render(req, res, 'messages', {
+                title: 'Messages', filter: { status }, message: req.query.message,
+                counts: await outboxCounts(server), outbox: await listOutbox(server, { status: status || undefined, limit: 100 }),
+                inbox: await listInbox(server, { status: status || undefined, limit: 100 }),
+            });
+        }));
+        const messagesBack = (res, said: string) => res.redirect('/dashboard/messages?message=' + encodeURIComponent(said));
+        router.post('/messages/outbox/:id/retry', this.isAdmin, handler(async (req, res) => {
+            if (!messagingOn(req, res)) return;
+            messagesBack(res, (await retryOutbox(server, req.params.id)) ? 'It will be delivered again on the next pass.' : 'Nothing to retry: it is not failed or dead.');
+        }));
+        router.post('/messages/outbox/:id/discard', this.isAdmin, handler(async (req, res) => {
+            if (!messagingOn(req, res)) return;
+            messagesBack(res, (await discardOutbox(server, req.params.id, `Discarded by ${req.user?.userName ?? 'an administrator'}`)) ? 'Discarded: it stays, as dead.' : 'Nothing to discard: it is not waiting or failed.');
+        }));
+        router.post('/messages/inbox/:id/retry', this.isAdmin, handler(async (req, res) => {
+            if (!messagingOn(req, res)) return;
+            messagesBack(res, (await retryInbox(server, req.params.id)) ? 'It will be applied again on the next pass.' : 'Nothing to retry: it is not failed or dead.');
+        }));
 
         // a form field's choices (<owf:list>, <owf:lookup>), for the drawn forms' drop-downs and searches
         // (public/javascripts/formLookup.js): as the person, through API v3's operations; JSON

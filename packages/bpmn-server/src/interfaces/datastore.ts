@@ -32,7 +32,7 @@ interface IDataStore {
     /** The next number of a counter, by a name and a key (an application's `newCaseId`: its prefix and year): never one twice, also when cases start at once or on several servers. Optional. */
     nextSequence?(name: string, key: string): Promise<number>;
     save(instance:any,options:any): Promise<void>;
-    saveInstance(instance:any,options?:any): Promise<void>;
+    saveInstance(instance:any,options?:any,execution?:any): Promise<void>;
     /** Replaces a saved instance's definition source (upgrading it to a newer model); the caller holds the instance's lock. */
     updateInstanceSource(instanceId: string, source: string): Promise<void>;
     /** Marks a saved instance with a tag of the caller's, which the engine's saves leave as it is. */

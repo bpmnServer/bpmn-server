@@ -1,6 +1,9 @@
 # The outbox: what happened, for the application to read
 
-**Status:** designed 2026-12-01, not built. It follows the decision in [roadmap-3.8.md](roadmap-3.8.md) §4: events are
+**Status:** designed 2026-12-01, not built. Not to be confused with the **Messaging add-on's outbox**, which is built
+([communication-interaction.md](communication-interaction.md) §3, [add-ons/messaging.md](../docs/add-ons/messaging.md)):
+that one carries messages *between* OWF and other systems, in the host, on MongoDB on a replica set. This one is the
+engine's record of what happened to cases, for the application to read, on every store. It follows the decision in [roadmap-3.8.md](roadmap-3.8.md) §4: events are
 recorded by the engine as an outbox, and the application reads it by cursor. Notifying people stays the application's.
 
 ## 1. What it is
