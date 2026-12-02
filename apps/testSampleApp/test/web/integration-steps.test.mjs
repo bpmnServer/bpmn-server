@@ -123,7 +123,7 @@ test('the card lists the steps; Test on a step runs it and the card keeps its ev
     process.env.HR_URL = hrAt;
     fs.writeFileSync(path.join(web.definitionsPath, 'app-contract.json'), JSON.stringify({ name: 'hr', apis: [{ id: 'hr', openapi: '/hr/api/openapi.json' }] }));
     const first = (await admin.get('/dashboard/settings/contract')).text;
-    for (const t of ['The integration, step by step', 'Where the application is', 'Its API', 'The key, OWF to the application', 'The key, the application to OWF', 'Its screens, in the application', 'The services the models need'])
+    for (const t of ['Integration steps', 'Address', 'API document', 'Key: OWF → app', 'Key: app → OWF', 'Screens', 'Services'])
       assert.ok(first.includes(t), t);
     assert.match(first, /name="step" value="where"/);
     const ran = await admin.post('/dashboard/settings/contract/step', { api: 'hr', step: 'api' });
@@ -186,7 +186,7 @@ test('step 7: a person starts a model, reads its status and finds it in their ca
   // from the card
   fs.writeFileSync(path.join(web.definitionsPath, 'app-contract.json'), JSON.stringify({ name: 'hr', apis: [{ id: 'hr', openapi: '/hr/api/openapi.json' }] }));
   const card = (await admin.get('/dashboard/settings/contract')).text;
-  assert.match(card, /A case, end to end/);
+  assert.match(card, /End-to-end test/);
   assert.match(card, /<option value="steps-leave">steps-leave<\/option>/, 'a model to choose');
   const ran = await admin.post('/dashboard/settings/contract/step', { step: 'case', model: 'steps-leave', userName: 'ann', groups: 'staff', data: '{"requester":"ann"}' });
   assert.equal(ran.status, 302, why(ran));

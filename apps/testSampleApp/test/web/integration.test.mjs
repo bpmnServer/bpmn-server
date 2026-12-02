@@ -157,7 +157,7 @@ test('each add-on its own area: its manifest\'s settings, on or off, what it has
     assert.match(policies.text, /<a class="integration-docs" href="https:\/\/bpmnserver\.github\.io\/bpmn-server\/add-ons\/policies\/" target="_blank" rel="noopener">/);
     assert.match(cardOf((await admin.get('/dashboard/settings')).text, 'labels'), /href="https:\/\/bpmnserver\.github\.io\/bpmn-server\/add-ons\/labels\/" target="_blank"/);
     // its card says what it is in a few words, before the models using it
-    assert.match(cardOf((await admin.get('/dashboard/settings')).text, 'policies'), /<p class="integration-brief">How work is performed: who does a task, by when, who is told, what happens when it is late, and who may see and do what\.<\/p>/);
+    assert.match(cardOf((await admin.get('/dashboard/settings')).text, 'policies'), /<p class="integration-brief">Who does each task, by when, who is told, and who may see what\.<\/p>/);
     // an add-on with no settings of its own still has its area
     assert.match((await admin.get('/dashboard/settings/labels')).text, /No settings of its own/);
     // what were areas of their own before: Policies' now

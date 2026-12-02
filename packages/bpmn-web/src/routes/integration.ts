@@ -31,7 +31,7 @@ export interface IntegrationPoint {
     addOn?: string;
     /** An add-on's doc page: its full address */
     docs?: string;
-    /** An add-on's description in a few words: its card's */
+    /** What it is in a line, as a statement: its card on the overview (the page itself opens with `about`) */
     brief?: string;
     /** Its settings are its options, switched on or off on its card (Model Options) */
     options?: boolean;
@@ -54,11 +54,11 @@ export function addOnArea(manifest: { name: string; title: string; description?:
  * last group, Other add-ons.
  */
 export const SETTINGS_GROUPS: { id: string; title: string; about: string; members: string[] }[] = [
-    { id: 'group-application', title: 'The application', about: 'What it publishes, its code, the APIs on both sides, and the messages and links between them.',
+    { id: 'group-application', title: 'The application', about: 'How the application connects to OWF.',
       members: ['contract', 'application', 'connectors', 'api', 'messaging', 'endpoints', 'itemsync'] },
-    { id: 'group-access', title: 'Resources and access', about: 'Who does the work, and who may do what.',
+    { id: 'group-access', title: 'Resources and access', about: 'Who does the work, and what each role may do.',
       members: ['roles', 'secure', 'policies'] },
-    { id: 'group-modeling', title: 'Modeling', about: 'How models are checked and run, what the editor offers, and the AI agents that help build them.',
+    { id: 'group-modeling', title: 'Modeling', about: 'How models are built, checked and run.',
       members: ['models', 'modeling', 'labels', 'ai'] },
 ];
 
@@ -74,18 +74,18 @@ export function groupedPoints<T extends { id: string }>(points: T[]): { id: stri
 
 export const INTEGRATION_POINTS: IntegrationPoint[] = [
     {
-        id: 'contract', title: "The application's contract",
-        about: 'What the application publishes in app-contract.json (its APIs, pages, roles and functions), and how it is connected to this server.',
+        id: 'contract', title: "Application contract", brief: "What the application publishes, and how it connects to OWF.",
+        about: "The application's APIs, pages, roles and functions, as declared in app-contract.json, and the steps that connect it to OWF.",
         settings: [],
     },
     {
-        id: 'roles', title: 'Roles',
-        about: 'The roles lanes and tasks are given to, and that policies name (the application\'s app-contract.json): the server\'s, whichever add-ons are on. What each role is allowed to do is on Security.',
+        id: 'roles', title: "Roles", brief: "The roles that lanes, tasks and policies name.",
+        about: "The roles that lanes and tasks are given to and that policies name, declared by the application. What each role may do is set under Security.",
         settings: [],
     },
     {
-        id: 'secure', title: 'Security',
-        about: 'Who can reach this server, what each of them may do, and what its models are allowed to run (docs/design/security-profiles.md): the three are separate. The effective configuration is below, with a warning for a combination that is not safe.',
+        id: 'secure', title: "Security", brief: "Sign-in, what each role may do, and how scripts run.",
+        about: "Who can sign in, what each role may do, and how models' scripts run. The three are set apart; a combination that is not safe is flagged.",
         settings: [
             // 1. access and authentication: who can reach the server
             { name: 'SESSION_SECRET', label: 'Session secret' },
@@ -116,8 +116,8 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         ],
     },
     {
-        id: 'application', title: 'The application',
-        about: 'Its code: the delegate, whose functions (appServices) scripts and expressions call, and its hooks (notify, loadDataObject, the events).',
+        id: 'application', title: "Application code", brief: "The functions scripts call, and the application's hooks.",
+        about: "The application's delegate: the functions (appServices) that scripts and expressions call, and its hooks for notifications, data objects and events.",
         settings: [
             { name: 'APP_ENV', label: 'Environment', main: true },
             { name: 'APP_ENV_LABEL', label: 'Environment label' },
@@ -125,16 +125,16 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         ],
     },
     {
-        id: 'connectors', title: 'Connectors: the application\'s APIs',
-        about: 'REST APIs, each described by an OpenAPI document, that service and send tasks call by name. Their keys stay on this server.',
+        id: 'connectors', title: "Connectors", brief: "The application's REST APIs that tasks call. Keys stay on this server.",
+        about: "REST APIs, each described by an OpenAPI document, that service and send tasks call by name. Their keys stay on this server.",
         settings: [
             { name: 'SECRETS_KEY', label: 'Key that encrypts the stored secrets (the connectors\' keys)', main: true },
             { name: 'CONNECTOR_CATALOG_URL', label: 'Connector catalog' },
         ],
     },
     {
-        id: 'api', title: 'The API the application calls',
-        about: 'How the application starts processes and acts on tasks: API v3, the task API for acting for its users, and the keys.',
+        id: 'api', title: "OWF API", brief: "API v3, and the keys the application uses to call OWF.",
+        about: "How the application starts processes and acts on tasks: API v3, the task API that acts for its users, and their keys.",
         settings: [
             { name: 'API_SERVICE_USER_NAME', label: 'Service account' },
             { name: 'API_SERVICE_USER_GROUPS', label: 'Service account\'s groups' },
@@ -143,8 +143,8 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         ],
     },
     {
-        id: 'models', title: 'Models and scripts',
-        about: 'How forms are checked, how models are checked and found, and how scripts reach the application. What the model editor offers is Model Options\'.',
+        id: 'models', title: "Models and scripts", brief: "Form checks, model checks, and how scripts reach the application.",
+        about: "How forms and models are checked, where models are found, and how scripts reach the application. The editor's own options are under Model Options.",
         settings: [
             { name: 'FORM_RULES', label: 'Form rules checked', editor: 'designer', main: true },
             { name: 'VERIFY_MODELS_ON_IMPORT', label: 'Models checked when saved through the APIs', editor: 'designer' },

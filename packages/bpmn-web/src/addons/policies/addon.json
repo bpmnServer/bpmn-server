@@ -1,7 +1,7 @@
 {
   "name": "policies",
   "title": "Policies",
-  "brief": "How work is performed: who does a task, by when, who is told, what happens when it is late, and who may see and do what.",
+  "brief": "Who does each task, by when, who is told, and who may see what.",
   "description": "One kind of policy for how work is performed: policies/*.rules in the models folder (one file a policy), attached to a task or a process (owf:policy). When an event, a time or a request, if conditions hold, Then actions: assign, notify, set the due date and the priority, escalate, allow or deny. Resources are chosen by criteria (a group, a skill, a license, the fewest open tasks) from the application's directory; every decision is written to the case's Rationale with its rule and why. Policies are tested on their own (a .rules.feature beside each). The decision tables of before (owf:assignmentPolicy, owf:notificationPolicy, owf:securityPolicy: assignment/, notification/, security/) still work.",
   "docs": "add-ons/policies/",
   "attributes": [

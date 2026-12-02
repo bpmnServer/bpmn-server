@@ -205,61 +205,61 @@ export function stepsOf(card: Omit<ContractCard, 'steps'>): Step[] {
     const by = (e2?: Evidence): StepStatus => e2 ? (e2.ok ? 'done' : 'failed') : 'todo';
     const steps: Step[] = [];
     steps.push({
-        id: 'where', title: 'Where the application is',
-        about: 'Its address and port. Tested: it answers.',
+        id: 'where', title: 'Address',
+        about: 'The application answers at its address.',
         status: !api ? 'todo' : !api.resolved ? 'todo' : by(e('where')),
-        facts: api ? [api.resolved ? `${api.id} at ${api.resolved}` : `${api.id}: its address is not set`] : ['No application named yet'],
+        facts: api ? [api.resolved ? `${api.id} at ${api.resolved}` : `${api.id}: no address`] : ['No application yet'],
         evidence: e('where'), test: api?.resolved ? 'where' : undefined,
-        next: !api ? 'Name the application and give the address of its OpenAPI document (Application to integrate).' : !api.resolved ? `Set ${api.envName ?? 'its address'} in .env.` : undefined,
+        next: !api ? 'Name the application and enter its OpenAPI address, below.' : !api.resolved ? `Set ${api.envName ?? 'its address'} in .env.` : undefined,
     });
     steps.push({
-        id: 'api', title: 'Its API',
-        about: 'Its OpenAPI document: operations, how it is secured, a health address. Tested: the document is read.',
+        id: 'api', title: 'API document',
+        about: "OWF reads the application's OpenAPI document.",
         status: !api?.resolved ? 'todo' : by(e('api')),
         facts: api?.resolved ? [`document ${api.openapi}`] : [], evidence: e('api'), test: api?.resolved ? 'api' : undefined,
-        next: e('where')?.ok ? undefined : 'Prove where it is first.',
+        next: e('where')?.ok ? undefined : 'Prove the address first.',
     });
     steps.push({
-        id: 'key-out', title: 'The key, OWF to the application',
-        about: 'What OWF sends when it calls the application. Tested: a call without the key is refused, a call with it is accepted.',
+        id: 'key-out', title: 'Key: OWF → app',
+        about: 'OWF calls the application with its key; a call without it is refused.',
         status: !api?.connector ? 'todo' : by(e('key-out')),
-        facts: api ? [api.connector ? `connector made, key ${api.keyed ? 'set' : 'not set'}` : 'no connector made'] : [],
+        facts: api ? [api.connector ? `Connector ready, key ${api.keyed ? 'set' : 'not set'}` : 'No connector yet'] : [],
         evidence: e('key-out'), test: api?.connector ? 'key-out' : undefined,
-        next: api?.connector ? undefined : 'Make the connector (APIs, above), with its key.',
+        next: api?.connector ? undefined : 'Create the connector and its key, under APIs below.',
     });
     const heard = received.find(r => r.kind === 'handoff') ?? received[0];
     steps.push({
-        id: 'key-in', title: 'The key, the application to OWF',
-        about: 'What the application sends when it calls OWF (a handoff, a token). Not tested from here: the application calls, and what arrives is shown.',
+        id: 'key-in', title: 'Key: app → OWF',
+        about: 'The application calls OWF with its key (a handoff or a token).',
         status: heard ? 'done' : card.connection.serviceKey ? 'waiting' : 'todo',
-        facts: [`OWF's API: ${card.connection.api}`, `service key ${card.connection.serviceKey ? 'set (API_KEY)' : 'not set (API_KEY in .env)'}`,
+        facts: [`OWF API: ${card.connection.api}`, `Service key ${card.connection.serviceKey ? 'set' : 'not set (API_KEY in .env)'}`,
             ...(heard ? [`Last call, ${new Date(heard.at).toLocaleTimeString()}: ${heard.kind} for ${heard.userName || '(no user)'}${heard.groups.length ? ' as ' + heard.groups.join(', ') : ''}${heard.page ? ', page ' + heard.page : ''}`] : [])],
-        next: heard ? undefined : card.connection.serviceKey ? 'Waiting: have the application ask for a handoff (a person opening a page in it). Reload to see it.' : 'Set API_KEY in .env and give the application the same key.',
+        next: heard ? undefined : card.connection.serviceKey ? "Waiting for the application's first call. Reload to check." : 'Set API_KEY in .env, and give the application the same key.',
     });
     const opened = received.find(r => r.opened);
     steps.push({
-        id: 'screens', title: 'Its screens, in the application',
-        about: "Where OWF's pages appear in the application. Proved when a person the application handed over opens a page.",
+        id: 'screens', title: 'Screens',
+        about: 'OWF pages open inside the application.',
         status: opened ? 'done' : heard ? 'waiting' : 'later',
         facts: opened ? [`${opened.userName} opened ${opened.page ?? 'a page'}, ${new Date(opened.opened!).toLocaleTimeString()}`] : [],
-        next: opened ? undefined : heard ? 'The handoff was received; open its link as that person.' : 'After the keys work: Part 2 of the guide (the AI agent prompt, below).',
+        next: opened ? undefined : heard ? 'Open the handoff link as that person.' : 'Once the keys work: use the AI agent prompt, below.',
     });
     const chosen = card.models.filter(m => m.selected);
     const gaps = chosen.flatMap(m => m.gaps.map(g => `${m.name}: ${g}`));
     steps.push({
-        id: 'services', title: 'The services the models need',
-        about: 'What the models chosen call, against what the contract declares. Modelling may not be finished: this is read again each time.',
+        id: 'services', title: 'Services',
+        about: "The models' service calls match the contract.",
         status: !chosen.length ? 'later' : gaps.length ? 'failed' : 'done',
         facts: chosen.length ? [`${chosen.length} model${chosen.length === 1 ? '' : 's'} chosen`] : [],
         ...(gaps.length ? { evidence: { ok: false, at: stamp(), lines: gaps } } : {}),
-        next: chosen.length ? (gaps.length ? 'Add what is missing to the contract, or to the application.' : undefined) : 'Choose the models to implement (Models to implement, below) when they are ready.',
+        next: chosen.length ? (gaps.length ? 'Add what is missing to the contract or the application.' : undefined) : 'Choose the models to implement, under Models below.',
     });
     steps.push({
-        id: 'case', title: 'A case, end to end',
-        about: 'A person of the application starts a model, sees its status and finds it in their cases; a stranger is tried too, and said if they read it. Tested: the same API calls the application makes, with its service key. It starts a real case and leaves it (an administrator deletes it in Instances).',
+        id: 'case', title: 'End-to-end test',
+        about: "A person starts a case, sees its status and finds it in their list; a stranger can't read it.",
         status: by(evidenceOf('case', 'case')), facts: [], evidence: evidenceOf('case', 'case'), test: 'case',
         ask: { models: [...chosen.map(m => m.name), ...card.models.filter(m => !m.selected).map(m => m.name)], userName: heard?.userName ?? '', groups: (heard?.groups ?? []).join(', ') },
-        next: chosen.length ? undefined : 'Choose the models to implement first, or pick any model here.',
+        next: chosen.length ? undefined : 'Choose models under Models below, or pick one here.',
     });
     return steps;
 }

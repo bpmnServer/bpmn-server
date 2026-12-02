@@ -239,7 +239,7 @@ test('ticking models on the card writes them to the contract with who draws thei
     assert.ok(names.length >= 2, 'the test server has models');
     const [first, second] = names;
     const page = (await admin.get('/dashboard/settings/contract')).text;
-    assert.ok(page.includes('Models to implement') && page.includes('Prompt for your AI agent'));
+    assert.ok(page.includes('<summary>Models</summary>') && page.includes('<summary>AI agent prompt</summary>'));
     assert.ok(page.includes('Start your AI agent there'), 'how to start the agent, and where');
     assert.ok(page.includes('id="want-services"') && page.includes('id="want-screens"'), 'tick what to generate: the app services, the UI pages');
     assert.ok(page.includes('Part 1 (the services), then Part 2 (the screens)'), 'the prompt for both is there for the ticks to pick');
@@ -351,7 +351,7 @@ test('the roles card only adds: the application roles stay, the rest of the cont
   fs.writeFileSync(file, JSON.stringify({ ...CONTRACT, roles: [{ name: 'Employee' }, { name: 'Boss', permissions: ['administrator'] }, { name: 'Old' }] }));
   try {
     const page = (await admin.get('/dashboard/settings/contract')).text;
-    assert.ok(page.includes('App roles') && !page.includes('name="role:Employee"'));
+    assert.ok(page.includes('<summary>Roles</summary>') && !page.includes('name="role:Employee"'));
     const saved = await admin.post('/dashboard/settings/contract/roles', { 'role:Employee': '1', 'role:HR Clerk': '1' });
     assert.equal(saved.status, 302, why(saved));
     const written = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -389,7 +389,7 @@ test('ticking flows on the card writes them to the contract as tests; the rest o
   fs.writeFileSync(feature, FEATURE);
   try {
     const page = (await admin.get('/dashboard/settings/contract')).text;
-    assert.ok(page.includes('Flows to prove in a browser') && page.includes('An approved request is recorded') && page.includes('A long leave goes to HR'), 'the scenarios, listed');
+    assert.ok(page.includes('<summary>Browser tests</summary>') && page.includes('An approved request is recorded') && page.includes('A long leave goes to HR'), 'the scenarios, listed');
     const one = JSON.stringify({ model, scenario: 'A long leave goes to HR' });
     const saved = await admin.request('POST', '/dashboard/settings/contract/tests', { json: { test: [one, one] } });
     assert.equal(saved.status, 302, why(saved));

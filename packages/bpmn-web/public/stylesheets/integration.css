@@ -48,3 +48,11 @@
 .integration-permissions th .dash-muted { font-weight: 400; font-size: 0.85em; line-height: 1.4; margin-top: 2px; }
 .integration-restrictions { margin: 6px 0 10px; padding-left: 18px; list-style: disc; }
 .integration-tick { display: inline-flex; align-items: center; gap: 2px; font-size: 0.8em; cursor: pointer; }
+/* the overview: what an area has is the card's main text, what it is a line under its title */
+.integration-overview .integration-brief { font-size: 13px; color: #5f6670; margin: 2px 0 8px; }
+.integration-overview .integration-summary { font-size: 14px; color: #2b2f36; padding-left: 18px; margin: 0 0 6px; }
+.integration-overview .integration-summary li { margin: 2px 0; color: #2b2f36; font-size: 14px; }
+/* the contract card's sections, folded: each a heading to open */
+.integration-fold { border-top: 1px solid #e6ebf0; padding: 8px 0; }
+.integration-fold > summary { cursor: pointer; font-size: 15px; font-weight: 600; color: #2b2f36; list-style: revert; }
+.integration-fold[open] > summary { margin-bottom: 8px; }

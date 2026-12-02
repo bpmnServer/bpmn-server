@@ -9,6 +9,11 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Changed
+- **Settings, simpler to read**: each card has a short title (Application contract, Application code, Connectors, OWF API,
+  ...), a one-line statement of what it is, and what is set up as its main text; the page's intro is one line (where settings
+  are saved: on hover). Each area's page opens with a plain statement. The contract card's sections (APIs, pages, models, roles,
+  the AI prompt, how it connects) are folded, one line each until opened; its steps show their name, status, what they found and
+  what is next (what each proves: on hover). The add-ons' card lines are rewritten the same way.
 - **Messaging on the engine's outbox, on every store** (docs/docs/add-ons/messaging.md): what a case sends is kept in the case and
   delivered after its save; a message or signal no model takes goes to the application's `issueMessage`/`issueSignal`
   (bpmn-server). The add-on keeps the inbox, applied once by the key the case it changes keeps (no transaction), in the outbox's

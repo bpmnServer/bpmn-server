@@ -1,7 +1,7 @@
 {
   "name": "messaging",
   "title": "Messaging",
-  "brief": "Messages in and out of OWF, kept, retried and shown: delivery outside, and an inbox.",
+  "brief": "The inbox for incoming messages, and delivery adapters.",
   "description": "Messages to and from outside OWF. What a case sends is kept in its own outbox (the engine's, on every store), saved with its state and delivered after the save; a message or signal no case takes goes, with this add-on, by its route (a connector's operation, a webhook, a queue's adapter) with retries, its key going with it. What comes in from outside (a webhook, a queue, a link's deferred use) is kept in an inbox first, with duplicates dropped, and applied to the engine once, in the outbox's pass.",
   "docs": "add-ons/messaging/",
   "defaultOn": false,
