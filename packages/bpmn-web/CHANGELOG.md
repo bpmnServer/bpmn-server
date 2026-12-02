@@ -180,6 +180,11 @@ and here
   `routes/zip.ts`, `planExport` and `previewImport` are exported. Test: `apps/testSampleApp/test/web/model-package.test.mjs`.
 
 ### Fixed
+- **A save from the Test tab keeps the tags the `.feature` had** (`@integration` on a scenario, the feature's own tags and
+  description): the tab does not send them back, and they were dropped, so a scenario that calls the outside ran with the others.
+- **A model opened by its file's name (`<name>.bpmn`) is the model `<name>`**: `/model/edit/<name>.bpmn` goes to
+  `/model/edit/<name>`, and its tests are `<name>.feature`, never `<name>.bpmn.feature` (a stub for a process that does not exist).
+  A save under `<name>.bpmn` (a tab opened before) is refused (409, reload the editor), so it cannot write over `<name>`'s tests.
 - **Messaging: an entry left `sending` (or, in the inbox, `processing`) by a restart is taken again**: taking one holds it
   for a lease (its `nextAt` five minutes ahead), and the dispatcher takes those whose lease is over; it took only `pending`
   and `failed`, so a server that stopped mid-send left the entry behind for good.

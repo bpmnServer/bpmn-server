@@ -149,6 +149,46 @@ test('the Test tab\'s API reads and writes the .feature; a run that left things 
   assert.ok(!fs.existsSync(file), 'nothing to keep: no file');
 });
 
+test('a save from the Test tab keeps the tags the file had (@integration): the tab does not send them back', async () => {
+  const file = path.join(web.definitionsPath, `${MODEL}.feature`);
+  fs.writeFileSync(file, `@feature:leave
+Feature: ${MODEL}
+
+  @integration
+  Scenario: Calls the outside
+    When @start process:${MODEL} as :i
+    Then @check :i status is "running"
+`);
+  const { scenarios } = JSON.parse((await designer.get(`/model/scenarios/${MODEL}`)).text);
+  // as the tab sends it: the scenario with no tags
+  const sent = scenarios.map(({ tags, featureTags, ...rest }) => rest);
+  const saved = await designer.request('PUT', `/model/scenarios/${MODEL}`, { json: { scenarios: [...sent, { name: 'Another', start: {}, steps: [], checks: [] }] } });
+  assert.equal(saved.status, 200, why(saved));
+  const text = fs.readFileSync(file, 'utf8');
+  assert.match(text, /@integration\s+Scenario: Calls the outside/, 'its tag kept');
+  assert.match(text, /^@feature:leave\s+Feature:/m, "the feature's tags kept");
+  assert.doesNotMatch(text, /@integration\s+Scenario: Another/, 'a new scenario has none');
+  await designer.request('PUT', `/model/scenarios/${MODEL}`, { json: { scenarios: [] } });
+});
+
+test('a model opened with its file\'s name (<name>.bpmn) is the model <name>: the editor goes there; a save under the file name is refused', async () => {
+  const res = await designer.get(`/model/edit/${MODEL}.bpmn`);
+  assert.equal(res.status, 301, why(res));
+  assert.equal(res.location, `/model/edit/${MODEL}`);
+  // the model's own tests, then a tab opened before the move saving under <name>.bpmn: refused, they stay
+  await designer.request('PUT', `/model/scenarios/${MODEL}`, { json: { scenarios: [{ name: 'Its own', start: {}, steps: [], checks: [] }] } });
+  const own = path.join(web.definitionsPath, `${MODEL}.feature`);
+  const saved = await designer.request('PUT', `/model/scenarios/${encodeURIComponent(MODEL + '.bpmn')}`, { json: { scenarios: [{ name: 'A stale tab', start: {}, steps: [], checks: [] }] } });
+  assert.equal(saved.status, 409, why(saved));
+  assert.match(saved.text, /reload the editor/);
+  assert.match(fs.readFileSync(own, 'utf8'), /Scenario: Its own/, 'its own tests stay');
+  assert.ok(!fs.existsSync(path.join(web.definitionsPath, `${MODEL}.bpmn.feature`)), 'never <name>.bpmn.feature');
+  // read under the file name: the model's own
+  const { scenarios } = JSON.parse((await designer.get(`/model/scenarios/${encodeURIComponent(MODEL + '.bpmn')}`)).text);
+  assert.deepEqual(scenarios.map(s => s.name), ['Its own']);
+  await designer.request('PUT', `/model/scenarios/${MODEL}`, { json: { scenarios: [] } });
+});
+
 test('a scenario kept as written runs from the Test tab, and a save leaves it as it was', async () => {
   const file = path.join(web.definitionsPath, `${MODEL}.feature`);
   fs.writeFileSync(file, `Feature: ${MODEL}\n\n  Scenario: written\n    # stays\n    When @start process:leave-request as :i\n    Then @check \${instance.status === "running"}\n\n  Scenario: fails\n    Then @check \${1 === 2}\n`);

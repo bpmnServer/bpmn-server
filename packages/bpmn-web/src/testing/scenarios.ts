@@ -85,7 +85,8 @@ export function useTestsFolder(folder: () => string) {
 /** A set's name in its files: `<model>`, or `<decision>.dmn` for decision:<decision>. */
 function baseName(key: string) {
     const decision = key.startsWith(DECISION);
-    const name = decision ? key.slice(DECISION.length) : key;
+    // a model's tests are named by the model, never by its file: <name>.bpmn is <name>
+    const name = decision ? key.slice(DECISION.length) : key.replace(/\.bpmn$/i, '');
     if (!name || name.startsWith('.') || /[\\/]/.test(name))
         throw new Error(`not a model or decision name: ${name}`);
     return decision ? `${name}.dmn` : name;
@@ -93,7 +94,7 @@ function baseName(key: string) {
 /** The file of a set before it was a .feature. */
 const fileName = (key: string) => `${baseName(key)}.tests.json`;
 const featureName = (key: string) => `${baseName(key)}.feature`;
-const setName = (key: string) => key.startsWith(DECISION) ? key.slice(DECISION.length) : key;
+const setName = (key: string) => key.startsWith(DECISION) ? key.slice(DECISION.length) : key.replace(/\.bpmn$/i, '');
 
 function readJson(file: string) {
     try {
@@ -199,6 +200,28 @@ export async function convertTestFiles(): Promise<{ converted: string[]; left: {
     return { converted, left };
 }
 
+/**
+ * What the file says that an editor does not send back: a scenario's tags (`@integration`), the feature's tags and description,
+ * kept for a scenario of the same name that comes without them. An editor that sends them changes them.
+ */
+function keepTags(folder: string, key: string, list: any[]): any[] {
+    let before: any[] = [];
+    try { before = readSet(folder, key); } catch { return list; }
+    const byName = new Map(before.map(item => [item?.name, item]));
+    const featureTags = before.find(item => item?.featureTags)?.featureTags;
+    const featureDescription = before.find(item => item?.featureDescription)?.featureDescription;
+    return list.map(item => {
+        if (!item || typeof item !== 'object') return item;
+        const was = byName.get(item.name);
+        return {
+            ...item,
+            ...(item.tags === undefined && was?.tags ? { tags: was.tags } : {}),
+            ...(item.featureTags === undefined && featureTags ? { featureTags } : {}),
+            ...(item.featureDescription === undefined && featureDescription ? { featureDescription } : {}),
+        };
+    });
+}
+
 /** The list saved under a key (a model's scenarios, a decision's tests). */
 export async function loadTestSet<T = Scenario>(key: string): Promise<T[]> {
     return readSet(modelsFolder(), key);
@@ -206,7 +229,7 @@ export async function loadTestSet<T = Scenario>(key: string): Promise<T[]> {
 
 export async function saveTestSet(key: string, list: any[], userName?: string): Promise<void> {
     const folder = modelsFolder();
-    const items = definitions(key, list);
+    const items = definitions(key, keepTags(folder, key, list));
     // the same tests, as after a run: the file stays as it is, with what was typed in it
     if (!sameAsFile(folder, key, items))
         writeText(path.join(folder, featureName(key)), items.length ? writeFeature(setName(key), items, { decision: key.startsWith(DECISION) }) : undefined);

@@ -347,6 +347,8 @@ export class Model extends Common {
             let xml, base_url, title, processName;
 
             processName = request.params.process;
+            // a model's name is without its extension: /edit/<name>.bpmn is the model <name> (its tests were saved as <name>.bpmn.feature)
+            if (/\.bpmn$/i.test(processName)) return response.redirect(301, '/model/edit/' + encodeURIComponent(processName.replace(/\.bpmn$/i, '')));
             request.session.processName = processName;
             try {
                 xml = await definitions.getSource(processName);
@@ -1012,6 +1014,16 @@ Rule: Who does it
 
         // ---- the editor's Test tab: scenarios per model, run on the saved model
 
+        /**
+         * A save under a model's file name (<name>.bpmn: a tab opened before /model/edit/<name>.bpmn went to <name>) is refused:
+         * it would write over <name>'s own tests with what that tab had. Reading is harmless.
+         */
+        const byFileName = (request, response) => {
+            if (!/\.bpmn$/i.test(String(request.params.process))) return false;
+            response.status(409).json({ error: `Open the model as ${String(request.params.process).replace(/\.bpmn$/i, '')}, not ${request.params.process}: reload the editor, then save its tests` });
+            return true;
+        };
+
         router.get('/scenarios/:process', awaitHandlerFactory(async (request, response) => {
             if (!isSafeModelName(request.params.process))
                 return response.status(400).json({ error: 'Invalid model name' });
@@ -1020,6 +1032,7 @@ Rule: Who does it
         router.put('/scenarios/:process', awaitHandlerFactory(async (request, response) => {
             if (!isSafeModelName(request.params.process))
                 return response.status(400).json({ error: 'Invalid model name' });
+            if (byFileName(request, response)) return;
             const scenarios = request.body?.scenarios;
             const problems = checkScenarios(scenarios);
             if (problems.length) {
@@ -1041,6 +1054,7 @@ Rule: Who does it
             const { text, base } = request.body ?? {};
             if (!isSafeModelName(request.params.process) || typeof text !== 'string' || typeof base !== 'string')
                 return response.status(400).json({ error: 'A model name, text and base are required' });
+            if (byFileName(request, response)) return;
             const stopped = await saveFeatureText(request.params.process, text, base);
             if (stopped)
                 return response.status(stopped.status).json({ error: stopped.error });
