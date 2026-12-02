@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 /** Start, a flow whose condition does not compile, end: starting it fails at the condition. */
 const BROKEN = `<?xml version="1.0" encoding="UTF-8"?>
@@ -28,7 +28,7 @@ test.before(async () => {
     fs.writeFileSync(path.join(web.definitionsPath, 'broken-run.bpmn'), BROKEN);
     await web.bpmnServer.engine.install({ rebuild: true });
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('a process that fails to run shows the error and the model\'s problems', async () => {
     const res = await admin.get('/execute/broken-run');

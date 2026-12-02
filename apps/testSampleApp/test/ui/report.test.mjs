@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD, FIXTURES } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 
 const SAMPLES = FIXTURES;
 
@@ -20,7 +20,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 async function openReport(model, xml) {
@@ -197,8 +197,11 @@ test('the report text holds the whole model: every value of every sample model, 
     const KNOWN_GAPS = ['test-escalation2.bpmn', 'Issue193.bpmn.txt.bpmn'];
     const files = fs.readdirSync(SAMPLES).filter(f => f.endsWith('.bpmn') && !KNOWN_GAPS.includes(f));
     const missing = [];
+    // one editor, each model imported into it: the report is drawn from the editor's model alone (opening the editor
+    // for each model, a server rebuild and a sign-in each time, took six minutes)
+    const { page, close } = await openReport('report-whole', fs.readFileSync(path.join(SAMPLES, files[0]), 'utf8'));
     for (const file of files) {
-        const { page, close } = await openReport('report-whole', fs.readFileSync(path.join(SAMPLES, file), 'utf8'));
+        await page.evaluate(xml => window.bpmnModeler.importXML(xml), fs.readFileSync(path.join(SAMPLES, file), 'utf8'));
         const text = (await reportText(page)).replace(/\s+/g, ' ');
         // every attribute and text of the model (not of its diagram), as written; but the ids nothing is known by
         // (the definitions', an event definition's, an association's, ...) and an element's inner data
@@ -228,8 +231,8 @@ test('the report text holds the whole model: every value of every sample model, 
         for (const { where, value } of values)
             if (!text.includes(value.replace(/\s+/g, ' ').trim()))
                 missing.push(`${file}: ${where} = ${JSON.stringify(value).slice(0, 80)}`);
-        await close();
     }
+    await close();
     assert.deepEqual(missing, []);
 });
 

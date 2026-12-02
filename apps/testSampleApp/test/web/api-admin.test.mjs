@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { startWebApp, ADMIN_API_KEY, API_KEY, FIXTURES, WebClient } from '../support/webApp.mjs';
+import { startWebApp, ADMIN_API_KEY, API_KEY, FIXTURES, WebClient, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp({ env: { API_SERVICE_USER_GROUPS: 'ADMIN,SYSTEM' } }); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const admin = (method, url, body) => web.api(method, url, body, ADMIN_API_KEY);
 const names = async () => JSON.stringify((await admin('GET', '/admin/api2/model/list')).body);

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 // the person who asked sees the case in full, but of its data only `days`; a manager sees it as a line
 const POLICY = `<?xml version="1.0" encoding="UTF-8"?>
@@ -53,7 +53,7 @@ test.before(async () => {
   assert.equal((await v3('POST', `/tasks/${started.body.task.id}/complete`, sam, { data: { days: 10, reason: 'holiday' } })).status, 200);
   id = started.body.instance.id;
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('a handoff to a case: asked for with the service key, the link is for that case', async () => {
   const res = await handoff('sam', ['staff'], id);

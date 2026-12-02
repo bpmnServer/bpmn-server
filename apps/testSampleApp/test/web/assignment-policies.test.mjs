@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const POLICY = `<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="d" name="Approval">
@@ -22,10 +22,10 @@ const POLICY = `<?xml version="1.0" encoding="UTF-8"?>
 
 let web, designer;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     designer = await web.login('designer');
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('a new policy: offered as a FIRST table with the assignment outputs; saved in assignment/; listed', async () => {
     const page = await designer.get('/model/policy/Approval');

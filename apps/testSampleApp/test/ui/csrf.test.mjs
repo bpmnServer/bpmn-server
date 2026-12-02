@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD, FIXTURES } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 let web, browser;
@@ -19,7 +19,7 @@ test.before(async () => {
 test.after(async () => {
   await browser?.close();
   await web?.stop();
-  setImmediate(() => process.exit(0));
+  exitIfAlone();
 });
 
 /** A signed-in admin page that records refused (403) requests and page errors. */

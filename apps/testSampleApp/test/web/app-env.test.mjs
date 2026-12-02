@@ -3,11 +3,11 @@
 // sent or recorded; /llms.txt says which environment a site is.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp({ env: { APP_ENV: 'test' } }); });
-test.after(async () => { await web?.stop(); delete process.env.APP_ENV; setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); delete process.env.APP_ENV; exitIfAlone(); });
 
 const MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d" targetNamespace="urn:test">

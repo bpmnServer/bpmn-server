@@ -3,6 +3,7 @@
 // sees the task in To do, is refused by the form, completes it, and checks the case; and it writes the evidence. A scenario that
 // stubs services is not called a failure when the real ones answer differently, and a step with no mapping is not run.   npm run test:ui
 import test from 'node:test';
+import { exitIfAlone } from '../support/webApp.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -118,6 +119,6 @@ test('the browser test replays the .feature flows through an application and wri
     finally {
         server.close();
         fs.rmSync(home, { recursive: true, force: true });
-        setImmediate(() => process.exit(0));
+        exitIfAlone();
     }
 });

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const SHORT = {
     name: 'Short leave is approved automatically',
@@ -21,10 +21,10 @@ const LONG = {
 
 let web, designer, staff;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     [designer, staff] = await Promise.all([web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const run = body => designer.request('POST', '/model/test/run', { json: { processName: 'leave-request', ...body } });
 

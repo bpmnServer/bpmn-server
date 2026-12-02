@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, testCatalog, why } from '../support/webApp.mjs';
+import { startWebApp, testCatalog, why, exitIfAlone } from '../support/webApp.mjs';
 
 const CATALOG = testCatalog();
 let web, designer, staff;
@@ -14,7 +14,7 @@ test.before(async () => {
   designer = await web.login('designer');
   staff = await web.login('staff');
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const message = res => decodeURIComponent(new URL(res.location, web.base).searchParams.get('message') ?? '');
 

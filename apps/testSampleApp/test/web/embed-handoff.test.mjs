@@ -4,10 +4,10 @@
 // sign-in, and nothing else of the server. The link is spent by its first visit, and the task is completed as that person.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const MODEL = 'handoff-leave';
 const XML = `<?xml version="1.0" encoding="UTF-8"?>

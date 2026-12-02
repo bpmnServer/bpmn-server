@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BPMNAPI, SecureUser } from 'bpmn-server';
-import { startWebApp, WebClient, API_KEY, why } from '../support/webApp.mjs';
+import { startWebApp, WebClient, API_KEY, why, exitIfAlone } from '../support/webApp.mjs';
 
 const ACTING_KEY = 'test-acting-user-key';
 const MODEL = 'leave-request';
@@ -51,7 +51,7 @@ test.before(async () => {
         fs.writeFileSync(path.join(web.definitionsPath, name + '.bpmn'), xml);
     await web.bpmnServer.engine.install({ rebuild: true });
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const engine = () => web.bpmnServer.engine;
 const savedItem = async (instanceId, elementId) =>

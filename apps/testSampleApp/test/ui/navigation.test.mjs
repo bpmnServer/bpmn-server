@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 let web, browser;
 test.before(async () => {
@@ -15,7 +15,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 async function openEditor(model) {

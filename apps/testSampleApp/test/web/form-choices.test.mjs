@@ -5,10 +5,10 @@
 // are the sources (delegates/appServices.ts: departments, employees).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const v3 = (method, url, token, body) => new WebClient(web.base).request(method, '/api/v3' + url, {
   json: body, headers: { authorization: `Bearer ${token}` },

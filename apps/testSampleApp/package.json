@@ -20,7 +20,7 @@
     "test:unit": "node --test \"test/unit/*.test.mjs\"",
     "test:client": "node --test \"test/client/*.test.mjs\"",
     "test:engine": "node --import tsx --test \"test/engine/*.test.mjs\"",
-    "test:web": "node --import tsx --test --test-concurrency=1 \"test/web/*.test.mjs\"",
+    "test:web": "node --import tsx test/all.mjs test/web",
     "test:web:sqlite": "node --env-file=test/sqlite.env --import tsx --test --test-concurrency=1 \"test/web/*.test.mjs\"",
     "test:mcp-prompts": "node --import tsx test/mcp-prompts/run.mjs",
     "test:features": "tsx test/features.ts",
@@ -30,8 +30,10 @@
     "test:issues": "node --import tsx --test \"test/issues/*.test.ts\"",
     "test:scenario-coverage": "node --import tsx test/coverage/scenario-coverage.mjs",
     "pretest:ui": "npm run build:modeler -w bpmn-web",
-    "test:ui": "node --import tsx --test --test-concurrency=1 \"test/ui/*.test.mjs\"",
-    "demo:video": "npm run build:modeler -w bpmn-web && node --import tsx test/demo/record-demo.mjs"
+    "test:ui": "node --import tsx test/all.mjs test/ui",
+    "demo:video": "npm run build:modeler -w bpmn-web && node --import tsx test/demo/record-demo.mjs",
+    "test:web:alone": "node --import tsx --test --test-concurrency=1 \"test/web/*.test.mjs\"",
+    "test:ui:alone": "node --import tsx --test --test-concurrency=1 \"test/ui/*.test.mjs\""
   },
   "dependencies": {
     "axios": "^1.18.1",

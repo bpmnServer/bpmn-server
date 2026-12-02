@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 const SHOTS = fileURLToPath(new URL('./screenshots/', import.meta.url));
 let web, browser;
@@ -19,7 +19,7 @@ test.before(async () => {
 test.after(async () => {
   await browser?.close();
   await web?.stop();
-  setImmediate(() => process.exit(0));
+  exitIfAlone();
 });
 
 async function signIn(userName, width = 1440) {

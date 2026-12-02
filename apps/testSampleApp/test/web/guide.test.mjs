@@ -4,7 +4,7 @@
 // plain words, each with the case it made. As a page (/guide/<process>) and API v3's GET /processes/{name}/guide.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 let web, designer, staff;
@@ -20,7 +20,7 @@ test.before(async () => {
     assert.equal((await designer.request('PUT', `/model/scenarios/${MODEL}`, { json: { scenarios: [scenario] } })).status, 200);
     assert.equal((await designer.post('/dashboard/design/tests', { model: MODEL })).status, 302);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the API: its steps in the order a case meets them, who does each, what each form asks, where it goes next', async () => {
     const res = await v3(`/processes/${MODEL}/guide`, await tokenFor('sam', ['staff']));

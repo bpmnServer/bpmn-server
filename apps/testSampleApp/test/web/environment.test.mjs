@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 let web, admin, designer, staff, token;
@@ -22,7 +22,7 @@ test.before(async () => {
 });
 test.after(async () => {
     setEnv({ APP_ENV: undefined, APP_ENV_LABEL: undefined, READ_ONLY: undefined, TIMERS: undefined, SERVICE_TASKS: undefined, SCRIPT_SANDBOX: undefined, DEMO_MODE: undefined });
-    await web?.stop(); setImmediate(() => process.exit(0));
+    await web?.stop(); exitIfAlone();
 });
 
 test('the environment: a band on the pages, a badge in the editors, said by /me; none when not declared or production', async () => {

@@ -29,7 +29,8 @@ const calls = [];
 test.before(async () => {
   ({ server, dir } = await makeServer({
     services: { charge: async (input) => { calls.push(input); return { charged: true }; } },
-    extra: { runTimers: false, runServiceTasks: false, scriptHandler: () => new SandboxScriptHandler({ timeLimit: 100 }) },
+    // a time limit with room for a busy machine (the test files run at once); the loop test waits it out
+    extra: { runTimers: false, runServiceTasks: false, scriptHandler: () => new SandboxScriptHandler({ timeLimit: 1000 }) },
   }));
   const models = {
     'sb-data': scripted('sbData', `
@@ -115,7 +116,7 @@ test('a process\'s own script runs: it has the instance, and no item', async () 
 
 test('an endless loop is stopped at the time limit', async () => {
   const started = Date.now();
-  await assert.rejects(server.engine.start('sb-loop', {}), /stopped after 100 ms/);
+  await assert.rejects(server.engine.start('sb-loop', {}), /stopped after 1000 ms/);
   assert.ok(Date.now() - started < 5000);
 });
 

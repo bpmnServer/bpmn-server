@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BPMNAPI, SecureUser } from 'bpmn-server';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web, sam, olga, requestId;
 const v3 = (method, url, token, body) => new WebClient(web.base).request(method, '/api/v3' + url, {
@@ -31,7 +31,7 @@ test.before(async () => {
   requestId = started.body.instance.id;
   await v3('POST', `/tasks/${started.body.task.id}/complete`, sam, { data: { days: 6, reason: 'holiday' } });
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('one instance: its data and items; its Rationale, step by step', async () => {
   const one = await v3('GET', `/instances/${requestId}`, sam);

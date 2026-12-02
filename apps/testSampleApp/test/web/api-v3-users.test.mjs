@@ -4,7 +4,7 @@
 // and so is an AI link, whatever its level.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web, Tokens, admin;
 const v3 = (method, url, credential, body) => new WebClient(web.base).request(method, '/api/v3' + url, {
@@ -17,7 +17,7 @@ test.before(async () => {
   ({ Tokens } = await import('../../../../packages/bpmn-web/dist/routes/api/tokens.js'));
   admin = await own('admin', ['ADMIN']);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('an administrator adds a user, sets their groups and password; a name taken is refused', async () => {
   const added = await v3('POST', '/users', admin, { userName: 'newbie', email: 'newbie@example.com', password: 'a-password-1', groups: ['staff'] });

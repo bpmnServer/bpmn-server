@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryDocumentStore } from 'bpmn-server';
 import { Endpoints, EndpointError, operationOf, DEFAULT_LINK_DAYS } from '../../../../packages/bpmn-web/dist/routes/api/endpoints.js';
-import { startWebApp, WebClient, API_KEY, why } from '../support/webApp.mjs';
+import { startWebApp, WebClient, API_KEY, why, exitIfAlone } from '../support/webApp.mjs';
 
 const fakeServer = () => ({ documentStore: new MemoryDocumentStore(), configuration: { database: { MongoDB: { db: 'endpoints_test' } } } });
 const tokenOf = url => url.split('/e/')[1];
@@ -80,7 +80,7 @@ test('the list says what exists, by task, instance, process or message, with no 
 
 let web;
 test.before(async () => { web = await startWebApp(); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the add-on off: an endpoint\'s address is not found, whatever its token, and the API says the add-on is off', async () => {
     const client = new WebClient(web.base);
@@ -92,5 +92,5 @@ test('the add-on off: an endpoint\'s address is not found, whatever its token, a
     assert.equal(post.status, 404);
     const api = await client.request('POST', '/api/v3/endpoints', { headers: { 'x-api-key': API_KEY }, json: { operation: { type: 'message', messageId: 'm' } } });
     assert.equal(api.status, 404, why(api));
-    assert.equal((await api.json()).error.code, 'ADDON_OFF');
+    assert.equal(api.body.error.code, 'ADDON_OFF');
 });

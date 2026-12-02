@@ -6,19 +6,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 let web, browser, page;
 const errors = [];
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     browser = await chromium.launch();
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     await context.route('**/*', route => route.request().url().startsWith(web.base) ? route.continue() : route.abort());
     page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => errors.push(e.message));
-    page.on('dialog', dialog => dialog.accept(dialog.defaultValue()));
+    page.on('dialog', dialog => dialog.accept(dialog.defaultValue()).catch(() => { }));
     await page.goto(web.base + '/login');
     await page.fill('#userName', 'designer');
     await page.fill('#password', PASSWORD);
@@ -27,7 +27,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 /** Changes the model in the editor: the element's name, as the panel would. */

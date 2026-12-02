@@ -9,18 +9,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 import { signedInPage } from '../support/signedIn.mjs';
 
 let web, browser;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     browser = await chromium.launch();
 });
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 async function openTestTab(model = 'leave-request') {
@@ -829,7 +829,7 @@ test('Edit as text: the whole .feature in the Test tab; what does not read is no
     await page.click('.test-written-edit');
     await page.waitForSelector('.test-text-input');
     assert.equal(await page.inputValue('.test-text-input'), typed);
-    page.once('dialog', dialog => dialog.accept());
+    page.once('dialog', dialog => dialog.accept().catch(() => { }));   // another handler may have taken it
     await page.fill('.test-text-input', `${typed}  # more\n`);
     await page.click('.test-text-cancel');
     await page.waitForSelector('.test-list');

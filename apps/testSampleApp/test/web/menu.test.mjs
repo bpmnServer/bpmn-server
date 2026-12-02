@@ -4,14 +4,14 @@
 // editors carry the same places in their header (editorMenu.pug).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, why, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 let web, admin, designer, staff;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     [admin, designer, staff] = await Promise.all([web.login('admin'), web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** The menu's links, in order: [text, href]. */
 function menu(html) {

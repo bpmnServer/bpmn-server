@@ -5,17 +5,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 let web, browser;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     browser = await chromium.launch();
 });
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 async function openTestTab(model = 'leave-request') {
@@ -24,7 +24,7 @@ async function openTestTab(model = 'leave-request') {
     await context.addInitScript(() => localStorage.setItem('bpmn-web.modeler.panel', JSON.stringify({ dockHeight: 560 })));
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
-    page.on('dialog', d => d.accept());
+    page.on('dialog', d => d.accept().catch(() => { }));
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(web.base + '/login');

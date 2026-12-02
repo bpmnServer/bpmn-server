@@ -2,7 +2,7 @@
 // A feature on a server whose scripts are in a sandbox, without service tasks: expressions and stubs run in the sandbox too.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const SOURCE = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d" targetNamespace="urn:t"><bpmn:process id="sand" isExecutable="true">
@@ -29,7 +29,7 @@ test.before(async () => {
 test.after(async () => {
   for (const key of Object.keys(SETTINGS)) delete process.env[key];
   await web?.stop();
-  setImmediate(() => process.exit(0));
+  exitIfAlone();
 });
 
 test('a stub service runs where service tasks do not, in the sandbox', async () => {

@@ -4,7 +4,7 @@
 // service key; a staff token is refused, with v3's errors.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'v3-approval';
 const XML = (end = '<bpmn:endEvent id="Done" />') => `<?xml version="1.0" encoding="UTF-8"?>
@@ -42,7 +42,7 @@ test.before(async () => {
   designer = (await new Tokens(web.bpmnServer).issue({ userName: 'dee', groups: ['DESIGNER'] }, 'dee', { own: true })).token;
   staff = await tokenFor('sam', ['staff']);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('a designer saves a model: checked, laid out, read back; one with errors is refused with its check', async () => {
   const bad = await v3('PUT', `/models/${MODEL}`, designer, { source: XML('<bpmn:endEvent id="Done"><bpmn:timerEventDefinition><bpmn:timeDuration>soon</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:endEvent>') });

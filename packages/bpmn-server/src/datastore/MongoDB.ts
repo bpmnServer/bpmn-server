@@ -24,10 +24,12 @@ export function databaseName(dbConfig: { db?: string; db_url?: string } | undefi
     return match ? decodeURIComponent(match[1]) : 'test';
 }
 
-/** The MongoDB adapter of the storage port: one client, opened on first use, closed by `close()`. */
+/** The MongoDB adapter of the storage port: one client, opened on first use, closed by `close()` for good. */
 class MongoDB implements IDocumentStore {
     client: MongoClient | null = null;
     private connecting: Promise<MongoClient> | null = null;
+    /** closed: a call after it (work that finished after its server shut down) fails, and opens nothing */
+    private closed = false;
     dbConfig: any;
     logger: any;
     operation: string;
@@ -48,6 +50,8 @@ class MongoDB implements IDocumentStore {
 
     async getClient(): Promise<MongoClient> {
         if (this.client) return this.client;
+        // it opened a new connection that nothing would close, and that kept the process alive
+        if (this.closed) throw new Error('The MongoDB store is closed (its server has shut down)');
         // One connection however many callers ask at once.
         this.connecting ??= this.connect().then(client => (this.client = client), error => { this.connecting = null; throw error; });
         return this.connecting;
@@ -190,6 +194,7 @@ class MongoDB implements IDocumentStore {
     }
 
     async close(): Promise<void> {
+        this.closed = true;
         const client = this.client ?? (this.connecting ? await this.connecting.catch(() => null) : null);
         this.client = null;
         this.connecting = null;

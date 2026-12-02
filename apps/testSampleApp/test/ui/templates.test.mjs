@@ -7,10 +7,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD, FIXTURES } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 
 // element templates are a preview in 3.7.1, off unless ELEMENT_TEMPLATES=on (docs/design/roadmap.md)
-process.env.ELEMENT_TEMPLATES = 'on';
 
 /** Open a properties group, unless the editor has (it opens the groups that have values). */
 async function openGroup(page, label) {
@@ -22,13 +21,13 @@ async function openGroup(page, label) {
 
 let web, browser;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ env: { ELEMENT_TEMPLATES: 'on' } });
     browser = await chromium.launch();
 });
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 /** Start, a plain service task, end: drawn, so the editor can select the task. */

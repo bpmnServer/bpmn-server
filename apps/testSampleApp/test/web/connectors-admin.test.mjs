@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const APP = path.join(import.meta.dirname, '..', '..');
 const KEY = 'secret-token-9876';
@@ -44,7 +44,7 @@ test.before(async () => {
     await web.bpmnServer.engine.install();
     [admin, designer] = await Promise.all([web.login('admin'), web.login('designer')]);
 });
-test.after(async () => { api?.close(); await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { api?.close(); await web?.stop(); exitIfAlone(); });
 
 const message = res => decodeURIComponent(String(res.location ?? '')).replace(/^.*message=/, '').replace(/\+/g, ' ');
 

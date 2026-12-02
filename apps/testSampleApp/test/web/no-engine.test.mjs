@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 let web, designer;
@@ -12,7 +12,7 @@ test.before(async () => {
   web = await startWebApp({ env: { ENGINE_AT: 'none' } });
   designer = await web.login('designer');
 });
-test.after(async () => { await web?.stop(); delete process.env.ENGINE_AT; setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); delete process.env.ENGINE_AT; exitIfAlone(); });
 
 test('the designer works: the editor, saving, history, checking, services, the dashboard', async () => {
   assert.equal(web.embedded, undefined, 'the application\'s delegate was not even made');

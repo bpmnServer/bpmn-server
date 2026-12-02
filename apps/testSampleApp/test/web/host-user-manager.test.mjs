@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import session from 'express-session';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 /** The application's people: who they are, and their groups. */
 const PEOPLE = { ann: ['staff'], boss: ['ADMIN'] };
@@ -42,7 +42,7 @@ class AppUserManager {
 
 let web;
 test.before(async () => { web = await startWebApp({ userManager: new AppUserManager() }); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** Signed in to the application as one of its people. */
 async function signIn(who) {

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 const WORKFLOW = path.join(import.meta.dirname, '..', '..', '..', '..', 'packages', 'bpmn-web', 'src', 'routes', 'workflow.ts');
@@ -16,7 +16,7 @@ test.before(async () => {
     web = await startWebApp();
     [admin, staff] = await Promise.all([web.login('admin'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the workflow pages hold no security rules: they ask the API\'s operations', () => {
     const source = fs.readFileSync(WORKFLOW, 'utf8');

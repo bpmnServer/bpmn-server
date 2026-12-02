@@ -3,12 +3,12 @@
 // The API key stands for one service account (API_SERVICE_USER_*: groups staff,manager in the tests).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, ADMIN_API_KEY, WebClient } from '../support/webApp.mjs';
+import { startWebApp, ADMIN_API_KEY, WebClient, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 let web;
 test.before(async () => { web = await startWebApp(); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const waitingAt = (instance, elementId) => instance.items.find(i => i.elementId === elementId && i.status === 'wait');
 

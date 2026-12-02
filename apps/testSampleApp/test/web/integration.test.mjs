@@ -8,18 +8,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web, admin, designer, staff;
 const envText = () => fs.existsSync(web.envFile) ? fs.readFileSync(web.envFile, 'utf8') : '';
 const messageOf = res => decodeURIComponent(new URL(res.location, web.base).searchParams.get('message') ?? '');
 
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     fs.writeFileSync(web.envFile, '# the server\'s settings\nMODEL_HISTORY=true\n');
     [admin, designer, staff] = await Promise.all([web.login('admin'), web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('administrators and designers open it, with every area: the server\'s, then each add-on\'s; an end user may not', async () => {
     assert.equal((await staff.get('/dashboard/settings')).status, 403);

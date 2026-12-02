@@ -8,16 +8,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, FIXTURES } from '../support/webApp.mjs';
+import { startWebApp, why, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 let web, admin, staff, manager;
 
 test.before(async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   [admin, staff, manager] = await Promise.all(['admin', 'staff', 'manager'].map(u => web.login(u)));
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const instance = (id) => web.bpmnServer.dataStore.findInstance({ id }, 'full');
 const waiting = async (id) => (await instance(id)).items.filter(i => i.status === 'wait');

@@ -61,6 +61,8 @@ git status --short
 
 Also run package-specific tests and model verification or end-to-end scenarios affected by the change. `npm run features` **writes** `docs/docs/features.md` and test annotations, so inspect those changes before commit.
 
+testSampleApp's web and UI tests run in one process, on one app and one database (`test/all.mjs`, `test/support/webApp.mjs`): each file is a suite, its environment put back after it. A new test file there should not assume a fresh app: use names of its own, and leave what it added. `startWebApp({ env })` sets settings for the file; a setting read only at start, or options about the start itself, get a second app on the same data; `startWebApp({ isolated: true })` gives an app and database of its own, for a file that cannot yet share (to be made to share). One file alone: `node --import tsx --test test/web/<file>` (its own app, as before); `TEST_ONLY=<part of a name>` with `test/all.mjs` runs a few files together.
+
 The above are documented gates, not a claim that CI or Git hooks currently enforce them. Report actual pass/fail results. If you cannot execute the checks, explicitly label them **NOT RUN** and do not claim the change was verified.
 
 ### Stage D — Documentation maintenance

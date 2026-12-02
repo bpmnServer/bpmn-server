@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 const OFFERED = { userTask: ['enter', 'start', 'wait', 'end', 'assign', 'validate', 'transformInput'], process: ['start', 'end'] };
 
@@ -31,7 +31,7 @@ const MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 
 let web;
 test.before(async () => { web = await startWebApp(); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('scripts run on the events the editor offers, and only those', async () => {
     fs.writeFileSync(path.join(web.definitionsPath, 'script-events.bpmn'), MODEL);

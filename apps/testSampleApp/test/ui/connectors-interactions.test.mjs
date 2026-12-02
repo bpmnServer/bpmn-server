@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 const SHOP_DOC = {
     openapi: '3.1.0', info: { title: 'Shop', version: '1' },
@@ -70,7 +70,7 @@ test.after(async () => {
     api?.close();
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 /** A model: start, a service task calling `ref` with these parameters (boundary HTTP_404 to NotFound), end. */

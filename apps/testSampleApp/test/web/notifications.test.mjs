@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'v3-notices';
 const SOURCE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -47,7 +47,7 @@ test.before(async () => {
     fs.writeFileSync(path.join(web.definitionsPath, 'notification', 'V3Notices.dmn.xml'), POLICY);
     await web.bpmnServer.models.save(MODEL, SOURCE);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('an instance\'s notifications: whom, what, kept as recorded (no delivery here); a 404 for an unknown one', async () => {
     const ann = await tokenFor('ann', ['staff']);

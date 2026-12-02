@@ -4,14 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 let web, designer, staff;
 test.before(async () => {
     web = await startWebApp();
     [designer, staff] = await Promise.all([web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('no changes: the editor\'s defaults', async () => {
     const res = await designer.get('/model/lint-rules');

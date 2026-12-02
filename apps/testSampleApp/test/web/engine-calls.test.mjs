@@ -3,13 +3,13 @@
 // calls (the Test tab's), not in place of them. A host route asks for one by name, and it runs in the engine.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => {
     web = await startWebApp({ engineCalls: (server) => ({ 'app.instances': async () => (await server.dataStore.findInstances({}, 'summary')).length }) });
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the application\'s call runs in the engine; bpmn-web\'s own are still there', async () => {
     assert.equal(typeof await web.bpmnServer.engine.call('app.instances'), 'number');

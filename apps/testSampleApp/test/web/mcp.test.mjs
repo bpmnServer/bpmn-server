@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { startWebApp, ADMIN_API_KEY, API_KEY, FIXTURES } from '../support/webApp.mjs';
+import { startWebApp, ADMIN_API_KEY, API_KEY, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 
 const MCP = fileURLToPath(new URL('../../../../packages/bpmn-mcp/src/index.mjs', import.meta.url));
 const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-mcp-test-'));   // no .env here: only what env gives
@@ -50,7 +50,7 @@ test.after(async () => {
   await Promise.allSettled(open.map(c => c.close()));
   await web?.stop();
   fs.rmSync(cwd, { recursive: true, force: true });
-  setImmediate(() => process.exit(0));
+  exitIfAlone();
 });
 
 const instanceOf = async id => (await ok('list_instances', { query: { id }, steps: true })).results[0];

@@ -12,7 +12,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { layoutProcess } from 'bpmn-auto-layout';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
@@ -53,7 +53,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 /** Every value set on each element's business object and what hangs off it, with its path. */

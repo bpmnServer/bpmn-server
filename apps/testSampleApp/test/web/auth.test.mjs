@@ -2,11 +2,11 @@
 // Authentication and authorization of the UI and the APIs, as they behave today.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, PASSWORD, ADMIN_API_KEY } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, ADMIN_API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp(); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('UI pages redirect anonymous visitors to the login page', async () => {
   const anonymous = web.client();

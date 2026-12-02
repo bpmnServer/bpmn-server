@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const GUIDE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'docs', 'docs', 'ai', 'building-workflows.md');
 const page = fs.readFileSync(GUIDE, 'utf8').replace(/\r\n/g, '\n');
@@ -15,7 +15,7 @@ const block = lang => new RegExp('```' + lang + '\\n([\\s\\S]*?)```').exec(page)
 
 let web;
 test.before(async () => { web = await startWebApp({ env: { APP_ENV: 'development', API_TRACE: '' } }); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 const api = (method, url, body) => web.api(method, '/api2' + url, body);
 
 test('the guide\'s first model, with its lanes, passes its own tests', async () => {

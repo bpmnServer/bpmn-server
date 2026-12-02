@@ -7,7 +7,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { reachedIn } from '../../../../packages/bpmn-web/src/testing/coverage.js';
 import { conditionValues, modelGraph } from '../../../../packages/bpmn-web/modeler/src/testing/paths.js';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 let web, browser;
 test.before(async () => {
@@ -20,7 +20,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 /** A task whose form chooses a branch, and a start value that chooses another; a service task on one way. */

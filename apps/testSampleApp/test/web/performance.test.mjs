@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const SAMPLE = fileURLToPath(new URL('../../processes/', import.meta.url));
 let web, designer, staff;
@@ -17,7 +17,7 @@ test.before(async () => {
     for (const f of fs.readdirSync(path.join(SAMPLE, 'policies'))) if (f !== 'vocabulary.json') fs.copyFileSync(path.join(SAMPLE, 'policies', f), path.join(web.definitionsPath, 'policies', f));
     fs.copyFileSync(path.join(SAMPLE, 'Policy Leave.bpmn'), path.join(web.definitionsPath, 'Policy Leave.bpmn'));
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('Performance: the cases of each model and their steps, a range and a model chosen; JSON; not for everyone', async () => {
     const srv = web.bpmnServer;

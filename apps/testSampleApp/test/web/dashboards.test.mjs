@@ -4,19 +4,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 let web, admin, designer, staff, manager;
 const MODEL = 'leave-request';
 
 test.before(async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   admin = await web.login('admin');
   designer = await web.login('designer');
   staff = await web.login('staff');
   manager = await web.login('manager');
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** The part of a page between an element's id and the next card. */
 const card = (html, id) => {

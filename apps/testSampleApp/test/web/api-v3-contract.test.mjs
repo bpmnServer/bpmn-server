@@ -3,11 +3,11 @@
 // v3 router has, and no other; each operation has an id and an error answer in v3's shape.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp(); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** The v3 router's routes, as "METHOD /path/{param}". */
 async function routes() {

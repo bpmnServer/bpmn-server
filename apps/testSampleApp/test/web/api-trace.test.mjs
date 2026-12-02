@@ -5,12 +5,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { startWebApp, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const TRACE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-trace-')), 'api-trace.jsonl');
 let web;
 test.before(async () => { web = await startWebApp({ env: { API_TRACE: TRACE } }); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('a call and its answer are traced, a password and the key are not', async () => {
   await web.api('POST', '/api2/models/no-such/verify', { source: '<not-bpmn/>', password: 'Secret-1' });

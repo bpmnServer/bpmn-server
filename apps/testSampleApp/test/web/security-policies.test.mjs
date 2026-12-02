@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const POLICY = `<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="d" name="default" namespace="t">
@@ -45,14 +45,14 @@ async function askLeave(token) {
 }
 
 test.before(async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   fs.mkdirSync(path.join(web.definitionsPath, 'security'), { recursive: true });
   fs.writeFileSync(path.join(web.definitionsPath, 'security', 'default.dmn.xml'), POLICY);
   [sam, olga, mona] = await Promise.all([tokenFor('sam', ['staff']), tokenFor('olga', ['staff']), tokenFor('mona', ['manager', 'staff'])]);
   samsCase = await askLeave(sam);
   monasCase = await askLeave(mona);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('whoever asked sees their case, and only what the forms entered; another person does not see it at all', async () => {
   const own = await v3('GET', `/instances/${samsCase}`, sam);

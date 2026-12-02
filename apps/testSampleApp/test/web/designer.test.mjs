@@ -5,14 +5,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, FIXTURES } from '../support/webApp.mjs';
+import { startWebApp, why, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 
 let web, admin, designer, staff;
 test.before(async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   [admin, designer, staff] = await Promise.all([web.login('admin'), web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const modelNames = async () => (await web.bpmnServer.definitions.getList()).map(m => m.name ?? m);
 

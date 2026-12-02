@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const APP = path.join(import.meta.dirname, '..', '..');
 const MODEL = 'GitHub repository';
@@ -14,7 +14,7 @@ const MODEL = 'GitHub repository';
 let web, reachable = true;
 test.before(async () => {
     process.env.SECRETS_KEY ??= 'a test encryption key';
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     fs.copyFileSync(path.join(APP, 'processes', MODEL + '.bpmn'), path.join(web.definitionsPath, MODEL + '.bpmn'));
     await web.bpmnServer.engine.install({ rebuild: true });
     try {
@@ -24,7 +24,7 @@ test.before(async () => {
         reachable = false;
     }
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const start = data => web.api('POST', '/api2/engine/start', { name: MODEL, data });
 

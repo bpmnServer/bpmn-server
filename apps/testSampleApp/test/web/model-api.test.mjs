@@ -4,7 +4,7 @@
 // says where and why; the run's Rationale by step.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'agent-leave';
 const XML = (end = '<bpmn:endEvent id="Done" name="Done" />') => `<?xml version="1.0" encoding="UTF-8"?>
@@ -27,7 +27,7 @@ const FEATURE = check => `Feature: ${MODEL}
 let web;
 // its own environment, whatever this folder's .env says: development (the real services, tests run), no trace
 test.before(async () => { web = await startWebApp({ env: { APP_ENV: 'development', API_TRACE: '' } }); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 const api = (method, url, body) => web.api(method, '/api2' + url, body);
 
 test('the OpenAPI document needs no key, and names each call', async () => {

@@ -3,7 +3,7 @@
 // from its case's own model when answered (nothing stored), and its lists take the pages' filter by label.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'v3-claim';
 const SOURCE = (caseLabel = 'Client: ${Client = data.clientId} · Order: ${Order = data.orderNo}') => `<?xml version="1.0" encoding="UTF-8"?>
@@ -37,7 +37,7 @@ test.before(async () => {
     abc = started.body;
     zeta = (await v3('POST', `/processes/${MODEL}/start`, ann, { data: { clientId: 'zeta', orderNo: 77, amount: 10 } })).body;
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test("a start answers the instance's label and its first task's", () => {
     assert.equal(abc.instance.label, 'Client: abc · Order: 1234');

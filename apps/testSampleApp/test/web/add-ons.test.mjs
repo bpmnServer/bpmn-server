@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 let web, admin;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-web-addons-'));
@@ -16,10 +16,10 @@ const optionsOf = page => JSON.parse(/<script id="modeler-options" type="applica
 test.before(async () => {
     // every add-on off, before the server starts
     fs.writeFileSync(path.join(dir, 'app-config.json'), JSON.stringify({ addOns: [] }));
-    web = await startWebApp({ envFile: path.join(dir, '.env') });
+    web = await startWebApp({ isolated: true, envFile: path.join(dir, '.env') });
     admin = await web.login('admin');
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('none on: the menu has no Notifications; on the Settings page each add-on\'s area is off; the roles are there', async () => {
     const home = await admin.get('/dashboard');
@@ -51,7 +51,7 @@ test('none on: the editor is told so, and has no Test or History tab', async () 
     assert.equal(page.status, 200, why(page));
     const options = optionsOf(page.text);
     assert.deepEqual(options.addOns, []);
-    assert.deepEqual(options.manifests.map(m => m.name), ['policies', 'labels', 'forms', 'modeling', 'ai'], 'every one\'s manifest, for the report');
+    assert.deepEqual(options.manifests.map(m => m.name), ['policies', 'labels', 'forms', 'modeling', 'ai', 'messaging', 'endpoints', 'itemsync'], 'every one\'s manifest, for the report');
     assert.ok(!page.text.includes('id="js-tab-test"'), 'no Test tab');
     assert.ok(!page.text.includes('id="js-tab-history"'), 'no History tab: no versions kept');
 });

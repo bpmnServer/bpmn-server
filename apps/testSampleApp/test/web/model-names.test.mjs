@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, ADMIN_API_KEY } from '../support/webApp.mjs';
+import { startWebApp, ADMIN_API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web, designer, outside;
 test.before(async () => {
@@ -20,7 +20,7 @@ test.after(async () => {
     fs.rmSync(`${outside}.bpmn`, { force: true });
     fs.rmSync(`${outside}.svg`, { force: true });
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 const NAMES = ['..%2Foutside-the-models', '..%5Coutside-the-models'];

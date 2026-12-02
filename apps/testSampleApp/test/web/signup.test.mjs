@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, FIXTURES, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, why, FIXTURES, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 const SETTINGS = { SIGNUP_VERIFY_EMAIL: 'true', SIGNUP_GROUPS: 'DESIGNER', SITE_URL: 'https://site.example' };
 let web, User;
@@ -32,7 +32,7 @@ test.before(async () => {
 test.after(async () => {
   for (const key of Object.keys(SETTINGS)) delete process.env[key];
   await web?.stop();
-  setImmediate(() => process.exit(0));
+  exitIfAlone();
 });
 
 test('a visitor who has not signed in is sent to sign in, and is made no account', async () => {

@@ -4,7 +4,7 @@
 // revoke it or sign out; the page it opens tells the agent its level and rules; the request log never shows it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, exitIfAlone } from '../support/webApp.mjs';
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d" targetNamespace="urn:test">
@@ -17,7 +17,7 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
 
 let web;
 test.before(async () => { web = await startWebApp({ env: { APP_ENV: 'production', API_TRACE: '', SESSION_SECRET: 'a-test-secret', AI_ACCESS: 'work,design,administer' } }); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** A link for this user at this level (or their default): its key, the level given, and the signed-in client. */
 async function linkFor(userName, level) {

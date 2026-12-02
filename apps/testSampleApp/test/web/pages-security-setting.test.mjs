@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 // a process only managers may start
 const MANAGERS_ONLY = `<?xml version="1.0" encoding="UTF-8"?>
@@ -25,7 +25,7 @@ test.before(async () => {
   await web.bpmnServer.engine.install({ rebuild: true });
   staff = await web.login('staff');
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('with the rules off, My work offers what the other pages let staff start: a process only managers may start', async () => {
   const mine = await staff.get('/dashboard');

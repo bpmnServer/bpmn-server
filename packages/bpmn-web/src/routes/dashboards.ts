@@ -1089,12 +1089,14 @@ export class Dashboards extends Common {
             const name = String(req.params.name);
             const back = (message: string) => res.redirect('/dashboard/settings?message=' + encodeURIComponent(message) + '#' + name);
             if (!integrationViewer(req).isAdmin) return back('Nothing saved. Only an administrator turns add-ons on and off.');
-            const known = (server.configuration?.addOnManifests?.() ?? []).map(m => m.name);
+            const manifests: IAddOnManifest[] = server.configuration?.addOnManifests?.() ?? [];
+            const known = manifests.map(m => m.name);
             if (!known.includes(name)) return res.status(404).send('No such add-on');
             const file = appConfigFile();
             let config: any = {};
             try { config = readAppConfig(file) ?? {}; } catch (exc) { return back(`Nothing saved. ${exc.message}`); }
-            const before: string[] = Array.isArray(config.addOns) ? addOnNames(config.addOns) : known;     // none said: all on; `policies`, the three
+            // none said: those on by default (not one that is off until named, such as messaging); `policies`, the three
+            const before: string[] = Array.isArray(config.addOns) ? addOnNames(config.addOns) : manifests.filter(m => m.defaultOn !== false).map(m => m.name);
             const on = req.body?.on === 'true' ? [...new Set([...before, name])] : before.filter(n => n !== name);
             FS.writeFileSync(file, JSON.stringify({ ...config, addOns: known.filter(n => on.includes(n)) }, null, 2) + '\n');
             back(`Saved to ${APP_CONFIG_FILE}: ${name} ${on.includes(name) ? 'on' : 'off'}. It applies when the server restarts.`);

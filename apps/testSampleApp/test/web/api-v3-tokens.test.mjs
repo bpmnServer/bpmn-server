@@ -4,11 +4,11 @@
 // revoked, are kept hashed, and can not make an administrator.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp(); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const v3 = (method, url, { token, key, body } = {}) => new WebClient(web.base).request(method, '/api/v3' + url, {
   json: body,

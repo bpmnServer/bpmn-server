@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'Claim';
 const SOURCE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -25,13 +25,13 @@ const SOURCE = `<?xml version="1.0" encoding="UTF-8"?>
 
 let web, manager, admin, instanceId;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     fs.writeFileSync(path.join(web.definitionsPath, MODEL + '.bpmn'), SOURCE);
     [manager, admin] = await Promise.all([web.login('manager'), web.login('admin')]);
     instanceId = (await web.bpmnServer.engine.start(MODEL, { clientId: 'abc', orderNo: 1234, amount: 240 }, null, 'staff')).id;
     await web.bpmnServer.engine.start(MODEL, { clientId: 'zeta', orderNo: 77, amount: 10 }, null, 'staff');
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test("the lists: each case's label, and each task's with its case's", async () => {
     const home = (await admin.get('/')).text;

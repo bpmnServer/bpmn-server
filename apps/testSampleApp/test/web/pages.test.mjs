@@ -2,13 +2,13 @@
 // Every UI page renders, for an administrator and for a regular user.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 let web, admin, staff, instanceId;
 const MODEL = 'leave-request';
 
 test.before(async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   admin = await web.login('admin');
   staff = await web.login('staff');
   const started = await admin.get('/execute/' + MODEL);
@@ -16,7 +16,7 @@ test.before(async () => {
   instanceId = new URL(started.location, web.base).searchParams.get('id');
   assert.ok(instanceId, `an instance to show: ${started.location}`);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** [url, text the page shows] for pages every signed-in user can open. */
 const userPages = () => [

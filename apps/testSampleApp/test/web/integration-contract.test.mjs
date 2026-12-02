@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 import { contractCard } from 'bpmn-web';
 
 const CONTRACT = {
@@ -50,10 +50,10 @@ test('the rest of the card: pages, roles, functions, the problems of the file, a
 
 let web, admin, designer, staff;
 test.before(async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   [admin, designer, staff] = await Promise.all([web.login('admin'), web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the Settings page has the card, first; its area shows the contract: APIs, pages, roles; an end user does not open it', async () => {
   fs.writeFileSync(path.join(web.definitionsPath, 'app-contract.json'), JSON.stringify(CONTRACT));

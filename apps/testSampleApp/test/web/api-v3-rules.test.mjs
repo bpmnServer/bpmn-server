@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const SAMPLE = path.join(import.meta.dirname, '..', '..', 'processes', 'loan_approval.dmn.xml');
 let web, Tokens, staff;
@@ -21,7 +21,7 @@ test.before(async () => {
   ({ Tokens } = await import('../../../../packages/bpmn-web/dist/routes/api/tokens.js'));
   staff = await own('staff', ['staff']);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const LOAN = { decision: 'loanApproval', file: 'loan_approval.dmn.xml', result: { approvalStatus: 'Approved', maxAmount: 5000 } };
 

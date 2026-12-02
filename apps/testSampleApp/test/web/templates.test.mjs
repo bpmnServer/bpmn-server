@@ -6,10 +6,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 // element templates are a preview in 3.7.1, off unless ELEMENT_TEMPLATES=on (docs/design/roadmap.md)
-process.env.ELEMENT_TEMPLATES = 'on';
 
 const WEB = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'packages', 'bpmn-web');
 const { checkTemplate, loadTemplateCatalog } = await import(pathToFileURL(path.join(WEB, 'dist', 'routes', 'elementTemplates.js')));
@@ -19,10 +18,10 @@ const services = { add() { }, notify: { email() { } } };
 
 let web, designer, staff;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ env: { ELEMENT_TEMPLATES: 'on' } });
     [designer, staff] = await Promise.all([web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('what bpmn-server runs is accepted', () => {
     const { problems, warnings } = checkTemplate(template(

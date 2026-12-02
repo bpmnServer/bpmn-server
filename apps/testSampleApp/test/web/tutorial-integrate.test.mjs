@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 // the tutorial's model: the sample application's (what bpmn-server init creates)
 const MODEL = path.join(import.meta.dirname, '..', '..', '..', 'sampleApp', 'processes', 'Leave Application.bpmn');
@@ -17,7 +17,7 @@ test.before(async () => {
   fs.copyFileSync(MODEL, path.join(web.definitionsPath, 'Leave Application.bpmn'));
   await web.bpmnServer.engine.install({ rebuild: true });
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the tutorial\'s code: tokens for user1 and manager1; the request started, requested and approved as them', async () => {
   // ---- as in the tutorial (its BASE is http://localhost:3000/api/v3; its key, process.env.API_KEY)

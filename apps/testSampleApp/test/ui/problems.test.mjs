@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD, FIXTURES } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 
 let web, browser;
 test.before(async () => {
@@ -17,7 +17,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 /** The leave-request model with three errors: a task script, a 'start' script and an expression. */

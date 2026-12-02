@@ -3,11 +3,11 @@
 // a Warning, unless API_IMPERSONATION=true (until 4.0); a server without a service account says which settings to set.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp(); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const startedBy = instance => instance.items.find(item => item.elementId === 'Requested')?.userName;
 

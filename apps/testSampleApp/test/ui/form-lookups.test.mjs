@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { formFieldLookup } from 'bpmn-web';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'form-lookups-ui';
 const FIELDS = `
@@ -40,7 +40,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 const optionsOf = (page, selector) => page.locator(selector).evaluate(el => [...el.options].map(o => [o.value, o.textContent]));

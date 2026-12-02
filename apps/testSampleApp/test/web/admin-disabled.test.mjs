@@ -3,7 +3,7 @@
 // everything else works as usual.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, ADMIN_API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, ADMIN_API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web, admin, designer;
 
@@ -15,7 +15,7 @@ test.before(async () => {
 test.after(async () => {
   delete process.env.DISABLE_ADMIN;
   await web?.stop();
-  setImmediate(() => process.exit(0));
+  exitIfAlone();
 });
 
 test('administration pages answer 404, for an administrator too', async () => {

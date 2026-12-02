@@ -1,6 +1,7 @@
 // Starts testSampleApp (its settings, delegate and connectors on bpmn-web) in-process for the HTTP and UI
-// tests: its own MongoDB database (dropped on stop), its own definitions folder (a copy of FIXTURE_MODELS),
-// no timers, authentication on, and three users.
+// tests: a MongoDB database, a definitions folder (a copy of FIXTURE_MODELS), no timers, authentication on, and
+// four users. Run together (test/all.mjs), every file has the one app and its one database; a file run by itself
+// (node --test <file>) has its own, dropped on stop.
 //
 //   const web = await startWebApp();
 //   const admin = await web.login('admin');
@@ -32,8 +33,8 @@ export const USERS = {
     manager: ['manager', 'staff'],
 };
 
-/** The MongoDB server of .env (or localhost), with a database of this test process's own. */
-function testDatabaseUrl() {
+/** The MongoDB server of .env (or localhost), with the run's database, or one of its own (`ownDatabase`, or a file alone). */
+function testDatabaseUrl({ ownDatabase = false } = {}) {
     let base = process.env.TEST_MONGO_URL;
     if (!base) {
         const envFile = path.join(ROOT, '.env');
@@ -41,9 +42,19 @@ function testDatabaseUrl() {
         base = parsed.MONGO_DB_URL || 'mongodb://localhost:27017/bpmn';
     }
     const url = new URL(base);
-    // not by the process's id alone: an id comes round again, and a database left behind then has this one's users
-    url.pathname = `/bpmn_web_test_${process.pid}_${randomUUID().slice(0, 8)}`;
+    // all the tests together: one database, emptied at the start (TEST_DB names another: two runs at once)
+    // a file by itself: one of its own; not by the process's id alone: an id comes round again, and a database left
+    // behind then has this one's users
+    url.pathname = runsAlone() || ownDatabase ? `/bpmn_web_test_${process.pid}_${randomUUID().slice(0, 8)}` : `/${process.env.TEST_DB || 'bpmn_web_test'}`;
     return url.toString();
+}
+
+/** Empties a database: what an earlier run left. */
+async function dropDatabase(dbUrl) {
+    const { MongoClient } = await import('mongodb');
+    const client = new MongoClient(dbUrl, { serverSelectionTimeoutMS: 5000 });
+    try { await client.connect(); await client.db().dropDatabase(); }
+    finally { await client.close(); }
 }
 
 /** A catalog folder for a test: a good entry and a tampered one, which the real catalog can not have. */
@@ -79,14 +90,114 @@ function startEngineProcess(port = '0') {
     });
 }
 
-export async function startWebApp({ env = {}, remoteEngine = !!process.env.TEST_REMOTE_ENGINE && !env.ENGINE_AT, users = true, userManager, hostSettings, envFile, engineCalls } = {}) {
+// ---- all the tests in one process, on one app and one database (test/all.mjs)
+//
+// Starting an app, a database and its users for each test file was most of a run's time. test/all.mjs runs every file
+// in one process, each as a suite of its own (its before and after hooks around its own tests), and says so with
+// TOGETHER. Then startWebApp() gives the one app, started by the first file that asks and stopped at the end; a file's
+// `env` is set for its tests and put back by its stop(). Only what is about a start itself starts a second app, beside
+// the one (on the same database and models): a remote engine, the host's user manager or settings, an .env of its own,
+// the application's engine calls, no users, a setting read at start. `isolated: true`: a second app with a database and
+// models of its own, for a file that still needs an app nobody else has touched (to be made to share, one by one).
+// A file run by itself (node --test <file>) has its own app, as before.
+const TOGETHER = Symbol.for('testSampleApp.together');
+/** Whether this file runs by itself, not with the others in test/all.mjs. */
+export const runsAlone = () => !globalThis[TOGETHER];
+/** test/all.mjs: the files that follow run together. */
+export const runTogether = () => { globalThis[TOGETHER] = true; };
+
+/** A file's last step when it runs by itself: exit, so nothing left open keeps it alive. Together, the run goes on. */
+export function exitIfAlone() {
+    if (runsAlone()) setImmediate(() => process.exit(0));
+}
+
+/** What only a start of its own can test. */
+const OWN_START = ['remoteEngine', 'userManager', 'hostSettings', 'envFile', 'engineCalls', 'users'];
+/** Settings the app reads once, when it starts: another value needs a start of its own. */
+const READ_AT_START = ['API_RATE_LIMIT', 'API_TRACE', 'DISABLE_ADMIN', 'REQUIRE_AUTHENTICATION', 'ENFORCE_SECURITY', 'ENGINE_AT'];
+const needsOwnStart = (options) => OWN_START.some(o => o in options)
+    || READ_AT_START.some(k => options.env && k in options.env && options.env[k] !== (process.env[k] ?? ''));
+let shared;
+
+export async function startWebApp(options = {}) {
+    if (runsAlone()) return startOwnWebApp(options);
+    shared ??= startOwnWebApp({}, { fresh: true });
+    const web = await shared;
+    const { isolated = false, ...rest } = options;
+    const own = isolated || needsOwnStart(rest);
+    const env = withEnv(rest.env);
+    if (own) {
+        // what bpmn-web has one of in a process, set by each WebApp as it starts: the second app takes it, and gives it
+        // back when it stops. Users and sessions' store (else the one app's sessions are on a closed store), and the
+        // folder of test sets and test cases (else the one app's are written in a folder removed)
+        const { userStore, useUserStore } = await import(fileUrl(WEB, 'dist/userAccess/userStore.js'));
+        const { useTestsFolder } = await import(fileUrl(WEB, 'dist/testing/scenarios.js'));
+        const users = await userStore();
+        const giveBack = () => {
+            useUserStore(users.store, users.database);
+            useTestsFolder(() => web.bpmnServer.configuration.definitionsPath);
+        };
+        // isolated: nothing another file left in the process's memory either (the Integration page's evidence of the
+        // steps, and the application's calls received)
+        if (isolated) (await import(fileUrl(WEB, 'dist/routes/integrationSteps.js'))).forgetEvidence();
+        // beside the one app: on its database and models (its index of them is the database's), or, isolated, on its own
+        const app = await startOwnWebApp(isolated ? rest : { ...rest, env: { ...rest.env, DEFINITIONS_PATH: web.definitionsPath } },
+            { beside: web, sameData: !isolated });
+        return Object.create(app, { stop: { value: async () => { await app.stop(); giveBack(); env.restore(); } } });
+    }
+    // the file's view of the one app: its stop puts back the file's settings, the app goes on
+    return Object.create(web, { stop: { value: async () => env.restore() } });
+}
+
+/**
+ * test/all.mjs, before any file: the one app started, so the environment each file finds (and gets back) has its
+ * settings (API_KEY, MONGO_DB_URL, ...); started by a file, the file's put-back would take them away.
+ */
+export async function startSharedWebApp() {
+    shared ??= startOwnWebApp({}, { fresh: true });
+    await shared;
+}
+
+/** test/all.mjs, at the end: the one app stopped. */
+export async function stopSharedWebApp() {
+    const web = await shared;
+    shared = undefined;
+    await web?.stop();
+}
+
+/**
+ * Sets these environment variables, and gives what puts the whole environment back as it was: what the file set, and
+ * what its tests changed through the app (the Settings page saves to process.env as well as to .env).
+ */
+function withEnv(env = {}) {
+    const saved = { ...process.env };
+    Object.assign(process.env, env);
+    return {
+        restore() {
+            for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+            Object.assign(process.env, saved);
+        },
+    };
+}
+
+/**
+ * An app of its own. `fresh`: the run's one app (its database emptied first). `beside`: a second app beside the one, in
+ * the same process: its stop leaves the process's connections and the environment as they were; `sameData`, on the one
+ * app's database and models (its stop leaves those), else on its own (its stop removes them).
+ */
+async function startOwnWebApp({ env = {}, remoteEngine = !!process.env.TEST_REMOTE_ENGINE && !env.ENGINE_AT, users = true, userManager, hostSettings, envFile, engineCalls } = {}, { fresh = false, beside = null, sameData = false } = {}) {
+    const savedEnv = beside ? { ...process.env } : null;
+    const keep = sameData ? beside : null;
     // the .env the Settings page writes: a file of this test's own, never the folder's
     const envDir = envFile ? null : fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-web-env-'));
     envFile ??= path.join(envDir, '.env');
-    const dbUrl = testDatabaseUrl();
-    // TEST_DATABASE=sqlite: the same tests on a SQLite file of this app's own (DATABASE=sqlite:<file>)
-    const sqliteDir = process.env.TEST_DATABASE === 'sqlite' ? fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-web-sqlite-')) : null;
-    const definitionsPath = definitionsFolder();
+    const dbUrl = keep ? keep.dbUrl : testDatabaseUrl({ ownDatabase: !!beside });
+    // TEST_DATABASE=sqlite: the same tests on a SQLite file of this app's own (DATABASE=sqlite:<file>); beside the one app, its file
+    const sqliteDir = !keep && process.env.TEST_DATABASE === 'sqlite' ? fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-web-sqlite-')) : null;
+    const database = keep ? keep.database : sqliteDir ? `sqlite:${path.join(sqliteDir, 'bpmn.sqlite')}` : '';
+    const definitionsPath = keep ? keep.definitionsPath : definitionsFolder();
+    // the run's one database: what an earlier run left, gone
+    if (fresh && !sqliteDir) await dropDatabase(dbUrl);
     // the app reads its settings from the environment; dotenv never overrides these
     Object.assign(process.env, {
         // no test reaches a real mail server, whatever the folder's .env says
@@ -104,7 +215,7 @@ export async function startWebApp({ env = {}, remoteEngine = !!process.env.TEST_
         ENFORCE_SECURITY: 'true',
         AUTH_RATE_LIMIT: '1000',
         SAVE_LOGS: 'true',
-        DATABASE: sqliteDir ? `sqlite:${path.join(sqliteDir, 'bpmn.sqlite')}` : '',
+        DATABASE: database,
     }, env);
 
     let engineProcess;
@@ -152,7 +263,9 @@ export async function startWebApp({ env = {}, remoteEngine = !!process.env.TEST_
 
     // users: false, a server's first start: no users at all
     for (const [userName, userGroups] of users && !userManager ? Object.entries(USERS) : [])
-        await User.create({ userName, email: `${userName}@test.local`, password: PASSWORD, userGroups });
+        // beside the one app, they are there already
+        if (!keep || !(await User.findOne({ userName })))
+            await User.create({ userName, email: `${userName}@test.local`, password: PASSWORD, userGroups });
 
     webApp.start();
     await new Promise((resolve, reject) => {
@@ -163,7 +276,7 @@ export async function startWebApp({ env = {}, remoteEngine = !!process.env.TEST_
     const base = `http://127.0.0.1:${webApp.server.address().port}`;
 
     const web = {
-        base, webApp, bpmnServer, definitionsPath, dbUrl, embedded, envFile, appConfigFile: path.join(path.dirname(envFile), 'app-config.json'),
+        base, webApp, bpmnServer, definitionsPath, dbUrl, database, embedded, envFile, appConfigFile: path.join(path.dirname(envFile), 'app-config.json'),
         engineAt: engineProcess?.at, enginePid: engineProcess?.child.pid,
         /** Killed, not asked to stop: what a crash leaves behind. */
         async killEngine() {
@@ -195,6 +308,23 @@ export async function startWebApp({ env = {}, remoteEngine = !!process.env.TEST_
         /** Calls the API with a key (API_KEY unless given). */
         api: (method, url, body, key = API_KEY) => new WebClient(base).request(method, url, { json: body, headers: { 'x-api-key': key } }),
         async stop() {
+            if (beside) {
+                // beside the one app: this app stopped; the connections are the one app's, and with sameData the
+                // database and the models too
+                webApp.server.closeAllConnections?.();
+                await new Promise(resolve => webApp.server.close(() => resolve()));
+                await bpmnServer.shutdown?.();
+                await web.stopEngine();
+                if (!keep) {
+                    if (!sqliteDir) await dropDatabase(dbUrl).catch(() => { });
+                    fs.rmSync(definitionsPath, { recursive: true, force: true });
+                    if (sqliteDir) { await new Promise(resolve => setTimeout(resolve, 200)); fs.rmSync(sqliteDir, { recursive: true, force: true }); }
+                }
+                if (envDir) fs.rmSync(envDir, { recursive: true, force: true });
+                for (const k of Object.keys(process.env)) if (!(k in savedEnv)) delete process.env[k];
+                Object.assign(process.env, savedEnv);
+                return;
+            }
             // close fetch's keep-alive connections first: exiting while they close crashes Node on
             // Windows ("Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)")
             await globalThis[Symbol.for('undici.globalDispatcher.1')]?.close?.().catch(() => { });

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, ADMIN_API_KEY } from '../support/webApp.mjs';
+import { startWebApp, ADMIN_API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const SAMPLE = path.join(ROOT, 'processes', 'loan_approval.dmn.xml');
@@ -16,7 +16,7 @@ test.before(async () => {
     fs.copyFileSync(SAMPLE, path.join(web.definitionsPath, 'loan_approval.dmn.xml'));
     [designer, staff] = await Promise.all([web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the decision files are listed for designers, with their XML', async () => {
     const res = await designer.get('/model/decisions');

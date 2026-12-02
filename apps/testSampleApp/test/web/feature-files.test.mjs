@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 const dist = file => new URL(`../../../../packages/bpmn-web/dist/testing/${file}`, import.meta.url).href;
@@ -54,7 +54,7 @@ test.before(async () => {
   ({ readFeature, writeFeature } = await import(dist('featureFiles.js')));
   ({ convertTestFiles } = await import(dist('scenarios.js')));
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('a scenario reads back as it was written, in every form', () => {
   const text = writeFeature(MODEL, [FULL]);

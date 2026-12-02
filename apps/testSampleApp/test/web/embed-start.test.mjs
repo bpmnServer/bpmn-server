@@ -4,10 +4,10 @@
 // started as that person, then they go where the application said, with the instance's id.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const MODEL = 'handoff-start';
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -33,7 +33,7 @@ const path = url => url.replace(/^https?:\/\/[^/]+/, '');
 const tokenFor = async (userName, groups = ['staff']) => (await service('POST', '/tokens', { userName, groups })).body.token;
 
 test.before(async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   await web.bpmnServer.models.save(MODEL, XML);
 });
 

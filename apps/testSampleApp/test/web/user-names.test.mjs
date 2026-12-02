@@ -4,7 +4,7 @@
 // is one, a password of 4 or more. What is refused makes no user.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const dist = file => new URL(`../../../../packages/bpmn-web/dist/userAccess/${file}`, import.meta.url).href;
 let web, admin, User, UserService, seq = 0;
@@ -16,7 +16,7 @@ test.before(async () => {
   ({ default: User } = await import(dist('models/User.js')));
   ({ UserService } = await import(dist('UserService.js')));
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** Administration → Add user; its answer is a redirect with a message. */
 async function add(fields) {

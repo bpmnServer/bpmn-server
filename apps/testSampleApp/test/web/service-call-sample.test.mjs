@@ -3,11 +3,11 @@
 // before any model (engine.callService): by name, with an input, as a person or as SYSTEM; one that is not there is said.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp(); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the sample\'s add service answers with its output and the time, as a person and as SYSTEM', async () => {
   const asSam = await web.bpmnServer.engine.callService('add', { v1: 2, v2: 3 }, 'sam');

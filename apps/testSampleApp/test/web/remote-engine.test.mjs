@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, ADMIN_API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, ADMIN_API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'where-it-runs';
 const SOURCE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -18,7 +18,7 @@ test.before(async () => {
   designer = await web.login('designer');
   await web.bpmnServer.models.save(MODEL, SOURCE);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const call = (body, key = process.env.ENGINE_KEY, method = 'POST', url = '/engine/call') =>
   fetch(web.engineAt + url, { method, headers: { 'x-engine-key': key, 'Content-Type': 'application/json' }, ...(method === 'POST' ? { body: JSON.stringify(body) } : {}) });

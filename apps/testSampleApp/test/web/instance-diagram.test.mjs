@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 import { safeSvg } from '../../../../packages/bpmn-web/dist/routes/api/instances.js';
 
 // the person who asked sees their case in full; a manager sees it as a line only
@@ -36,7 +36,7 @@ async function tokenFor(userName, groups) {
 }
 
 test.before(async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   fs.mkdirSync(path.join(web.definitionsPath, 'security'), { recursive: true });
   fs.writeFileSync(path.join(web.definitionsPath, 'security', 'default.dmn.xml'), POLICY);
   sam = await tokenFor('sam', ['staff']);
@@ -44,7 +44,7 @@ test.before(async () => {
   assert.equal(started.status, 201, why(started));
   id = started.body.instance.id;
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the picture of a case: its model as SVG, each element with the id its items and Rationale name', async () => {
   const res = await v3('GET', `/instances/${id}/diagram`, sam);

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const DECISION = 'loanApproval';
 const output = (path, value, op = '=') => ({ kind: 'output', path, op, value });
@@ -25,7 +25,7 @@ test.before(async () => {
     fs.copyFileSync(path.join(import.meta.dirname, '..', '..', 'processes', DECISION + '.dmn.xml'), path.join(web.definitionsPath, DECISION + '.dmn.xml'));
     [designer, staff] = await Promise.all([web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const url = `/model/decision/${DECISION}/tests`;
 const json = res => JSON.parse(res.text);

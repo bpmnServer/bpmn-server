@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 import { contractCard, stepsOf, testCase, testWhere, testDocument, testKeyOut, receivedFromApp, handoffOpened, forgetEvidence } from 'bpmn-web';
 
 const KEY = 'right-key';
@@ -30,7 +30,7 @@ test.before(async () => {
   hrAt = `http://127.0.0.1:${hr.address().port}`;
 });
 let web, admin;
-test.after(async () => { hr.close(); await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { hr.close(); await web?.stop(); exitIfAlone(); });
 test.beforeEach(() => forgetEvidence());
 
 test('step 1: the application answers at its address, or the evidence says it does not', async () => {
@@ -117,7 +117,7 @@ test('the steps: to do, then proved or failed by the evidence; the application c
 
 // ---- on the card: the Test button runs the step and the card shows its evidence
 test('the card lists the steps; Test on a step runs it and the card keeps its evidence', async () => {
-  web ??= await startWebApp();
+  web ??= await startWebApp({ isolated: true });
   admin ??= await web.login('admin');
   try {
     process.env.HR_URL = hrAt;
@@ -138,7 +138,7 @@ test('the card lists the steps; Test on a step runs it and the card keeps its ev
 });
 
 test('step 4: the application calling OWF (a handoff, with the service key) is shown on the card with what it named', async () => {
-  web ??= await startWebApp();
+  web ??= await startWebApp({ isolated: true });
   admin ??= await web.login('admin');
   try {
     fs.writeFileSync(path.join(web.definitionsPath, 'app-contract.json'), JSON.stringify({ name: 'hr', apis: [{ id: 'hr', openapi: '/hr/api/openapi.json' }] }));
@@ -162,7 +162,7 @@ const LEAVE = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmn:process>
 </bpmn:definitions>`;
 test('step 7: a person starts a model, reads its status and finds it in their cases, a stranger is tried; what is wrong is said', async () => {
-  web ??= await startWebApp();
+  web ??= await startWebApp({ isolated: true });
   await web.bpmnServer.models.save('steps-leave', LEAVE);
   const run = (extra = {}) => testCase('case', { origin: web.base, key: API_KEY, model: 'steps-leave', userName: 'ann', groups: ['staff'], data: { requester: 'ann' }, ...extra });
   const ok = await run();

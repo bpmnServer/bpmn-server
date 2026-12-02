@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 import { zip, unzip, ZipError, isSafeEntryName, kindOf } from 'bpmn-web';
 
 let web, admin, designer;
@@ -73,7 +73,7 @@ test.before(async () => {
   // a page is read once, as a person does, for the CSRF cookie that goes with the session
   for (const client of [admin, designer]) await client.get('/model/export');
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** A download as bytes: the harness's client reads text. */
 async function download(client, site, url, json) {

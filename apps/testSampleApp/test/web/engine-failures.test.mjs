@@ -3,7 +3,7 @@
 // twice, a join goes on once, and a timer due while it was down fires once when it is back.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 const model = (id, body) => `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d" targetNamespace="urn:t"><bpmn:process id="${id}" isExecutable="true">${body}</bpmn:process></bpmn:definitions>`;
@@ -37,7 +37,7 @@ test.before(async () => {
   web = await startWebApp({ remoteEngine: true, env: { LOCK_STALE_AFTER_MS: '2000' } });
   for (const [name, source] of Object.entries(MODELS)) await web.bpmnServer.models.save(name, source);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('two tasks of one instance completed at once: both count, and the join goes on once', async () => {
   const { id } = await web.bpmnServer.engine.start('at-once', {});

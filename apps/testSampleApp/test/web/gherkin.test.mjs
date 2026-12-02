@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { load, featureFileTags, unknownFeatureTags } from '../../../../scripts/features.mjs';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const model = (id, body) => `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d_${id}" targetNamespace="urn:t"><bpmn:process id="${id}" isExecutable="true">${body}</bpmn:process></bpmn:definitions>`;
@@ -50,7 +50,7 @@ test.before(async () => {
   await designer.get('/model/list');
   for (const [name, source] of Object.entries(MODELS)) await web.bpmnServer.models.save(name, source);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the full form: find the item by query, then invoke it', async () => {
   const [element] = await run(`@feature:gherkin-tests

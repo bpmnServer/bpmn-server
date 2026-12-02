@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { startWebApp, testCatalog, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, testCatalog, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 const CATALOG = testCatalog();
 let web, browser;
@@ -14,7 +14,7 @@ test.before(async () => {
 test.after(async () => {
   await browser?.close();
   await web?.stop();
-  setImmediate(() => process.exit(0));
+  exitIfAlone();
 });
 
 test('filter the catalog, read a model\'s problems, import one into the editor', async () => {

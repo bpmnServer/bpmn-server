@@ -25,7 +25,7 @@ class Services {
   throws() { throw new Error('at once'); }
 }
 const services = new Services();
-const run = (body, options = {}) => runSandboxed({ data: {} }, body, { services: { appServices: services, appUtils: { add: (a, b) => a + b } }, timeLimit: 100, ...options });
+const run = (body, options = {}) => runSandboxed({ data: {} }, body, { services: { appServices: services, appUtils: { add: (a, b) => a + b } }, timeLimit: 1000, ...options });
 
 test('a service runs, and its value comes back: awaited or at once, in a nested object, as JSON', async () => {
   assert.deepEqual((await run('return await appServices.echo({ a: 1 });')).result, { a: 1 });

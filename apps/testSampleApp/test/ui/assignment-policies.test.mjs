@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
 
 // a model of before 3.8: it names decision tables (an assignment and a security policy, gone from the folder), so the
 // editor shows their lists (since 3.8 only where a model still names one; the Policies entry is the way now)
@@ -63,7 +63,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 test("the User assignment group: the policy chosen from the models folder's, saved, previewed with the Test tab's scenario", async () => {

@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'Columns';
 const SOURCE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -33,7 +33,7 @@ const v3 = (url, token = ann) => new WebClient(web.base).request('GET', '/api/v3
 const ofModel = items => items.filter(i => (i.processName ?? i.name) === MODEL);
 
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     fs.writeFileSync(path.join(web.definitionsPath, MODEL + '.bpmn'), SOURCE);
     const issued = await new WebClient(web.base).request('POST', '/api/v3/tokens', { json: { userName: 'ann', groups: ['staff'] }, headers: { 'x-api-key': API_KEY } });
     assert.equal(issued.status, 201, why(issued));
@@ -41,7 +41,7 @@ test.before(async () => {
     for (const data of CASES) await web.bpmnServer.engine.start(MODEL, data, null, 'ann');
     admin = await web.login('admin');
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('API v3 instances: the columns asked, by a label\'s name or a data path, as text; sorted by one', async () => {
     const listed = await v3(`/instances?name=${MODEL}&columns=Client,data.amount,data.region.name&sort=data.amount&order=desc`);

@@ -6,11 +6,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 import { markdownHtml } from '../../../../packages/bpmn-web/dist/routes/markdown.js';
 
 let web;
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const MODEL = 'end-user-guidance';
 const ro = '<camunda:validation><camunda:constraint name="readonly" /></camunda:validation>';
@@ -61,7 +61,7 @@ test('Markdown becomes HTML the case can not change: every tag is escaped, links
 });
 
 test('the pages: instructions above the start form, the confirmation once after it; the same for the task', async () => {
-  web = await startWebApp();
+  web = await startWebApp({ isolated: true });
   await web.bpmnServer.models.save(MODEL, XML);
   const staff = await web.login('staff');
 

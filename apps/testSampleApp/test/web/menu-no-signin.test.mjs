@@ -4,14 +4,14 @@
 // the page was given. The menu goes by the signed-in account (UserManager: res.locals.account, signInOff).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 let web, instanceId;
 test.before(async () => {
     web = await startWebApp({ env: { REQUIRE_AUTHENTICATION: 'false', ENFORCE_SECURITY: 'false' } });
     instanceId = (await web.bpmnServer.engine.start('leave-request', {})).id;
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const page = async path => {
     const res = await fetch(web.base + path);

@@ -3,11 +3,11 @@
 // (every other test file runs without it). The Fable Review, M6.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp({ env: { API_RATE_LIMIT: '3' } }); });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('the fourth call in a minute is refused, on every API', async () => {
   for (let i = 0; i < 3; i++) {

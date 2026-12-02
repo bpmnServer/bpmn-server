@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { startWebApp, PASSWORD, FIXTURES } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 
 const SAMPLES = FIXTURES;
 const CONDITIONS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -34,7 +34,7 @@ test.before(async () => {
 test.after(async () => {
     await browser?.close();
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 
 /** A copy of a model (a sample of processes/, or XML) under a new name. */

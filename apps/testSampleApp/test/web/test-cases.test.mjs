@@ -7,17 +7,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'leave-request';
 let web, designer, staff;
 const casesFolder = () => path.join(web.definitionsPath, 'test-cases', MODEL);
 
 test.before(async () => {
-    web = await startWebApp({ env: { APP_ENV: 'development' } });
+    web = await startWebApp({ isolated: true, env: { APP_ENV: 'development' } });
     [designer, staff] = await Promise.all([web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { process.env.APP_ENV = 'development'; await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { process.env.APP_ENV = 'development'; await web?.stop(); exitIfAlone(); });
 
 test('development: a scenario\'s case is an ordinary case, listed and marked test, and saved as a file with the models', async () => {
     await designer.get('/dashboard/design');

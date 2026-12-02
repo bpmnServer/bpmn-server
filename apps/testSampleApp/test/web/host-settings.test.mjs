@@ -4,7 +4,7 @@
 // (docs/design/multi-app-tenants.md §8.2). The default reads .env's values when asked, as before.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const OWN_KEY = 'this-servers-own-key';
 let web;
@@ -18,7 +18,7 @@ test.before(async () => {
     }),
   });
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const call = (url, key) => new WebClient(web.base).get(url, { headers: { 'x-api-key': key } });
 

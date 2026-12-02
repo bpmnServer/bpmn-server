@@ -5,17 +5,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const WEB = path.resolve(import.meta.dirname, '..', '..', '..', '..', 'packages', 'bpmn-web');
 
 let web, admin, designer, staff, User;
 test.before(async () => {
-    web = await startWebApp();
+    web = await startWebApp({ isolated: true });
     ({ default: User } = await import(pathToFileURL(path.join(WEB, 'dist', 'userAccess', 'models', 'User.js'))));
     [admin, designer, staff] = await Promise.all([web.login('admin'), web.login('designer'), web.login('staff')]);
 });
-test.after(async () => { await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const find = userName => User.findOne({ userName });
 

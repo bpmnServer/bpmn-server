@@ -3,7 +3,7 @@
 // item matching a condition. test/datastore.test.mjs in bpmn-server checks the same answers on a store that is not MongoDB.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp } from '../support/webApp.mjs';
+import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 let web, find;
 const started = [];
@@ -20,7 +20,7 @@ test.before(async () => {
 });
 test.after(async () => {
     await web?.stop();
-    setImmediate(() => process.exit(0));
+    exitIfAlone();
 });
 const batch = `paging-${Date.now()}`;
 

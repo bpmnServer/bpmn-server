@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { startWebApp, WebClient, API_KEY, why } from '../support/webApp.mjs';
+import { startWebApp, WebClient, API_KEY, why, exitIfAlone } from '../support/webApp.mjs';
 import { correlationFrom, correlationHeaders, runWithCorrelation, currentCorrelation } from 'bpmn-server';
 
 const TRACE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-corr-')), 'api-trace.jsonl');
@@ -64,7 +64,7 @@ test.before(async () => {
   admin = await web.login('admin');
   await admin.get('/dashboard/settings/contract');            // the CSRF token a form posts back
 });
-test.after(async () => { hr?.close(); await web?.stop(); setImmediate(() => process.exit(0)); });
+test.after(async () => { hr?.close(); await web?.stop(); exitIfAlone(); });
 
 const get = (headers, url = '/api/v3/me') => new WebClient(web.base).request('GET', url, { headers: { 'x-api-key': API_KEY, ...headers } });
 
