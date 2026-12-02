@@ -9,11 +9,13 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD } from '../support/webApp.mjs';
 
+// a model of before 3.8: it names decision tables (an assignment and a security policy, gone from the folder), so the
+// editor shows their lists (since 3.8 only where a model still names one; the Policies entry is the way now)
 const MODEL = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="d" targetNamespace="urn:test">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="d" targetNamespace="urn:test">
   <bpmn:process id="Leave" isExecutable="true">
     <bpmn:startEvent id="Start" />
-    <bpmn:userTask id="Approve" name="Approve" />
+    <bpmn:userTask id="Approve" name="Approve" owf:assignmentPolicy="OldApproval" owf:securityPolicy="OldCases" />
     <bpmn:endEvent id="End" />
     <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Approve" />
     <bpmn:sequenceFlow id="f2" sourceRef="Approve" targetRef="End" />

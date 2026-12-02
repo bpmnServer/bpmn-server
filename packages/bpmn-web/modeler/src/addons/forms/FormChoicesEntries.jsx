@@ -68,9 +68,26 @@ function ChoicesAttribute({ element, id, formField, attribute, label, descriptio
     />;
 }
 
+/** A field shown only when a condition holds (owf:showIf, docs/docs/forms: conditional fields), e.g. data.RequestReason. */
+function ShowIf({ element, id, formField }) {
+    const translate = useService('translate');
+    const debounce = useService('debounceInput');
+    const commandStack = useService('commandStack');
+    return <TextFieldEntry
+        element={element}
+        id={id}
+        label={translate('Show if')}
+        description={translate('Shown only when this holds, e.g. data.RequestReason or data.days > 10; empty: always shown')}
+        debounce={debounce}
+        getValue={() => formField.get('owf:showIf') || ''}
+        setValue={value => commandStack.execute('element.updateModdleProperties', { element, moddleElement: formField, properties: { 'owf:showIf': value || undefined } })}
+    />;
+}
+
 /** The entries for one form field of Camunda's list (idPrefix: the item's id). */
 export function formChoicesEntries(element, formField, idPrefix) {
-    const entries = [{ id: `${idPrefix}-choices`, element, formField, component: ChoicesKind, isEdited: isSelectEntryEdited }];
+    const entries = [{ id: `${idPrefix}-show-if`, element, formField, component: ShowIf, isEdited: isTextFieldEntryEdited },
+        { id: `${idPrefix}-choices`, element, formField, component: ChoicesKind, isEdited: isSelectEntryEdited }];
     const { kind, choices } = choicesOf(formField);
     if (!kind) return entries;
     const connector = /^connector:/.test(choices.get('source') || '');

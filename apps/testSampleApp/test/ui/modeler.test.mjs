@@ -194,7 +194,8 @@ test('the classic modeler is still there with MODELER=classic', async () => {
     process.env.MODELER = 'classic';
     try {
         const { page, context } = await openEditor('leave-request');
-        assert.equal(await page.locator('script[src="/javascripts/modeller-withPropertyPanel.js"]').count(), 1);
+        // its script by its path; asset() adds the build's ?v= to it
+        assert.equal(await page.locator('script[src^="/javascripts/modeller-withPropertyPanel.js"]').count(), 1);
         await context.close();
     } finally {
         delete process.env.MODELER;

@@ -74,7 +74,8 @@ function PoliciesField({ element, id }) {
     const isProcess = is(owner, 'bpmn:Process');
     return <div class="bio-properties-panel-entry bpmn-server-policies" data-entry-id={id}>
         <label class="bio-properties-panel-label">{translate('Policies')}</label>
-        <ul class="bpmn-server-policies-list">
+        {/* data-value: the attribute as written, as the panel's read-only values are marked (the readable test reads them) */}
+        <ul class="bpmn-server-policies-list" data-value={attached.join(', ')}>
             {attached.map((name, i) => <li key={name} data-policy={name}>
                 <span class="bpmn-server-policy-name">{name}{list && !list.includes(name) ? ' (not found)' : ''}</span>
                 <button type="button" class="bpmn-server-policy-open" onClick={() => openRulesPolicy(name)}>{list && !list.includes(name) ? 'Make' : 'Open'}</button>

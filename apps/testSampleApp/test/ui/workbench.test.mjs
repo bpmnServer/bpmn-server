@@ -217,9 +217,11 @@ test('the instance page decorates the diagram, toggles tokens and replays the in
   await page.click('#showTokens');
   assert.notEqual(await tokens.isVisible(), before, 'tokens toggle');
 
-  await page.click('#startAnimation');
-  await page.waitForFunction(() => /complete/i.test(document.getElementById('animationStatus').textContent), null, { timeout: 30000 });
-  assert.ok(await page.locator('.Pending[data-element-id="Submit"]').count() > 0, 'the replay ends on the waiting task');
+  // the replay is Simulate now (21d7a1bf, the instance page plainer): it opens on the run's first change
+  // (instance-filters.test.mjs goes through it step by step)
+  await page.waitForSelector('#startSimulation:not([disabled])');
+  await page.click('#startSimulation');
+  assert.match(await page.locator('#simulation .test-sim-text').innerText(), /^1 of \d+: /);
 
   await page.click('#showHide');
   assert.equal(await page.isVisible('#logs'), true, 'logs open');

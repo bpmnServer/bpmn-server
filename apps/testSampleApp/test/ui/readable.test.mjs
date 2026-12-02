@@ -94,7 +94,10 @@ function valuesInModel() {
         walk(bo, '', values);
         if (element.type === 'bpmn:Participant' && bo.processRef) walk(bo.processRef, 'process.', values);
         // parameters an applied element template binds are shown under the template's labels, not their names
-        const template = window.bpmnModeler.get('elementTemplates').get(element);
+        // element templates are off unless ELEMENT_TEMPLATES (21d7a1bf): then no template applies
+        let templates = null;
+        try { templates = window.bpmnModeler.get('elementTemplates'); } catch { /* off */ }
+        const template = templates?.get(element);
         const boundNames = new Set((template?.properties || []).map(p => p.binding?.name).filter(Boolean));
         return { id: element.id, type: element.type, values: values.filter(v => !(/.camunda:name$/.test(v.path) && boundNames.has(v.value))) };
     });

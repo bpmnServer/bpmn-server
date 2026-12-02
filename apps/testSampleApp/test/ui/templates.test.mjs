@@ -123,7 +123,8 @@ test('a user task made from a template is assigned, dated and scripted as the te
     assert.deepEqual((await openChooser(page)).sort(), ['Manager approval', 'Review by requester']);
     await page.locator('.element-template-chooser .entry', { hasText: 'Manager approval' }).click();
     await openGroup(page, 'Custom properties');
-    await page.getByLabel('Priority').selectOption('80');
+    // the template's Priority (a choice); the User assignment group has a Priority of its own (a text field)
+    await page.getByRole('combobox', { name: 'Priority' }).selectOption('80');
     const xml = await save(page, model);
     assert.match(xml, /<bpmn:userTask id="Approve"[^>]*camunda:candidateGroups="manager"/);
     assert.match(xml, /<camunda:executionListener event="end">\s*<camunda:script scriptFormat="JavaScript">this.data.approvedAt/);

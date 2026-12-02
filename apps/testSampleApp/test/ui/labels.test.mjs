@@ -179,10 +179,12 @@ test('a model saved before, with its labels as camunda:, opens with them as owf:
 });
 
 test('a process drawn in a pool: its Policies group, on the pool, writes its process\'s policies', async () => {
+    // a model of before 3.8: its process names decision tables (gone from the folder), so the Policies group shows their
+    // lists (since 3.8 only where a model still names one)
     const pooled = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="d" targetNamespace="urn:test">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="d" targetNamespace="urn:test">
   <bpmn:collaboration id="Collab"><bpmn:participant id="Pool" name="Pooled" processRef="Pooled" /></bpmn:collaboration>
-  <bpmn:process id="Pooled" isExecutable="true">
+  <bpmn:process id="Pooled" isExecutable="true" owf:securityPolicy="OldCases" owf:notificationPolicy="OldNotices">
     <bpmn:startEvent id="Start" /><bpmn:userTask id="Approve" name="Approve" /><bpmn:endEvent id="End" />
     <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Approve" /><bpmn:sequenceFlow id="f2" sourceRef="Approve" targetRef="End" />
   </bpmn:process>
