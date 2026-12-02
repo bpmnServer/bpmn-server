@@ -90,5 +90,5 @@ be drawn says so in its place; the rest of the page goes on.
 - **Time:** a calendar axis (hours, days or weeks, whatever fits), weekends shaded, a day's name at its midnight; marks
   close together side by side.
 - **Zoom:** Fit, + and −. Zooming by dragging over the axis is left.
-- **Compressing nights and weekends** is left; the calendar axis is honest about elapsed time.
-- **The engine's own decisions** (gateways, the model's timers) are not marks yet.
+- **Nights and weekends are not compressed** (decided 2026-12-01): the calendar axis is honest about elapsed time.
+- **The engine's own decisions** (gateways, the model's timers) are not marks (decided 2026-12-01): the lanes show them.
