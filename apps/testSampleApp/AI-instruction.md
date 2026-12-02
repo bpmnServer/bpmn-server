@@ -102,7 +102,7 @@ or in code.
 ## Policies
 
 Policies are application-facing rules, not a second service-task language. A policy may use the directory returned by
-`AppServices.people()` and `managerOf`, or a term declared in `app-contract.json` whose `service` is an
+`AppServices.resources()` and `managerOf`, or a term declared in `app-contract.json` whose `service` is an
 `AppServices` method. `processes/policies/*.rules.feature` files are executable examples of the notation. The sample's
 `Property Insurance Claim` uses `Claim handling`; `Purchase Request` uses `Purchase approval` and the service-backed
 `@creditLimit` term.

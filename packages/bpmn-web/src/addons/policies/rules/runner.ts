@@ -127,7 +127,7 @@ async function outcomesOfOutputs(rule: WorkRule, outputs: Record<string, any>, s
         const cell = get(column);
         if (!present(cell)) continue;
         const specs = peopleInCell(String(cell), scope);
-        if (!specs) { out.push({ rule, ...extra, verb, applied: false, error: `"${cell}" is not people the rules know` }); continue; }
+        if (!specs) { out.push({ rule, ...extra, verb, applied: false, error: `"${cell}" is not a resource the rules know` }); continue; }
         const who = await peopleOf(specs, scope);
         out.push({ rule, ...extra, verb, who, applied: !isEmpty(who), error: isEmpty(who) ? 'no one qualifies' : undefined });
     }
@@ -528,4 +528,3 @@ export function describe(o: Outcome): string {
     })();
     return `${what} (${why}${o.beatenBy ? `; rule "${o.beatenBy}" won` : ''}${o.error && !o.failed ? `; ${o.error}` : ''})`;
 }
-

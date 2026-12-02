@@ -176,7 +176,7 @@ name: `if 'long leave'`, `if not 'long leave'`.
 later by the calendar add-on).
 
 **Tables**: the header names its columns: a context variable is a condition, an action construct is an output. A cell
-is a literal, `-` (anything), a comparison (`> 10`), or people (`role "HR"`, `the 'approver'`).
+is a literal, `-` (anything), a comparison (`> 10`), or resources (`role "HR"`, `the 'approver'`).
 
 ## 7. The vocabulary
 
@@ -271,7 +271,7 @@ The routes: `GET /model/rules-policy-vocabulary?policy=` (the vocabulary and its
 | Wrong | Said |
 |---|---|
 | `then asign to role "HR"` | line 7: `asign` is not a keyword, connective or marked element; did you mean `<assign>`? |
-| `then <assign> to "Dispatch"` | line 7: `<assign>` takes people: `role "Dispatch"`, `group "Dispatch"` or `user "Dispatch"` |
+| `then <assign> to "Dispatch"` | line 7: `<assign>` takes resources: `role "Dispatch"`, `group "Dispatch"` or `user "Dispatch"` |
 | `on <due date>` | line 3: `<due date>` is a date, not an event: `on 0 days before <due date>` |
 | `if ${user} is ${actors.requestor}` in `on <task created>` | line 4: `${user}` exists only in a request |
 | `When <task created>` | line 3: write on, not When: `on <task created>` |

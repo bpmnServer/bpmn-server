@@ -118,7 +118,7 @@ Every rule is built from these sentences. Quoted names and fields are your own; 
 | `"type" is "gas" or "high-voltage"` | One of several values |
 | `the requester is in "Managers"`, `the requester is a manager` | Groups |
 | `the task has no assignee`, `it has been escalated 1 times` | Task state |
-| `the assignee is away`, `no one qualifies` | People |
+| `the assignee is away`, `no one qualifies` | Resources |
 | Any condition a definition names | e.g. `the leave is long` |
 
 ### Actions (Then)
@@ -133,7 +133,7 @@ Every rule is built from these sentences. Quoted names and fields are your own; 
 | `set "field" to <value>`, `record "text"`, `mark it late` | Changes to the case |
 | `send it back to …`, `try again in 1 hour`, `cancel the task`, `undo what was done`, `hold it until …`, `stop the clock`, `start "…"`, `call "…"` | Understood and tested; at run time the Rationale says *not carried out yet* |
 
-### People
+### Resources
 
 | Sentence | Who |
 | --- | --- |
@@ -142,10 +142,10 @@ Every rule is built from these sentences. Quoted names and fields are your own; 
 | `the manager`, `the senior manager` | The requester's manager, and that manager's manager |
 | `<someone>'s manager`, `<someone>'s deputy` | |
 | `whoever completed "Task"`, `whoever handled it last` | |
-| `"HR"` | A person of that name, else a group |
+| `"HR"` | A resource of that name, else a group |
 | `user "ann"` | One user |
 | `someone <criteria>` | Found in the directory (below) |
-| `a <defined term>` | A people definition |
+| `a <defined term>` | A resource definition |
 
 ### Criteria (after someone)
 
@@ -183,7 +183,7 @@ Definitions:
 
 | Kind | Form |
 | --- | --- |
-| People | `A <term> is someone …` |
+| Resources | `A <term> is someone …` |
 | Condition | `A <thing> is <word> when …` |
 | Value or calculation | `The <term> is …` |
 | Value by table | `The <term> is, by the first row that matches:` followed by a table |
@@ -224,7 +224,7 @@ The task's Rationale names both rules and which one won. In the example above, a
 
 ## Testing rules on their own
 
-Rules are tested without running any case: a `<Model name>.rules.feature` file beside the rules sets up made-up people and a
+Rules are tested without running any case: a `<Model name>.rules.feature` file beside the rules sets up made-up resources and a
 case, moves a clock, and checks what the rules decided. Nothing is sent and no model runs.
 
 ```gherkin
@@ -295,7 +295,7 @@ goes to the log.
 
 Not built yet:
 
-- Service, message and people events at run time (they work in rules tests).
+- Service, message and resource events at run time (they work in rules tests).
 - The actions marked *not carried out yet*: send back, try again, cancel, undo, hold, stop the clock, start, call.
 - Schedules such as `every Monday`, and repeating `tell … every <duration>`.
 - The business calendar (working hours and holidays).
