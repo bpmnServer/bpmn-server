@@ -38,7 +38,7 @@ import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
 import { policySummaries, runPolicyTests } from './policyView.js';
 import { performanceReport, mayMeasure as measures, byPersonOn } from './performance.js';
 import { attachedInSource, servicesNeeded } from '../index.js';
-import { INTEGRATION_POINTS, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
+import { INTEGRATION_POINTS, groupedPoints, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
 import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
 import type { IAddOnManifest } from '../index.js';
@@ -1059,7 +1059,7 @@ export class Dashboards extends Common {
         };
         const settingsPage = (req, res, points, point?) => render(req, res, 'integration', {
             title: point ? `Settings: ${point.title}` : 'Settings',
-            points, point, addOns: addOnsOf_(), appConfigFile: appConfigFile(),
+            points, groups: point ? [] : groupedPoints(points), point, addOns: addOnsOf_(), appConfigFile: appConfigFile(),
             envFile: this.envFile().file, supervisor: supervisor(), separateEngine: !!process.env.ENGINE_AT,
             message: req.query.message,
         });

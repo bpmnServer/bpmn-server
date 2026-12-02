@@ -34,10 +34,15 @@ test('administrators and designers open it, with every area: the server\'s, then
         for (const id of ['policies', 'labels', 'modeling', 'ai'])
             assert.match(res.text, new RegExp(`<div class="integration-card" id="${id}" data-addon="${id}"><h2><span class="integration-state is-on"[^>]*>●</span><a href="/dashboard/settings/${id}">`), `${who.userName} sees ${id}`);
         assert.ok(!res.text.includes('data-addon="forms"'), 'Extended Forms: no card of its own');
-        const [server, addOns] = res.text.split(/<h2 class="integration-group"[^>]*>Add-ons<\/h2>/);
-        // the server's own Security area is id="secure"; the Policies add-on (allow and deny, the security tables) below
-        assert.ok(server.includes('id="application"') && server.includes('id="roles"') && server.includes('id="secure"') && !server.includes('id="policies"'), 'the server\'s areas first');
-        assert.ok(addOns.includes('id="policies"') && !addOns.includes('id="application"'), 'then the add-ons\'');
+        // by subject: each group its areas and the add-ons that go with them (routes/integration.ts, SETTINGS_GROUPS)
+        const group = id => res.text.split(`<h2 class="integration-group" id="${id}">`)[1]?.split('<h2 class="integration-group"')[0] ?? '';
+        const ids = html => [...html.matchAll(/class="integration-card"[^>]* id="([^"]+)"/g)].map(m => m[1]);
+        assert.deepEqual(ids(group('group-application')), ['contract', 'application', 'connectors', 'api', 'messaging', 'endpoints', 'itemsync']);
+        // the server's own Security area (id="secure") and the Policies add-on (allow and deny, the security tables) together
+        assert.deepEqual(ids(group('group-access')), ['roles', 'secure', 'policies']);
+        assert.deepEqual(ids(group('group-modeling')), ['models', 'modeling', 'labels', 'ai']);
+        assert.ok(res.text.includes('<h2 class="integration-group" id="group-access">Resources and access</h2>'));
+        assert.ok(group('group-access').includes('<a href="/dashboard/settings/policies">Policies</a><span class="integration-tag">add-on</span>'), 'an add-on says so');
         // a card says what its area is, in a few words; what it has is on its page (the delegate's name: below)
         assert.doesNotMatch(res.text, /data-setting=/, 'no settings on the overview');
         assert.ok(!res.text.includes(API_KEY), 'the service key is not shown');

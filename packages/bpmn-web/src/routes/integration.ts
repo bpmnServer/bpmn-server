@@ -48,6 +48,30 @@ export function addOnArea(manifest: { name: string; title: string; description?:
 }
 
 /** The server's areas, no add-on's, in the page's order (each add-on's follow, from its manifest). */
+/**
+ * The Settings overview, by subject: the server's areas and the add-ons that belong with them side by side (an add-on's
+ * card says it is one, and whether it is on). An area or add-on not named here (one an application adds) is under the
+ * last group, Other add-ons.
+ */
+export const SETTINGS_GROUPS: { id: string; title: string; about: string; members: string[] }[] = [
+    { id: 'group-application', title: 'The application', about: 'What it publishes, its code, the APIs on both sides, and the messages and links between them.',
+      members: ['contract', 'application', 'connectors', 'api', 'messaging', 'endpoints', 'itemsync'] },
+    { id: 'group-access', title: 'Resources and access', about: 'Who does the work, and who may do what.',
+      members: ['roles', 'secure', 'policies'] },
+    { id: 'group-modeling', title: 'Modeling', about: 'How models are checked and run, what the editor offers, and the AI agents that help build them.',
+      members: ['models', 'modeling', 'labels', 'ai'] },
+];
+
+/** The overview's cards in their groups (SETTINGS_GROUPS), each group's in its order; the others last; empty groups left out. */
+export function groupedPoints<T extends { id: string }>(points: T[]): { id: string; title: string; about: string; points: T[] }[] {
+    const named = new Set(SETTINGS_GROUPS.flatMap(g => g.members));
+    const byId = new Map(points.map(p => [p.id, p]));
+    const groups = SETTINGS_GROUPS.map(g => ({ id: g.id, title: g.title, about: g.about, points: g.members.map(id => byId.get(id)).filter((p): p is T => !!p) }));
+    const rest = points.filter(p => !named.has(p.id));
+    if (rest.length) groups.push({ id: 'group-other', title: 'Other add-ons', about: 'Add-ons with no group of their own (one an application adds).', points: rest });
+    return groups.filter(g => g.points.length);
+}
+
 export const INTEGRATION_POINTS: IntegrationPoint[] = [
     {
         id: 'contract', title: "The application's contract",

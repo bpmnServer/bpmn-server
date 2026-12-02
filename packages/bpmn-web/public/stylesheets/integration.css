@@ -1,4 +1,6 @@
 /* The Settings page (views/dashboards/integration.pug): the overview's cards, and a point's page */
+.integration-tag { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 8px; background: #eef2f7; color: #52575f; font-size: 11px; font-weight: 500; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+.integration-group-about { margin: -6px 0 10px; }
 .integration-group { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #52575f; margin: 8px 0 10px; }
 .integration-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .integration-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: #fff; border: 1px solid #dce4ec; border-radius: 10px; color: #1f2937; text-decoration: none; }

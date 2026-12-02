@@ -9,6 +9,9 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Changed
+- **Settings, by subject**: the overview groups the server's areas with the add-ons that go with them (The application;
+  Resources and access; Modeling), an add-on's card tagged as one; it was the server's areas, then all the add-ons. The
+  groups: `SETTINGS_GROUPS` in routes/integration.ts; an add-on not named there is under Other add-ons.
 - **The add-ons are bpmn-web's** (moved from bpmn-server; docs/design/add-ons.md, the decision of 2026-12-01): `src/addons/`, exported from bpmn-web's entry, given to the engine by `webConfiguration` (`addOns`: those `app-config.json` names, every one without it; `addOnManifests`). An engine started in its own process from that configuration gets them too.
 
 ### Changed (breaking)
@@ -164,6 +167,12 @@ and here
   `routes/zip.ts`, `planExport` and `previewImport` are exported. Test: `apps/testSampleApp/test/web/model-package.test.mjs`.
 
 ### Fixed
+- **Messaging: an entry left `sending` (or, in the inbox, `processing`) by a restart is taken again**: taking one holds it
+  for a lease (its `nextAt` five minutes ahead), and the dispatcher takes those whose lease is over; it took only `pending`
+  and `failed`, so a server that stopped mid-send left the entry behind for good.
+- **The Policies' assignment says it replaces the built-in narrowing of reads** (`context.replacesNarrowing`, bpmn-server's
+  `pre-query` fix): what each user sees with the Policies on is as before.
+- **/api2's document gives its own version**, `2 (frozen at 3.6)`, not one that read as the server's.
 - **A term the application answers, compared (`@creditLimit >= ${data.amount}`)**: in a policy's tests, or with no
   application service, the resource's own attribute is compared; it was matched for equality, so no one qualified.
 - **Turning one add-on on or off no longer turns on those that are off until named** (Messaging, Interaction endpoints,

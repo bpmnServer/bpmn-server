@@ -460,6 +460,7 @@ mixin card(p)
       h2
         +onIcon(p.addOnState)
         a(href='/dashboard/settings/' + p.id)= p.title
+        span.integration-tag add-on
       p.integration-brief= p.brief || p.about
       +usedBy(p.addOnState.models)
       .integration-card-links
@@ -551,7 +552,7 @@ block intro
     if point.docs
       p: a.integration-docs(href=point.docs, target='_blank', rel='noopener') About this add-on ↗
   else
-    p.dash-intro How the server is set up: its own areas, then each add-on's. Each area says what is in place; open one to set it up.
+    p.dash-intro How the server is set up, by subject: the application, resources and access, modeling. Each card says what is in place; open one to set it up.
     p.dash-muted #{isAdmin ? 'You change every setting' : 'You change the settings marked "designers too"; an administrator the others'}. They are saved to #[code= envFile] and apply when the server restarts.
   if separateEngine
     p.dash-intro The engine runs separately (ENGINE_AT): copy a change to its .env too.
@@ -619,18 +620,17 @@ block dash
           if i < points.length - 1
             | &nbsp;·&nbsp;
   else
-    //- the overview: the server's areas, then the add-ons' (each its own area), each in a few words
-    h2.integration-group Server
-    .integration-overview
-      each p in points.filter(p => !p.addOn)
-        +card(p)
-    h2.integration-group#add-ons Add-ons
-    p.dash-muted What is built on the engine, each turned on when it's needed#{isAdmin ? '' : ' (an administrator turns them on and off)'}. On or off is saved to #[code= appConfigFile] and applies when the server restarts.
+    //- the overview, by subject (routes/integration.ts, SETTINGS_GROUPS): the server's areas and the add-ons that go
+    //- with them side by side, each in a few words; an add-on's card says it is one, and whether it is on
+    p.dash-muted#add-ons Cards marked #[span.integration-tag add-on] are built on the engine, each turned on when it's needed#{isAdmin ? '' : ' (an administrator turns them on and off)'}. On or off is saved to #[code= appConfigFile] and applies when the server restarts.
     if addOns.length && addOns[0].problem
       p.integration-attention= addOns[0].problem
-    .integration-overview
-      each p in points.filter(p => p.addOn)
-        +card(p)
+    each g in groups
+      h2.integration-group(id=g.id)= g.title
+      p.dash-muted.integration-group-about= g.about
+      .integration-overview
+        each p in g.points
+          +card(p)
     if isAdmin
       section.dash-card.wide#restart
         h2 Restart
