@@ -85,7 +85,7 @@ was registered, without knowing whose it is.
   (`addOns.addSaveTrigger`, from the communication work: [communication-interaction.md](communication-interaction.md)
   §8), on a store with transactions only (MongoDB on a replica set); the Messaging add-on writes its outbox in one. The
   engine's own outbox of what happened, designed for every store, is written around the save instead: staged, saved,
-  numbered ([outbox.md](outbox.md), not built). Rule 6 is about events; a hook's failure is the
+  numbered ([outbox.md](outbox.md), superseded: the one Outbox is the host's, the Messaging add-on). Rule 6 is about events; a hook's failure is the
   operation's.
 * **Where they are today, and where they go.** *Done in 3.8: every add-on is in `packages/bpmn-web/src/addons/` (Policies,
   Labels, Forms, Modeling, AI, Messaging, Interaction Endpoints, Item Sync) and the engine has none
