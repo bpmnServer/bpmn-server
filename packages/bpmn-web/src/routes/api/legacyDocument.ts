@@ -35,7 +35,8 @@ export function deprecate(doc, origin: string) {
     for (const operations of Object.values<any>(doc.paths ?? {}))
         for (const operation of Object.values<any>(operations))
             if (operation && typeof operation === 'object') operation.deprecated = true;
-    doc.info = { ...doc.info, title: `${doc.info?.title ?? 'API'} v2 (deprecated)`,
+    // its version is the API's, 2, as it was frozen (3.6), not the server's
+    doc.info = { ...doc.info, title: `${doc.info?.title ?? 'API'} v2 (deprecated)`, version: '2 (frozen at 3.6)',
         description: `Deprecated: fixes only, until it goes. The API is ${origin}/api/v3 (its document: ${origin}/api/v3/openapi.json). ${doc.info?.description ?? ''}` };
     return doc;
 }

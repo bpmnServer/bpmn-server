@@ -56,6 +56,12 @@ export interface IContext {
     field?: string;
     /** kind query, pre-action: the conditions listeners added (ANDed), the action */
     conditions?: Record<string, any>[];
+    /**
+     * kind query: a listener that says who sees what in place of the built-in narrowing (the tasks offered to the user,
+     * what they started) sets it, with its own condition (the Policies' assignment). Unset, the built-in narrowing holds
+     * and the conditions narrow it further: a listener that only watches, or adds a condition, never widens a query.
+     */
+    replacesNarrowing?: boolean;
     action?: string;
     /** the application's functions */
     appServices?: any;

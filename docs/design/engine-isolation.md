@@ -3,6 +3,14 @@
 Status: built in 3.7 (2026-11-11), but for step 6 (the console on the API), left for later. The Fable Review, H3; [multi-app-tenants.md](multi-app-tenants.md) §10 step 3, brought
 before tenants. Related: [architecture.md](../docs/architecture.md) (Isolation), `server/LaunchedServer.ts`.
 
+**Known limitation (as of 3.8, review of 2026-12-02):** with the engine elsewhere the host writes nothing of the engine's, but
+it still reaches the engine's database itself: it reads cases, tasks and models through read-only views of the engine's
+store (`LaunchedServer.dataStore`, `definitions`, `connectors`), and keeps its own users, sessions and API tokens in that same
+store (`LaunchedServer.documentStore`, `app.ts`'s `useUserStore`). So a separate engine still needs the database's address
+and read rights on the host; the host needs no write rights on the engine's collections, and no `SECRETS_KEY` (a connector's
+key is the engine's). Taking the host off the engine's database (its reads through the engine's API, its users and tokens in
+a store of its own) is part of the multi-tenant work ([multi-app-tenants.md](multi-app-tenants.md)).
+
 ## 1. Why
 
 `architecture.md` says the host "writes only through the engine", and that the engine, in a process of its own

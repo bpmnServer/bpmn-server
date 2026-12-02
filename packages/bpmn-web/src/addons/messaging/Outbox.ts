@@ -44,6 +44,13 @@ export function storeOf(server: any): { store: any; database: string } {
 export const maxAttempts = () => Number(process.env.OUTBOX_MAX_ATTEMPTS) > 0 ? Number(process.env.OUTBOX_MAX_ATTEMPTS) : 8;
 export const pollSeconds = () => Number(process.env.OUTBOX_POLL_SECONDS) > 0 ? Number(process.env.OUTBOX_POLL_SECONDS) : 5;
 /** The delay before the next attempt: 1 minute, 5, 30, two hours, twelve hours (then every twelve). */
+/**
+ * How long an entry being sent (or applied, the inbox's) is held by whoever took it: its nextAt moves this far ahead. A
+ * server that stops part way (a restart, a crash) leaves it `sending`; once the lease is over it is due again, and its
+ * attempt counted, so an entry is never left behind for good (docs/design/communication-interaction.md §4).
+ */
+export const LEASE_MS = 5 * 60_000;
+export const leaseEnd = () => new Date(Date.now() + LEASE_MS).toISOString();
 export const backoffMs = (attempts: number) => [1, 5, 30, 120, 720][Math.min(Math.max(attempts, 1), 5) - 1] * 60_000;
 
 /** The entries noted while an execution runs, written by the save trigger of that execution. */
@@ -131,7 +138,8 @@ export class Dispatcher {
         try {
             const { store, database } = storeOf(this.server);
             const due: OutboxEntry[] = await store.find(database, OUTBOX_COLLECTION,
-                { status: { $in: ['pending', 'failed'] }, nextAt: { $lte: new Date().toISOString() } }, null, { nextAt: 1 }, limit);
+                // `sending` too: one whose lease is over (its server stopped part way)
+                { status: { $in: ['pending', 'failed', 'sending'] }, nextAt: { $lte: new Date().toISOString() } }, null, { nextAt: 1 }, limit);
             for (const entry of due.slice(0, limit)) {
                 if (this.server.shuttingDown) break;
                 const locker = this.server.dataStore?.locker;
@@ -153,7 +161,7 @@ export class Dispatcher {
         const keep = (set: Record<string, any>) => store.update(database, OUTBOX_COLLECTION, { id: entry.id }, { $set: set });
         try {
             if (!adapter) throw new Error(`No adapter '${entry.adapter}' to deliver with`);
-            await keep({ status: 'sending', attempts });
+            await keep({ status: 'sending', attempts, nextAt: leaseEnd() });
             // the delivery continues the trace of the request that made the entry
             const trace = correlationFrom(entry.correlationId ? { 'x-correlation-id': entry.correlationId } : {});
             await runWithCorrelation(trace, () => adapter.deliver({ id: entry.id, key: entry.key, kind: entry.kind, target: entry.target, payload: entry.payload, headers: entry.headers }, { server: this.server }));

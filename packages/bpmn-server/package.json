@@ -12,7 +12,7 @@
   "scripts": {
     "build": "tsc --build",
     "dev": "tsc --build --watch",
-    "test": "node --test \"test/*.test.mjs\"",
+    "test": "node --test --test-concurrency=8 \"test/*.test.mjs\"",
     "template": "node scripts/template.mjs",
     "prepack": "npm run build && npm run template",
     "postpack": "node -e \"const fs=require('fs');fs.rmSync('templates/app',{recursive:true,force:true});fs.rmSync('templates/settings.schema.json',{force:true})\"",

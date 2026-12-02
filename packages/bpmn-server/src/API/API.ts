@@ -95,11 +95,14 @@ class APIComponent {
         // nothing listens (the policies' add-ons off): the built-in narrowing, the tasks offered to them
         if (!listensTo(this.server, 'pre-query')) return user[method](query);
         // the tenant, administrators and security turned off: the user's own rules, with no narrowing of theirs
-        const base = user[method](query, []);
+        const base = user[method]({ ...query }, []);
         if ((user as any).securityBypassed || user.isAdmin() || kind === 'deleteInstances') return base;
         const context = queryContext(kind, user, base);
         await fireApiEvent(this.server, 'pre-query', context);
-        return narrowed(base, context.conditions);
+        // the built-in narrowing holds unless a listener says who sees what in its place (replacesNarrowing): a listener
+        // that only watches, or adds a condition, narrows further and never widens
+        const start = context.replacesNarrowing ? base : user[method]({ ...query });
+        return narrowed(start, context.conditions);
     }
 
     /**

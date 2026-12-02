@@ -215,6 +215,28 @@ test('the dispatcher delivers a webhook with the entry\'s key, signed, and marks
     finally { delete process.env.OUTBOX_WEBHOOK_SECRET; await target.close(); }
 });
 
+test('an entry left `sending` by a server that stopped part way is sent once its lease is over, not before', async () => {
+    const target = await hook();
+    try {
+        const { server, store } = await serverWith({ contract: { messages: [{ id: 'leaveApproved', to: { webhook: target.url } }] } });
+        await server.engine.start('Notify', { days: 3 }, null, 'ann');
+        let [entry] = await outbox(store);
+        // a dispatcher took it and stopped (a restart): `sending`, held for its lease
+        await store.update(DB, OUTBOX_COLLECTION, { id: entry.id }, { $set: { status: 'sending', attempts: 1, nextAt: new Date(Date.now() + 60_000).toISOString() } });
+        const dispatcher = new Dispatcher(server);
+        assert.equal(await dispatcher.tick(), 0, 'held while its lease runs');
+        // the lease over: due again, and sent
+        await store.update(DB, OUTBOX_COLLECTION, { id: entry.id }, { $set: { nextAt: new Date(0).toISOString() } });
+        assert.equal(await dispatcher.tick(), 1);
+        [entry] = await outbox(store);
+        assert.equal(entry.status, 'sent');
+        assert.equal(entry.attempts, 2, 'the stopped attempt counted');
+        assert.equal(target.received.length, 1);
+        await server.shutdown();
+    }
+    finally { await target.close(); }
+});
+
 test('a failed delivery is tried again later, then given up (dead); Retry and Discard', async () => {
     const target = await hook(() => 500);
     process.env.OUTBOX_MAX_ATTEMPTS = '2';
@@ -283,6 +305,21 @@ test('the processor applies an entry as the person it is for; it is marked done 
     assert.ok(instance, 'started');
     assert.equal(instance.data.days, 4);
     assert.equal(entry.result?.instanceId, instance.id, 'marked in the save of the instance it started');
+    await server.shutdown();
+});
+
+test('an inbox entry left `processing` by a server that stopped part way is applied once its lease is over', async () => {
+    const { server, store } = await serverWith();
+    await receiver(server)({ source: 'crm', externalId: 'evt-lease', type: 'start', target: 'Leave', payload: { days: 2 }, actsAs: { userName: 'ann' } });
+    let [entry] = await inbox(store);
+    await store.update(DB, INBOX_COLLECTION, { id: entry.id }, { $set: { status: 'processing', attempts: 1, nextAt: new Date(Date.now() + 60_000).toISOString() } });
+    const processor = new InboxProcessor(server);
+    assert.equal(await processor.tick(), 0, 'held while its lease runs');
+    await store.update(DB, INBOX_COLLECTION, { id: entry.id }, { $set: { nextAt: new Date(0).toISOString() } });
+    assert.equal(await processor.tick(), 1);
+    [entry] = await inbox(store);
+    assert.equal(entry.status, 'done');
+    assert.equal((await server.dataStore.findInstances({ name: 'Leave' }, 'full')).length, 1, 'started once');
     await server.shutdown();
 });
 

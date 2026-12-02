@@ -11,7 +11,7 @@ import { DuplicateKeyError } from 'bpmn-server';
 import type { IDocumentTransaction } from 'bpmn-server';
 import type { IncomingMessage, IncomingReceipt } from 'bpmn-server';
 import { correlationFrom, runWithCorrelation } from 'bpmn-server';
-import { backoffMs, maxAttempts, pollSeconds, storeOf } from './Outbox.js';
+import { backoffMs, leaseEnd, maxAttempts, pollSeconds, storeOf } from './Outbox.js';
 
 export const INBOX_COLLECTION = 'wf_inbox';
 export type InboxStatus = 'received' | 'processing' | 'done' | 'failed' | 'dead';
@@ -98,7 +98,8 @@ export class InboxProcessor {
         try {
             const { store, database } = storeOf(this.server);
             const due: InboxEntry[] = await store.find(database, INBOX_COLLECTION,
-                { status: { $in: ['received', 'failed'] }, nextAt: { $lte: new Date().toISOString() } }, null, { nextAt: 1 }, limit);
+                // `processing` too: one whose lease is over (its server stopped part way; Outbox.ts LEASE_MS)
+                { status: { $in: ['received', 'failed', 'processing'] }, nextAt: { $lte: new Date().toISOString() } }, null, { nextAt: 1 }, limit);
             for (const entry of due.slice(0, limit)) {
                 if (this.server.shuttingDown) break;
                 const locker = this.server.dataStore?.locker;
@@ -131,7 +132,7 @@ export class InboxProcessor {
         const attempts = (entry.attempts ?? 0) + 1;
         const keep = (set: Record<string, any>) => store.update(database, INBOX_COLLECTION, { id: entry.id }, { $set: set });
         try {
-            await keep({ status: 'processing', attempts });
+            await keep({ status: 'processing', attempts, nextAt: leaseEnd() });
             const trace = correlationFrom(entry.correlationId ? { 'x-correlation-id': entry.correlationId } : {});
             const accepted = await runWithCorrelation(trace, () => applying.run({ id: entry.id }, () => this.call(entry)));
             if (accepted) {

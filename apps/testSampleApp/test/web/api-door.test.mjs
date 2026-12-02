@@ -85,5 +85,6 @@ test('/api has an OpenAPI document of its routes, each deprecated; /api2\'s is m
   assert.ok(Object.values(v1.body.paths).every(ops => Object.values(ops).every(op => op.deprecated)));
   const v2 = await web.client().get('/api2/openapi.json');
   assert.match(v2.body.info.title, /deprecated/);
+  assert.equal(v2.body.info.version, '2 (frozen at 3.6)', "the API's version, not the server's");
   assert.ok(Object.values(v2.body.paths).every(ops => Object.values(ops).every(op => op.deprecated)));
 });

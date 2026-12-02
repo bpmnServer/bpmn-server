@@ -127,8 +127,11 @@ export const assignmentAddOn: IAddOn = {
         // what each user sees (the API's pre-query): the tasks offered to them, the processes they may start
         server.listener.on?.('pre-query', (context) => {
             const kind = context?.source?.query;
-            if (kind === 'instances' || kind === 'items' || kind === 'startEvents')
+            if (kind === 'instances' || kind === 'items' || kind === 'startEvents') {
+                // in place of the built-in narrowing: lanes as groups, roles (API.qualify)
+                context.replacesNarrowing = true;
                 context.conditions.push(assignmentFilter.filter(kind, context.user, {}));
+            }
         });
         server.registrations.addDecisionLookup((ref, folder) => {
             const name = /^(.+)\.policy$/.exec(ref)?.[1];

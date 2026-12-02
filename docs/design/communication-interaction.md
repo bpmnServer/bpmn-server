@@ -81,11 +81,13 @@ application's decisions live:
 A message with no route is delivered to `issueMessage` as today and kept in the outbox as `dead` with the reason, so a wrong
 name is seen, not dropped. (Open question Q2: whether routing belongs in the contract or in code.)
 
-**Dispatcher.** One loop in the host process: take entries with `status` pending or failed and `nextAt <= now`, **claim** each
+**Dispatcher.** One loop in the host process: take entries with `status` pending, failed or sending (a lease over) and `nextAt <= now`, **claim** each
 through the lock port (`outbox:<id>`; a claim goes stale, so a dispatcher that died mid-send is retried, as a timer is), call the
 adapter, then mark `sent`, or `failed` with `nextAt` set by exponential backoff (1 min, 5, 30, 2 h, 12 h), or `dead` after
 `OUTBOX_MAX_ATTEMPTS` (default 8). Several servers may run dispatchers: the claim keeps an entry to one. On start-up the loop
-simply starts; an entry left `sending` by a restart is picked up when its claim goes stale. That is "recovery following restart".
+simply starts. Taking an entry holds it for a lease (`sending`, its `nextAt` five minutes ahead); an entry left `sending` by a
+restart or a crash is due again once its lease is over, its attempt counted, so it is never left behind for good. The inbox's
+`processing` is the same. That is "recovery following restart".
 
 **Adapters** are `{ name, deliver(entry): Promise<void> }`, throwing to retry. In the box: `connector` (a connector's operation: the
 auth, timeouts and the key store already exist), `webhook` (POST JSON, signed `X-OWF-Signature: HMAC-SHA256(secret, body)`),

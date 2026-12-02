@@ -98,6 +98,34 @@ test('pre-query: a listener\'s conditions narrow the API\'s reads; pre-action: a
   await assert.rejects(() => api.engine.invoke({ id: a.instance.id, 'items.id': review.id }, {}, ann), /not ann/);
 });
 
+test('pre-query: a listener that only watches never widens a read; one that replaces the built-in narrowing says so', async (t) => {
+  // the engine alone: only this test's listeners
+  const server = await serverWith(t, { look: async () => ({}) }, { addOns: () => [] });
+  const api = new BPMNAPI(server);
+  const ann = new SecureUser({ userName: 'ann', userGroups: ['staff'] }, { enforceSecurity: true });
+  await server.engine.start('Svc', { region: 'east' });
+  // the query the store is asked: the built-in narrowing is the user's $or (the tasks offered to them)
+  const asked = [];
+  const find = server.dataStore.findInstances.bind(server.dataStore);
+  server.dataStore.findInstances = (query, ...rest) => { asked.push(JSON.stringify(query)); return find(query, ...rest); };
+  const lastQuery = async () => { await api.data.findInstances({ name: 'Svc' }, ann); return asked.at(-1); };
+  const builtIn = await lastQuery();
+  assert.match(builtIn, /items\.candidateGroups/, 'no listener: the built-in narrowing');
+  // a listener that watches (a monitor) adds nothing: the built-in narrowing still holds
+  server.listener.on('pre-query', () => { });
+  assert.match(await lastQuery(), /items\.candidateGroups/, 'not widened by a listener that only watches');
+  // a condition added: the built-in narrowing and the condition, both
+  server.listener.on('pre-query', (context) => { context.conditions.push({ 'data.region': 'east' }); });
+  const both = await lastQuery();
+  assert.match(both, /items\.candidateGroups/);
+  assert.match(both, /data\.region/);
+  // one that says who sees what in place of it (the Policies' assignment): its own narrowing, not the built-in one
+  server.listener.on('pre-query', (context) => { context.replacesNarrowing = true; });
+  const replaced = await lastQuery();
+  assert.doesNotMatch(replaced, /items\.candidateGroups/);
+  assert.match(replaced, /data\.region/);
+});
+
 test('narrowed: conditions all hold, a key said twice kept both ways', () => {
   assert.deepEqual(narrowed({ name: 'A' }, [{ status: 'wait' }]), { name: 'A', status: 'wait' });
   assert.deepEqual(narrowed({ $or: [{ a: 1 }] }, [{ $or: [{ b: 2 }] }]), { $and: [{ $or: [{ a: 1 }] }, { $or: [{ b: 2 }] }] });
