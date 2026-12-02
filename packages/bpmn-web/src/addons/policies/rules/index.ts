@@ -29,6 +29,7 @@ export * from './requests.js';
 export * from './notation.js';
 export * from './vocabulary.js';
 export * from './complete.js';
+export * from './compiled.js';
 
 // part of the Policies add-on (../addon.json): its own manifest kept for what named it before 3.8
 const manifest = { name: 'rules', title: 'Work Rules', brief: 'What happens to work, in plain English.', description: 'The rules of the Policies add-on.', docs: 'add-ons/policies/', attributes: ['owf:policy'], settings: [] };

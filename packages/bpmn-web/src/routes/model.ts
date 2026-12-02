@@ -12,7 +12,7 @@ import { layoutModel } from './layout.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 
 import { attachingModels, notationLines } from './policyView.js';
-import { vocabularyOf, vocabularyTree, requestTerm, completionsAt, CONNECTIVES } from '../index.js';
+import { vocabularyOf, vocabularyTree, requestTerm, completionsAt, compiledPolicy, CONNECTIVES } from '../index.js';
 import { movePolicyFolder, rulePolicyNames, policyFileOf, testRules, compileRules, commonRules, POLICY_POOL } from '../index.js';
 import type { PolicyKind } from '../index.js';
 import { BPMNServer, BPMNAdminAPI, verifyModel, Definition, policyNames, evaluatePolicy, isExpression, POLICIES_FOLDER, POLICY_FIELDS, SecurityPolicy, SECURITY_FOLDER, decisionContext, actorsOf, NOTIFICATION_FOLDER, notificationPolicyNames } from '../index.js';
@@ -781,6 +781,15 @@ Rule: Who does it
             response.json({ problems: set.problems, rules: set.rules.map(r => r.name), lines: notationLines(text, vocabularyOf(folder, name)) });
         }));
         /** What may come next at a place of the policy: { text, offset }; the options the grammar allows there (complete.ts). */
+        /** The saved policy compiled, as versioned JSON (docs/design/policy-json.md): what runs, for a provider or an engine to read. */
+        router.get('/rules-policy/:policy/compiled', awaitHandlerFactory(async (request, response) => {
+            const name = request.params.policy;
+            if (!isSafeModelName(name)) return response.status(400).json({ error: 'Invalid policy name' });
+            const folder = bpmnServer.configuration.definitionsPath;
+            const file = policyFileOf(folder, name);
+            if (!FS.existsSync(file)) return response.status(404).json({ error: `No ${POLICY_POOL}/${name}.rules` });
+            response.json(compiledPolicy(compileRules(FS.readFileSync(file, 'utf8'), name, commonRules(folder), folder)));
+        }));
         router.post('/rules-policy/:policy/complete', awaitHandlerFactory(async (request, response) => {
             const name = request.params.policy;
             if (!isSafeModelName(name)) return response.status(400).json({ error: 'Invalid policy name' });

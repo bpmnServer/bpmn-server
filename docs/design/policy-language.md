@@ -1,6 +1,6 @@
 # The policy language
 
-**Status:** agreed 2026-12-01; built on the `policies` branch (`packages/bpmn-web/src/addons/policies/rules/notation.ts`, `vocabulary.ts`), the `findResources` contract call not yet. It replaces the plain-English sentences of the first Policies
+**Status:** agreed 2026-12-01; built on the `policies` branch (`packages/bpmn-web/src/addons/policies/rules/notation.ts`, `vocabulary.ts`); who does what at run time: [policy-architecture.md](policy-architecture.md). It replaces the plain-English sentences of the first Policies
 ([docs/docs/add-ons/policies.md](../docs/add-ons/policies.md)) with a notation where every element is marked by what it
 is and who owns it. The worked examples: the artifact *Policy Notation Examples*. This page is the reference the parser,
 the vocabulary, the Design page's viewer and the editor's help are built from.
@@ -209,20 +209,11 @@ warning on its line.
 An unknown construct, resource term, variable or concept is an error on its line. The same registry drives the editor's
 tree, completion and highlighting, the Design page's viewer, and the AI helper.
 
-### Finding resources: `findResources` (to build)
+### Finding resources: `findResources`
 
-Today OWF asks the application for every resource (`people()`) and checks a concept's resource terms itself. An application
-with many resources, or with rules of its own (a license that expires, someone off that day), answers one call instead:
-
-```js
-findResources({ role: 'Technicians',
-  terms: [{ name: 'skills', includes: 'gas boiler' }, { name: 'licensedStates', includes: 'TX' }],
-  availableAt: '2026-12-02T09:00', limit: 50 })
-// → [{ name: 'tom', workload: 3 }, { name: 'rosa', workload: 5 }]   (and, for the Rationale: { name: 'ana', notBecause: 'licensedStates does not include TX' })
-```
-
-OWF keeps the choice: `<prefer previous handler>`, `<fewest open tasks>` (its own open tasks with the application's
-`workload`), and the Rationale. Without `findResources`, `people()` and the terms' services, as now.
+An application with many resources finds who may qualify itself, applying the terms it can in its own query; OWF checks
+the rest and chooses. See [policy-architecture.md](policy-architecture.md) §3. A lookup that fails is not "no one"
+(§2 there).
 
 ## 8. What happens exactly
 

@@ -43,7 +43,8 @@ export function readableDate(d: Date): string {
 }
 /** What happened, for a reader: its rule apart, its dates readable. */
 function stepOf(h: { at: Date; outcome?: Outcome; text: string; why: string[]; message?: string }, numbers: Map<string, number>): RulesTestStep {
-    const named = /\s*\(rule "([^"]+)"([^)]*)\)/.exec(h.text);
+    // the rule's parenthesis ends the line (describe): what is before it may hold its own
+    const named = /\s*\(rule "([^"]+)"(.*)\)$/.exec(h.text);
     const rule = h.outcome?.rule?.name ?? named?.[1] ?? null;
     const extra = named?.[2]?.replace(/^[,;]\s*/, '').trim();
     const did = (named ? h.text.replace(named[0], '') : h.text)
@@ -126,6 +127,11 @@ class World {
     lastPassage: [number, number] | null = null;
     trace = new Set<string>();
     count = 0;
+    /** what does not answer: the directory, a manager lookup, a term's service (by name) */
+    down = new Set<string>();
+    /** the terms the application's findResources applies (a test's), and what it was asked */
+    finds: string[] | null = null;
+    asked: any[] = [];
     answer: RequestAnswer | null = null;
     startItem = 'start-1';
     constructor(public sets: RuleSet[], public decisionsFolder: string | null) { }
@@ -135,7 +141,18 @@ class World {
             sets: this.sets, case: this.case, task, now: this.now, decisionsFolder: this.decisionsFolder, trace: this.trace, worked: new Map(),
             failures: undefined, asker,
             directory: {
-                people: () => this.people,
+                people: () => { if (this.down.has('directory')) throw new Error('the directory does not answer'); return this.people; },
+                managerOf: (name: string) => { if (this.down.has('directory')) throw new Error('the directory does not answer'); return this.people.find(p => same(p.name, name))?.manager ?? null; },
+                ...(this.finds ? { findResources: (request: any) => {
+                    this.asked.push(request);
+                    const applied = request.terms.filter((t: any) => this.finds!.some(f => same(f, t.term)));
+                    const holds = (p: any, t: any) => listOf(p[t.field ?? t.term]).some(v => same(v, t.value));
+                    return { resources: this.people.filter(p => applied.every((t: any) => holds(p, t))), applied: applied.map((t: any) => t.term) };
+                } } : {}),
+                ...(this.down.size ? { predicate: (service: string, name: string, value: any) => {
+                    if (this.down.has(service.toLowerCase()) || this.down.has('directory')) throw new Error(`${service} does not answer`);
+                    return listOf((this.people.find(p => same(p.name, name)) as any)?.[service]).some(v => same(v, value));
+                } } : {}),
                 openTasks: name => (Number(this.people.find(p => same(p.name, name))?.openTasks) || 0)
                     + this.case.tasks.filter(t => t.status === 'wait' && same(t.assignee, name)).length,
             },
@@ -278,6 +295,10 @@ async function runScenario(world: World, steps: Step[], failures: string[], chec
         try {
             // ---- Given
             if (/^the people:?$/i.test(text)) { world.people = peopleOf(step.table ?? []); continue; }
+            // a lookup that fails: the directory is down, the service "isLicensedIn" is down
+            if ((m = /^the (directory|service "([^"]+)") is down$/i.exec(text))) { world.down.add((m[2] ?? 'directory').toLowerCase()); continue; }
+            // the application finds resources itself, applying these terms in its query: by "groups", "licensedStates"
+            if ((m = /^the application finds resources by (.+)$/i.exec(text))) { world.finds = names(m[1]); continue; }
             if (/^the working hours are /i.test(text)) continue; // the business calendar is future: working days are Monday to Friday
             if (/^an? (?:case|task):?$/i.test(text) && step.table) {
                 const [header, row] = step.table;

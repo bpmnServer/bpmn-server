@@ -32,6 +32,31 @@ export interface Person {
 }
 
 /** Where the rules learn about people: the application's (appServices.people), or a test's table. */
+/**
+ * A lookup that failed: the directory, a manager, a term's service did not answer. Not "no one": a rule that needs it
+ * does not act (its fallback neither), and the Rationale says what failed; a request it would answer is denied.
+ */
+export class LookupFailed extends Error {
+    constructor(what: string, cause?: any) { super(`${what} failed${cause ? `: ${cause?.message ?? cause}` : ''}`); this.name = 'LookupFailed'; }
+}
+const asked = async <T>(what: string, ask: () => T | Promise<T>): Promise<T> => {
+    try { return await ask(); }
+    catch (error) { throw error instanceof LookupFailed ? error : new LookupFailed(what, error); }
+};
+
+/** A term of a qualifier, as the application's findResources receives it: the term, how it compares, the value wanted. */
+export interface TermCondition { term: string; field?: string; service?: string; op: string; value: any }
+/**
+ * What OWF asks the application's findResources (docs/design/policy-architecture.md): the terms a resource must hold,
+ * their values filled in from the case; the preferences, for it to know; the case and the task.
+ */
+export interface FindResourcesRequest { terms: TermCondition[]; preferences: string[]; case: { id: string; process: string; data: Record<string, any> }; task: { id: string; name: string } | null; at: string }
+/**
+ * What it answers: the resources that may qualify (each with its fields, or a name), and the terms it applied in its own
+ * query. OWF checks the others on each, then ranks and chooses. It must not leave out a resource that qualifies.
+ */
+export interface FindResourcesAnswer { resources: (Person | string)[]; applied?: string[] }
+
 export interface Directory {
     people(): Promise<Person[]> | Person[];
     /** how many open tasks a person has (the fewest open tasks); counted by OWF when not given */
@@ -41,6 +66,8 @@ export interface Directory {
     deputyOf?(name: string): Promise<string | null> | string | null;
     /** the application's predicate (vocabulary.ts: a predicate's service): whether the person holds it for the value */
     predicate?(service: string, person: string, value: any): Promise<boolean> | boolean;
+    /** the application finds who may qualify itself (its database, its rules); without it, people() and each term */
+    findResources?(request: FindResourcesRequest): Promise<FindResourcesAnswer> | FindResourcesAnswer;
 }
 
 export interface TaskState {
@@ -465,8 +492,7 @@ function compareOp(a: any, op: string, b: any): boolean {
 // ---- people
 
 async function directoryPeople(scope: Scope): Promise<Person[]> {
-    try { return (await scope.directory.people()) ?? []; }
-    catch { return []; }
+    return (await asked('the directory (people)', () => scope.directory.people())) ?? [];
 }
 
 const periods = (away: Person['away']) => away === true ? [{ from: new Date(0), to: new Date(8.64e15) }]
@@ -491,8 +517,7 @@ async function relationOf(user: string, rel: 'manager' | 'deputy', scope: Scope)
     const known = rel === 'manager' ? person?.manager : person?.deputy;
     if (known) return known;
     const ask = rel === 'manager' ? scope.directory.managerOf : scope.directory.deputyOf;
-    try { return typeof ask === 'function' ? ((await ask.call(scope.directory, user)) ?? null) : null; }
-    catch { return null; }
+    return typeof ask === 'function' ? ((await asked(`${rel === 'manager' ? 'managerOf' : 'deputyOf'}(${user})`, () => ask.call(scope.directory, user))) ?? null) : null;
 }
 
 async function personOf(spec: PeopleSpec, scope: Scope): Promise<Who> {
@@ -614,7 +639,7 @@ async function meets(person: Person, criterion: Criterion, scope: Scope): Promis
         case 'predicate': {
             const wanted = await valueOf(criterion.v, scope);
             if (criterion.service && typeof scope.directory.predicate === 'function')
-                return !!(await scope.directory.predicate(criterion.service, person.name, wanted));
+                return !!(await asked(`the service ${criterion.service}`, () => scope.directory.predicate!(criterion.service, person.name, wanted)));
             return criterion.attribute ? listOf(person[criterion.attribute]).some(v => same(v, wanted)) : false;
         }
         default: return true;
@@ -635,9 +660,60 @@ function distance(a: string, b: string): number {
  * The people who meet the criteria, best first: every one of the hard criteria (in, licensed, certified, ...); then the
  * preferences in order; then the fewest open tasks or the nearest. A choosing criterion (fewest, nearest) gives one.
  */
+/** A criterion's term, by the name findResources knows it (null: one OWF checks itself). */
+function termNameOf(criterion: Criterion): string | null {
+    switch (criterion.c) {
+        case 'in': return 'groups';
+        case 'prop': return criterion.prop;
+        case 'predicate': return criterion.name;
+        case 'licensed': return 'licensedStates';
+        case 'knows': return 'skills';
+        case 'speaks': return 'languages';
+        case 'certified': return 'certifications';
+        case 'admitted': return 'admissions';
+        case 'covering': return 'areas';
+        default: return null;
+    }
+}
+
+/** A criterion as findResources receives it: its value filled in; null when OWF checks it itself (or its if does not hold). */
+async function termOf(criterion: Criterion, scope: Scope): Promise<TermCondition | null> {
+    const term = termNameOf(criterion);
+    if (!term) return null;
+    if (criterion.if && !(await holds(criterion.if, scope))) return null;
+    switch (criterion.c) {
+        case 'in': return { term, field: 'groups', op: 'contains', value: fill(criterion.v, scope) };
+        case 'prop': return { term, field: criterion.field, ...(criterion.service ? { service: criterion.service } : {}), op: criterion.op,
+            value: criterion.op === 'given' || criterion.op === 'notGiven' ? null : await valueOf(criterion.v, scope) };
+        case 'predicate': return { term, ...(criterion.attribute ? { field: criterion.attribute } : {}), ...(criterion.service ? { service: criterion.service } : {}), op: 'contains', value: await valueOf(criterion.v, scope) };
+        case 'covering': return { term, field: 'covers', op: 'contains', value: await valueOf((criterion as any).v, scope) };
+        default: return { term, field: LIST_ATTRIBUTE[criterion.c], op: 'contains', value: await valueOf((criterion as any).v, scope) };
+    }
+}
+
+/**
+ * The resources a qualifier is checked against: the application's findResources when it has one (it may have applied
+ * some terms in its own query: those are not checked again), else everyone people() gives.
+ */
+async function candidatesOf(hard: Criterion[], ordering: Criterion[], scope: Scope): Promise<{ people: Person[]; applied: Set<string> }> {
+    const find = scope.directory.findResources;
+    if (typeof find !== 'function') return { people: await directoryPeople(scope), applied: new Set() };
+    const terms = (await Promise.all(hard.map(c => termOf(c, scope)))).filter((t): t is TermCondition => !!t);
+    const request: FindResourcesRequest = { terms, preferences: ordering.map(c => c.c), at: scope.now.toISOString(),
+        case: { id: scope.case.id, process: scope.case.process, data: scope.case.data ?? {} }, task: scope.task ? { id: scope.task.id, name: scope.task.name } : null };
+    const answer = await asked('the application (findResources)', () => find.call(scope.directory, request));
+    const people = (answer?.resources ?? []).map(r => typeof r === 'string' ? { name: r } as Person : r);
+    // only terms it was asked: one it names that was not asked is not taken as applied
+    const asked_ = new Set(terms.map(t => t.term));
+    const applied = new Set<string>((answer?.applied ?? []).filter((t: string) => asked_.has(t)));
+    scope.reasons?.push(`found by the application: ${people.length} candidate${people.length === 1 ? '' : 's'}${applied.size ? `, by ${[...applied].join(', ')}` : ''}`);
+    return { people, applied };
+}
+
 export async function choose(criteria: Criterion[], scope: Scope): Promise<string[]> {
-    const people = await directoryPeople(scope);
-    const hard = criteria.filter(c => !ORDERING.has(c.c));
+    const { people, applied } = await candidatesOf(criteria.filter(c => !ORDERING.has(c.c)), criteria.filter(c => ORDERING.has(c.c)), scope);
+    // the terms the application applied are not checked again
+    const hard = criteria.filter(c => !ORDERING.has(c.c) && !(termNameOf(c) && applied.has(termNameOf(c)!)));
     const matching: Person[] = [];
     const left: string[] = [];
     for (const person of people) {
@@ -686,7 +762,7 @@ export async function choose(criteria: Criterion[], scope: Scope): Promise<strin
  * service, the resource's own attribute of that name answers (made-up resources say what they have).
  */
 async function answers(service: string, field: string, name: string, value: any, scope: Scope, person?: Person): Promise<boolean> {
-    if (typeof scope.directory.predicate === 'function') return !!(await scope.directory.predicate(service, name, value));
+    if (typeof scope.directory.predicate === 'function') return !!(await asked(`the service ${service}`, () => scope.directory.predicate!(service, name, value)));
     const who = person ?? (await directoryPeople(scope)).find(p => same(p.name, name));
     return listOf(who?.[field] ?? who?.[service]).some(v => same(v, value));
 }

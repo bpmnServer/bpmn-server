@@ -199,6 +199,8 @@ export function directoryOf(server: any, services: any): Directory {
             if (typeof services?.[service] !== 'function') throw new Error(`the application has no service ${service} (a predicate of its vocabulary)`);
             return !!(await services[service](person, value));
         },
+        // the application finds who may qualify itself (its query): appServices.findResources(request)
+        ...(typeof services?.findResources === 'function' ? { findResources: (request: any) => services.findResources(request) } : {}),
         openTasks: async (name: string) => {
             try { return (await server.dataStore.findItems({ 'items.assignee': name, 'items.status': 'wait' })).filter((i: any) => i.assignee === name && i.status === 'wait').length; }
             catch { return 0; }

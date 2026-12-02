@@ -169,3 +169,125 @@ test('KISS: on <event>[, <event>], if … and …, then … and …; a rule for 
     // Then, If in any case: the same keywords
     assert.deepEqual(compileRules(policy(`Rule: R\n  On <task created>\n    If \${data.days} > 1\n      Then <assign> to role "HR"\n      And <set priority> to "high"`), 'P').problems, []);
 });
+
+test('a lookup that fails is not "no one": the rule does not act, its fallback neither; a request it would answer is denied', async () => {
+    const rules = `Policy: P
+
+Definitions:
+  - 'approver' : the @manager-of \${actors.requestor}
+  - 'tech' : a resource whose @groups includes "Techs" and @licensedStates includes \${data.state}
+
+Rule: Who approves
+  on <task created>
+    then <assign> to the 'approver'
+      or to role "HR" if there is none
+
+Rule: Only a tech completes it
+  on <completion requested>
+    if \${user} is not a 'tech'
+      then <deny>
+`;
+    const people = `    Given the people:
+      | name | groups | manager | licensed in |
+      | Ann  | Staff  | Bob     |             |
+      | Bob  | Techs  |         | TX          |
+`;
+    const feature = `Feature: P
+  Scenario: The directory answers
+${people}    And a task with "actors.requestor" = "Ann" and "state" = "TX"
+    When the task is created
+    Then it is assigned to "Bob"
+    And "Bob" asks to complete the task
+    Then ?
+
+  Scenario: The directory is down
+${people}    And the directory is down
+    And a task with "actors.requestor" = "Ann" and "state" = "TX"
+    When the task is created
+    Then ?
+    And "Bob" asks to complete the task
+    Then it is denied
+`;
+    const [up, down] = (await testRules({ rules, feature, file: 'P' })).scenarios;
+    assert.ok(up.passed, JSON.stringify(up.failures));
+    assert.ok(!up.proposals[0].steps.includes('it is denied'), 'Bob is a tech: not denied when the directory answers');
+    assert.ok(down.passed, JSON.stringify(down.failures));
+    const said = down.steps.map(st => st.did).join(' | ');
+    assert.match(said, /(^| \| )not done: the directory \(people\) failed: the directory does not answer( \||$)/, said);
+    assert.doesNotMatch(said, /assigned to HR|offered to HR/, 'the fallback is for no one found, not for a failure');
+    assert.ok(!down.proposals[0].steps.some(st => /assigned|offered/.test(st)), 'no one has the task');
+    assert.match(down.steps.map(st => st.why.join(' ')).join(' | '), /could not decide: the directory \(people\) failed/);
+});
+
+test('a term answered by a service that fails: not a "no", the rule is not decided', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'owf-down-'));
+    fs.writeFileSync(path.join(dir, 'app-contract.json'), JSON.stringify({ vocabulary: { properties: { insuredFor: { service: 'insuredFor', takes: 'Amount' } } } }));
+    const rules = `Policy: P
+
+Definitions:
+  - 'driver' : a resource whose @insuredFor includes \${data.amount}
+
+Rule: R
+  on <task created>
+    if a 'driver' exists
+      then <assign> to a 'driver'
+    else
+      then <assign> to role "Dispatch"
+`;
+    const feature = `Feature: P
+  Scenario: S
+    Given the people:
+      | name | groups  |
+      | Ann  | Drivers |
+    And the service "insuredFor" is down
+    And a task with "amount" = 100
+    When the task is created
+    Then ?
+`;
+    const [s] = (await testRules({ rules, feature, file: 'P', decisionsFolder: dir })).scenarios;
+    const said = s.steps.map(st => st.did).join(' | ');
+    assert.match(said, /not decided: the service insuredFor failed: insuredFor does not answer/, said);
+    assert.ok(!s.proposals[0].steps.some(st => /Dispatch/.test(st)), 'not sent to the else branch: it was not decided');
+});
+
+test("findResources: the application finds who may qualify by the terms it can query; OWF checks the rest on each, then chooses", async () => {
+    const rules = `Policy: P
+
+Definitions:
+  - 'technician' : a resource whose @groups includes "Techs"
+      and @licensedStates includes \${data.state}
+      and @skills includes \${data.skill}
+
+Rule: R
+  on <task created>
+    then <assign> to a 'technician'
+      <fewest open tasks>
+`;
+    const feature = (finds) => `Feature: P
+  Scenario: S
+    Given the people:
+      | name | groups | licensed in | knows      | open tasks |
+      | Tom  | Techs  | TX          | gas boiler | 4          |
+      | Rosa | Techs  | TX          | gas boiler | 1          |
+      | Lee  | Techs  | TX          | heat pump  | 0          |
+      | Ana  | Techs  | NM          | gas boiler | 0          |
+      | Sam  | Staff  | TX          | gas boiler | 0          |
+${finds}    And a task with "state" = "TX" and "skill" = "gas boiler"
+    When the task is created
+    Then it is assigned to "Rosa"
+`;
+    // without findResources: everyone, each term checked by OWF
+    const [plain] = (await testRules({ rules, feature: feature(''), file: 'P' })).scenarios;
+    assert.ok(plain.passed, JSON.stringify(plain.failures));
+    assert.ok(!plain.steps.some(st => st.why.some(w => /found by the application/.test(w))));
+    // with it: the application applies groups and licensedStates; OWF checks skills on the 3 it gives, and chooses
+    const [found] = (await testRules({ rules, feature: feature('    And the application finds resources by "groups", "licensedStates"\n'), file: 'P' })).scenarios;
+    assert.ok(found.passed, JSON.stringify(found.failures));
+    const why = found.steps.find(st => /assigned to Rosa/.test(st.did)).why;
+    assert.ok(why.includes('found by the application: 3 candidates, by groups, licensedStates'), why.join(' | '));
+    assert.ok(why.some(w => /^Lee: skills does not include gas boiler$/.test(w)), 'the term it did not apply: checked by OWF, said');
+    assert.ok(!why.some(w => /^(Ana|Sam):/.test(w)), 'left out by its query: not checked again');
+});

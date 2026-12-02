@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { completionsAt, partialAt, compileRules, vocabularyOf, vocabularyTree, modelActors, requestTerm, testRules } from './with-addons.mjs';
+import { completionsAt, partialAt, compileRules, vocabularyOf, vocabularyTree, modelActors, requestTerm, testRules, compiledPolicy, POLICY_SCHEMA } from './with-addons.mjs';
 
 const MODEL = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="d">
   <bpmn:process id="Leave" isExecutable="true" owf:policy="Watch">
@@ -206,4 +206,47 @@ test('Then ?: the checks that hold there, proposed; put in place, each holds', a
     const kept = feature.replace('    Then ?\n', s.proposals[0].steps.map((st, i) => `    ${i ? 'And' : 'Then'} ${st}\n`).join(''));
     const [again] = (await testRules({ rules, feature: kept, file: 'P' })).scenarios;
     assert.ok(again.passed && again.checks.length === 5 && again.checks.every(c => c.passed), JSON.stringify(again.checks));
+});
+
+test('a policy as JSON (owf.policy/1): plain data, each definition by its form, each rule its kind and event; what runs', () => {
+    const set = compileRules(`Policy: P
+
+Definitions:
+  - 'long leave' : when \${data.days} > 10
+  - 'approver' : the @manager-of \${actors.requestor}
+  - 'tech' : a resource whose @groups includes "Techs"
+
+Rule: Who approves
+  on <task created>, <task reassigned>
+    if 'long leave'
+      then <assign> to a 'tech'
+    else
+      then <assign> to the 'approver'
+
+Rule: Who completes it
+  on <completion requested>
+    if \${user} is not a 'tech'
+      then <deny>
+
+Rule: Broken
+  on <task created>
+    then paint it
+`, 'P');
+    const json = compiledPolicy(set);
+    assert.equal(json.schema, POLICY_SCHEMA);
+    assert.equal(POLICY_SCHEMA, 'owf.policy/1');
+    assert.deepEqual(JSON.parse(JSON.stringify(json)), json, 'plain data: what is sent is what is read');
+    assert.equal(json.ok, false, 'a rule with an error');
+    assert.ok(json.problems.some(p => p.severity === 'error' && /paint/.test(p.message)));
+    assert.ok(!json.rules.some(r => r.rule === 'Broken'), 'a rule with an error does not run, nor is it here');
+    assert.deepEqual(json.definitions.map(d => [d.term, d.form]), [['long leave', 'condition'], ['approver', 'resource'], ['tech', 'qualifier']]);
+    assert.ok(json.definitions.every(d => !('kind' in d)));
+    assert.deepEqual(json.rules.map(r => [r.name, r.rule, r.kind, r.on.on, r.on.what ?? r.on.action]), [
+        ["Who approves: if 'long leave'", 'Who approves', 'work', 'task', 'created'],
+        ["Who approves: if 'long leave' (on <task reassigned>)", 'Who approves', 'work', 'task', 'reassigned'],
+        ['Who approves: else', 'Who approves', 'work', 'task', 'created'],
+        ['Who approves: else (on <task reassigned>)', 'Who approves', 'work', 'task', 'reassigned'],
+        ['Who completes it', 'Who completes it', 'access', 'request', 'complete']]);
+    assert.deepEqual(json.rules[2].conditions, [{ is: 'not', part: { is: 'defined', key: 'long leave' } }], 'a branch: those before it negated');
+    assert.deepEqual(json.rules[4].actions.map(a => a.verb), ['deny']);
 });

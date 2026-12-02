@@ -6,7 +6,7 @@
  */
 import { addDuration, durationText, nextOccurrence, parseDuration, type Duration } from './time.js';
 import { ACTION_COLUMNS, decisionKindOf, type ActionSpec, type WorkRule, type RuleSet } from './language.js';
-import { cellHolds, columnValue, decide, fill, holds, isEmpty, listOf, peopleInCell, peopleOf, toDate, valueOf, type Scope, type TaskState, type Who } from './evaluate.js';
+import { LookupFailed, cellHolds, columnValue, decide, fill, holds, isEmpty, listOf, peopleInCell, peopleOf, toDate, valueOf, type Scope, type TaskState, type Who } from './evaluate.js';
 
 export type RuleEvent =
     | { on: 'task'; what: string; task: TaskState }
@@ -21,6 +21,8 @@ export type RuleEvent =
 /** What one action of one rule came to. */
 export interface Outcome {
     rule: WorkRule;
+    /** a lookup failed (the directory, a manager, a term's service): not done, and why */
+    failed?: string;
     /** the row of a table (in the rule, or a named decision) that gave it */
     row?: number;
     decision?: string;
@@ -246,7 +248,11 @@ async function actionsOf(rule: WorkRule, scope: Scope): Promise<Outcome[]> {
         try {
             for (const o of await outcomesOf(rule, action, scope)) out.push({ ...o, why: [...held, ...scope.reasons] });
         }
-        catch (error) { out.push({ rule, verb: 'record', message: action.text, applied: false, error: error?.message ?? String(error), why: held }); }
+        catch (error) {
+            // a failed lookup is not "no one": the action is not done, its fallback neither
+            const failed = error instanceof LookupFailed ? error.message : undefined;
+            out.push({ rule, verb: 'record', message: action.text, applied: false, ...(failed ? { failed } : {}), error: failed ? `not done: ${failed}` : error?.message ?? String(error), why: held });
+        }
     }
     scope.reasons = undefined;
     return out;
@@ -290,11 +296,16 @@ function settle(outcomes: Outcome[], scope: Scope): Outcome[] {
 /** The rules that answer an event, and what they come to. */
 export async function handle(scope: Scope, event: RuleEvent): Promise<Outcome[]> {
     const matched: WorkRule[] = [];
+    const outcomes: Outcome[] = [];
     for (const rule of allRules(scope)) {
         if (!(await eventMatches(rule, event, scope))) continue;
-        if (await conditionsHold(rule, scope)) matched.push(rule);
+        try { if (await conditionsHold(rule, scope)) matched.push(rule); }
+        catch (error) {
+            if (!(error instanceof LookupFailed)) throw error;
+            // it could not be decided: said, and not acted on
+            outcomes.push({ rule, verb: 'record', applied: false, failed: error.message, error: `not decided: ${error.message}`, why: [] });
+        }
     }
-    const outcomes: Outcome[] = [];
     for (const rule of matched) {
         scope.trace?.add(`rule:${rule.name}`);
         outcomes.push(...await actionsOf(rule, scope));
@@ -308,6 +319,12 @@ export interface RequestAnswer { answer: 'allow' | 'deny' | null; outcomes: Outc
 /** The person asking (scope.asker) asks to do `action`: what the rules answer (deny wins over allow). */
 export async function answerRequest(scope: Scope, action: string): Promise<RequestAnswer> {
     const outcomes = await handle(scope, { on: 'request', action });
+    // a rule that could not decide (a lookup failed): denied, never granted by a failure
+    const failed = outcomes.find(o => o.failed);
+    if (failed) {
+        const by: Outcome = { ...failed, verb: 'deny', applied: true, why: [...(failed.why ?? []), `could not decide: ${failed.failed}`] };
+        return { answer: 'deny', outcomes: [by], by };
+    }
     const deny = outcomes.find(o => o.verb === 'deny' && o.applied);
     const allow = outcomes.find(o => o.verb === 'allow' && o.applied);
     // telling someone is part of a denial's answer only
@@ -469,7 +486,7 @@ export function describe(o: Outcome): string {
             case 'tell': return `told ${who}${o.every ? ` every ${durationText(o.every)}` : ''}`;
             case 'remind': return `reminded ${who}`;
             case 'set': return `set ${o.field} to ${JSON.stringify(o.value)}`;
-            case 'record': return `recorded "${o.message}"`;
+            case 'record': return o.failed ? (o.error ?? `not done: ${o.failed}`) : `recorded "${o.message}"`;
             case 'markLate': return 'marked late';
             case 'allow': return 'allowed';
             case 'deny': return 'denied';
@@ -477,6 +494,6 @@ export function describe(o: Outcome): string {
         }
         return o.verb;
     })();
-    return `${what} (${why}${o.beatenBy ? `; rule "${o.beatenBy}" won` : ''}${o.error ? `; ${o.error}` : ''})`;
+    return `${what} (${why}${o.beatenBy ? `; rule "${o.beatenBy}" won` : ''}${o.error && !o.failed ? `; ${o.error}` : ''})`;
 }
 

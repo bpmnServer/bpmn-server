@@ -146,6 +146,18 @@ test("the editor's menus: what may come next at a place, the vocabulary tree wit
     assert.equal((await staff.request('POST', '/model/rules-policy/Approval/complete', { json: { text, offset: 1 } })).status, 403);
 });
 
+test('a policy compiled, as versioned JSON: GET /model/rules-policy/<Name>/compiled', async () => {
+    const res = await designer.get('/model/rules-policy/Approval/compiled');
+    assert.equal(res.status, 200, why(res));
+    const json = JSON.parse(res.text);
+    assert.equal(json.schema, 'owf.policy/1');
+    assert.equal(json.ok, true);
+    assert.ok(json.rules.some(r => r.kind === 'access' && r.rule === 'Who may complete it'));
+    assert.ok(json.definitions.some(d => d.term === 'hr officer' && d.form === 'qualifier'));
+    assert.equal((await designer.get('/model/rules-policy/Nothing%20here/compiled')).status, 404);
+    assert.equal((await staff.get('/model/rules-policy/Approval/compiled')).status, 403);
+});
+
 test("a policy's tests: one scenario by its name (an outline's: each of its examples), or all", async () => {
     const one = await designer.request('POST', '/model/rules-policy/Approval/test', { json: { scenario: 'A long leave goes to HR, high priority' } });
     assert.equal(one.status, 200, why(one));

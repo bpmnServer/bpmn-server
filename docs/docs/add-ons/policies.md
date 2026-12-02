@@ -121,6 +121,15 @@ the application is to implement, shown *requested* in the tree until it does, an
 The models that attach a policy give it their case fields and their actors (`owf:actor`), under **Case data** in the
 tree; a `${data.x}` none of them knows is a warning.
 
+## The application's resources
+
+OWF asks the application's `people()` for everyone, and checks each. A large application adds
+`appServices.findResources(request)`: it returns who may qualify and the terms its own query applied; OWF checks the rest
+and chooses (docs/design/policy-architecture.md). A lookup that fails (the directory, a manager, a term's service) is not
+"no one": the rule is not decided, its fallback is not used, a request is denied, and the Rationale says what failed.
+In a test: `Given the directory is down`, `Given the service "insuredFor" is down`, `Given the application finds
+resources by "groups", "licensedStates"`.
+
 ## Times, the Rationale, requests
 
 * **Times** are kept in `wf_rule_timers`, always for an item, with the events that cancel them (`cancelEvent`) and the
