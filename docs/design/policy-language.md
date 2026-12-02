@@ -225,6 +225,9 @@ the rest and chooses. See [policy-architecture.md](policy-architecture.md) §3. 
 - **A time** is kept for the item (the task, or the case's start item) with the events that cancel it (the task's end,
   `until …`, the case's end), its actions and what it was counted from (`basis`: `5 days after the case started (…)`,
   said in the Rationale); a rule changed since it was set drops it.
+- **A time already past when it is set fires at once** (decided 2026-12-01). An escalation sets the task's timers again;
+  a reminder counted from a due date that has passed (`on 1 day before <due date>`) fires as soon as it is set, so the
+  one who now has the task is reminded straight away. Its line in the history says the time it was for.
 - **A request:** a deny wins; an allow allows unless a security table denies; no rule answers: the security tables and
   the built-in rules decide.
 - **`${actors.requestor}`** is set when the case starts to who started it, unless the start data gives it.

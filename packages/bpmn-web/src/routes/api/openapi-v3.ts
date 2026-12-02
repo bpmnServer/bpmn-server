@@ -10,6 +10,14 @@ const errors = (...codes: number[]) => Object.fromEntries(codes.map(code => [Str
     502: 'A connector the call needs failed',
 }[code] ?? 'An error', error)]));
 const body = (schema: object, required = false) => ({ required, content: { 'application/json': { schema } } });
+/** Performance's query: how many days back, a model, test runs too. */
+const PERFORMANCE_QUERY = [
+    { name: 'days', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 3650, default: 30 }, description: 'The cases that ended in the last so many days, and those running' },
+    { name: 'model', in: 'query', schema: { type: 'string' }, description: 'One model; none: all' },
+    { name: 'tests', in: 'query', schema: { type: 'boolean', default: false }, description: 'Test runs too' },
+];
+const PERFORMANCE_RANGE = { from: { type: 'string' }, to: { type: 'string' }, model: { type: 'string', nullable: true }, cases: { type: 'integer' }, capped: { type: 'boolean', description: 'More cases than the 5,000 counted, the newest' } };
+const SPREAD = { type: 'object', properties: { n: { type: 'integer' }, median: { type: 'integer', nullable: true }, p90: { type: 'integer', nullable: true } } };
 const id = (name: string, description: string) => ({ name, in: 'path', required: true, schema: { type: 'string' }, description });
 const page = [
     { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200, default: 50 } },
@@ -84,6 +92,15 @@ export function openApiV3(origin: string) {
                 operationId: 'restartInstance', summary: 'Run an item again, and the instance on from it', parameters: [id('id', 'The instance')],
                 requestBody: body({ type: 'object', required: ['itemId'], properties: { itemId: { type: 'string' }, data } }, true), responses: { 200: answer('The instance', { type: 'object', properties: { instance: ref('Instance') } }), ...errors(400, 401, 404, 422) },
             } },
+            '/performance/processes': { get: { operationId: 'getProcessPerformance', summary: 'How long each model\'s cases take: started, finished, stopped, running, the duration (median, 90th percentile, milliseconds), finished per period. For the service key, administrators, designers, the groups PERFORMANCE_GROUPS names',
+                parameters: PERFORMANCE_QUERY, responses: { 200: answer('By model', { type: 'object', properties: { ...PERFORMANCE_RANGE, periods: { type: 'array', items: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' } } } },
+                    items: { type: 'array', items: { type: 'object', properties: { model: { type: 'string' }, started: { type: 'integer' }, finished: { type: 'integer' }, stopped: { type: 'integer' }, running: { type: 'integer' }, duration: SPREAD, trend: { type: 'array', items: { type: 'integer' } } } } } } }), ...errors(401, 403) } } },
+            '/performance/steps': { get: { operationId: 'getStepPerformance', summary: 'How long each step takes: done; a user task\'s waiting and working; total; open now and the oldest; on time; escalated (milliseconds)',
+                parameters: [...PERFORMANCE_QUERY, { name: 'type', in: 'query', schema: { type: 'string' }, description: 'A step type: bpmn:UserTask, bpmn:ServiceTask …; none: every step' }],
+                responses: { 200: answer('By step', { type: 'object', properties: { ...PERFORMANCE_RANGE, items: { type: 'array', items: { type: 'object', properties: { model: { type: 'string' }, elementId: { type: 'string' }, name: { type: 'string' }, type: { type: 'string' }, done: { type: 'integer' },
+                    waiting: { ...SPREAD, nullable: true }, working: { ...SPREAD, nullable: true }, total: SPREAD, open: { type: 'integer' }, oldest: { type: 'integer', nullable: true }, onTime: { type: 'object', properties: { due: { type: 'integer' }, met: { type: 'integer' } } }, escalated: { type: 'integer' } } } } } }), ...errors(401, 403) } } },
+            '/performance/people': { get: { operationId: 'getPeoplePerformance', summary: 'Each person\'s (tasks theirs at the end, their working time, theirs open) and each group\'s (tasks offered to it, how long they waited, offered now). Only with PERFORMANCE_BY_PERSON on',
+                parameters: PERFORMANCE_QUERY, responses: { 200: answer('By person and group', { type: 'object', properties: { ...PERFORMANCE_RANGE, items: { type: 'array', items: { type: 'object', properties: { who: { type: 'string' }, kind: { enum: ['person', 'group'] }, done: { type: 'integer' }, time: SPREAD, open: { type: 'integer' } } } } } }), ...errors(401, 403, 404) } } },
             '/models': { get: { operationId: 'listModels', summary: 'The models, with where a person opens each', responses: { 200: answer('A list', list({ type: 'object', properties: { name: { type: 'string' }, url: { type: 'string' } } })), ...errors(401) } } },
             '/models/{name}': {
                 get: { operationId: 'getModel', summary: 'A model: its BPMN XML, its .feature, where a person opens it', parameters: [model], responses: { 200: answer('The model', { type: 'object', properties: { name: { type: 'string' }, source: { type: 'string' }, feature: { type: ['string', 'null'] }, url: { type: 'string' } } }), ...errors(400, 401, 404) } },

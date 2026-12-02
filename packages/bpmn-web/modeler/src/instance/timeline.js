@@ -176,6 +176,33 @@ export function drawTimeline(holder, data) {
             plotArea.append(svg('text', { x: nx + 3, y: AXIS - 10, class: 'tl-now-label' }, 'now'));
         }
         s.append(plotArea);
+        // drag across the time to zoom into it (Fit shows all again)
+        const band = svg('rect', { y: AXIS - 6, height: rows.length * ROW + 6, class: 'tl-zoom-band', visibility: 'hidden' });
+        s.append(band);
+        const timeAt = px => view.from + (px - LABEL) / plot * (view.to - view.from);
+        let start = null;
+        const pointX = e => e.clientX - s.getBoundingClientRect().left;
+        s.addEventListener('pointerdown', e => {
+            const px = pointX(e);
+            if (px < LABEL || px > width - RIGHT || e.button !== 0 || e.target.closest?.('.tl-bar, .tl-instant')) return;
+            start = px;
+            s.setPointerCapture?.(e.pointerId);
+        });
+        s.addEventListener('pointermove', e => {
+            if (start == null) return;
+            const px = Math.min(width - RIGHT, Math.max(LABEL, pointX(e)));
+            band.setAttribute('x', Math.min(start, px)); band.setAttribute('width', Math.abs(px - start)); band.setAttribute('visibility', 'visible');
+        });
+        s.addEventListener('pointerup', e => {
+            if (start == null) return;
+            const px = Math.min(width - RIGHT, Math.max(LABEL, pointX(e)));
+            const a = Math.min(start, px), b = Math.max(start, px);
+            start = null;
+            band.setAttribute('visibility', 'hidden');
+            if (b - a < 6) return;    // a click, not a drag
+            view = { from: timeAt(a), to: timeAt(b) };
+            render();
+        });
         canvas.replaceChildren(s);
     }
 

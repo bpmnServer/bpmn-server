@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startWebApp, why } from '../support/webApp.mjs';
+import { startWebApp, why, WebClient, API_KEY } from '../support/webApp.mjs';
 
 const SAMPLE = fileURLToPath(new URL('../../processes/', import.meta.url));
 let web, designer, staff;
@@ -63,4 +63,40 @@ test('Performance: the cases of each model and their steps, a range and a model 
 
     assert.equal((await staff.get('/dashboard/performance')).status, 403);
     assert.equal((await staff.get('/dashboard/performance/data')).status, 403);
+});
+
+const v3 = (url, token) => new WebClient(web.base).request('GET', '/api/v3' + url, { headers: token === 'service' ? { 'x-api-key': API_KEY } : { authorization: `Bearer ${token}` } });
+async function tokenFor(userName, groups) {
+    const res = await new WebClient(web.base).request('POST', '/api/v3/tokens', { json: { userName, groups }, headers: { 'x-api-key': API_KEY } });
+    assert.equal(res.status, 201, why(res));
+    return res.body.token;
+}
+
+test("API v3's /performance: processes, steps (by type), people (when PERFORMANCE_BY_PERSON); for whom it is", async () => {
+    const processes = await v3('/performance/processes?days=30', 'service');
+    assert.equal(processes.status, 200, why(processes));
+    assert.ok(processes.body.items.some(m => m.model === 'Policy Leave'));
+    assert.equal(typeof processes.body.capped, 'boolean');
+    const steps = await v3('/performance/steps?type=bpmn:UserTask', 'service');
+    assert.ok(steps.body.items.length && steps.body.items.every(s => s.type === 'bpmn:UserTask'));
+    assert.equal((await v3('/performance/people', 'service')).status, 404, 'off');
+    process.env.PERFORMANCE_BY_PERSON = 'true';
+    try {
+        const people = await v3('/performance/people', 'service');
+        assert.equal(people.status, 200, why(people));
+        assert.ok(people.body.items.some(p => p.who === 'bob' && p.kind === 'person'), JSON.stringify(people.body.items));
+        // the page shows them too
+        const page = await designer.get('/dashboard/performance');
+        assert.match(page.text, /<h2>People and groups/);
+        assert.match(page.text, /<tr data-who="bob" data-kind="person">/);
+    } finally { delete process.env.PERFORMANCE_BY_PERSON; }
+    // a staff member: not, until their group is named
+    const staffToken = await tokenFor('sam', ['staff']);
+    assert.equal((await v3('/performance/processes', staffToken)).status, 403);
+    process.env.PERFORMANCE_GROUPS = 'staff';   // the token's group and the signed-in staff user's (groups as written)
+    try {
+        assert.equal((await v3('/performance/processes', staffToken)).status, 200);
+        assert.equal((await staff.get('/dashboard/performance')).status, 200, 'the page too');
+        assert.match((await staff.get('/dashboard')).text, /href="\/dashboard\/performance"/, 'and in their menu');
+    } finally { delete process.env.PERFORMANCE_GROUPS; }
 });

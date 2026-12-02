@@ -35,6 +35,8 @@
 .timeline-svg .tl-marks-label { fill: #666; font-size: 11px; }
 .timeline-svg .tl-now { stroke: #d33; stroke-width: 1.5; }
 .timeline-svg .tl-now-label { fill: #d33; font-size: 11px; }
+.timeline-svg { cursor: crosshair; }
+.timeline-svg .tl-zoom-band { fill: rgba(47, 111, 179, 0.15); stroke: #2f6fb3; stroke-dasharray: 3 2; pointer-events: none; }
 .timeline-legend { color: #555; font-size: 12px; margin: 6px 0; }
 .timeline-legend .tl-key { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; }
 .timeline-legend .tl-waiting { background: #d4d9e1; }

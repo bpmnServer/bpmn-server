@@ -63,6 +63,9 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [POST /tokens](#post-tokens) | A token for one of the application's users (the service key) |
 | [DELETE /tokens](#delete-tokens) | Revoke every token of a user (the service key) |
 | [GET /application](#get-application) | The application's contract (app-contract.json): the functions (appServices) an expression may call, with their types; its roles, APIs and pages; and its problems |
+| [GET /performance/processes](#get-performanceprocesses) | How long each model's cases take: started, finished, stopped, running, the duration (median, 90th percentile, milliseconds), finished per period. For the service key, administrators, designers, the groups PERFORMANCE_GROUPS names |
+| [GET /performance/steps](#get-performancesteps) | How long each step takes: done; a user task's waiting and working; total; open now and the oldest; on time; escalated (milliseconds) |
+| [GET /performance/people](#get-performancepeople) | Each person's (tasks theirs at the end, their working time, theirs open) and each group's (tasks offered to it, how long they waited, offered now). Only with PERFORMANCE_BY_PERSON on |
 
 ## Who am I
 
@@ -866,6 +869,56 @@ The application's contract (app-contract.json): the functions (appServices) an e
 |---|---|---|
 | 200 | The contract | { name, expressions, types, roles, apis, pages, problems } |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### GET /performance/processes
+
+How long each model's cases take: started, finished, stopped, running, the duration (median, 90th percentile, milliseconds), finished per period. For the service key, administrators, designers, the groups PERFORMANCE_GROUPS names.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `days` | query | integer |  | The cases that ended in the last so many days, and those running; default 30, at least 1, at most 3650 |
+| `model` | query | string |  | One model; none: all |
+| `tests` | query | boolean |  | Test runs too; default false |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | By model | { from, to, model, cases, capped, periods, items } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+
+### GET /performance/steps
+
+How long each step takes: done; a user task's waiting and working; total; open now and the oldest; on time; escalated (milliseconds).
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `days` | query | integer |  | The cases that ended in the last so many days, and those running; default 30, at least 1, at most 3650 |
+| `model` | query | string |  | One model; none: all |
+| `tests` | query | boolean |  | Test runs too; default false |
+| `type` | query | string |  | A step type: bpmn:UserTask, bpmn:ServiceTask …; none: every step |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | By step | { from, to, model, cases, capped, items } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+
+### GET /performance/people
+
+Each person's (tasks theirs at the end, their working time, theirs open) and each group's (tasks offered to it, how long they waited, offered now). Only with PERFORMANCE_BY_PERSON on.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `days` | query | integer |  | The cases that ended in the last so many days, and those running; default 30, at least 1, at most 3650 |
+| `model` | query | string |  | One model; none: all |
+| `tests` | query | boolean |  | Test runs too; default false |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | By person and group | { from, to, model, cases, capped, items } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
 
 ## Shapes

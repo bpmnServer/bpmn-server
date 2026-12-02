@@ -136,9 +136,12 @@ Older items have neither, and count in the totals only. *Backwards compatible: n
 
 ### Dashboard ▸ Performance
 
-**Built on the `policies` branch (2026-12-01)**, as below, with these differences: a step type filter (user tasks, service tasks …) narrows the steps; the page is for administrators and
-those who design the processes (no `PERFORMANCE_GROUPS` yet); per person is not built; the figures are also
-`/dashboard/performance/data` (JSON), and API v3's `/performance` routes are not built; it is computed as
+**Built on the `policies` branch (2026-12-01)**, as below, with these differences: a step type filter (user tasks, service tasks …) narrows the steps; it is for administrators,
+those who design the processes, and the groups `PERFORMANCE_GROUPS` names (the page, its menu entry, the API); per person
+(`PERFORMANCE_BY_PERSON`) is each person's tasks done at the end, working time and open now, and each group's tasks
+offered, how long they waited and offered now; the figures are also `/dashboard/performance/data` (JSON) and API v3's
+`GET /performance/processes`, `/performance/steps` (`type`) and `/performance/people` (404 while per person is off), each
+with `days` (1 to 3650), `model` and `tests`; it is computed as
 [How it is computed](#how-it-is-computed) says now. Waiting and working come from the case's history (its `offered`,
 `assigned`, `claimed`, `escalated` lines, as the [case timeline](case-timeline.md) reads them), not from `assignedAt`
 fields; a task with no such line counts in the total only.

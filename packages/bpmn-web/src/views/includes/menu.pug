@@ -20,7 +20,8 @@ ul.nav.navbar-nav.app-menu
             li(class=on('/dashboard/notifications')): a(href='/dashboard/notifications') Notifications
           if canDesign
             li(class=on('/dashboard/design')): a(href='/dashboard/design') Design
-          li(class=on('/dashboard/performance')): a(href='/dashboard/performance') Performance
+          if canMeasure
+            li(class=on('/dashboard/performance')): a(href='/dashboard/performance') Performance
           if canAdminister
             li(class=on('/dashboard/admin')): a(href='/dashboard/admin') Administration
           li(class=on('/dashboard/settings')): a(href='/dashboard/settings') Settings
@@ -28,6 +29,8 @@ ul.nav.navbar-nav.app-menu
       li(class=here === '/dashboard' ? 'active' : undefined): a(href='/dashboard') My work
       if addOnOn('notification')
         li(class=on('/dashboard/notifications')): a(href='/dashboard/notifications') Notifications
+      if canMeasure
+        li(class=on('/dashboard/performance')): a(href='/dashboard/performance') Performance
     if account && addOnOn('ai')
       li(class=on('/ai')): a(href='/ai/key') AI Agent
 ul.nav.navbar-nav.navbar-right.app-menu

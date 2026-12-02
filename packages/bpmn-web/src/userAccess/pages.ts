@@ -1,4 +1,5 @@
 import flash from 'express-flash';
+import { mayMeasure } from '../routes/performance.js';
 import lusca from 'lusca';
 import { adminDisabled, canDesign, isAdminGroups, signupDisabled } from './roles.js';
 import { serverEnvironment } from '../runtime/environment.js';
@@ -60,6 +61,8 @@ export function pageLocals(app) {
 		// the menu (views/includes/menu.pug): Administration for administrators; the page it is on
 		res.locals.canAdminister = !adminDisabled()
 			&& (process.env.REQUIRE_AUTHENTICATION === 'false' || isAdminGroups(req.user?.userGroups));
+		// the menu's Performance: administrators, designers, the groups PERFORMANCE_GROUPS names (routes/performance.ts)
+		res.locals.canMeasure = res.locals.canAdminister || mayMeasure(req.user);
 		res.locals.currentPath = req.path;
 		// the environment's band (views/includes/environment.pug): APP_ENV, APP_ENV_LABEL, READ_ONLY
 		res.locals.environment = serverEnvironment();

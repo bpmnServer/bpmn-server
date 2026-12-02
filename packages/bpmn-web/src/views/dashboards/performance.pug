@@ -26,8 +26,8 @@ block dash
 		.perf-form label { font-weight: normal; display: flex; gap: 6px; align-items: center; margin: 0; }
 		.perf-note { color: #637588; font-size: 12px; margin-left: auto; }
 		.perf-trend { vertical-align: middle; border-bottom: 1px solid #c9d3de; }
-		#perf-cases th, #perf-steps th { text-align: left !important; }   /* main.css centres every th, !important */
-		#perf-cases th.num, #perf-steps th.num { text-align: right !important; }
+		#perf-cases th, #perf-steps th, #perf-people th { text-align: left !important; }   /* main.css centres every th, !important */
+		#perf-cases th.num, #perf-steps th.num, #perf-people th.num { text-align: right !important; }
 		.perf-trend rect { fill: #2f6fb3; }
 		.perf-split { display: inline-block; width: 140px; height: 10px; background: #eef1f5; border-radius: 2px; overflow: hidden; vertical-align: middle; }
 		.perf-split span { display: inline-block; height: 100%; }
@@ -135,3 +135,28 @@ block dash
 							td= s.oldest != null ? span(s.oldest) : ''
 							td.num(class=s.onTime.due && s.onTime.met / s.onTime.due < 0.8 ? 'perf-late' : undefined)= s.onTime.due ? `${Math.round(s.onTime.met / s.onTime.due * 100)} %` : ''
 							td.num= s.escalated || ''
+
+	if report.people
+		section.dash-card#perf-people
+			h2 People and groups
+				span.count= report.people.length
+			p.dash-intro A person: the tasks theirs at the end, their time working on tasks, theirs open now. A group: the tasks offered to it, how long they waited before someone took one, offered to it now.
+			if !report.people.length
+				p.dash-empty No task in the range was someone's or a group's.
+			else
+				table
+					thead
+						tr
+							th Who
+							th
+							th.num Done
+							th Time (median · 90%)
+							th.num Open
+					tbody
+						each p in report.people
+							tr(data-who=p.who, data-kind=p.kind)
+								td= p.who
+								td= p.kind === 'person' ? 'working' : 'waiting, offered'
+								td.num= p.done
+								td= pair(p.time)
+								td.num= p.open || ''

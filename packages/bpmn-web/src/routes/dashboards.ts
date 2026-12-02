@@ -36,7 +36,7 @@ import { bpmnToSvg } from './bpmnToSvg.js';
 import crypto from 'node:crypto';
 import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
 import { policySummaries, runPolicyTests } from './policyView.js';
-import { performanceReport } from './performance.js';
+import { performanceReport, mayMeasure as measures, byPersonOn } from './performance.js';
 import { attachedInSource, servicesNeeded } from '../index.js';
 import { INTEGRATION_POINTS, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
@@ -251,12 +251,12 @@ export class Dashboards extends Common {
             // a step type (bpmn:UserTask …): only those steps; the cases stay as they are
             const type = typeof req.query.type === 'string' && /^bpmn:\w+$/.test(req.query.type) ? req.query.type : null;
             const now = new Date();
-            const report = await performanceReport(server, { from: new Date(now.getTime() - Number(range) * 86400000), to: now, model, includeTests: tests }, now);
+            const report = await performanceReport(server, { from: new Date(now.getTime() - Number(range) * 86400000), to: now, model, includeTests: tests, byPerson: byPersonOn() }, now);
             const types = [...new Set(report.steps.map(s => s.type))].sort();
             if (type) report.steps = report.steps.filter(s => s.type === type);
             return { query: { range, model, tests, type }, report, types };
         };
-        const mayMeasure = (req, res, next) => { const r = roles(req); return r.isAdmin || r.isDesigner ? next() : res.status(403).send('Performance is for those who design or run the processes'); };
+        const mayMeasure = (req, res, next) => { const r = roles(req); return r.isAdmin || r.isDesigner || measures(req.user) ? next() : res.status(403).send('Performance is for those who design or run the processes (and the groups PERFORMANCE_GROUPS names)'); };
         router.get('/performance', mayMeasure, handler(async (req, res) => {
             const { query, report, types } = await performanceOf(req);
             let modelNames: string[] = [];

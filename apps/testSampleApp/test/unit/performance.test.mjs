@@ -3,7 +3,7 @@
 // waiting and working from its case's history; on time, escalated, open; test runs left out; the cap said.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { performanceReport, spread } from '../../../../packages/bpmn-web/dist/routes/performance.js';
+import { performanceReport, spread, mayMeasure } from '../../../../packages/bpmn-web/dist/routes/performance.js';
 
 const H = 3600000;
 const now = new Date(Date.UTC(2026, 0, 31, 12));
@@ -72,4 +72,27 @@ test('the cap: the newest cases only, and said', async () => {
     const r = await performanceReport(store(many), { from: at(24 * 7), cap: 3 }, now);
     assert.equal(r.cases, 3);
     assert.equal(r.capped, true);
+});
+
+test("each person's and group's: a person's working time and the tasks theirs at the end; a group's waiting; open now", async () => {
+    const cases = [leave('a', 30, 2, 4), leave('b', 50, 6, 10, { escalated: true }), leave('d', 10, 3, 0, { status: 'running' })];
+    const r = await performanceReport(store(cases), { from: at(24 * 30), byPerson: true }, now);
+    const of = (who, kind) => r.people.find(p => p.who === who && p.kind === kind);
+    // a: bob 4 h; b: bob 1 h, then carol from the escalation (9 h), carol's at the end
+    assert.deepEqual([of('bob', 'person').done, of('bob', 'person').time.n], [1, 2]);
+    assert.equal(of('carol', 'person').done, 1);
+    assert.deepEqual([of('Managers', 'group').done, of('Managers', 'group').time.median], [2, 2 * H]);
+    assert.equal(of('bob', 'person').open, 1, 'd: claimed by bob, still open');
+    assert.equal((await performanceReport(store(cases), { from: at(24 * 30) }, now)).people, undefined, 'off unless asked');
+});
+
+test('whom Performance is for: administrators, designers, the groups PERFORMANCE_GROUPS names', () => {
+    const before = process.env.PERFORMANCE_GROUPS;
+    try {
+        process.env.PERFORMANCE_GROUPS = 'Managers, Ops';
+        assert.equal(mayMeasure({ userGroups: ['Staff'] }), false);
+        assert.equal(mayMeasure({ userGroups: ['Ops'] }), true);
+        assert.equal(mayMeasure({ userGroups: 'Staff,Managers' }), true, 'groups as a list in text');
+        assert.equal(mayMeasure(null), false);
+    } finally { if (before === undefined) delete process.env.PERFORMANCE_GROUPS; else process.env.PERFORMANCE_GROUPS = before; }
 });

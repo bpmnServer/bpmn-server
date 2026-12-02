@@ -61,6 +61,17 @@ test('the timeline: a lane per step, the task by who had it; a bar says its step
     assert.deepEqual(filtered.map(l => l.replace(/^(.+?)\1$/, '$1')), ['Approve'], filtered.join(' | '));
     await page.click('#filter-clear');
     assert.ok((await page.locator('#caseTimeline .tl-lane').count()) > 2, 'cleared: every step again');
+    // drag across the time: zoomed into it, the bars wider; Fit: all again
+    const width = async () => Number(await page.locator('#caseTimeline rect.tl-bar').first().getAttribute('width') ?? 0);
+    const before = await width();
+    const box = await page.locator('#caseTimeline svg').boundingBox();
+    await page.mouse.move(box.x + 200, box.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 420, box.y + 50, { steps: 5 });
+    await page.mouse.up();
+    assert.ok(await width() > before, `zoomed in: ${before} → ${await width()}`);
+    await page.click('#caseTimeline button:has-text("Fit")');
+    assert.equal(await width(), before, 'Fit: as it was');
     assert.deepEqual(errors, []);
     await context.close();
 });

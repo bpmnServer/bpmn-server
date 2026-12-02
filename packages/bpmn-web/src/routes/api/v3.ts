@@ -1,4 +1,5 @@
 import express from 'express';
+import { performanceReport, mayMeasure, byPersonOn } from '../performance.js';
 import { receivedFromApp } from '../integrationSteps.js';
 import { accessDirectory } from '../caseAccess.js';
 import { door } from './door.js';
@@ -80,6 +81,11 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
         ? res.status(403).json({ error: { code: 'LEVEL_REFUSED', message: 'An AI link does not reach the users' } })
         : req.apiCredential === 'service' || isAdminGroups(req.apiUser.userGroups) ? next()
         : res.status(403).json({ error: { code: 'ADMIN_REQUIRED', message: 'Only an administrator manages the users' } }));
+
+    // performance (docs/design/scheduling-performance.md §4): the service key, administrators, designers, the groups
+    // PERFORMANCE_GROUPS names; an AI link at the design level
+    router.use('/performance', needs('design'), (req: any, res, next) => req.apiCredential === 'service' || mayMeasure(req.apiUser) ? next()
+        : res.status(403).json({ error: { code: 'PERFORMANCE_REFUSED', message: 'Performance is for administrators, designers and the groups PERFORMANCE_GROUPS names' } }));
 
     /** Only with the service key: an application's back end, never a user's token. */
     const serviceOnly = (req, res, next) => req.apiCredential === 'service' ? next()
@@ -195,6 +201,24 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     router.delete('/instances/:id', handler((req, user) => instances.remove(user, req.params.id)));
 
     // ---- models and their tests: read by anyone the door lets in; changed and tested by design
+
+    // ---- performance: how long cases and their steps take; days (1 to 3650, default 30), model, type (a step's), tests
+    const performanceOf = async (req) => {
+        const days = Math.min(3650, Math.max(1, Math.round(Number(req.query.days ?? 30)) || 30));
+        const model = typeof req.query.model === 'string' && req.query.model.trim() ? req.query.model.trim() : null;
+        const now = new Date();
+        return performanceReport(server, { from: new Date(now.getTime() - days * 86400000), to: now, model, includeTests: req.query.tests === 'true', byPerson: byPersonOn() }, now);
+    };
+    const range = r => ({ from: r.from, to: r.to, model: r.model, cases: r.cases, capped: r.capped });
+    router.get('/performance/processes', handler(async req => { const r = await performanceOf(req); return { ...range(r), periods: r.periods, items: r.models }; }));
+    router.get('/performance/steps', handler(async req => {
+        const r = await performanceOf(req);
+        const type = typeof req.query.type === 'string' && req.query.type ? req.query.type : null;
+        return { ...range(r), items: type ? r.steps.filter(s => s.type === type) : r.steps };
+    }));
+    router.get('/performance/people', (req: any, res, next) => byPersonOn() ? next()
+        : res.status(404).json({ error: { code: 'PERFORMANCE_BY_PERSON_OFF', message: "Each person's figures are off: the setting PERFORMANCE_BY_PERSON" } }),
+        handler(async req => { const r = await performanceOf(req); return { ...range(r), items: r.people ?? [] }; }));
 
     router.get('/models', handler(async req => ({ items: (await models.list()).map(name => ({ name, url: editorUrl(req, name) })) })));
     router.get('/models/:name', handler(async req => ({ ...await models.get(req.params.name), url: editorUrl(req, req.params.name) })));

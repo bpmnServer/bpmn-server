@@ -5,8 +5,34 @@
  * case's timeline reads it (caseTimeline.ts). Nothing is stored.
  */
 import { caseTimeline } from './caseTimeline.js';
+import { canDesign, isAdminGroups } from '../userAccess/roles.js';
 
-export interface PerformanceQuery { from: Date; to?: Date; model?: string | null; includeTests?: boolean; cap?: number }
+export interface PerformanceQuery { from: Date; to?: Date; model?: string | null; includeTests?: boolean; cap?: number;
+    /** each person's and group's figures too (PERFORMANCE_BY_PERSON) */
+    byPerson?: boolean; }
+
+/** Whom it is for: administrators, those who design the processes, and the groups PERFORMANCE_GROUPS names. */
+export function mayMeasure(user: { userGroups?: any } | null | undefined): boolean {
+    if (!user) return false;
+    const groups = Array.isArray(user.userGroups) ? user.userGroups : String(user.userGroups ?? '').split(',').map(g => g.trim()).filter(Boolean);
+    const named = String(process.env.PERFORMANCE_GROUPS ?? '').split(',').map(g => g.trim()).filter(Boolean);
+    return isAdminGroups(groups) || canDesign(user as any) || groups.some(g => named.includes(g));
+}
+/** Whether each person's figures are shown (PERFORMANCE_BY_PERSON): off unless set. */
+export const byPersonOn = () => /^(true|1|yes|on)$/i.test(String(process.env.PERFORMANCE_BY_PERSON ?? ''));
+
+/** A person's or a group's: the tasks they had or were offered. */
+export interface PersonPerformance {
+    who: string;
+    /** a person (who worked on tasks) or a group (offered tasks, its members not yet one of them) */
+    kind: 'person' | 'group';
+    /** tasks done: by them (a person: theirs at the end); offered to it (a group) */
+    done: number;
+    /** a person: their time working on a task; a group: how long a task offered to it waited */
+    time: Spread;
+    /** tasks open now: theirs (a person), or offered to it (a group) */
+    open: number;
+}
 /** A duration's spread: how many, the median, the 90th percentile (milliseconds). */
 export interface Spread { n: number; median: number | null; p90: number | null }
 export interface ModelPerformance {
@@ -47,6 +73,8 @@ export interface PerformanceReport {
     periods: { from: string; to: string }[];
     models: ModelPerformance[];
     steps: StepPerformance[];
+    /** with byPerson only */
+    people?: PersonPerformance[];
 }
 
 const STEP_TYPES = new Set(['bpmn:UserTask', 'bpmn:ServiceTask', 'bpmn:ScriptTask', 'bpmn:SendTask', 'bpmn:ReceiveTask', 'bpmn:BusinessRuleTask', 'bpmn:ManualTask', 'bpmn:Task', 'bpmn:CallActivity', 'bpmn:SubProcess']);
@@ -86,6 +114,14 @@ export async function performanceReport(server: any, query: PerformanceQuery, no
     const steps = new Map<string, { model: string; elementId: string; name: string; type: string; waiting: number[]; working: number[]; total: number[];
         open: number; oldest: number | null; due: number; met: number; escalated: number }>();
 
+    // each person's and group's, from the tasks' segments
+    const people = new Map<string, { kind: 'person' | 'group'; done: number; times: number[]; open: number }>();
+    const person = (who: string, kind: 'person' | 'group') => {
+        const key = `${kind}\u0000${who}`;
+        if (!people.has(key)) people.set(key, { kind, done: 0, times: [], open: 0 });
+        return people.get(key)!;
+    };
+
     for (const instance of cases) {
         const name = instance.name ?? '(no name)';
         if (!models.has(name)) models.set(name, { started: 0, finished: 0, stopped: 0, running: 0, durations: [], trend: periods.map(() => 0) });
@@ -118,6 +154,9 @@ export async function performanceReport(server: any, query: PerformanceQuery, no
                 s.open++;
                 const age = ms(now) - ms(item.startedAt);
                 s.oldest = Math.max(s.oldest ?? 0, age);
+                // whose it is now: the last segment's
+                const last = bars.get(item.id)?.segments.slice(-1)[0];
+                if (query.byPerson && item.type === 'bpmn:UserTask' && last?.who) person(last.who, last.phase === 'working' ? 'person' : 'group').open++;
                 continue;
             }
             if (!item.endedAt || ms(item.endedAt) < ms(from) || ms(item.endedAt) > ms(to)) continue;
@@ -132,6 +171,16 @@ export async function performanceReport(server: any, query: PerformanceQuery, no
                     s.working.push(sum('working'));
                 }
                 if (bar.said.some(l => /^escalated/.test(l.text))) s.escalated++;
+                if (query.byPerson) {
+                    for (const seg of bar.segments) {
+                        if (!seg.who) continue;
+                        person(seg.who, seg.phase === 'working' ? 'person' : 'group').times.push(ms(seg.to) - ms(seg.from));
+                    }
+                    // done by whoever had it at the end; offered to each group it waited with
+                    const last = bar.segments.slice(-1)[0];
+                    if (last?.who && last.phase === 'working') person(last.who, 'person').done++;
+                    for (const g of new Set(bar.segments.filter(x => x.phase === 'waiting' && x.who).map(x => x.who!))) person(g, 'group').done++;
+                }
             }
             if (item.dueDate) { s.due++; if (ms(item.endedAt) <= ms(item.dueDate)) s.met++; }
         }
@@ -146,5 +195,7 @@ export async function performanceReport(server: any, query: PerformanceQuery, no
             waiting: s.type === 'bpmn:UserTask' && s.waiting.length ? spread(s.waiting) : null, working: s.type === 'bpmn:UserTask' && s.working.length ? spread(s.working) : null,
             total: spread(s.total), open: s.open, oldest: s.oldest, onTime: { due: s.due, met: s.met }, escalated: s.escalated }))
             .sort((a, b) => a.model.localeCompare(b.model) || (b.total.median ?? 0) - (a.total.median ?? 0)),
+        ...(query.byPerson ? { people: [...people.entries()].map(([key, p]) => ({ who: key.split('\u0000')[1], kind: p.kind, done: p.done, time: spread(p.times), open: p.open }))
+            .sort((a, b) => a.kind.localeCompare(b.kind) * -1 || b.done - a.done || a.who.localeCompare(b.who)) } : {}),
     };
 }
