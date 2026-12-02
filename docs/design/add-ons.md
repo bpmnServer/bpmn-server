@@ -78,11 +78,12 @@ loads the add-ons and registers each one's functions with the engine it runs. At
 was registered, without knowing whose it is.
 
 * **Two kinds of call-back.** *Events* (`listener.subscribe`: a task starts, is assigned, ends; a case starts, ends): the
-  engine announces and goes on; a listener that fails is reported (rule 6). *Hooks* the engine waits for and uses: save
-  triggers in the save's transaction, the outgoing handler, startups and shutdowns, expression names, query filters, the
-  API's `pre-action`, field rules and choices, instance readers, model checks, decision lookups. A hook can stop what it is
-  part of, by design: a save trigger that fails fails the save (the outbox written with the state, or neither), a
-  security check refuses the action, a startup stops the server. Rule 6 is about events; a hook's failure is the
+  engine announces and goes on; a listener that fails is reported (rule 6). *Hooks* the engine waits for and uses: the
+  outgoing handler, startups and shutdowns, expression names, query filters, the API's `pre-action`, field rules and
+  choices, instance readers, model checks, decision lookups. A hook can stop what it is part of, by design: a security
+  check refuses the action, a startup stops the server. (Save triggers in the save's transaction were listed here; there
+  are none. The stores have no transaction across documents, so the outbox is written around the save instead: staged,
+  saved, numbered. See [outbox.md](outbox.md).) Rule 6 is about events; a hook's failure is the
   operation's.
 * **Where they are today, and where they go.** Every add-on is in `packages/bpmn-server/src/addons/`, and the default
   configuration imports their list (`DefaultConfiguration.addOns` → `enabledAddOns`): the one place the engine package
