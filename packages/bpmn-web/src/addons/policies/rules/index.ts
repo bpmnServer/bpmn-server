@@ -11,6 +11,8 @@
  */
 import crypto from 'node:crypto';
 import type { IAddOn, IAddOnManifest, IModelCheck } from 'bpmn-server';
+import { addToOutbox } from 'bpmn-server';
+import { notificationHandler } from '../notification/NotificationPolicy.js';
 import { applyToState, describe, actionOf, whenText, fire, handle, timersFor, timerText, CASE_ENDS, type Applied, type Outcome, type RuleEvent, type Timer } from './runner.js';
 import { fillAsync, type Scope, type TaskState } from './evaluate.js';
 import {
@@ -58,7 +60,7 @@ export function outcomeEntry(o: Outcome, extra?: string): { action: string; why:
 }
 
 /** Telling and reminding: delivered by the application, kept in wf_notifications; the rest said in the Rationale. */
-async function carryOut(server: any, appDelegate: any, scope: Scope, instance: any, item: any, outcomes: Outcome[], say: Say) {
+async function carryOut(server: any, appDelegate: any, scope: Scope, instance: any, item: any, outcomes: Outcome[], say: Say, execution?: any) {
     for (const o of outcomes) {
         if (o.verb !== 'tell' && o.verb !== 'remind') { say(outcomeEntry(o, o.verb === 'other' ? 'understood; not carried out yet' : undefined)); continue; }
         const message = await fillAsync(o.message ?? '', scope);
@@ -67,16 +69,17 @@ async function carryOut(server: any, appDelegate: any, scope: Scope, instance: a
             itemId: item?.id, elementId: item?.elementId, event: o.verb === 'remind' ? 'reminder' : 'rules', policy: o.rule.file, rule: o.rule.name,
             to: [...o.who!.users, ...o.who!.groups], subject: message.split('\n')[0], message, channel: o.channel, status: 'recorded', test: isTest(instance),
         };
-        if (delivers(instance) && typeof appDelegate?.notify === 'function') {
-            try { await appDelegate.notify(notification); notification.status = 'sent'; }
-            catch (error) { notification.status = 'failed'; notification.error = `the application's notify failed: ${error?.message ?? error}`; }
+        // kept in the case's outbox (engine/Outbox.ts) and delivered after its save: in its step, with the step's save; outside
+        // one (a timer, a stuck case), added under its lock. The outbox's notification handler tells the application.
+        const entry = { kind: 'notification', key: `notification:${notification.id}`, itemId: item?.id, data: notification };
+        let kept = true;
+        if (execution?.instance) addToOutbox(execution, entry);
+        else if (instance?.id) {
+            try { kept = await server.engine.appendOutbox(instance.id, [entry]); }
+            catch (error) { kept = false; notification.error = `not kept: ${error?.message ?? error}`; }
         }
-        try {
-            const { store, database } = storeOf(server);
-            if (typeof store?.insert === 'function') await store.insert(database, NOTIFICATIONS, [notification]);
-        }
-        catch { /* kept or not, the case goes on */ }
-        say(outcomeEntry(o, notification.status === 'recorded' ? 'kept, not delivered' : notification.status === 'failed' ? notification.error : 'delivered'));
+        else kept = false;
+        say(outcomeEntry(o, kept ? (delivers(instance) ? 'sent after the case is saved' : 'kept, not delivered') : notification.error ?? 'not kept: no case'));
     }
 }
 
@@ -296,7 +299,7 @@ async function onTaskEvent(server: any, execution: any, item: any, what: string)
         }
         if (Object.keys(applied.data).length && instance?.data) Object.assign(instance.data, applied.data);
         for (const o of outcomes.filter(o => !applied.outside.includes(o))) say(outcomeEntry(o));
-        await carryOut(server, execution.appDelegate, scope, instance, item, applied.outside, say);
+        await carryOut(server, execution.appDelegate, scope, instance, item, applied.outside, say, execution);
         if (applied.escalated) { await cancelTimers(server, [item.id], 'task.escalated', say); timers.push(...timersFor(scope, 'escalated', task)); }
         if (applied.dueChanged && what !== 'created') { await cancelTimers(server, [item.id], 'task.dueChanged', say); timers.push(...timersFor(scope, 'due', task)); }
     }
@@ -321,7 +324,7 @@ async function onCaseEvent(server: any, execution: any, what: 'starts' | 'comple
     if (outcomes.length) {
         const applied = applyToState(scope, outcomes);
         if (Object.keys(applied.data).length && instance?.data) Object.assign(instance.data, applied.data);
-        await carryOut(server, execution.appDelegate, scope, instance, null, applied.outside, say);
+        await carryOut(server, execution.appDelegate, scope, instance, null, applied.outside, say, execution);
     }
 }
 
@@ -362,6 +365,8 @@ export const rulesAddOn: IAddOn = {
     name: manifest.name,
     register(server) {
         server.registrations.addModelCheck(modelCheck);
+        // notifications are kept in the case's outbox: this delivers them (the application's notify)
+        server.registrations.addOutboxHandler?.('notification', notificationHandler);
         // the timer pass ends with its server: it would go on, every minute, against a store that is closed
         server.registrations.addShutdown?.((s: any) => stopRulesTimers(s));
         startPolling(server);

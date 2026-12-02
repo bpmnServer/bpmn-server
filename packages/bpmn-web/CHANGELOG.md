@@ -9,6 +9,19 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Changed
+- **Messaging on the engine's outbox, on every store** (docs/docs/add-ons/messaging.md): what a case sends is kept in the case and
+  delivered after its save; a message or signal no model takes goes to the application's `issueMessage`/`issueSignal`
+  (bpmn-server). The add-on keeps the inbox, applied once by the key the case it changes keeps (no transaction), in the outbox's
+  pass, and the delivery adapters item sync uses. It no longer routes messages itself (app-contract.json `messages`, a connector of
+  the message's name: routes in Settings are for a later release), and no longer needs MongoDB on a replica set; its own outbox
+  (`wf_outbox`), dispatcher and save triggers are gone.
+- **The Policies' notifications go through the outbox**: kept in the case's outbox in its step (from the timer pass, under the
+  case's lock), told through the application's `notify` after the save, kept in `wf_notifications` with how it went (sent;
+  failed, and told again later). The Rationale says "sent after the case is saved".
+- **Item sync's snapshots go through the outbox**: kept in the case as it saves, delivered after the save; one older than a
+  snapshot already sent for the item is `superseded`, not sent (`wf_itemsync_sent`); a task cancelled with its case is sent as
+  `terminated`.
+- **Dashboard ▸ Messages is every administrator's**: the outbox is the engine's; the inbox is shown with the Messaging add-on.
 - **Settings, by subject**: the overview groups the server's areas with the add-ons that go with them (The application;
   Resources and access; Modeling), an add-on's card tagged as one; it was the server's areas, then all the add-ons. The
   groups: `SETTINGS_GROUPS` in routes/integration.ts; an add-on not named there is under Other add-ons.
@@ -40,7 +53,7 @@ and here
 - **The editor's Policies entry** (a user task's User assignment group, a process's Policies group): attach, detach, reorder, open or make a policy; the old per-type selectors only where a model still names a decision table. A policy's page, `/model/rules-policy/<Name>`: the policy and its tests as text, Save (its problems by line), Test (its scenarios). `GET /model/policies?kind=rules`.
 
 ### Added
-- **`MONGO_DB_URL=memory` is a one-node replica set** (`MongoMemoryReplSet`), so it has transactions, which the messaging and item sync add-ons need.
+- **`MONGO_DB_URL=memory` is a one-node replica set** (`MongoMemoryReplSet`), so it has transactions (for a save trigger an add-on registers; the messaging and item sync add-ons need none since the outbox is the engine's).
 - **Interaction endpoints** (the endpoints add-on, off until named in `app-config.json`; *tests written, not run yet*): `/e/<token>` does one operation without a sign-in (start, complete a task, deliver a message or a signal, trigger an event), as the person named; GET changes nothing, an unknown, expired or revoked token is a 404; `POST/GET /api/v3/endpoints` and `DELETE /api/v3/endpoints/{id}` with the service key. **Messages** page (Dashboard, administrators): the outbox and the inbox, retry and discard. Settings `OUTBOX_MAX_ATTEMPTS`, `OUTBOX_POLL_SECONDS`, `INBOX_RACE_MINUTES`, `OUTBOX_WEBHOOK_SECRET`, `ENDPOINT_LINK_DAYS`, `ENDPOINT_BODY_KB`.
 - **A correlation id for every request**: the caller's `traceparent` or `X-Correlation-Id`, else one made here (a malformed one is replaced). It is the answer's `X-Correlation-Id` header, an API v3 error's `error.correlationId`, and a `correlationId` field on each `API_TRACE` line, and the contract card's evidence says which request made its probes. What the request calls carries it on (connectors, and the engine launched separately): see bpmn-server. `routes/middleware/correlation.ts`.
 - **`@call` in Gherkin tests**: `@call service:<name> as :<answer>` calls one service on its own, with no model and no case (a method of the application's services, or a connector's operation `hr/listEmployees`), as the user of `@login`; the input is a table or a JSON doc string, and `@check :answer ok is true`, `output.x`, `error.code` read what came back. Also in the model editor's Test tab (as a scenario kept as written).

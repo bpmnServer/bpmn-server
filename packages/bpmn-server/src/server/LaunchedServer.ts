@@ -74,6 +74,7 @@ export class LaunchedEngine {
     deleteInstances(query) { return this.#ask('deleteInstances', [query]); }
     tagInstance(instanceId: string, tag) { return this.#ask('tagInstance', [instanceId, tag]); }
     appendDecisions(instanceId: string, decisions) { return this.#ask('appendDecisions', [instanceId, decisions]); }
+    appendOutbox(instanceId: string, entries) { return this.#ask('appendOutbox', [instanceId, entries]); }
     /** Releases one instance's lock (its id), or every lock: an administrator's. */
     releaseLocks(id?: string): Promise<boolean> { return this.#ask('releaseLocks', [id]); }
     /** Claims a key for a moment (a task being claimed): whether this caller has it; releaseClaim gives it back. */
@@ -273,6 +274,11 @@ export class LaunchedServer {
     }
     /** The host's own store, for what is the host's (users, sessions, API tokens): not the engine's collections. */
     get documentStore() { return (this.#server as any).documentStore ?? (this.#server.dataStore as any).db; }
+    /**
+     * The outbox, as the Messages page reads it (what cases send and how it went: the instances and wf_outbox_status). Its pass
+     * runs in the engine's process; Retry and Discard write the status here (engine-isolation.md, its known limitation).
+     */
+    get outbox() { return (this.#server as any).outbox; }
     /**
      * The models, as the host changes them (docs/design/engine-isolation.md): model access writes their files, with no
      * database, and the engine updates its index of them. Models kept in the database alone (no folder) are saved there.

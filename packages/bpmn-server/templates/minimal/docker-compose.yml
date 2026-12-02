@@ -1,6 +1,6 @@
 # A MongoDB for this application, if you do not have one: docker compose up -d
 # Reachable from this machine only (127.0.0.1), without a password.
-# A one-node replica set, so it has transactions (the messaging and item sync add-ons need them); the
+# A one-node replica set, so it has transactions (for a save trigger an add-on registers; OWF's own need none); the
 # health check starts the set the first time. MONGO_DB_URL=mongodb://localhost:27017/bpmn as before.
 services:
   mongo:

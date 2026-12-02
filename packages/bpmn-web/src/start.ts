@@ -186,7 +186,7 @@ export async function setup(server: BPMNServer, users: UserService | null = unde
 /**
  * MONGO_DB_URL=memory: a MongoDB in this process (the application's mongodb-memory-server), for trying
  * bpmn-web without a database server; what it holds is gone when the process stops. It is a one-node replica
- * set, so it has transactions (the messaging and item sync add-ons need them), as a production MongoDB does.
+ * set, so it has transactions (for a save trigger an add-on registers), as a production MongoDB does.
  */
 async function startMemoryDatabase() {
 	const name = 'mongodb-memory-server';

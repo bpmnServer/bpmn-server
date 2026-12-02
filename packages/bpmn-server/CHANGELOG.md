@@ -8,6 +8,27 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Added
+- **An outbox in every instance** (engine/Outbox.ts; docs/design/communication-interaction.md, "In brief"): what a step sends
+  (a message or signal to another instance, an add-on's notification or item snapshot) is kept in `instance.outbox`, saved with
+  the state in the same write, and delivered after the save, once the engine call has released the instance; a pass (at start-up,
+  then every `OUTBOX_POLL_SECONDS`) delivers what a stop left and what failed and is due again. How each went is kept in
+  `wf_outbox_status` (sent, failed, dead, superseded; a lease for one left `sending`), and a delivered entry is pulled out of the
+  instance. On every store: no transaction. `registrations.addOutboxHandler(kind, handler)`, `addPendingPass(fn)`,
+  `addToOutbox(execution, entry)` in a step, `engine.appendOutbox(instanceId, entries)` outside one (forwarded to a separate
+  engine), `OutboxGiveUp`; `server.outbox` lists, counts, retries and discards for the Messages page.
+- **A message taken once**: an instance keeps the keys of the messages it took (`appliedMessages`, the last 200), so one
+  delivered again is not applied again; `throwMessage`, `throwSignal`, `start`, `invoke` and `startEvent` take `options.messageKey`.
+- `DocumentQuery` (the memory and SQLite stores): `$pull`, and `$push` with `$each`.
+
+### Changed
+- **A message or signal thrown to another instance goes after the thrower's save**, through its outbox: the receiver never acts
+  on a state of the thrower that was not saved, and a stop between the two loses nothing. The receiver has it by the time the
+  call that threw it returns, as before; the thrower's own items still get its signals in its step. The thrower's Rationale says
+  whom it reached, as before. What no model takes goes to the application: `issueMessage(messageId, data, context)` /
+  `issueSignal(signalId, data, context)`, `context` the entry's `key` (at least once: a repeat has the same key), `matchingKey` and
+  `thrower`; a throw is tried again later.
+
 ### Changed (breaking)
 - **The engine has no add-ons; the host houses them** (docs/design/add-ons.md, the decision of 2026-12-01). Assignment, Notification, Access Control, Labels, Forms, Modeling and AI moved to bpmn-web (`bpmn-web/src/addons`): bpmn-server no longer exports them (`SecurityPolicy`, `notificationsOf`, `applyPolicy`, `enabledAddOns`, `addOnManifests`, ...: import them from `bpmn-web`), its default configuration has no add-ons (`addOns()` and `addOnManifests()` are empty), and `bpmn-server verify` checks a model without them. An application on bpmn-server alone gives its add-ons in its configuration (`addOns: () => [...]`). New public exports the add-ons use: `expressionScript`, `templateParts`, `evaluateTemplate`, `moddleOptions`.
 
@@ -16,7 +37,7 @@ and here
 - **Work rules became the Policies add-on of the host** (bpmn-web, 3.8): see bpmn-web's change log. The engine has no add-on code; it gains nothing for them (a task's escalation state is kept in its `vars`).
 - Item sync's filter function is `itemSyncRules` (was `rulesOf`, never released), so as not to clash with the work rules' `rulesOf`.
 - **Item sync's filter** (`itemSync.items`): rules by `type`, `process`, `element` and `on` (the changes: `enter`, `start`, `wait`, `assign`, `end`, `terminated`), with `*` wildcards; an item is sent when any rule matches; a snapshot says its `changes` in that save. `rulesOf`, `itemSelected`.
-- **The MongoDB of `docker-compose.yml` (written by `init`) is a one-node replica set** (`--replSet rs0`, started by its health check), so it has transactions for the messaging and item sync add-ons; the URL is the same. So is `docker/docker-compose.mongo.yml`.
+- **The MongoDB of `docker-compose.yml` (written by `init`) is a one-node replica set** (`--replSet rs0`, started by its health check), so it has transactions (for a save trigger an add-on registers; the messaging and item sync add-ons need none since the outbox is the engine's); the URL is the same. So is `docker/docker-compose.mongo.yml`.
 - **Messaging, Interaction endpoints and Replication add-ons** (each off until `app-config.json` names it; docs/design/communication-interaction.md). The add-ons themselves are bpmn-web's (`src/addons/messaging`, `endpoints`, `itemsync`), like every add-on; bpmn-server has the generic points below. *Tests written, not run yet.* The engine gains only generic points, none naming an add-on: `transaction(fn)` on the document-store port (MongoDB on a replica set only, with `transactionsSupported()`; messaging and item sync refuse SQLite and memory), **save triggers** run inside an instance's save transaction (`registrations.addSaveTrigger`), an outgoing handler for a message nobody received, an incoming receiver, delivery adapters, add-on start-up and shutdown work, and `defaultOn: false` in a manifest. **Messaging**: the outbox (written in the instance's transaction; a dispatcher with claims, retries and dead entries; connector and webhook adapters; routes by `app-contract.json` `messages` or a connector operation of the message's name) and the inbox (duplicates dropped, applied by a processor and marked done in the instance's transaction, an early message tried again for `INBOX_RACE_MINUTES`). **Interaction endpoints** (`wf_endpoints`; routes and API in bpmn-web). **Item sync** (`itemsync`, was "replication"): item snapshots to the outbox, by `itemSync` in the contract.
 - **Correlation** (`correlationFrom`, `runWithCorrelation`, `currentCorrelation`, `correlationHeaders`): the id of the request being served, kept for what it awaits (AsyncLocalStorage). A connector's call carries it to the application as `traceparent` (the same trace, a new span for each call) and `X-Correlation-Id`; with the engine launched separately the host's call to it carries it too, and the engine runs the call under it. A call with no request behind it (a timer) carries none. For finding a request across systems; it decides nothing.
 - **Services tried one at a time, with scenarios**: an application made by `init` has `test/services/services.feature` (Gherkin: `@call service:greet`, then `@check :answer output is ...`), run by `test/services.features.ts`, and the same in TypeScript, `test/services.test.ts`: each scenario calls one service with no model and no case (`callService`), with its input and who it is for, and checks what comes back. Run with `node --import tsx --test test/services.features.ts` (`--test-name-pattern <words>` for some). `callService` and the console's `sv` also take a connector's operation (`hr/listEmployees`), called as that user. The Hello application's `greet` no longer needs a case.

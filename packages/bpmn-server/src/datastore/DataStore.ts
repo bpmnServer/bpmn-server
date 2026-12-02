@@ -153,6 +153,11 @@ class DataStore extends ServerComponent  implements IDataStore {
 			// its actors, as the policies' add-ons keep them (instance.actors)
 			if (instance.actors)
 				saveObject['actors'] = instance.actors;
+			// what its steps send (engine/Outbox.ts), and the messages it has taken: with the state, in the same write
+			if (instance.outbox)
+				saveObject['outbox'] = instance.outbox;
+			if (instance.appliedMessages)
+				saveObject['appliedMessages'] = instance.appliedMessages;
 
 			if ((instance.flags?.savePoints ?? this.enableSavePoints)===true && instance.items.length>0) {
 				let lastItem=instance.items[instance.items.length-1].id;

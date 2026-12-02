@@ -106,6 +106,8 @@ interface IEngine {
      * case's lock; called from within a run of the same case it throws (that run's execution.decision is the way there).
      */
     appendDecisions(instanceId: string, decisions: { seq?: number; element: string; action: string; why?: (string | string[])[] }[]): Promise<boolean>;
+    /** Adds to a saved instance's outbox outside a run of it (an add-on's timer), under its lock, then delivers them (engine/Outbox.ts). */
+    appendOutbox(instanceId: string, entries: { kind: string; data: any; key?: string; itemId?: string }[]): Promise<boolean>;
 
     /**
      *

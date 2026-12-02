@@ -52,6 +52,25 @@ interface IInstanceData {
     parentItemId;   // used for subProcess Calls
     svg?;
     flags?: IInstanceFlags;
+    /**
+     * What this instance's steps send, saved with its state (engine/Outbox.ts): messages and signals to other instances,
+     * notifications, item snapshots. Delivered after the save; an entry delivered is taken out by the outbox.
+     */
+    outbox?: IOutboxEntry[];
+    /** The keys of the messages this instance has taken (the last ones): a second delivery of one is not applied again. */
+    appliedMessages?: string[];
+}
+
+/** One thing an instance sends, kept in its `outbox` until delivered (engine/Outbox.ts). */
+interface IOutboxEntry {
+    /** unique, stable across retries: what a receiver deduplicates on */
+    key: string;
+    /** who delivers it: a handler registered for the kind (registrations.addOutboxHandler); `message` and `signal` the engine's */
+    kind: string;
+    data: any;
+    /** when it was made */
+    at: string;
+    itemId?: string;
 }
 
 /** An instance's own settings, given to engine.start (options.flags) and saved with it; unset, the data store's apply. */
@@ -129,4 +148,4 @@ interface IProcessData {
     historyTimeToLive;
     isStartableInTasklist;
 }
-export { IItemData, IInstanceData , IInstanceFlags, IDefinitionData, IElementData, IFlowData , IBpmnModelData, IProcessData, IEventData }
+export { IItemData, IInstanceData , IInstanceFlags, IOutboxEntry, IDefinitionData, IElementData, IFlowData , IBpmnModelData, IProcessData, IEventData }

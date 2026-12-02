@@ -150,7 +150,7 @@ export class DocumentQuery {
         });
     }
 
-    /** `update` applied to `doc`: `$set` (dotted paths create objects), `$unset`, `$inc`, `$push`; a document without operators replaces it (its `_id` kept). */
+    /** `update` applied to `doc`: `$set` (dotted paths create objects), `$unset`, `$inc`, `$push` (with `$each`), `$pull`; a document without operators replaces it (its `_id` kept). */
     static apply(doc: any, update: Record<string, any>): any {
         const keys = Object.keys(update);
         if (!keys.some(k => k.startsWith('$'))) return { ...(doc._id !== undefined ? { _id: doc._id } : {}), ...update };
@@ -165,7 +165,18 @@ export class DocumentQuery {
                     case '$set': target[last] = value; break;
                     case '$unset': delete target[last]; break;
                     case '$inc': target[last] = (target[last] ?? 0) + value; break;
-                    case '$push': (target[last] ??= []).push(value); break;
+                    case '$push': {
+                        const list = (target[last] ??= []);
+                        // { $each: [...] }: each of them, as MongoDB
+                        if (value && typeof value === 'object' && Array.isArray(value.$each)) list.push(...value.$each); else list.push(value);
+                        break;
+                    }
+                    // the elements that match: a condition (an element's fields), or a value
+                    case '$pull':
+                        if (Array.isArray(target[last]))
+                            target[last] = target[last].filter(e => !(value && typeof value === 'object' && !Array.isArray(value)
+                                ? e && typeof e === 'object' && DocumentQuery.matches(e, value) : DocumentQuery.equal(e, value)));
+                        break;
                     default: throw new Error(`Unsupported update operator ${operator}`);
                 }
             }

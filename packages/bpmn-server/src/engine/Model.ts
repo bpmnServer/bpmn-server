@@ -23,6 +23,8 @@ class InstanceObject implements IInstanceData {
     svg?: any;
     vars;
     flags?;
+    outbox?;
+    appliedMessages?;
 
 }
 /**

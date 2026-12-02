@@ -11,7 +11,7 @@ const manifest = {"name": "notification", "title": "Notifications", "brief": "Wh
 import { registerPolicyBasics } from '../basics/index.js';
 import type { IAddOnManifest } from 'bpmn-server';
 import type { IAddOn, IAddOnModelCheck, IAddOnDecisionFile, IModelCheck } from 'bpmn-server';
-import { notifyEvent, notificationPolicyFile, notificationTemplateFile, NOTIFICATION_FOLDER, NOTIFICATION_TEMPLATES, NOTIFICATION_OUTPUTS } from './NotificationPolicy.js';
+import { notifyEvent, notificationHandler, notificationPolicyFile, notificationTemplateFile, NOTIFICATION_FOLDER, NOTIFICATION_TEMPLATES, NOTIFICATION_OUTPUTS } from './NotificationPolicy.js';
 import { movePolicyFolder } from '../basics/folders.js';
 
 export * from './NotificationPolicy.js';
@@ -89,6 +89,8 @@ export const notificationAddOn: IAddOn = {
 
     register(server) {
         registerPolicyBasics(server);
+        // notifications are kept in the case's outbox: this delivers them (the application's notify)
+        server.registrations.addOutboxHandler?.('notification', notificationHandler);
         server.listener.subscribe({
             async onEvent({ type, context, details }) {
                 // the engine's own execution: the event's context reads through to it, a template is evaluated against it

@@ -14,6 +14,7 @@ import { DMNEngine } from 'bpmn-server';
 import { runningDecisionContext, decisionContext } from 'bpmn-server';
 import { actorsOf, actorElements } from '../basics/actors.js';
 import { expressionScript, evaluateTemplate, templateParts, isExpression } from 'bpmn-server';
+import { addToOutbox } from 'bpmn-server';
 import { owfAttribute } from 'bpmn-server';
 import { movePolicyFolder } from '../basics/folders.js';
 
@@ -158,20 +159,12 @@ async function askPolicy(execution, folder: string, name: string, event: Notific
         catch (error) {
             notification = { ...base, to: asList(outputs.notify), subject: '', message: '', status: 'failed', error: `its rule failed: ${error?.message ?? error}` };
         }
-        if (notification.status !== 'failed' && deliversNotifications(execution.instance) && typeof execution.appDelegate?.notify === 'function') {
-            try {
-                await execution.appDelegate.notify(notification);
-                notification.status = 'sent';
-            }
-            catch (error) {
-                notification.status = 'failed';
-                notification.error = `the application's notify failed: ${error?.message ?? error}`;
-            }
-        }
-        await keep(execution, notification);
+        // a rule that failed: kept as failed, now; else in the instance's outbox, delivered after its save (engine/Outbox.ts)
+        if (notification.status === 'failed') await keep(execution, notification);
+        else addToOutbox(execution, { kind: 'notification', key: `notification:${notification.id}`, itemId: item?.id, data: notification });
         say(notification.status === 'failed' ? `did not notify ${notification.to.join(', ')}` : `notified ${notification.to.join(', ')}`,
             [`policy ${name}, rule ${rule}`, ...(notification.template ? [`template ${notification.template}`] : []),
-                notification.status === 'recorded' ? 'kept, not delivered' : notification.status === 'failed' ? notification.error : 'delivered']);
+                notification.status === 'failed' ? notification.error : deliversNotifications(execution.instance) ? 'sent after the case is saved' : 'kept, not delivered']);
         made.push(notification);
     }
     return made;
@@ -195,6 +188,28 @@ function storeOf(server: any): { store: any; database: string } {
     const database = (server?.configuration?.database?.MongoDB ?? { db: 'bpmn' }).db ?? 'bpmn';
     return { store, database };
 }
+
+/**
+ * A notification, as the outbox delivers it (kind `notification`, kept in the instance that made it and saved with it: no
+ * notification for a step that was not saved, none lost after one that was): the application's notify, then kept in
+ * wf_notifications with how it went (sent; failed, tried again by the outbox; recorded, when notifications are only
+ * recorded, NOTIFICATIONS=record, or the case is a test's).
+ */
+export const notificationHandler = async (entry: any, { server }: { server: any }) => {
+    const notification = { ...(entry.data ?? {}) };
+    const { store, database } = storeOf(server);
+    const record = (fields: Record<string, any>) => store?.update?.(database, NOTIFICATION_COLLECTION, { id: notification.id }, { $set: { ...notification, ...fields } }, { upsert: true });
+    const delivers = String(process.env.NOTIFICATIONS ?? '').toLowerCase() !== 'record' && !notification.test;
+    if (!delivers || typeof server.appDelegate?.notify !== 'function') { await record({ status: 'recorded' }); return; }
+    try { await server.appDelegate.notify(notification); }
+    catch (error: any) {
+        await record({ status: 'failed', error: `the application's notify failed: ${error?.message ?? error}` });
+        throw error;
+    }
+    // the notification the application was handed says how it went, as before
+    notification.status = 'sent';
+    await record({ status: 'sent', error: null });
+};
 
 /** Kept in the store's wf_notifications; one that can't be kept is logged. */
 async function keep(execution, notification: INotification) {

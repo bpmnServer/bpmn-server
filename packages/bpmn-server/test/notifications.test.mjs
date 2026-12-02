@@ -77,7 +77,7 @@ test('asked at each event: whom, with what message (a template file, or the text
     assert.deepEqual(kept.map(n => `${n.event} ${n.rule} ${n.status}`), ['assigned 1 sent', 'completed 2 sent', 'completed 4 sent', 'ended 3 sent'], 'all kept, in order');
     const [instance] = await srv.dataStore.findInstances({ id }, 'full');
     const said = instance.logs.filter(l => l.type === 'decision').map(l => l.message).join('\n');
-    assert.match(said, /action: notified bob\nwhy:\n\s+policy Notices, rule 1\n\s+template approval-request\n\s+delivered/);
+    assert.match(said, /action: notified bob\nwhy:\n\s+policy Notices, rule 1\n\s+template approval-request\n\s+sent after the case is saved/);
     await srv.shutdown();
 });
 

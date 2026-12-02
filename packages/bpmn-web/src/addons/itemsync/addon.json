@@ -2,7 +2,7 @@
   "name": "itemsync",
   "title": "Item sync",
   "brief": "Copies items (user tasks first) to the application's own database as they change.",
-  "description": "The application may want its user tasks in its own relational database, to list and report on them as it likes. As an item starts, waits, is assigned, ends or is cancelled, a full snapshot of it is written to the outbox in the same transaction as the instance's state, and the messaging add-on's dispatcher delivers it (a webhook, a connector, a queue) with retries. What the application writes, where, and who may read it are the application's: OWF holds no copy and writes no schema. Needs the messaging add-on. Deleting is not sent yet. (Not a MongoDB replica set: that is the server mode messaging needs.)",
+  "description": "The application may want its user tasks in its own relational database, to list and report on them as it likes. As an item starts, waits, is assigned, ends or is cancelled, a full snapshot of it is kept in the case's outbox, saved with its state, and delivered after the save through the messaging add-on's adapters (a webhook, a connector, a queue) with retries; one older than a snapshot already sent for the item is not sent. What the application writes, where, and who may read it are the application's: OWF holds no copy and writes no schema. Needs the messaging add-on. Deleting is not sent yet.",
   "docs": "add-ons/item-sync/",
   "defaultOn": false,
   "attributes": [],

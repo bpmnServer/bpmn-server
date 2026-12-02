@@ -1,14 +1,13 @@
 /*
- * The inbox (docs/design/communication-interaction.md §4). What comes in from outside (a webhook, a queue's consumer) is kept in
- * `wf_inbox` first: a second delivery of the same message (its source and its own id) is recognised and not run again. A processor
- * then makes the engine call as the system (or as the person the message is for), and the entry is marked done in the **same
- * transaction as the instance the call changed**, so a message is applied once and is shown applied. A message that arrives
- * before its receiver is waiting is tried again for INBOX_RACE_MINUTES, then given up.
+ * The inbox (docs/design/communication-interaction.md §4). What comes in from outside (a webhook, a queue's consumer, a link's
+ * deferred use) is kept in `wf_inbox` first: a second delivery of the same message (its source and its own id) is recognised and
+ * not kept again. The processor (the engine outbox's pass, one worker for all) then makes the engine call as the system (or the
+ * person the message is for), the entry's key going with it: the instance the call changes keeps the key in its own save
+ * (appliedMessages), so a message is applied once, even when the processor stops between the call and marking it done. A message
+ * that arrives before its receiver is waiting is tried again for INBOX_RACE_MINUTES, then given up. Every store will do.
  */
 import crypto from 'node:crypto';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { DuplicateKeyError } from 'bpmn-server';
-import type { IDocumentTransaction } from 'bpmn-server';
 import type { IncomingMessage, IncomingReceipt } from 'bpmn-server';
 import { correlationFrom, runWithCorrelation } from 'bpmn-server';
 import { backoffMs, leaseEnd, maxAttempts, pollSeconds, storeOf } from './Outbox.js';
@@ -40,8 +39,6 @@ export interface InboxEntry {
 
 export const raceMinutes = () => Number(process.env.INBOX_RACE_MINUTES) > 0 ? Number(process.env.INBOX_RACE_MINUTES) : 10;
 
-/** The entry being applied by the processor: the save trigger of what its call changes marks it done in that save's transaction. */
-const applying = new AsyncLocalStorage<{ id: string }>();
 
 /** Keeps what came in; answers that it was taken (a second delivery of one already kept: taken, not kept again). */
 export function receiver(server: any) {
@@ -65,15 +62,8 @@ export function receiver(server: any) {
     };
 }
 
-/** The save trigger: an entry being applied is marked done in the transaction of the instance its call saved. */
-export function inboxTrigger(server: any) {
-    return async (tx: IDocumentTransaction, state: any) => {
-        const current = applying.getStore();
-        if (!current) return;
-        const { database } = storeOf(server);
-        await tx.update(database, INBOX_COLLECTION, { id: current.id }, { $set: { status: 'done', processedAt: new Date().toISOString(), lastError: null, result: { instanceId: state?.id } } });
-    };
-}
+/** The key an entry's engine call carries: kept by the instance it changes (appliedMessages), so it is applied once. */
+export const inboxKey = (entry: { id: string }) => `inbox:${entry.id}`;
 
 /** Applies what is kept, one entry at a time, each claimed so that only one server applies it. */
 export class InboxProcessor {
@@ -113,18 +103,26 @@ export class InboxProcessor {
         return done;
     }
 
-    /** The engine call for an entry, as the person it is for, or the system. */
-    private async call(entry: InboxEntry): Promise<boolean> {
+    /** The engine call for an entry, as the person it is for, or the system, with its key (the instance it changes keeps it). Answers what took it, or null. */
+    private async call(entry: InboxEntry): Promise<{ instanceId?: string } | null> {
         const engine = this.server.engine;
         const user = entry.actsAs?.userName ?? null;
+        const messageKey = inboxKey(entry);
+        const of = (r: any) => ({ instanceId: r?.instance?.id ?? r?.id });
         switch (entry.type) {
-            case 'message': { const r: any = await engine.throwMessage(entry.target, entry.payload ?? {}, entry.matchingKey ?? {}); return !!(r && (r.instance || r.id)); }
-            case 'signal': { const r: any = await engine.throwSignal(entry.target, entry.payload ?? {}, entry.matchingKey ?? {}); return Array.isArray(r) ? r.length > 0 : !!r; }
-            case 'start': await engine.start(entry.target, entry.payload ?? {}, null, user); return true;
-            case 'complete': await engine.invoke({ id: entry.instanceId, 'items.id': entry.target }, entry.payload ?? {}, user); return true;
-            case 'event': await engine.startEvent(entry.instanceId, entry.target, entry.payload ?? {}, user); return true;
+            case 'message': { const r: any = await engine.throwMessage(entry.target, entry.payload ?? {}, entry.matchingKey ?? {}, null, { messageKey }); return r && (r.instance || r.id) ? of(r) : null; }
+            case 'signal': { const r: any = await engine.throwSignal(entry.target, entry.payload ?? {}, entry.matchingKey ?? {}, null, { messageKey }); return Array.isArray(r) && r.length ? {} : null; }
+            case 'start': return of(await engine.start(entry.target, entry.payload ?? {}, null, user, { messageKey }));
+            case 'complete': return of(await engine.invoke({ id: entry.instanceId, 'items.id': entry.target }, entry.payload ?? {}, user, { messageKey }));
+            case 'event': return of(await engine.startEvent(entry.instanceId, entry.target, entry.payload ?? {}, user, { messageKey }));
         }
         throw new Error(`An inbox entry of type '${entry.type}' is not one the engine takes`);
+    }
+
+    /** The instance that took the entry already (the processor stopped after the call, before marking it done). */
+    private async takenBy(entry: InboxEntry): Promise<string | null> {
+        const found = await this.server.dataStore.findInstances({ appliedMessages: inboxKey(entry) }, 'summary');
+        return found?.[0]?.id ?? null;
     }
 
     async apply(entry: InboxEntry) {
@@ -133,12 +131,13 @@ export class InboxProcessor {
         const keep = (set: Record<string, any>) => store.update(database, INBOX_COLLECTION, { id: entry.id }, { $set: set });
         try {
             await keep({ status: 'processing', attempts, nextAt: leaseEnd() });
+            // applied already, before a stop: done, not applied again
+            const before = await this.takenBy(entry);
+            if (before) { await keep({ status: 'done', processedAt: new Date().toISOString(), lastError: null, result: { instanceId: before } }); return; }
             const trace = correlationFrom(entry.correlationId ? { 'x-correlation-id': entry.correlationId } : {});
-            const accepted = await runWithCorrelation(trace, () => applying.run({ id: entry.id }, () => this.call(entry)));
-            if (accepted) {
-                // done already when the call saved an instance (its transaction marked it); else here
-                const [now] = await store.find(database, INBOX_COLLECTION, { id: entry.id });
-                if (now?.status !== 'done') await keep({ status: 'done', processedAt: new Date().toISOString(), lastError: null });
+            const taken = await runWithCorrelation(trace, () => this.call(entry));
+            if (taken) {
+                await keep({ status: 'done', processedAt: new Date().toISOString(), lastError: null, ...(taken.instanceId ? { result: { instanceId: taken.instanceId } } : {}) });
                 return;
             }
             // nobody is waiting for it (yet): it may be early, so it is tried again for a while

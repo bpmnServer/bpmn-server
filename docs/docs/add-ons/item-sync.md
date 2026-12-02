@@ -1,17 +1,17 @@
 # Item sync (add-on)
 
 An application may want its user tasks in **its own relational database**, to list, join and report on them as it likes. The
-**Item sync** add-on (`itemsync`) writes a full **snapshot of an item** each time it changes (starts, waits, is assigned or reassigned, ends,
-is cancelled), to the [outbox](messaging.md), **in the same transaction as the instance's state**. The messaging add-on delivers it
-(a webhook, a connector, a queue) with retries. **Both must be on**: `"addOns": ["messaging", "itemsync"]`, on **MongoDB on a
-replica set** (as messaging needs).
+**Item sync** add-on (`itemsync`) keeps a full **snapshot of an item** each time it changes (starts, waits, is assigned or reassigned,
+ends, is cancelled: `terminated`) in the case's [outbox](messaging.md), **saved with the case's state**, and delivers it after the save
+through the messaging add-on's adapters (a webhook, a connector, a queue), with retries. **Both must be on**:
+`"addOns": ["messaging", "itemsync"]`. Any store will do.
+
+A snapshot older than one already sent for the same item (a retry that comes late) is **not sent**: it is marked `superseded`, so OWF
+never writes an older state over a newer one. Each snapshot still carries the instance's `version` for the receiver to check.
 
 What the application writes, in what shape, where, and who may read it, are the application's: OWF holds no copy and writes no schema.
 Nothing writes workflow state in the copy; a claim, an assignment or a completion goes to the API and comes back as the next change.
 Deleting a case or an item is not sent yet.
-
-Item sync is not a MongoDB **replica set**: that is the server mode messaging runs on (for its transactions). Item sync is
-the application's own copy of the tasks, which it may want or not.
 
 In `app-contract.json`:
 

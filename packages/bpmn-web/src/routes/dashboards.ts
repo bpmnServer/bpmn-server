@@ -272,22 +272,21 @@ export class Dashboards extends Common {
             res.status(404).send('The Messaging add-on is off (app-config.json: { "addOns": ["messaging"] })');
             return false;
         };
+        // the outbox is the engine's (every server has one); the inbox, the Messaging add-on's
         router.get('/messages', this.isAdmin, handler(async (req, res) => {
-            if (!messagingOn(req, res)) return;
             const status = typeof req.query.status === 'string' ? req.query.status : '';
+            const inboxOn = !!req.app.locals.addOnOn?.('messaging');
             render(req, res, 'messages', {
                 title: 'Messages', filter: { status }, message: req.query.message,
                 counts: await outboxCounts(server), outbox: await listOutbox(server, { status: status || undefined, limit: 100 }),
-                inbox: await listInbox(server, { status: status || undefined, limit: 100 }),
+                inbox: inboxOn ? await listInbox(server, { status: status || undefined, limit: 100 }) : [], inboxOn,
             });
         }));
         const messagesBack = (res, said: string) => res.redirect('/dashboard/messages?message=' + encodeURIComponent(said));
         router.post('/messages/outbox/:id/retry', this.isAdmin, handler(async (req, res) => {
-            if (!messagingOn(req, res)) return;
             messagesBack(res, (await retryOutbox(server, req.params.id)) ? 'It will be delivered again on the next pass.' : 'Nothing to retry: it is not failed or dead.');
         }));
         router.post('/messages/outbox/:id/discard', this.isAdmin, handler(async (req, res) => {
-            if (!messagingOn(req, res)) return;
             messagesBack(res, (await discardOutbox(server, req.params.id, `Discarded by ${req.user?.userName ?? 'an administrator'}`)) ? 'Discarded: it stays, as dead.' : 'Nothing to discard: it is not waiting or failed.');
         }));
         router.post('/messages/inbox/:id/retry', this.isAdmin, handler(async (req, res) => {

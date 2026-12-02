@@ -1,8 +1,9 @@
 /**
- * The item sync add-on ("itemsync"; docs/design/communication-interaction.md §10): the items of an instance, as they change, written to the
- * outbox as full snapshots by a trigger of the instance's own save, in its transaction. The messaging add-on delivers them; this
- * one knows no other add-on, only the engine's registrations (the outgoing handler and the adapters are there when messaging is on)
- * and the outbox's documented shape (`wf_outbox`). Where they go is the application's contract (`itemSync`):
+ * The item sync add-on ("itemsync"; docs/design/communication-interaction.md §10): the items of an instance, as they change, kept in
+ * the instance's outbox (the engine's, engine/Outbox.ts) as full snapshots as it saves, so they are saved with it, then delivered after
+ * the save by the adapter its route names (the messaging add-on's: a connector, a webhook; a queue a package's). It knows no other
+ * add-on, only the engine's registrations (the outgoing handler and the adapters are there when messaging is on). A snapshot older
+ * than one already sent for the item is not sent (superseded): no stale write. Where they go is the application's contract (`itemSync`):
  *
  *   "itemSync": { "to": { "webhook": "REPLICA_URL" } | { "connector": "hr/taskChanged" } | { "queue": "tasks" },
  *                 "items": ["userTask", { "process": "Leave", "element": "Approve" }, { "type": "*Event", "on": ["end"] }],
@@ -15,14 +16,13 @@
  * with an item, never the whole data. Each snapshot carries the instance's `version`, which grows with each save, for the receiver to
  * apply a change only if it is newer than what it holds, and `changes`, what happened to it in that save.
  */
-import crypto from 'node:crypto';
 import manifest from './addon.json' with { type: 'json' };
-import { currentCorrelation } from 'bpmn-server';
-import type { IAddOn, IAddOnManifest } from 'bpmn-server';
+import { addToOutbox, OutboxGiveUp } from 'bpmn-server';
+import type { IAddOn, IAddOnManifest, OutboxHandler } from 'bpmn-server';
 
-// the outbox's documented shape is the whole contract with the messaging add-on: data, not an import (an add-on depends on no other)
-const OUTBOX_COLLECTION = 'wf_outbox';
 const storeOf = (server: any) => ({ store: server?.documentStore ?? server?.dataStore?.db, database: (server?.configuration?.database?.MongoDB ?? { db: 'bpmn' }).db ?? 'bpmn' });
+/** The last version of each item sent: a snapshot older than it is superseded, not sent. */
+export const ITEMSYNC_SENT = 'wf_itemsync_sent';
 
 export const itemSyncManifest = manifest as IAddOnManifest;
 
@@ -93,9 +93,12 @@ export const itemSyncAddOn: IAddOn = {
         // per execution, until its save: the items the filter selected, and what happened to each
         const touched = new WeakMap<object, Map<string, string[]>>();
         server.listener.subscribe({
-            onEvent({ type, context }) {
+            onEvent({ type: fired, context, details }) {
                 const item = context?.item;
                 const execution = item?.token?.execution;
+                // a cancelled item ends with { cancel: true } (the engine's item stays `end`): said as `terminated`, so a
+                // receiver tells a task done from one cancelled with its case
+                const type = fired === 'end' && (details as any)?.cancel ? 'terminated' : fired;
                 if (!EVENTS.includes(type) || !item?.id || !execution) return;
                 const { rules } = configOf(execution.server ?? server);
                 const process = execution.instance?.name ?? execution.name;
@@ -108,27 +111,45 @@ export const itemSyncAddOn: IAddOn = {
             },
         });
         server.registrations.addStartup(running => {
-            // it hands its snapshots to the outbox, which the messaging add-on keeps and delivers: without it they would pile up
-            if (!running.registrations.outgoing)
+            // it sends through the messaging add-on's adapters (a webhook, a connector): without them its snapshots would pile up
+            if (!running.registrations.adapters?.size)
                 throw new Error('The item sync add-on delivers through the messaging add-on: name both in app-config.json ("addOns": ["messaging", "itemsync"])');
             if (!configOf(running).to) running.logger?.log?.('[itemsync] app-contract.json has no itemSync.to: nothing is written until it names where the items go');
         });
-        server.registrations.addSaveTrigger(async (tx, state, execution) => {
-            const map = execution ? touched.get(execution) : undefined;
-            if (!map?.size) return;
-            touched.delete(execution);
-            const running = execution.server ?? server;
-            const { to, data } = configOf(running);
-            if (!to) return;
-            const { database } = storeOf(running);
-            const now = new Date().toISOString();
-            const correlationId = currentCorrelation()?.id;
-            const entries = (state.items ?? []).filter((i: any) => map.has(i.id)).map((item: any) => ({
-                id: crypto.randomUUID(), key: `itemsync:${item.id}:${state.version}`, kind: 'call', adapter: to.adapter, target: to.target,
-                payload: { kind: 'item', ...snapshotOf(state, item, data, map.get(item.id)) },
-                status: 'pending', attempts: 0, nextAt: now, createdAt: now, instanceId: state.id, itemId: item.id, ...(correlationId ? { correlationId } : {}),
-            }));
-            if (entries.length) await tx.insert(database, OUTBOX_COLLECTION, entries);
+        // as the instance saves: a snapshot of each item touched, kept in its outbox, saved with it (one per item a save: the last)
+        server.listener.subscribe({
+            onEvent({ type, context }) {
+                if (type !== 'process.saving') return;
+                const execution: any = (context as any)?.execution;
+                const map = execution ? touched.get(execution) : undefined;
+                if (!map?.size) return;
+                touched.delete(execution);
+                const running = execution.server ?? server;
+                const { to, data } = configOf(running);
+                if (!to) return;
+                const state = execution.instance;
+                // the version this save writes (DataStore.saveInstance: one more than the last, 0 the first)
+                const version = state.version == null ? 0 : state.version + 1;
+                for (const item of (state.items ?? []).filter((i: any) => map.has(i.id)))
+                    addToOutbox(execution, { kind: 'itemsync', key: `itemsync:${item.id}:${version}`, itemId: item.id,
+                        data: { to, snapshot: { kind: 'item', ...snapshotOf({ ...state, version }, item, data, map.get(item.id)) } } });
+            },
         });
+        server.registrations.addOutboxHandler('itemsync', itemSyncHandler);
     },
+};
+
+/** Delivers a snapshot by its route's adapter, unless one newer for the item has gone (superseded): no stale write. */
+const itemSyncHandler: OutboxHandler = async (entry, { server }) => {
+    const { to, snapshot } = entry.data ?? {};
+    const itemId = snapshot?.itemId;
+    const version = Number(snapshot?.instanceVersion);
+    const { store, database } = storeOf(server);
+    const [sent] = itemId ? await store.find(database, ITEMSYNC_SENT, { itemId }) : [];
+    if (sent && Number.isFinite(version) && Number(sent.version) > version) return 'superseded' as const;
+    const adapter = server.registrations?.adapters?.get(to?.adapter);
+    if (!adapter) throw new OutboxGiveUp(`No adapter '${to?.adapter}' to send an item with: turn on the messaging add-on (or a package's adapter)`);
+    await adapter.deliver({ id: entry.key, key: entry.key, kind: 'call', target: to.target, payload: snapshot }, { server });
+    if (itemId && (!sent || Number(sent.version) < version))
+        await store.update(database, ITEMSYNC_SENT, { itemId }, { $set: { itemId, version, at: new Date().toISOString() } }, { upsert: true });
 };

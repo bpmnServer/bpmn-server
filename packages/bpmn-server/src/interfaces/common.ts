@@ -181,8 +181,14 @@ interface IAppDelegate {
      * @param messageId
      * @param data
      */
-    issueMessage(messageId: string, data);
-    issueSignal(messageId: string, data);
+    /**
+     * A message no model receives, for the application to deal with (engine/Outbox.ts: after the thrower's save). `context.key`
+     * is stable across retries (delivery is at least once: a second call with the same key is a repeat); throwing has it tried
+     * again later. `matchingKey` and `thrower` (its instance and element) say more.
+     */
+    issueMessage(messageId: string, data, context?: { key?: string; matchingKey?: any; thrower?: any });
+    /** A signal no model receives, as issueMessage. */
+    issueSignal(signalId: string, data, context?: { key?: string; matchingKey?: any; thrower?: any });
     /**
      * is called only if the serviceTask has no implementation; otherwise the specified implementation will be called.
      * 

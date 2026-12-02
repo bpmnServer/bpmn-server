@@ -1,19 +1,19 @@
 // @features: item-sync, messaging
-// Communication (docs/design/communication-interaction.md): the outbox written in the instance's own save transaction, the
-// dispatcher's delivery and retries, the inbox's duplicate drop and its application, item sync's snapshots; and the refusal to
-// run on a store with no transactions. Most tests use a store with transactions made for them (TxStore, over the memory store);
-// the last runs on a real MongoDB replica set when MONGO_REPLSET_URL names one.
+// Communication (docs/design/communication-interaction.md, "In brief"): the add-ons on the engine's outbox (test/outbox.test.mjs).
+// Messaging: the inbox's duplicate drop and its application once. The Policies' notifications and item sync's snapshots kept in the instance and delivered after its save. All
+// on the memory store (no transactions). The engine's generic save triggers (a transaction around the save) are tested here too,
+// on a store with transactions made for them (TxStore), and on a real MongoDB replica set when MONGO_REPLSET_URL names one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { MemoryDocumentStore, MongoDB, runWithCorrelation, correlationFrom } from '../dist/index.js';
+import { MemoryDocumentStore, MongoDB, runWithCorrelation, correlationFrom, OUTBOX_STATUS } from '../dist/index.js';
 // the add-ons are the host's (docs/design/add-ons.md): bpmn-web's
 import {
-    messagingAddOn, itemSyncAddOn, Dispatcher, InboxProcessor, receiver,
-    OUTBOX_COLLECTION, INBOX_COLLECTION, listOutbox, outboxCounts, retryOutbox, discardOutbox, listInbox, retryInbox,
-    itemSyncRules, itemSelected, snapshotOf,
+    messagingAddOn, itemSyncAddOn, InboxProcessor, receiver, inboxKey, ITEMSYNC_SENT,
+    INBOX_COLLECTION, listInbox, retryInbox,
+    itemSyncRules, itemSelected, snapshotOf, policiesAddOn,
 } from '../../bpmn-web/dist/addons/index.js';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
@@ -86,8 +86,8 @@ async function hook(status = () => 200) {
     return { url: `http://127.0.0.1:${server.address().port}/hook`, received, close: () => new Promise(r => server.close(r)) };
 }
 
-/** A server with messaging (and item sync when asked) on a TxStore; the application's contract as given. */
-async function serverWith({ addOns = [messagingAddOn], contract = {}, store = new TxStore(), models = { Notify: NOTIFY, Leave: TASK } } = {}) {
+/** A server with messaging (and item sync, the Policies, when asked) on the memory store; the application's contract as given. */
+async function serverWith({ addOns = [messagingAddOn], contract = {}, store = new MemoryDocumentStore(), models = { Notify: NOTIFY, Leave: TASK } } = {}) {
     const dir = definitionsFolder();
     for (const [name, xml] of Object.entries(models)) fs.writeFileSync(path.join(dir, `${name}.bpmn`), xml);
     const made = await makeServer({ dir, store, extra: { addOns: () => addOns } });
@@ -95,20 +95,10 @@ async function serverWith({ addOns = [messagingAddOn], contract = {}, store = ne
     return { ...made, store };
 }
 
-const outbox = (store, query = {}) => store.find(DB, OUTBOX_COLLECTION, query);
+const statusOf = (store, query = {}) => store.find(DB, OUTBOX_STATUS, query);
 const inbox = (store, query = {}) => store.find(DB, INBOX_COLLECTION, query);
 
-// ---- the refusal
-
-test('messaging refuses to start on a store with no transactions, and says why', async () => {
-    await assert.rejects(() => makeServer({ store: new MemoryDocumentStore(), extra: { addOns: () => [messagingAddOn] } }),
-        /runs on MongoDB \(a replica set\)/);
-});
-
-test('messaging refuses MongoDB that is not a replica set', async () => {
-    class Standalone extends TxStore { async transactionsSupported() { return false; } }
-    await assert.rejects(() => makeServer({ store: new Standalone(), extra: { addOns: () => [messagingAddOn] } }), /only a replica set has/);
-});
+// ---- the engine's save triggers (a transaction around the save): generic, an add-on's to use
 
 test('a save trigger registered with a store that has no transaction: the save is refused, not done without it', async () => {
     const dir = definitionsFolder();
@@ -128,157 +118,13 @@ test('with no save trigger, a save is as before: no transaction asked for', asyn
     await server.shutdown();
 });
 
-// ---- the outbox
-
-test('a thrown message nobody receives is written to the outbox in the instance\'s own transaction, routed by the contract', async () => {
-    const { server, store } = await serverWith({ contract: { messages: [{ id: 'leaveApproved', to: { webhook: 'https://hr.example.test/hook' } }] } });
-    const { id } = await server.engine.start('Notify', { days: 3 }, null, 'ann');
-    const [entry] = await outbox(store);
-    assert.ok(entry, 'written');
-    assert.equal(entry.kind, 'message');
-    assert.equal(entry.adapter, 'webhook');
-    assert.equal(entry.target, 'https://hr.example.test/hook');
-    assert.equal(entry.status, 'pending');
-    assert.equal(entry.instanceId, id);
-    assert.equal(entry.payload.id, 'leaveApproved');
-    assert.equal(entry.payload.data.days, 3, 'the message carries the data');
-    assert.match(entry.key, new RegExp(`^${id}:`));
-    assert.ok(store.commits >= 1, 'through a transaction');
-    await server.shutdown();
-});
-
-test('a message with no route is kept as dead with the reason, not dropped', async () => {
-    const { server, store } = await serverWith();
-    await server.engine.start('Notify', {}, null, 'ann');
-    const [entry] = await outbox(store);
-    assert.equal(entry.status, 'dead');
-    assert.match(entry.lastError, /No route for the message 'leaveApproved'/);
-    await server.shutdown();
-});
-
-test('the state and the outbox together, or neither: a failed commit leaves no instance and no entry', async () => {
-    const store = new TxStore();
-    const { server } = await serverWith({ store, contract: { messages: [{ id: 'leaveApproved', to: { webhook: 'https://x.test/h' } }] } });
-    store.failCommits = 1;
-    await server.engine.start('Notify', {}, null, 'ann').catch(() => undefined);
-    assert.equal((await outbox(store)).length, 0, 'no entry');
-    assert.equal((await server.dataStore.findInstances({ name: 'Notify' })).length, 0, 'no instance');
-    assert.ok(store.rollbacks >= 1);
-    await server.shutdown();
-});
-
-test('the same message of the same step is one entry, however often the instance is saved after it', async () => {
-    const { server, store } = await serverWith({ contract: { messages: [{ id: 'leaveApproved', to: { webhook: 'https://x.test/h' } }] } });
-    const { id } = await server.engine.start('Notify', {}, null, 'ann');
-    await server.engine.invoke({ id, 'items.elementId': 'Wait' }, {}, 'ann');
-    assert.equal((await outbox(store)).length, 1);
-    await server.shutdown();
-});
-
-test('an entry carries the correlation id of the request that made it', async () => {
-    const { server, store } = await serverWith({ contract: { messages: [{ id: 'leaveApproved', to: { webhook: 'https://x.test/h' } }] } });
-    await runWithCorrelation(correlationFrom({ 'x-correlation-id': 'order-42' }), () => server.engine.start('Notify', {}, null, 'ann'));
-    const [entry] = await outbox(store);
-    assert.equal(entry.correlationId, 'order-42');
-    await server.shutdown();
-});
-
 test('the correlation is one per process: a second copy of the module sees what the first set', async () => {
     const copy = await import('../dist/common/correlation.js?copy');   // another instance of the module, as a host reaching it by another path gets
     const seen = await runWithCorrelation(correlationFrom({ 'x-correlation-id': 'order-43' }), async () => copy.currentCorrelation()?.id);
     assert.equal(seen, 'order-43');
 });
 
-// ---- the dispatcher
-
-test('the dispatcher delivers a webhook with the entry\'s key, signed, and marks it sent', async () => {
-    const target = await hook();
-    process.env.OUTBOX_WEBHOOK_SECRET = 'test-secret';
-    try {
-        const { server, store } = await serverWith({ contract: { messages: [{ id: 'leaveApproved', to: { webhook: target.url } }] } });
-        await server.engine.start('Notify', { days: 3 }, null, 'ann');
-        const delivered = await new Dispatcher(server).tick();
-        assert.equal(delivered, 1);
-        const [entry] = await outbox(store);
-        assert.equal(entry.status, 'sent');
-        assert.equal(target.received.length, 1);
-        const [{ headers, body }] = target.received;
-        assert.equal(headers['x-owf-key'], entry.key);
-        assert.match(headers['x-owf-signature'], /^sha256=[0-9a-f]{64}$/);
-        assert.ok(headers['traceparent'], 'the trace goes on');
-        assert.equal(body.key, entry.key);
-        assert.equal(body.data.days, 3);
-        // sent once
-        assert.equal(await new Dispatcher(server).tick(), 0);
-        await server.shutdown();
-    }
-    finally { delete process.env.OUTBOX_WEBHOOK_SECRET; await target.close(); }
-});
-
-test('an entry left `sending` by a server that stopped part way is sent once its lease is over, not before', async () => {
-    const target = await hook();
-    try {
-        const { server, store } = await serverWith({ contract: { messages: [{ id: 'leaveApproved', to: { webhook: target.url } }] } });
-        await server.engine.start('Notify', { days: 3 }, null, 'ann');
-        let [entry] = await outbox(store);
-        // a dispatcher took it and stopped (a restart): `sending`, held for its lease
-        await store.update(DB, OUTBOX_COLLECTION, { id: entry.id }, { $set: { status: 'sending', attempts: 1, nextAt: new Date(Date.now() + 60_000).toISOString() } });
-        const dispatcher = new Dispatcher(server);
-        assert.equal(await dispatcher.tick(), 0, 'held while its lease runs');
-        // the lease over: due again, and sent
-        await store.update(DB, OUTBOX_COLLECTION, { id: entry.id }, { $set: { nextAt: new Date(0).toISOString() } });
-        assert.equal(await dispatcher.tick(), 1);
-        [entry] = await outbox(store);
-        assert.equal(entry.status, 'sent');
-        assert.equal(entry.attempts, 2, 'the stopped attempt counted');
-        assert.equal(target.received.length, 1);
-        await server.shutdown();
-    }
-    finally { await target.close(); }
-});
-
-test('a failed delivery is tried again later, then given up (dead); Retry and Discard', async () => {
-    const target = await hook(() => 500);
-    process.env.OUTBOX_MAX_ATTEMPTS = '2';
-    try {
-        const { server, store } = await serverWith({ contract: { messages: [{ id: 'leaveApproved', to: { webhook: target.url } }] } });
-        await server.engine.start('Notify', {}, null, 'ann');
-        const dispatcher = new Dispatcher(server);
-        await dispatcher.tick();
-        let [entry] = await outbox(store);
-        assert.equal(entry.status, 'failed');
-        assert.equal(entry.attempts, 1);
-        assert.match(entry.lastError, /HTTP 500/);
-        assert.ok(Date.parse(entry.nextAt) > Date.now(), 'later');
-        assert.equal(await dispatcher.tick(), 0, 'not before its time');
-        // its time has come
-        await store.update(DB, OUTBOX_COLLECTION, { id: entry.id }, { $set: { nextAt: new Date(0).toISOString() } });
-        await dispatcher.tick();
-        [entry] = await outbox(store);
-        assert.equal(entry.status, 'dead', 'the second attempt was the last');
-        assert.deepEqual((await outboxCounts(server)).dead, 1);
-        assert.equal(await retryOutbox(server, entry.id), true);
-        [entry] = await outbox(store);
-        assert.deepEqual([entry.status, entry.attempts], ['pending', 0]);
-        assert.equal(await discardOutbox(server, entry.id, 'Not needed'), true);
-        [entry] = await listOutbox(server);
-        assert.deepEqual([entry.status, entry.lastError], ['dead', 'Not needed']);
-        await server.shutdown();
-    }
-    finally { delete process.env.OUTBOX_MAX_ATTEMPTS; await target.close(); }
-});
-
-test('an entry whose adapter does not exist is dead at once', async () => {
-    const { server, store } = await serverWith({ contract: { messages: [{ id: 'leaveApproved', to: { queue: 'tasks' } }] } });
-    await server.engine.start('Notify', {}, null, 'ann');
-    await new Dispatcher(server).tick();
-    const [entry] = await outbox(store);
-    assert.equal(entry.status, 'dead');
-    assert.match(entry.lastError, /No adapter 'queue'/);
-    await server.shutdown();
-});
-
-// ---- the inbox
+// ---- the inbox: what comes in, applied once
 
 test('the inbox keeps what comes in once: a second delivery of the same message is taken, not kept again', async () => {
     const { server, store } = await serverWith();
@@ -342,7 +188,88 @@ test('a message nobody waits for yet is tried again for a while, then given up; 
     await server.shutdown();
 });
 
-// ---- item sync
+test('the inbox applies an entry once: one taken before a stop (its key in the instance) is marked done, not applied again', async () => {
+    const { server, store } = await serverWith();
+    await receiver(server)({ source: 'crm', externalId: 'evt-once', type: 'start', target: 'Leave', payload: { days: 1 } });
+    let [entry] = await inbox(store);
+    // applied, and the processor stopped before marking it done: the instance has its key
+    await server.engine.start('Leave', { days: 1 }, null, null, { messageKey: inboxKey(entry) });
+    await new InboxProcessor(server).tick();
+    [entry] = await inbox(store);
+    assert.equal(entry.status, 'done');
+    assert.equal((await server.dataStore.findInstances({ name: 'Leave' })).length, 1, 'not started a second time');
+    await server.shutdown();
+});
+
+test('the inbox is processed in the engine outbox\'s pass: one worker for all', async () => {
+    const { server, store } = await serverWith();
+    await receiver(server)({ source: 'crm', externalId: 'evt-pass', type: 'start', target: 'Leave', payload: {} });
+    await server.outbox.pass();
+    const [entry] = await inbox(store);
+    assert.equal(entry.status, 'done');
+    await server.shutdown();
+});
+
+// ---- notifications: the Policies', kept in the case's outbox
+
+const TOLD = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="Defs3" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Told" isExecutable="true">
+    <bpmn:startEvent id="Start"><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:userTask id="Do" name="Do" owf:policy="Tell"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="End"><bpmn:incoming>f2</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Do" /><bpmn:sequenceFlow id="f2" sourceRef="Do" targetRef="End" />
+  </bpmn:process>
+</bpmn:definitions>`;
+
+async function told(addOns = [policiesAddOn]) {
+    const made = await serverWith({ addOns, models: { Told: TOLD } });
+    fs.mkdirSync(path.join(made.dir, 'policies'), { recursive: true });
+    fs.writeFileSync(path.join(made.dir, 'policies', 'Tell.rules'), `Policy: Tell
+
+Rule: Tell ann
+  on <task created>
+    then <notify> user "ann" with "A task for you"
+`);
+    return made;
+}
+
+test('a policy\'s notification is kept in the case\'s outbox and told after its save; kept in wf_notifications as sent', async () => {
+    const { server, store } = await told();
+    const said = [];
+    server.appDelegate.notify = async (n) => { said.push(n); };
+    const { id } = await server.engine.start('Told', {}, null, 'bob');
+    assert.equal(said.length, 1, 'told by the time the call returns');
+    assert.deepEqual(said[0].to, ['ann']);
+    const [kept] = await store.find(DB, 'wf_notifications', { id: said[0].id });
+    assert.equal(kept.status, 'sent');
+    const [status] = await statusOf(store, { kind: 'notification' });
+    assert.equal(status.status, 'sent');
+    assert.deepEqual((await server.dataStore.findInstances({ id }, 'full'))[0].outbox, [], 'out of the case once told');
+    await server.shutdown();
+});
+
+test('a notification the application fails to take is kept as failed, and told again later', async () => {
+    const { server, store } = await told();
+    let refuse = true;
+    const said = [];
+    server.appDelegate.notify = async (n) => { if (refuse) throw new Error('mail is down'); said.push(n); };
+    await server.engine.start('Told', {}, null, 'bob');
+    let [status] = await statusOf(store, { kind: 'notification' });
+    assert.equal(status.status, 'failed');
+    let [kept] = await store.find(DB, 'wf_notifications', {});
+    assert.equal(kept.status, 'failed');
+    assert.match(kept.error, /mail is down/);
+    refuse = false;
+    await store.update(DB, OUTBOX_STATUS, { key: status.key }, { $set: { nextAt: new Date(0).toISOString() } });
+    await server.outbox.pass();
+    [kept] = await store.find(DB, 'wf_notifications', {});
+    assert.equal(kept.status, 'sent');
+    assert.equal(said.length, 1);
+    await server.shutdown();
+});
+
+// ---- item sync: snapshots kept in the case's outbox, delivered after its save
 
 test('item sync: the filter by type, process, element and change, with wildcards', () => {
     const rules = itemSyncRules(['userTask', { process: 'Leave', element: 'Appr*' }, { type: '*Event', on: ['end'] }]);
@@ -358,33 +285,71 @@ test('item sync: the filter by type, process, element and change, with wildcards
     assert.deepEqual(snap.changes, ['start', 'wait']);
 });
 
-test('item sync: a user task\'s changes are written to the outbox in the save\'s transaction, one snapshot per save', async () => {
-    const { server, store } = await serverWith({ addOns: [messagingAddOn, itemSyncAddOn], contract: { itemSync: { to: { webhook: 'https://app.example.test/tasks' }, data: ['days'] } } });
-    const { id } = await server.engine.start('Leave', { days: 5, secret: 'x' }, null, 'ann');
-    let entries = (await outbox(store)).filter(e => e.payload?.kind === 'item');
-    assert.equal(entries.length, 1, 'the start: one snapshot');
-    const [first] = entries;
-    assert.equal(first.kind, 'call');
-    assert.equal(first.adapter, 'webhook');
-    assert.equal(first.payload.elementId, 'Approve');
-    assert.equal(first.payload.status, 'wait');
-    assert.deepEqual(first.payload.data, { days: 5 });
-    assert.ok(first.payload.changes.includes('wait'));
-    assert.match(first.key, /^itemsync:/);
-    await server.engine.invoke({ id, 'items.elementId': 'Approve' }, {}, 'ann');
-    entries = (await outbox(store)).filter(e => e.payload?.kind === 'item');
-    const ended = entries.find(e => e.payload.status === 'end');
-    assert.ok(ended, 'its end, in the next save');
-    assert.ok(!entries.some(e => e.payload.elementId === 'Script'), 'a script task is not a user task');
-    assert.ok(ended.payload.instanceVersion >= first.payload.instanceVersion);
-    await server.shutdown();
+test('item sync: a user task\'s snapshots, one per save, delivered after it with the instance\'s version; only the fields named', async () => {
+    const target = await hook();
+    try {
+        const { server } = await serverWith({ addOns: [messagingAddOn, itemSyncAddOn], contract: { itemSync: { to: { webhook: target.url }, data: ['days'] } } });
+        const { id } = await server.engine.start('Leave', { days: 5, secret: 'x' }, null, 'ann');
+        assert.equal(target.received.length, 1, 'the start: one snapshot');
+        const first = target.received[0].body;
+        assert.equal(first.elementId, 'Approve');
+        assert.equal(first.status, 'wait');
+        assert.deepEqual(first.data, { days: 5 });
+        assert.ok(first.changes.includes('wait'));
+        assert.match(target.received[0].headers['x-owf-key'], /^itemsync:/);
+        await server.engine.invoke({ id, 'items.elementId': 'Approve' }, {}, 'ann');
+        const ended = target.received.map(r => r.body).find(b => b.status === 'end');
+        assert.ok(ended, 'its end, in the next save');
+        assert.ok(!target.received.some(r => r.body.elementId === 'Script'), 'a script task is not a user task');
+        assert.ok(ended.instanceVersion > first.instanceVersion);
+        await server.shutdown();
+    }
+    finally { await target.close(); }
+});
+
+test('item sync sees every way a task changes, once each, in the save that made it: waits, assigned, done; cancelled', async () => {
+    const target = await hook();
+    try {
+        const { server } = await serverWith({ addOns: [messagingAddOn, itemSyncAddOn], contract: { itemSync: { to: { webhook: target.url } } } });
+        const changes = id => target.received.map(r => r.body).filter(b => b.instanceId === id && b.elementId === 'Approve').map(b => b.changes.join('+'));
+        const { id } = await server.engine.start('Leave', {}, null, 'ann');
+        await server.engine.assign({ id, 'items.elementId': 'Approve' }, {}, { assignee: 'bob' }, 'bob');
+        await server.engine.invoke({ id, 'items.elementId': 'Approve' }, {}, 'bob');
+        assert.ok(changes(id).some(c => c.includes('wait')), 'waits: ' + changes(id));
+        assert.ok(changes(id).some(c => c.includes('assign')), 'assigned: ' + changes(id));
+        assert.ok(changes(id).some(c => c.includes('end')), 'done: ' + changes(id));
+        const versions = target.received.map(r => r.body).filter(b => b.instanceId === id).map(b => b.instanceVersion);
+        assert.deepEqual(versions, [...versions].sort((a, b) => a - b), 'in the order of the saves');
+        // cancelled: its task terminated, said in the cancel's save
+        const other = await server.engine.start('Leave', {}, null, 'ann');
+        await server.engine.cancel({ id: other.id }, 'ann');
+        assert.ok(changes(other.id).some(c => c.includes('terminated')), 'cancelled: ' + changes(other.id));
+        await server.shutdown();
+    }
+    finally { await target.close(); }
+});
+
+test('item sync: a snapshot older than one already sent for the item is superseded, not sent (no stale write)', async () => {
+    const target = await hook();
+    try {
+        const { server, store } = await serverWith({ addOns: [messagingAddOn, itemSyncAddOn], contract: { itemSync: { to: { webhook: target.url } } } });
+        const { id } = await server.engine.start('Leave', {}, null, 'ann');
+        const sentBefore = target.received.length;
+        const [approve] = (await server.dataStore.findInstances({ id }, 'full'))[0].items.filter(i => i.elementId === 'Approve');
+        // a newer version of the item has gone already (a later save's, delivered first)
+        await store.update(DB, ITEMSYNC_SENT, { itemId: approve.id }, { $set: { itemId: approve.id, version: 99 } }, { upsert: true });
+        await server.engine.assign({ id, 'items.elementId': 'Approve' }, {}, { assignee: 'bob' }, 'bob');
+        assert.equal(target.received.length, sentBefore, 'nothing sent');
+        const statuses = await statusOf(store, { kind: 'itemsync' });
+        assert.ok(statuses.some(s => s.status === 'superseded'));
+        await server.shutdown();
+    }
+    finally { await target.close(); }
 });
 
 test('item sync without messaging refuses to start', async () => {
     await assert.rejects(() => serverWith({ addOns: [itemSyncAddOn] }), /through the messaging add-on/);
 });
-
-// ---- a real MongoDB replica set
 
 const REPLSET = process.env.MONGO_REPLSET_URL;
 test('on a MongoDB replica set: transactions commit together and roll back together', { skip: !REPLSET && 'MONGO_REPLSET_URL names no replica set' }, async () => {

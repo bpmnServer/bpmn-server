@@ -1,6 +1,6 @@
 # Communication and interaction: the design
 
-**Status:** built on the `communication-interaction` branch (2026-11-30), **tests run and passing** (2026-12-02: packages/bpmn-server/test/communication.test.mjs, apps/testSampleApp/test/web/endpoints.test.mjs; the outbox and inbox on a store with transactions made for the tests, one test on a real replica set when MONGO_REPLSET_URL is set; the endpoint pages with the add-on on are not covered): the MongoDB transaction and save triggers (§8; messaging and item sync run on MongoDB on a replica set only, decided 2026-11-30), the messaging add-on (outbox, inbox, §3, §4), interaction endpoints (§5) and replication (§10) as add-ons that are off until `app-config.json` names them. Not built: queue adapters (§6), notifications through the outbox (§7), the contract card's steps for these, the item event coverage test. The design as first written (2026-11-30): It follows [communication-architecture.md](communication-architecture.md), which
+**Status:** built; reworked 2026-12-02: the outbox is the engine's, kept in the instance (In brief, below), on every store. First built on the `communication-interaction` branch (2026-11-30), **tests run and passing** (2026-12-02: packages/bpmn-server/test/communication.test.mjs, apps/testSampleApp/test/web/endpoints.test.mjs; the outbox and inbox on a store with transactions made for the tests, one test on a real replica set when MONGO_REPLSET_URL is set; the endpoint pages with the add-on on are not covered): the MongoDB transaction and save triggers (§8; messaging and item sync run on MongoDB on a replica set only, decided 2026-11-30), the messaging add-on (outbox, inbox, §3, §4), interaction endpoints (§5) and replication (§10) as add-ons that are off until `app-config.json` names them. Not built: queue adapters (§6), notifications through the outbox (§7), the contract card's steps for these, the item event coverage test. The design as first written (2026-11-30): It follows [communication-architecture.md](communication-architecture.md), which
 decides *what* is where: the engine executes workflows, the host application manages communication and external interaction.
 This document says how that is done on what OWF has today, in what order, and what is still open.
 
@@ -27,19 +27,24 @@ BPMN engine owns message correlation and workflow execution.
 * **Notifications.** Notification remains an independent service that decides when, whom, and what to notify. It can use
   the Outbox for durable delivery or handle delivery itself.
 
-**As built (3.8, 2026-12-02)**, against each point:
+**As built (3.8, 2026-12-02, decided the same day): the outbox is the engine's, part of every instance.** Not an option: every server
+has it; what each entry does is up to whoever registers for its kind.
 
 | Point | Built |
 |---|---|
-| One optional component in the host; the engine owns correlation and execution | Yes: the Messaging add-on (bpmn-web), off until `app-config.json` names it; Item sync needs it. The engine gives generic points only: save triggers, the outgoing handler, the incoming receiver (§8) |
-| Outgoing work saved in the workflow change's transaction | Yes: a save trigger writes `wf_outbox` in the instance's save transaction; MongoDB on a replica set, or it does not start |
-| A worker after commit; retries; stable operation IDs | Yes: the dispatcher, backoff, dead after `OUTBOX_MAX_ATTEMPTS`; each entry's key (`<instance>:<item>:<message>`) sent as `x-owf-key` |
-| Shared worker, retry and recovery logic | In part: the outbox's dispatcher and the inbox's processor share backoff, attempts, claims and the lease (a server that stops mid-way: the entry is taken again when its lease is over), as two workers |
-| Item updates with version checks | In part: a snapshot carries the instance's `version`, its key `itemsync:<item>:<version>`; the receiver compares versions. **Gap:** no adapter that writes an external database conditionally itself |
-| Inbound: saved before the acknowledgement; change and applied marker together | Yes: duplicates dropped by the sender's id; the instance's save marks the entry done in its transaction |
+| Outgoing work saved with the workflow change | Yes, **in the instance**: `instance.outbox`, written with its state in the same single-document save. No transaction, no replica set: every store |
+| A worker after commit | Yes: once an engine call has saved and released the instance, its committed entries are handed to their kind's handler (`registrations.addOutboxHandler`); the call returns after. A **pass** (at start-up, then every `OUTBOX_POLL_SECONDS`) delivers what is pending: what a stop left, what failed and is due again |
+| Retries, stable operation IDs, recovery | Each entry's key is stable; how it went is kept apart (`wf_outbox_status`), written only by the outbox, so it never races the instance's saves; a delivered entry is pulled out of the instance by its key. Backoff, dead after `OUTBOX_MAX_ATTEMPTS`, a lease for one left `sending` |
+| Messages between instances | Through the outbox, both ways the model runs: the receiver gets it after the thrower's save, and once (`appliedMessages`, its key kept in the receiving instance's save). The thrower's own items still get its signals in its step |
+| Messages no model takes | To the application (decided 2026-12-02 for this release): `appDelegate.issueMessage` / `issueSignal` with the entry's key, the matching key and the thrower; a throw is tried again. Routes to other systems in Settings: later. Signals as messages, the same logic |
+| Notifications | An outbox kind (`notification`): kept in the case's outbox in its step (or under its lock by `engine.appendOutbox`, from the timer pass), told through the application's `notify` after the save, kept in `wf_notifications` with how it went, tried again when `notify` fails |
+| Item updates with version checks | An outbox kind (`itemsync`): a snapshot older than one sent for the item is `superseded`, not sent; each carries the instance's `version` |
+| Inbound: saved before the acknowledgement; change and applied marker together | Yes: the inbox (`wf_inbox`, the Messaging add-on's), its entry's key kept by the instance the call changes, in its own save: applied once without a transaction. Processed in the outbox's pass (one worker for both). Links (interaction endpoints) are the inbox's side too: doors prepared for what comes in |
 | Messages before their instance exists | Yes: tried again for `INBOX_RACE_MINUTES` (10), then dead |
-| A separate collection, or embedded in the instance | Separate collections (`wf_outbox`, `wf_inbox`). **Gap:** embedding in the instance is not built |
-| Notifications may use the Outbox | **Gap:** designed (§7), not built; notifying is the application's `notify` |
+
+Not built, for later: queue adapters with samples (§6), the contract card's steps for these, an engine-level feed of what happened
+read by cursor ([outbox.md](outbox.md), superseded). §3, §4, §8 below describe the first design (one transaction on a replica set);
+where they differ, this section is what is built.
 
 The engine's own record of what happened, for an application to read by cursor ([outbox.md](outbox.md)), is superseded
 by this: one Outbox, in the host.

@@ -4,6 +4,7 @@ import { ServerComponent } from '../server/ServerComponent.js';
 import { EXECUTION_EVENT, EXECUTION_STATUS, ITEM_STATUS } from '../interfaces/Enums.js';
 import type { IEngine, IUpgradeReport, IUpgradeInstanceReport } from '../interfaces/server.js';
 import type { IItem } from '../interfaces/engine.js';
+import { outboxEntry } from '../engine/Outbox.js';
 
 /** An instance as the Rationale names it: its model, and its case id when it has one. */
 const caseName = (instance): string => {
@@ -17,6 +18,12 @@ const throwerOf = (from?: IItem): any => from?.token ? {
 	instanceId: from.token.execution.id, name: caseName(from.token.execution.instance), elementId: from.elementId, elementName: from.node?.name,
 } : null;
 const fromText = (thrower): string => thrower ? `${thrower.name} at ${elementName(thrower.elementId, thrower.elementName)}` : 'outside (an API call)';
+/** The key of a message an instance takes (an outbox entry's, an inbox entry's), kept with it: a second delivery is not applied. The last 200. */
+const applied = (instance, key: any) => {
+	if (!key) return;
+	const keys: string[] = Array.isArray(instance.appliedMessages) ? instance.appliedMessages : [];
+	if (!keys.includes(String(key))) instance.appliedMessages = [...keys, String(key)].slice(-200);
+};
 const keyText = (matchingQuery): string => matchingQuery && Object.keys(matchingQuery).length
 	? `its matching key: ${JSON.stringify(matchingQuery)}` : 'no matching key';
 /** The receivers listed in a thrower's row: the first 10, then how many more. */
@@ -117,6 +124,7 @@ class Engine extends ServerComponent implements IEngine{
 			execution.operation='start';
 			execution.options=options;
 			execution.instance.tenantId = options['tenantId'];
+			applied(execution.instance, options['messageKey']);
 
 			this.cache.add(execution);
 
@@ -302,6 +310,11 @@ class Engine extends ServerComponent implements IEngine{
 				execution.isLocked=false;
 			held.getStore()?.delete(id);
 			await this.lockManager.release(id);
+		// what its saves committed to its outbox (engine/Outbox.ts): delivered now, its lock free (a receiver may answer it).
+		// A delivery that fails is tried again by the outbox's pass; the call that saved has succeeded either way.
+		const committed = execution?.takeCommittedOutbox?.() ?? [];
+		if (committed.length)
+			await this.server.outbox.deliverAll(id, committed).catch(error => this.logger.log(`outbox of ${id}: ${error?.message ?? error}`));
 	}
 	/***
 		Loads instance into memory for purpose of execution
@@ -415,6 +428,7 @@ class Engine extends ServerComponent implements IEngine{
 			const current = execution.getItems().find(i => i.id === item.id);
 			if (!current || FINAL.includes(current.status))
 				throw new ItemNotWaitingError(item.id, current ? current.status : 'missing');
+			applied(execution.instance, options['messageKey']);
 
 			await execution.signalItem(item.id, this.sanitizeData(data),userName,options);
 
@@ -506,6 +520,7 @@ class Engine extends ServerComponent implements IEngine{
 		try {
 
 			execution= await this.restore(instanceId);
+			applied(execution.instance, options['messageKey']);
 
 			await execution.signalEvent(elementId, this.sanitizeData(data),userName,options);
 
@@ -535,21 +550,29 @@ class Engine extends ServerComponent implements IEngine{
 	 * @param messageId		the message's name
 	 * @param matchingQuery	what narrows the waiting instances (their id, their data)
 	 */
-	async throwMessage(messageId, data = {}, matchingQuery = {}, from?: IItem): Promise<Execution> {
+	/**
+	 * Throws a message: the first instance waiting for it takes it, else a process that starts on it starts. `options`:
+	 * `messageKey`, the key of what delivers it (an outbox or inbox entry), kept in the instance that takes it (exactly
+	 * once); `thrower`, who threw it, when it is delivered after the thrower's save (the receiver's Rationale says so).
+	 */
+	async throwMessage(messageId, data = {}, matchingQuery = {}, from?: IItem, options: { messageKey?: string, thrower?: any, said?: (action: string) => void } = {}): Promise<Execution> {
 
 		this.logger.log('..^Action:engine.throwMessage ', messageId,this.sanitizeData(data),matchingQuery);
 
 		if (!messageId)
 			return null;
 		// the Rationale's rows: the receiver's says from whom (options.thrown), the thrower's whom it reached
-		const thrown = { kind: 'message', name: messageId, key: matchingQuery ?? {}, from: throwerOf(from) };
-		const throwerSays = (action: string) => from?.token?.decision({ seq: from.seq, element: elementName(from.elementId, from.node?.name),
-			action: `throws message '${messageId}': ${action}`, why: [keyText(matchingQuery)] });
+		const thrown = { kind: 'message', name: messageId, key: matchingQuery ?? {}, from: throwerOf(from) ?? options.thrower ?? null };
+		const messageKey = options.messageKey;
+		// the thrower's row: in its step, on its token; delivered after its save (options.thrower), handed back to be added to its history
+		const throwerSays = (action: string) => from?.token
+			? from.token.decision({ seq: from.seq, element: elementName(from.elementId, from.node?.name), action: `throws message '${messageId}': ${action}`, why: [keyText(matchingQuery)] })
+			: options.said?.(`throws message '${messageId}': ${action}`);
 		const items = await this.waitingFor('messageId', messageId, matchingQuery);
 		if (items.length > 0) {
 			const item = items[0];
 			this.logger.log('..^Action:engine.throwMessage found target ', item.processName, item.id);
-			const reached = await this.invoke({ "items.id": item.id }, this.sanitizeData(data), null, { thrown });
+			const reached = await this.invoke({ "items.id": item.id }, this.sanitizeData(data), null, { thrown, messageKey });
 			throwerSays(`reaches ${caseName(reached?.instance)} at ${elementName(item.elementId, item.name)}`);
 			return reached;
 		}
@@ -558,7 +581,7 @@ class Engine extends ServerComponent implements IEngine{
 		if (events.length > 0) {
 			const event = events[0];
 			this.logger.log('..^Action:engine.throwMessage starts ', event.modelName, event.elementId);
-			const started = await this.start(event.modelName, data, event.elementId, null, { thrown });
+			const started = await this.start(event.modelName, data, event.elementId, null, { thrown, messageKey });
 			throwerSays(`starts ${caseName(started?.instance)} at ${elementName(event.elementId, event.elementName ?? event.name)}`);
 			return started;
 		}
@@ -591,7 +614,12 @@ class Engine extends ServerComponent implements IEngine{
 	 * `from` is the item throwing it inside an instance: that instance's own catching items are signalled on its
 	 * running execution (an engine call on it would be refused: the throwing call holds it).
 	 */
-	async throwSignal(signalId, data = {}, matchingQuery = {}, from?: IItem ) {
+	/**
+	 * `options`: `ownOnly`, only the throwing instance's own items (in its step: the rest goes through its outbox);
+	 * `excludeInstanceId`, not that instance's (the thrower's, done); `messageKey`, kept in each instance that takes it
+	 * (exactly once: one that has it is not signalled again); `thrower`, who threw it, when it is delivered later.
+	 */
+	async throwSignal(signalId, data = {}, matchingQuery = {}, from?: IItem, options: { ownOnly?: boolean, excludeInstanceId?: string, messageKey?: string, thrower?: any, said?: (action: string) => void } = {}) {
 
 		this.logger.log('..^Action:engine.Throw Signal ',signalId,this.sanitizeData(data),matchingQuery);
 
@@ -599,8 +627,19 @@ class Engine extends ServerComponent implements IEngine{
 		if (!signalId)
 			return null;
 		// the Rationale's rows: each receiver's says from whom (options.thrown), the thrower's whom it reached
-		const thrown = { kind: 'signal', name: signalId, key: matchingQuery ?? {}, from: throwerOf(from) };
+		const thrown = { kind: 'signal', name: signalId, key: matchingQuery ?? {}, from: throwerOf(from) ?? options.thrower ?? null };
 		const reachedNames: string[] = [];
+		const messageKey = options.messageKey;
+		if (options.ownOnly) {
+			const own = from?.token?.execution;
+			for (const target of own ? own.getItems().filter(i => i.signalId == signalId && i.status == ITEM_STATUS.wait && i.id != from.id) : []) {
+				target.token.decision({ seq: target.seq, element: elementName(target.elementId, target.node?.name),
+					action: `receives signal '${signalId}' from ${fromText(thrown.from)}`, why: [keyText(matchingQuery)] });
+				own.promises.push(target.token.signal(this.sanitizeData(data)));
+				instances.push({ instanceId: own.id, itemId: target.id });
+			}
+			return instances;
+		}
 
 		// need to load instance first
 		const eventsQuery = { "events.signalId": signalId };
@@ -610,8 +649,10 @@ class Engine extends ServerComponent implements IEngine{
 			for (var i = 0; i < events.length; i++) {
 				let event = events[i];
 				this.logger.log('..^Action:engine.Throw Signal found target', event.modelName, data, event.elementId);
+				// delivered again (after a crash): the process it started has it
+				if (messageKey && (await this.dataStore.findInstances({ name: event.modelName, appliedMessages: messageKey }, 'summary')).length) continue;
 
-				var res = await this.start(event.modelName, this.sanitizeData(data), event.elementId, null, { thrown });
+				var res = await this.start(event.modelName, this.sanitizeData(data), event.elementId, null, { thrown, messageKey });
 				this.logger.log('Signal end data',res.instance.data)
 				instances.push(res.instance.id);
 				reachedNames.push(`starts ${caseName(res.instance)} at ${elementName(event.elementId, event.elementName ?? event.name)}`);
@@ -623,6 +664,8 @@ class Engine extends ServerComponent implements IEngine{
 
 		itemsQuery["items.signalId"] = signalId;
 		itemsQuery["items.status"] = 'wait';
+		// an instance that took it already (a delivery again) is not signalled again
+		if (messageKey) itemsQuery["appliedMessages"] = { $ne: messageKey };
 
 		const own = from?.token?.execution;
 		if (own) {
@@ -635,7 +678,7 @@ class Engine extends ServerComponent implements IEngine{
 				reachedNames.push(`reaches this instance at ${elementName(target.elementId, target.node?.name)}`);
 			}
 		}
-		const items = (await this.dataStore.findItems(itemsQuery)).filter(item => !own || item.instanceId != own.id);
+		const items = (await this.dataStore.findItems(itemsQuery)).filter(item => (!own || item.instanceId != own.id) && item.instanceId != options.excludeInstanceId);
 		this.logger.log('^Action:engine.throwSignal ' + signalId + ' targets:' + items.length);
 		if (items.length > 0) {
 			for (var i = 0; i < items.length; i++) {
@@ -648,7 +691,7 @@ class Engine extends ServerComponent implements IEngine{
 				this.logger.log('..^Action:engine.Throw Signal found target', item.processName,item.id );
 				// an earlier target's path may have ended this one (a terminate end event, an interrupting event)
 				try {
-					var res=await this.invoke({ "items.id": item.id }, this.sanitizeData(data), null, { thrown });
+					var res=await this.invoke({ "items.id": item.id }, this.sanitizeData(data), null, { thrown, messageKey });
 					instances.push({instanceId:res.instance.id,itemId:item.id});
 					reachedNames.push(`reaches ${caseName(res.instance)} at ${elementName(item.elementId, item.name)}`);
 				}
@@ -658,9 +701,9 @@ class Engine extends ServerComponent implements IEngine{
 				}
             }
 		}
-		from?.token?.decision({ seq: from.seq, element: elementName(from.elementId, from.node?.name),
-			action: `throws signal '${signalId}': ${reachedNames.length ? listed(reachedNames) : 'reaches none: no instance waits for it, no process starts on it'}`,
-			why: [keyText(matchingQuery)] });
+		const signalSaid = `throws signal '${signalId}': ${reachedNames.length ? listed(reachedNames) : 'reaches none: no instance waits for it, no process starts on it'}`;
+		if (from?.token) from.token.decision({ seq: from.seq, element: elementName(from.elementId, from.node?.name), action: signalSaid, why: [keyText(matchingQuery)] });
+		else options.said?.(signalSaid);
 		return instances;
 	}
 	status() {
@@ -704,6 +747,25 @@ class Engine extends ServerComponent implements IEngine{
 			return true;
 		}
 		finally { await this.release(null, instanceId); }
+	}
+
+	/**
+	 * Adds to a saved instance's outbox when no run of it is going (an add-on's timer: a reminder's notification), under its
+	 * lock, then delivers them (engine/Outbox.ts). Each `{ kind, data, key?, itemId? }`. False when the instance is not there.
+	 */
+	async appendOutbox(instanceId: string, entries: { kind: string; data: any; key?: string; itemId?: string }[]): Promise<boolean> {
+		this.assertOpen();
+		if (!instanceId || !entries?.length) return false;
+		const made = entries.map(e => outboxEntry(e));
+		await this.lock(instanceId);
+		let added = false;
+		try {
+			const store: any = this.dataStore;
+			added = (await store.db.update(store.dbConfiguration.db, store.dbConfiguration.Instance_collection, { id: instanceId }, { $push: { outbox: { $each: made } } })) > 0;
+		}
+		finally { await this.release(null, instanceId); }
+		if (added) await this.server.outbox.deliverAll(instanceId, made).catch(error => this.logger.log(`outbox of ${instanceId}: ${error?.message ?? error}`));
+		return added;
 	}
 
 	/** Marks a saved instance with a tag of the caller's (a test's run), as the data store does. */

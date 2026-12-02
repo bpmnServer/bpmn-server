@@ -5,6 +5,7 @@ import { moddleOptions} from '../elements/js-bpmn-moddle.js';
 import path from 'node:path';
 import { readAppContract, APP_CONTRACT_FILE } from './AppContract.js';
 import type { IAppContract } from './AppContract.js';
+import { addToOutbox, throwerFrom } from './Outbox.js';
 
 class DefaultAppDelegate implements IAppDelegate {
     server;
@@ -65,6 +66,13 @@ class DefaultAppDelegate implements IAppDelegate {
     async messageThrown(messageId, data, messageMatchingKey: any , item: Item) {
         const msgId = item.node.messageId;
         item.log("Message Issued" + msgId);
+        // in a step: kept in the instance's outbox, saved with its state, delivered after its save (engine/Outbox.ts): a
+        // receiver never acts on a state of the thrower that was not saved, and a stop between the two loses nothing
+        const execution = (item as any).token?.execution;
+        if (execution?.instance) {
+            addToOutbox(execution, { kind: 'message', itemId: item.id, data: { messageId: msgId, data, matchingKey: messageMatchingKey, thrower: throwerFrom(execution, item) } });
+            return;
+        }
         // issue it back for others to receive
         const resp = await item.context.engine.throwMessage(msgId, data, messageMatchingKey, item);
         if (resp && resp.instance) {
@@ -84,10 +92,10 @@ class DefaultAppDelegate implements IAppDelegate {
      * @param messageId
      * @param data
      */
-    async issueMessage(messageId, data) {
+    async issueMessage(messageId, data, context?: { key?: string; matchingKey?: any; thrower?: any }) {
 
     }
-    async issueSignal(signalId, data) {
+    async issueSignal(signalId, data, context?: { key?: string; matchingKey?: any; thrower?: any }) {
 
     }
     async signalThrown(signalId, data, messageMatchingKey: any, item: Item) {
@@ -95,6 +103,14 @@ class DefaultAppDelegate implements IAppDelegate {
         item.log("Signal Issued" + signalId);
         // issue it back for others to receive
 
+        // in a step: its own instance's items now (the same step, the same save); the others after its save, through its
+        // outbox (engine/Outbox.ts)
+        const execution = (item as any).token?.execution;
+        if (execution?.instance) {
+            await item.context.engine.throwSignal(signalId, data, messageMatchingKey, item, { ownOnly: true });
+            addToOutbox(execution, { kind: 'signal', itemId: item.id, data: { signalId, data, matchingKey: messageMatchingKey, thrower: throwerFrom(execution, item) } });
+            return;
+        }
         // throwSignal answers what it reached: a list (started instances' ids, invoked items' { instanceId, itemId })
         const resp = await item.context.engine.throwSignal(signalId, data, messageMatchingKey, item);
         const reached = Array.isArray(resp) ? resp : [];

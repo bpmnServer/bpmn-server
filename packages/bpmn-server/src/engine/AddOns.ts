@@ -14,6 +14,7 @@
  */
 import type { IModelIssue } from '../elements/verifyModel.js';
 import type { IDocumentTransaction } from '../interfaces/storage.js';
+import { messageHandler, signalHandler, type OutboxHandler } from './Outbox.js';
 
 /** The fields that say who works on a user task: its assignee and its candidates. The engine's, an add-on may set them. */
 export const ASSIGNMENT_FIELDS = ['assignee', 'candidateUsers', 'candidateGroups'] as const;
@@ -152,7 +153,11 @@ export type DecisionLookup = (ref: string, folder: string) => { folder: string; 
 export type SaveTrigger = (tx: IDocumentTransaction, state: any, execution?: any) => Promise<void> | void;
 
 /** A message or signal a model threw that no process received: the engine hands it to the one that handles such (an outbox), if there is one. */
-export interface OutgoingMessage { kind: 'message' | 'signal'; id: string; data: any; matchingKey: any; item: any }
+/**
+ * What goes out: a message or signal a process threw (kept with the instance's save), or a notification a policy made
+ * (its id the notification's; `data` the notification; kept at once, as it changes nothing of the case's).
+ */
+export interface OutgoingMessage { kind: 'message' | 'signal' | 'notification'; id: string; data: any; matchingKey?: any; item?: any; key?: string; thrower?: any }
 export type OutgoingHandler = (message: OutgoingMessage) => Promise<void> | void;
 
 /** What comes in from outside for the engine: a message, a signal, a start, a task's completion. `source` says whence, `externalId` is the sender's own id of it. */
@@ -196,6 +201,15 @@ export class Registrations {
     /** Who takes what comes in from outside, when something keeps it first (an inbox); with none, the sender calls the engine directly. */
     incoming: IncomingHandler | null = null;
     setIncoming(handler: IncomingHandler | null) { this.incoming = handler; }
+    /**
+     * Who delivers an outbox entry of each kind (engine/Outbox.ts): the engine's `message` and `signal` (to other instances),
+     * and an add-on's (a notification, an item's snapshot). An entry of a kind nobody handles waits in its instance.
+     */
+    readonly outboxHandlers = new Map<string, OutboxHandler>([['message', messageHandler], ['signal', signalHandler]]);
+    addOutboxHandler(kind: string, handler: OutboxHandler) { this.outboxHandlers.set(kind, handler); }
+    /** What an add-on does in the outbox's pass, as often (an inbox's entries): one worker for all. */
+    readonly pendingPasses: ((server: any) => Promise<void> | void)[] = [];
+    addPendingPass(fn: (server: any) => Promise<void> | void) { this.pendingPasses.push(fn); }
     /** Delivery adapters by name, shared by whatever delivers: the outbox, item sync. */
     readonly adapters = new Map<string, IDeliveryAdapter>();
     addAdapter(adapter: IDeliveryAdapter) { this.adapters.set(adapter.name, adapter); }

@@ -16,6 +16,7 @@ export * from './ListColumns.js';
 export * from './DecisionContext.js';
 export * from './Roles.js';
 export * from './AddOns.js';
+export * from './Outbox.js';
 export { isExpression, expressionScript, templateParts, evaluateTemplate } from './Expressions.js';
 export * from './AppContract.js';
 export * from './ModelNeeds.js';

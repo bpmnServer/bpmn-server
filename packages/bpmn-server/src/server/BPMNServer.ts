@@ -21,6 +21,7 @@ import { contractProblems, compareWithCode, methodNames, rolePermissionsOf } fro
 import { SecureUser } from '../API/SecureUser.js';
 import type { IAddOn } from '../engine/AddOns.js';
 import { Registrations } from '../engine/AddOns.js';
+import { Outbox } from '../engine/Outbox.js';
 
 /**
  *	The main class of Server Layer
@@ -62,6 +63,8 @@ class BPMNServer implements IBPMNServer {
 	dataStore: IDataStore;
 	cache: ICacheManager;
 	scriptHandler: IScriptHandler;
+	/** what instances send, delivered after their saves (engine/Outbox.ts) */
+	outbox: Outbox;
 	cron: Cron;
 	/** The configuration's storage adapter, shared by the data stores (absent: each opens MongoDB). */
 	documentStore?: IDocumentStore;
@@ -123,6 +126,8 @@ class BPMNServer implements IBPMNServer {
 		this.configuration = configuration;
 		this.cron = new Cron(this);
 		this.engine = new Engine(this);
+		// what instances send, kept with them and delivered after their saves (engine/Outbox.ts)
+		this.outbox = new Outbox(this);
 
 		// The storage first: the data stores share it.
 		this.documentStore = configuration.documentStore ? configuration.documentStore(this) : undefined;
@@ -152,6 +157,8 @@ class BPMNServer implements IBPMNServer {
 		for (const startup of this.registrations.startups) await startup(this, options ?? {});
 		if (options['cron'] == false) return;
 		await this.cron.start();
+		// what a stop left undelivered, then what is due again, every OUTBOX_POLL_SECONDS
+		this.outbox.start();
 	}
 	/**
 	 * The application's contract (app-contract.json, docs/design/app-contract.md §5) against its delegate's code, at
@@ -190,6 +197,7 @@ class BPMNServer implements IBPMNServer {
 	private async stop() {
 		this.engine.close();
 		this.cron.stop();
+		this.outbox.stop();
 		await this.ready.catch(() => undefined);
 		this.cron.stop();
 		const idle = await this.engine.drain(this.configuration.shutdownTimeout ?? 10_000);

@@ -564,9 +564,21 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
         await this.doExecutionEvent(this,EXECUTION_EVENT.process_saving);
 
         await this.server.dataStore.saveInstance(state,this.options,this);
+        // what this save committed to the outbox, for the engine to deliver once the call releases the instance
+        for (const entry of this.instance.outbox ?? [])
+            if (!this.outboxHanded.has(entry.key)) { this.outboxHanded.add(entry.key); this.committedOutbox.push(entry); }
 
         await this.server.logger.saveForInstance(this.instance.id);
 
+    }
+    /** The outbox entries saved and not yet handed to the engine to deliver (engine/Outbox.ts). */
+    private committedOutbox: any[] = [];
+    private outboxHanded = new Set<string>();
+    /** What its saves committed to the outbox since last asked: the engine delivers them after releasing the instance. */
+    takeCommittedOutbox(): any[] {
+        const committed = this.committedOutbox;
+        this.committedOutbox = [];
+        return committed;
     }
     getItems(): Item[] {
         // each item once: a loop's token with an empty path borrows its first round's item (Token.goNext, issue 186),
