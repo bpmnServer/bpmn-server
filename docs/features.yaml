@@ -706,10 +706,10 @@ features:
   - id: instance-page
     area: pages
     name: "The instance page"
-    what: "Data, diagram (tokens; Simulate as the editor's, with Show details), the Rationale by step (above the items, each step a line), items, the model's report, logs (each opened by its heading); filters; Retry and Force."
-    docs: [docs/docs/bpmn-web.md, docs/docs/execution.md]
-    code: [packages/bpmn-web/src/views/InstanceDetails.pug, packages/bpmn-web/modeler/src/instance/view.js, packages/bpmn-web/modeler/src/simulation/simulation.js, packages/bpmn-web/public/javascripts/SVGHelper.js]
-    tests: [apps/testSampleApp/test/web/pages.test.mjs, apps/testSampleApp/test/ui/instance-filters.test.mjs]
+    what: "Data, diagram (tokens; Simulate as the editor's, with Show details, each change at its real time), the case's timeline (a lane per step or per person, a task waiting then worked on by whom, the policies' timers, reminders and escalations, a now line; a bar's click says its step), the Rationale by step (above the items, each step a line), items, the model's report, logs (each opened by its heading); filters; Retry and Force."
+    docs: [docs/docs/bpmn-web.md, docs/docs/execution.md, docs/design/case-timeline.md]
+    code: [packages/bpmn-web/src/views/InstanceDetails.pug, packages/bpmn-web/modeler/src/instance/view.js, packages/bpmn-web/modeler/src/instance/timeline.js, packages/bpmn-web/src/routes/caseTimeline.ts, packages/bpmn-web/modeler/src/simulation/simulation.js, packages/bpmn-web/public/javascripts/SVGHelper.js]
+    tests: [apps/testSampleApp/test/web/pages.test.mjs, apps/testSampleApp/test/ui/instance-filters.test.mjs, apps/testSampleApp/test/unit/case-timeline.test.mjs, apps/testSampleApp/test/ui/case-timeline.test.mjs]
   - id: tasks-forms-web
     area: pages
     name: "Doing a task in the browser"

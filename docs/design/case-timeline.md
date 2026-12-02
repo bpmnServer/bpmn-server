@@ -1,7 +1,8 @@
 # A case's timeline, and its history
 
-**Status:** the history's verbs and `engine.appendDecisions` built on the `policies` branch (2026-12-01). The timeline
-itself is designed, not built; its open points are in §4.
+**Status:** built on the `policies` branch (2026-12-01): the history's verbs, `engine.appendDecisions`, the timeline
+(`routes/caseTimeline.ts` for its data, `modeler/src/instance/timeline.js` to draw it), real times in Simulate. What is
+left is in §4.
 
 Two related pieces: **one case's timeline** (its steps over time, on the instance page; this page), and **analytics**
 (task durations across all cases over a long time: [scheduling-performance.md](scheduling-performance.md) §4).
@@ -44,7 +45,18 @@ The message a reminder or a notification sends is also kept in `wf_notifications
 
 ## 3. The timeline
 
-On the instance page, above the items, beside the Rationale and Simulate:
+On the instance page, above the items, beside the Rationale and Simulate. A leave case, Monday to Thursday: Approve was
+offered to Managers, claimed by bob, reminded, then escalated to carol by the policy's timer.
+
+**By step:**
+
+![The case timeline by step: Approve waiting while offered, then bob, then carol; the policies' marks below](images/case-timeline-by-step.png)
+
+**By person,** with Approve's bar clicked:
+
+![The case timeline by person, a bar clicked: its step's history, waiting and working time](images/case-timeline-by-person.png)
+
+The design, as first sketched:
 
 ```
 Case LV-2026-0042  Leave Application  ·  started Mon 5 Jan 09:00  ·  ended Thu 8 Jan 11:20  ·  3 d 2 h 20 m
@@ -66,11 +78,17 @@ Tell employee  (✉)                                                 ◆        
 - **Real dates everywhere,** in place of "step 0 of 13": the instance page, Simulate.
 - **A bar's click** opens its step: started, assigned (by what), escalated, ended; waiting and working time.
 
-Read from the items (start, end) and the history (who had it, when); nothing new is stored.
+Read from the items (start, end; not the flows between them), the history (who had it, from when) and the messages
+sent (`wf_notifications`); nothing new is stored. A line written before the verbs is not a mark. A timeline that cannot
+be drawn says so in its place; the rest of the page goes on.
 
-## 4. Open
+## 4. Built, and left
 
-1. **Lanes:** one per step (above), or one per person ("who held it up"), with a toggle.
-2. **Nights and weekends:** a calendar axis with weekends shaded, or time outside working hours compressed.
-3. **Long cases:** the axis by hours, days or weeks; zoom by dragging, Fit to see all.
-4. **The engine's own decisions** (gateways, the model's timers) on the verb list, or not.
+- **Lanes:** one per step by default; **By person** regroups the same segments by who had them.
+- **The page's filter** (a type, an element) narrows the timeline as it narrows the items and the Rationale: only those
+  steps' lanes and marks; the case's span stays, so a step is still seen against the whole case.
+- **Time:** a calendar axis (hours, days or weeks, whatever fits), weekends shaded, a day's name at its midnight; marks
+  close together side by side.
+- **Zoom:** Fit, + and −. Zooming by dragging over the axis is left.
+- **Compressing nights and weekends** is left; the calendar axis is honest about elapsed time.
+- **The engine's own decisions** (gateways, the model's timers) are not marks yet.

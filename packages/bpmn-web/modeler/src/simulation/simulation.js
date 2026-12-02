@@ -233,9 +233,20 @@ export class Simulation {
     }
 
     _status() {
-        if (this.index) this.text = `${this.index} of ${this.frames.length}: ${this.frames[this.index - 1].text}`;
+        if (!this.index) return;
+        // when it happened, when the run's items say (a saved case's do; a test run's are moments apart)
+        const frame = this.frames[this.index - 1];
+        const at = frame.item?.startedAt ? `${whenOf(frame.item.startedAt)} · ` : '';
+        this.text = `${this.index} of ${this.frames.length}: ${at}${frame.text}`;
     }
 }
+
+/** A time as a person reads it: Mon 5 Jan 09:00. */
+const whenOf = iso => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${d.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
 
 const el = (tag, attrs = {}, ...children) => {
     const node = document.createElement(tag);

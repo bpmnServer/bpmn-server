@@ -7,3 +7,39 @@
 /* an instance's diagram is not edited: what is drawn of an element is what a click finds (diagram-js leaves it to a
    hit area a saved picture may not have) */
 .instance-diagram .djs-element .djs-visual { pointer-events: visiblePainted; cursor: pointer; }
+
+/* the case's timeline (timeline.js) */
+.timeline-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.timeline-range { margin-right: auto; color: #444; }
+.timeline-canvas { overflow-x: auto; }
+.timeline-svg { display: block; font-size: 12px; }
+.timeline-svg .tl-row { fill: #fff; }
+.timeline-svg .tl-row-odd { fill: #f7f8fa; }
+.timeline-svg .tl-weekend { fill: #eef0f4; }
+.timeline-svg .tl-grid { stroke: #e2e5ea; }
+.timeline-svg .tl-tick { fill: #666; font-size: 11px; }
+.timeline-svg .tl-tick-day { fill: #222; font-weight: 600; }
+.timeline-svg .tl-lane { fill: #222; }
+.timeline-svg .tl-total { fill: #555; font-size: 11px; }
+.timeline-svg .tl-bar, .timeline-svg .tl-instant { cursor: pointer; }
+.timeline-svg .tl-waiting { fill: #d4d9e1; }
+.timeline-svg .tl-working { fill: #2f6fb3; }
+.timeline-svg .tl-step { fill: #8a96a8; }
+.timeline-svg .tl-instant { fill: #8a96a8; }
+.timeline-svg .tl-open { opacity: 0.75; }
+.timeline-svg .tl-who { fill: #333; font-size: 11px; pointer-events: none; }
+.timeline-svg .tl-who-on { fill: #fff; }
+.timeline-svg .tl-mark { font-size: 14px; cursor: default; }
+.timeline-svg .tl-mark-failed, .timeline-svg .tl-mark-denied, .timeline-svg .tl-mark-not-decided { fill: #b3261e; }
+.timeline-svg .tl-mark-line { stroke: #c9ced6; stroke-dasharray: 2 3; }
+.timeline-svg .tl-marks-label { fill: #666; font-size: 11px; }
+.timeline-svg .tl-now { stroke: #d33; stroke-width: 1.5; }
+.timeline-svg .tl-now-label { fill: #d33; font-size: 11px; }
+.timeline-legend { color: #555; font-size: 12px; margin: 6px 0; }
+.timeline-legend .tl-key { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.timeline-legend .tl-waiting { background: #d4d9e1; }
+.timeline-legend .tl-working { background: #2f6fb3; }
+.timeline-legend .tl-step { background: #8a96a8; }
+.timeline-detail-title { font-weight: 600; margin-top: 6px; }
+.timeline-said td { padding: 1px 12px 1px 0; }
+.timeline-said td:first-child { color: #555; white-space: nowrap; }

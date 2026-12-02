@@ -5,6 +5,7 @@ import { BpmnModdle } from 'bpmn-moddle';
 import { moddleExtensions } from '../moddle.js';
 import './instance.css';
 import { Stage, modelFacts } from '../simulation/stage.js';
+import { drawTimeline } from './timeline.js';
 import { Simulation, simulationFrames, simulationPanel, updateSimulationPanel, SIMULATION_MARKERS, animateChange, popBadge } from '../simulation/simulation.js';
 
 const json = id => {
@@ -143,6 +144,13 @@ function popupsFromReport() {
 
 function ready() {
     setUp();
+    // the case over time (docs/design/case-timeline.md)
+    // a timeline that cannot be drawn says so, and the rest of the page goes on
+    try { drawTimeline(document.getElementById('caseTimeline'), json('caseTimelineData')); }
+    catch (error) {
+        const holder = document.getElementById('caseTimeline');
+        if (holder) holder.textContent = `The timeline could not be drawn: ${error?.message ?? error}`;
+    }
     popupsFromReport();
     // any part of a shape opens its popup (SVGHelper.js finds the element only from the part's own parent)
     document.querySelector('.instance-diagram')?.addEventListener('click', e => {

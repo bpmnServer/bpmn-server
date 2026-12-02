@@ -198,7 +198,8 @@ test('Run repeats the saved steps on a new instance; Simulate numbers its path; 
     await page.click('.test-simulate');
     assert.equal(await page.locator('.test-sim-panel').isVisible(), true);
     assert.equal(await page.locator('.test-sim-play').innerText(), '▶ Play');
-    assert.match(await page.locator('.test-sim-text').innerText(), /^1 of \d+: Leave requested \(Requested\) started$/);
+    // each change with its time (the run's: moments apart in a test)
+    assert.match(await page.locator('.test-sim-text').innerText(), /^1 of \d+: \w{3} \d+ \w{3} \d\d:\d\d · Leave requested \(Requested\) started$/);
     assert.equal(await page.locator('.test-sim-back').isDisabled(), true, 'nothing before the first');
     const first = await page.locator('.djs-element.test-started, .djs-element.test-passed').count();
     await page.waitForTimeout(1200);

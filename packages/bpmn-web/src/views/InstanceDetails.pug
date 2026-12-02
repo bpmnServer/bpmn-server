@@ -90,6 +90,8 @@ block content
           tr.hidden = !!ids && !mentions(tr.textContent, ids);
         });
         document.getElementById('filter-count').textContent = ids ? shown + ' of ' + all + ' items' : '';
+        // the timeline follows (modeler/src/instance/timeline.js)
+        document.dispatchEvent(new CustomEvent('instance-filter', { detail: { ids: ids } }));
       }
       typeSelect.addEventListener('change', function () { apply(true); });
       elementSelect.addEventListener('change', function () { apply(true); });
@@ -203,7 +205,7 @@ block content
         else
           p.instance-empty Diagram unavailable for this instance.
       script(type="application/json" id="jsonInfo")!= JSON.stringify(info)
-      script(type="application/json" id="animationItems")!= JSON.stringify((items || []).map(item => ({ id: item.elementId, elementId: item.elementId, name: item.name, seq: item.seq, type: item.type, status: item.status, userName: item.userName, assignee: item.assignee, candidateUsers: item.candidateUsers, candidateGroups: item.candidateGroups, assignment: item.assignment }))).replace(/</g, '\\u003c')
+      script(type="application/json" id="animationItems")!= JSON.stringify((items || []).map(item => ({ id: item.elementId, elementId: item.elementId, name: item.name, seq: item.seq, type: item.type, status: item.status, startedAt: item.startedAt, endedAt: item.endedAt, userName: item.userName, assignee: item.assignee, candidateUsers: item.candidateUsers, candidateGroups: item.candidateGroups, assignment: item.assignment }))).replace(/</g, '\\u003c')
       script(type="application/json" id="animationNotifications")!= JSON.stringify((notifications || []).map(n => ({ elementId: n.elementId, event: n.event, to: n.to, subject: n.subject, message: n.message, status: n.status, channel: n.channel, error: n.error }))).replace(/</g, '\\u003c')
       script(type="application/json" id="rationaleSteps")!= JSON.stringify(rationale || []).replace(/</g, '\\u003c')
       script(src=asset("/modeler/instance.js") defer)
@@ -226,6 +228,18 @@ block content
       button#filter-clear.btn.btn-default(type="button") Clear
       span#filter-count.instance-hint(role="status")
       script(type="application/json" id="filterElements")!= JSON.stringify(filterElements.map(e => ({ id: e.id, type: e.type }))).replace(/</g, '\\u003c')
+
+    //- the case over time: a lane per step (or person), waiting then working, the policies' marks (docs/design/case-timeline.md)
+    if caseTimeline && caseTimeline.lanes.length
+      section.instance-card.instance-collapsible(aria-labelledby="timeline-heading")
+        .instance-card-heading
+          div
+            h2#timeline-heading Timeline
+            p.instance-hint Each step over time: a task waiting (offered, no one has it), then worked on, by whom; the policies' timers, reminders and escalations under it. A click on a bar says its step.
+          button#showTimeline.btn.btn-default(type="button", onclick="toggleDetails('caseTimeline', 'showTimeline')", aria-expanded="true", aria-controls="caseTimeline", aria-label="Toggle the Timeline")
+            i.fa.fa-chevron-up(aria-hidden="true")
+        #caseTimeline
+        script(type="application/json" id="caseTimelineData")!= JSON.stringify(caseTimeline).replace(/</g, '\\u003c')
 
     section.instance-card.instance-collapsible(aria-labelledby="rationale-heading")
       .instance-card-heading

@@ -8,6 +8,7 @@ import { answerMessage, Common } from './common.js';
 import { packageReadme } from './docs.js';
 import { ViewHelper } from './ViewHelper.js';
 import { rationaleSteps } from '../testing/rationale.js';
+import { caseTimeline } from './caseTimeline.js';
 import { runProcess } from './runErrors.js';
 import { labelFilterOf } from './labelFilter.js';
 import { hasFormKey, formKeyAddress, withIdentifiers } from './formKey.js';
@@ -694,6 +695,8 @@ export async function renderInstance(request, response, instance, version?, test
             logs,items:items, svg,
             decorations, definition: defJson, lastItem,
             rationale: person ? person.rationale : rationaleSteps(logs, items, instance.startedAt),
+            // the case over time (docs/design/case-timeline.md): its items, its history, its messages
+            caseTimeline: caseTimeline({ instance, items, logs, notifications }),
             // under it: its user tasks' assignment, after the fact; who may do what, for those who work on the models
             // a test case: what ran, read-only (no access asked, no actions)
             testCase,
