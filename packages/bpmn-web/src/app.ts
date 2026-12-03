@@ -1,6 +1,6 @@
 import { siteGuide } from './routes/siteGuide.js';
 import { rateLimit } from 'express-rate-limit';
-import { levelsFor, issueAiLink, aiLinkHolder, revokeAiLinks, AI_SECTIONS } from './routes/aiAccess.js';
+import { levelsFor, issueAiLink, aiLinkHolder, revokeAiLinks, AI_SECTIONS, visitorOf } from './routes/aiAccess.js';
 import { originOf } from './routes/modelApi.js';
 import { apiTrace } from './routes/middleware/apiTrace.js';
 import { correlation } from './routes/middleware/correlation.js';
@@ -291,12 +291,14 @@ export class WebApp {
 		// a link for a person's AI agent: an API token that acts as them, at the level they choose (routes/aiAccess.ts)
 		this.app.get('/ai/key', async (req, res, next) => {
 			try {
-				// with the application's user manager too: its sign-in says who, and the link acts as them (docs/design/host-users.md)
-				if (!req.user) {
+				// with the application's user manager too: its sign-in says who, and the link acts as them (docs/design/host-users.md);
+				// without sign-in (REQUIRE_AUTHENTICATION=false), a visitor of their own (aiAccess.ts, visitorOf)
+				const person = req.user ?? visitorOf(req.session);
+				if (!person) {
 					req.session.returnTo = req.originalUrl;
 					return res.redirect('/login');
 				}
-				const levels = levelsFor(req.user);
+				const levels = levelsFor(person);
 				const revoked = req.query.revoked !== undefined ? Number(req.query.revoked) : undefined;
 				if (!levels.length)
 					return res.render('aiKey', { title: 'AI Agent', levels, level: null, revoked, sections: [] });
@@ -309,10 +311,10 @@ export class WebApp {
 				const section = sections.find(s => s.id === askedFor) ?? sections.find(s => s.id === fromLevel)
 					?? sections.find(s => s.id === 'design') ?? sections[0];
 				const level = levels.includes(section.level) ? section.level : null;
-				const issued = level ? await issueAiLink(this.bpmnServer, req.user, level) : undefined;
+				const issued = level ? await issueAiLink(this.bpmnServer, person, level) : undefined;
 				const url = issued ? `${originOf(req)}/ai/${issued.key}` : undefined;
 				if (req.query.format === 'json')
-					return res.json({ url, level, levels, for: section.id, expiresAt: issued?.expiresAt, minutes: issued?.minutes, userName: req.user.userName, groups: issued?.groups });
+					return res.json({ url, level, levels, for: section.id, expiresAt: issued?.expiresAt, minutes: issued?.minutes, userName: person.userName, groups: issued?.groups });
 				// integrate: the prompts made from the application's contract (routes/integration.ts, agentPrompt)
 				let integrate;
 				if (section.id === 'integrate') {
@@ -328,13 +330,14 @@ export class WebApp {
 					}
 				}
 				res.render('aiKey', { title: 'AI Agent', url, level, levels, sections, section: section.id, origin: originOf(req), integrate,
-					userName: req.user.userName, groups: issued?.groups ?? [], expiresAt: issued?.expiresAt, minutes: issued?.minutes, revoked });
+					userName: person.userName, groups: issued?.groups ?? [], expiresAt: issued?.expiresAt, minutes: issued?.minutes, revoked });
 			}
 			catch (error) { next(error); }
 		});
 		this.app.post('/ai/revoke', async (req, res, next) => {
-			if (!req.user) return res.redirect('/login');
-			try { res.redirect(`/ai/key?revoked=${await revokeAiLinks(this.bpmnServer, req.user.userName)}`); }
+			const person = req.user ?? visitorOf(req.session);
+			if (!person) return res.redirect('/login');
+			try { res.redirect(`/ai/key?revoked=${await revokeAiLinks(this.bpmnServer, person.userName)}`); }
 			catch (error) { next(error); }
 		});
 		// what the agent reads first: whom it acts as, at which level, until when, and where to start

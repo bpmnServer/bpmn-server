@@ -49,6 +49,9 @@ What the link does:
 - **It stays out of the logs.** The server keeps only the key's hash; the request log shows `/ai/bpt_***`, and
   `API_TRACE` records the kind of credential, never its value.
 - **The server chooses the levels it offers:** `AI_ACCESS` (`off`, or some of `work,design,administer`; unset: all).
+- **On an open site** (`REQUIRE_AUTHENTICATION=false`, such as a public trial), no one signs in: each visitor gets a
+  link as a visitor of their own (`visitor-…`, one per browser session), at the Design level at most. Their agent
+  loads, checks and tests models and runs cases; it administers nothing. Revoking ends that visitor's links only.
 
 Whoever has the link acts as the user until it expires: keep it to the conversation with the agent.
 

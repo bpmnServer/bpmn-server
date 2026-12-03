@@ -9,6 +9,10 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **AI links on an open site** (routes/aiAccess.ts, `visitorOf`): with sign-in off (`REQUIRE_AUTHENTICATION=false`, a
+  public trial), `/ai/key` gives each visitor a link as a visitor of their own (`visitor-<hex>`, one per browser session,
+  group `DESIGNER`), at the design level at most, where before it sent them to a sign-in page there was none of; the menu
+  shows **AI Agent** without an account; Revoke ends that visitor's links only.
 - **Policies in API v3** (routes/api/policies.ts; docs/docs/api-v3.md, Policies and their tests): `GET /policies` lists the
   `.rules` policies and the decision tables (assignment, security, notification) together, each with its kind and the models
   using it (`?kind=` one kind); `GET /policies/{name}` reads one with its tests and problems; `PUT` saves it and its tests

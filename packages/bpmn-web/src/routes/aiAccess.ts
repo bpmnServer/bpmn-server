@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Tokens, type TokenScope } from './api/tokens.js';
 import { canDesign, isAdminGroups } from '../userAccess/roles.js';
 
@@ -37,6 +38,17 @@ export function offeredLevels(): TokenScope[] {
     if (setting === 'off' || setting === 'none') return [];
     const asked = setting.split(',').map(level => level.trim());
     return LEVELS.filter(level => asked.includes(level));
+}
+
+/**
+ * Who asks for a link on a site without sign-in (REQUIRE_AUTHENTICATION=false, an open site such as a public trial):
+ * a visitor of their own, one per browser session, so that revoking ends their links and no one else's. A designer:
+ * their agent loads, checks and tests models and runs cases (design, work), but administers nothing.
+ */
+export function visitorOf(session): { userName: string, userGroups: string[] } | null {
+    if (process.env.REQUIRE_AUTHENTICATION !== 'false' || !session) return null;
+    session.aiVisitor ??= `visitor-${randomBytes(4).toString('hex')}`;
+    return { userName: session.aiVisitor, userGroups: ['DESIGNER'] };
 }
 
 /** The levels this person may give a link: as far as their rights go, and the server offers. */
