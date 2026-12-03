@@ -37,6 +37,14 @@ services are real: a scenario can replace one with `@stub service:<name>`.
 Prefer what the server provides (forms, assignment rules, timers, connectors, decisions) to scripts. Never put a key,
 a password or a token in a model: a connector's key is kept by the server, encrypted.
 
+**Keep a service task a service task.** Where the process calls a system (send for signature, record the leave, notify
+someone), model a service task that names a service (`implementation="<name>"`, from this site's services in
+`/llms.txt`) or a connector (`camunda:connectorId`). Don't replace it with a script that sets made-up values so the check
+passes: the model would no longer say where the system plugs in, and its tests would check the made-up values. When the
+check says a service task names nothing, it lists what it can name. In the tests, stub the service instead:
+`@stub service:<name> with` and the values it answers ([Testing](../testing.md)). A model imported from Camunda keeps
+its service tasks; bind each one, its worker's name is in the check's message.
+
 ## A first model: an approval
 
 The smallest useful workflow: someone asks, a manager decides, approved or rejected. Start here and add to it; the

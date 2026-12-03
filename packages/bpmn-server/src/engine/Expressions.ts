@@ -71,6 +71,18 @@ export const isExpression = (cell: string) => typeof cell === 'string' && /^\$[(
 export const isFeel = (language: any): boolean => /feel/i.test(String(language ?? ''));
 
 /**
+ * A condition's FEEL text, when it is FEEL: language="feel", or, with no language, Camunda 8's way of saying so, a leading
+ * `=` (`=legalApproved and financeApproved`), which is taken off (with language="feel" too). Null when it is JavaScript.
+ */
+export function feelExpression(expression: any, language: any): string | null {
+    const text = String(expression ?? '').trim();
+    const marked = /^=(?!=)/.test(text);
+    if (isFeel(language)) return marked ? text.slice(1).trim() : String(expression ?? '');
+    if (String(language ?? '').trim()) return null;
+    return marked ? text.slice(1).trim() : null;
+}
+
+/**
  * A condition's script. With language="javascript" it may give its value by calling next(error, value), as an expression
  * or in statements. Anything else stays as it is.
  */

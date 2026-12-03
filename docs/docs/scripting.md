@@ -252,6 +252,11 @@ only when the value is `true`.
 
 In the editor, a flow's **Language** offers FEEL. The Condition field follows it; the Problems tab checks a FEEL condition.
 
+**From Camunda 8:** a condition that starts with `=` and names no language is FEEL, as Camunda 8 writes it:
+`=legalApproved and financeApproved` runs, and is checked, as the FEEL `legalApproved and financeApproved`. A model
+imported from Camunda 8 keeps its conditions as they are. (`==` is JavaScript's, not the mark.) Camunda 7's JUEL,
+`${amount gt 100 and approved}`, is not FEEL: the check says what to write in JavaScript instead.
+
 # Conditions that give their value by next
 
 With a language of `JavaScript`, a condition may call `next(error, value)` instead of being an expression: on its own, or in statements. An

@@ -267,3 +267,21 @@ test('a broken condition is reported even when a reference does not resolve (the
   const syntax = result.issues.filter(i => i.code === 'expression-syntax').map(i => i.elementId).sort();
   assert.deepEqual(syntax, ['feel', 'yes'], JSON.stringify(result.issues));
 });
+
+test("a service task bound to nothing: what to bind it to (Camunda's worker, this site's services, a connector) and to stub it in tests", async () => {
+  const { server } = await makeServer({ services: { sendForSignature() { return {}; }, docusignSend() { return {}; } } });
+  const source = model(`
+    <bpmn:startEvent id="s" />
+    <bpmn:serviceTask id="zeebe"><bpmn:extensionElements><zeebe:taskDefinition xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" type="docusignSend" /></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:serviceTask id="plain" />
+    <bpmn:serviceTask id="named" camunda:class="x" implementation="archiveContract" />
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="zeebe" /><bpmn:sequenceFlow id="f2" sourceRef="zeebe" targetRef="plain" />
+    <bpmn:sequenceFlow id="f3" sourceRef="plain" targetRef="named" /><bpmn:sequenceFlow id="f4" sourceRef="named" targetRef="e" />`);
+  const result = await verifyModel(source, server, 'bindings');
+  const of = id => result.issues.find(i => i.elementId === id && /^service-not-/.test(i.code))?.message ?? '';
+  assert.match(of('zeebe'), /worker 'docusignSend'; this site has a service 'docusignSend': name it/);
+  assert.match(of('plain'), /Name one of this site's services \(implementation="<name>": sendForSignature, docusignSend\), or call a connector/);
+  assert.match(of('plain'), /stub it \(@stub service:<name>\); keep the service task rather than a script/);
+  assert.match(of('named'), /'archiveContract' is not provided.*@stub service:archiveContract/);
+});

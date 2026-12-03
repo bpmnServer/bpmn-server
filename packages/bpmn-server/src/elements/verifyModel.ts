@@ -3,7 +3,7 @@ import { Definition } from './Definition.js';
 import { Behaviour_names } from './behaviours/BehaviourLoader.js';
 import { ServiceTask, BusinessRuleTask, CallActivity } from './Tasks.js';
 import { ScriptHandler } from '../engine/ScriptHandler.js';
-import { expressionScript, scriptOf, templateParts, isEvaluated, freeNames, isFeel, conditionScript } from '../engine/Expressions.js';
+import { expressionScript, scriptOf, templateParts, isEvaluated, freeNames, isFeel, conditionScript, feelExpression } from '../engine/Expressions.js';
 import { feelParses } from '../dmn/DMNParser.js';
 import { Cron } from '../server/Cron.js';
 import { owfAttribute, legacyAttributes } from './owfAttributes.js';
@@ -515,9 +515,10 @@ class ModelVerifier {
                     const body = element.conditionExpression && element.conditionExpression.body;
                     const language = element.conditionExpression && element.conditionExpression.language;
                     if (body && String(body).trim()) {
-                        if (!isFeel(language))
+                        const feel = feelExpression(body, language);
+                        if (feel === null)
                             this.checkExpression(conditionScript(String(body), language), 'condition', element);
-                        else if (!feelParses(scriptOf(String(body).trim()), false))
+                        else if (!feelParses(scriptOf(feel.trim()), false))
                             this.add('error', 'expression-syntax', 'The condition expression is not valid FEEL.', element);
                     }
                 }
@@ -585,9 +586,9 @@ class ModelVerifier {
             else if (node instanceof ServiceTask && !(node instanceof BusinessRuleTask)) {
                 const serviceName = node.serviceName;
                 if (!serviceName)
-                    this.add('info', 'service-not-named', 'Service task does not name a service (implementation or delegateExpression); appDelegate.serviceCalled will handle it.', def);
+                    this.add('info', 'service-not-named', `Service task does not name a service.${this.bindingHint(def, services)} Unnamed, appDelegate.serviceCalled handles it.`, def);
                 else if (services && !resolvePath(services, serviceName))
-                    this.add('info', 'service-not-found', `Service '${serviceName}' is not provided by the application's services; appDelegate.serviceCalled will handle it.`, def);
+                    this.add('info', 'service-not-found', `Service '${serviceName}' is not provided by the application's services.${this.bindingHint(def, services, serviceName)} Until then, appDelegate.serviceCalled handles it.`, def);
             }
 
             // a parameter is an expression only with a leading $; without it, it is the text as written
@@ -616,9 +617,10 @@ class ModelVerifier {
                 this.processId = flow.from && flow.from.processId;
                 const language = def && def.conditionExpression && def.conditionExpression.language;
                 if (body && String(body).trim()) {
-                    if (!isFeel(language))
+                    const feel = feelExpression(body, language);
+                    if (feel === null)
                         this.checkExpression(conditionScript(String(body), language), 'condition', def);
-                    else if (!feelParses(scriptOf(String(body).trim()), false))
+                    else if (!feelParses(scriptOf(feel.trim()), false))
                         this.add('error', 'expression-syntax', 'The condition expression is not valid FEEL.', def);
                 }
             });
@@ -863,6 +865,33 @@ class ModelVerifier {
         catch (exc) {
             return null;
         }
+    }
+
+    /**
+     * What a service task not bound to a service can be bound to, in words: the worker it named elsewhere (Camunda 8's
+     * zeebe:taskDefinition type, Camunda 7's external topic), this site's services, a connector; and, in its tests, a stub,
+     * not a script in its place (a model that pretends to call a system no longer says where the system plugs in).
+     */
+    bindingHint(def, services, named?: string) {
+        const values = (def.extensionElements && def.extensionElements.values) || [];
+        const zeebe = values.find(v => /(^|:)taskDefinition$/i.test(String(v.$type ?? '')));
+        const worker = (zeebe && (zeebe.type ?? zeebe.$attrs?.type)) || (def.$attrs && def.$attrs['camunda:topic']) || def.topic;
+        // the services: what can be called, a function or a group of them (hr.getEmployee); not what the object holds (server)
+        const callable = value => typeof value === 'function'
+            || (value && typeof value === 'object' && Object.values(value).some(member => typeof member === 'function'));
+        const names = services && typeof services === 'object'
+            ? Object.keys(services).filter(name => !name.startsWith('_') && !['server', 'services', 'appDelegate', 'delegate'].includes(name) && callable(services[name]))
+            : [];
+        const same = worker && names.find(name => name.toLowerCase() === String(worker).toLowerCase());
+        const parts = [];
+        if (worker && !named)
+            parts.push(`It came from Camunda with the worker '${worker}'${same ? `; this site has a service '${same}': name it (implementation="${same}")` : ''}.`);
+        if (!same)
+            parts.push(names.length
+                ? `Name one of this site's services (implementation="<name>": ${names.slice(0, 8).join(', ')}${names.length > 8 ? ', ...' : ''}), or call a connector (camunda:connectorId).`
+                : 'Name a service of the application (implementation="<name>"), or call a connector (camunda:connectorId).');
+        parts.push(`In its tests, stub it (@stub service:${named ?? '<name>'}); keep the service task rather than a script in its place.`);
+        return ' ' + parts.join(' ');
     }
 
     async servicesProvider() {

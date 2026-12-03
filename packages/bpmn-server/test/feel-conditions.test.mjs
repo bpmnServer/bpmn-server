@@ -85,3 +85,16 @@ test('checking a model: FEEL is checked as FEEL, JavaScript as JavaScript', asyn
   assert.deepEqual(await check(cond('amount >', 'FEEL')), ['expression-syntax']);
   assert.deepEqual(await check(cond('data.amount >')), ['expression-syntax']);
 });
+
+test("Camunda 8's FEEL: a leading = with no language, as Camunda 8 writes it; checked as FEEL, not refused as JUEL", async () => {
+  assert.equal(await way(cond('=legalApproved and financeApproved'), { legalApproved: true, financeApproved: true }), 'high');
+  assert.equal(await way(cond('=legalApproved and financeApproved'), { legalApproved: true, financeApproved: false }), 'low');
+  assert.equal(await way(cond('= amount > 1000'), { amount: 2000 }), 'high', 'a space after the =');
+  assert.equal(await way(cond('=legalApproved and financeApproved', 'FEEL'), { legalApproved: true, financeApproved: true }), 'high', 'with language="feel" too');
+  // == is JavaScript's, not the mark; a language given is the language
+  assert.equal(await way(cond('data.amount == 5'), { amount: 5 }), 'high');
+  const checked = await verifyModel(gateway(cond('=legalApproved and financeApproved')));
+  assert.deepEqual(checked.issues.filter(i => i.severity === 'error'), [], JSON.stringify(checked.issues));
+  const broken = await verifyModel(gateway(cond('=amount >')));
+  assert.ok(broken.issues.some(i => i.code === 'expression-syntax' && /FEEL/.test(i.message)), JSON.stringify(broken.issues));
+});

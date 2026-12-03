@@ -9,6 +9,15 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Camunda 8's FEEL conditions** (`feelExpression`, engine/Expressions.ts): a condition that starts with `=` and names no
+  language is FEEL, as Camunda 8 writes it (`=legalApproved and financeApproved`); the engine runs it, the sandbox too, and
+  the check reads it as FEEL, where it was refused as JUEL (`expression-juel`). With language="feel" the `=` is taken off too.
+- **A service task bound to nothing says what to bind** (verify, `service-not-named` / `service-not-found`): the worker it
+  came with from Camunda (Camunda 8's `zeebe:taskDefinition type`, Camunda 7's external topic), and the site's service of
+  that name when there is one; else the site's services by name, or a connector; and, in its tests, a stub
+  (`@stub service:<name>`) rather than a script in its place.
+- **`init --minimal`'s Hello comes with its tests** (`processes/Hello.feature`, the sample application's): running every
+  model's tests on a new install finds Hello's, not a model without any.
 - **`withDraftModels(models, run)`** (datastore): models given for one run, `{ name: BPMN XML }`, read by its
   `getSource` and `load` before the saved ones, and drawn without a picture; only inside that run (an
   AsyncLocalStorage), so other requests and real cases keep the saved models. API v3 tests a model before it is saved

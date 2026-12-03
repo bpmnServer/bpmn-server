@@ -357,7 +357,7 @@ features:
   - id: expressions
     area: modeling
     name: "Expressions and conditions"
-    what: "JavaScript expressions in conditions and attributes ($(...), data.x, item, services); FEEL conditions (language=\"FEEL\"); next(error, value) in JavaScript conditions; variables the application adds to scripts' scope."
+    what: "JavaScript expressions in conditions and attributes ($(...), data.x, item, services); FEEL conditions (language=\"FEEL\", or a leading = as Camunda 8 writes them); next(error, value) in JavaScript conditions; variables the application adds to scripts' scope."
     xml: ["bpmn:conditionExpression"]
     docs: [docs/docs/scripting.md, docs/docs/data.md]
     code: [packages/bpmn-server/src/engine/Expressions.ts, packages/bpmn-server/src/engine/ScriptHandler.ts]
@@ -365,7 +365,7 @@ features:
   - id: verify-model
     area: modeling
     name: "Model verification"
-    what: "Checks a model without running it (structure, gateways, scripts, services, connectors, decisions). Its conditions' syntax is checked even when a reference does not resolve and the model can not be loaded."
+    what: "Checks a model without running it (structure, gateways, scripts, services, connectors, decisions). Its conditions' syntax is checked even when a reference does not resolve and the model can not be loaded. A service task bound to nothing is told what to bind: the Camunda worker it came with, the site's services, a connector, and a stub in its tests."
     docs: [docs/docs/verify.md]
     code: [packages/bpmn-server/src/elements/verifyModel.ts]
     tests: [packages/bpmn-server/test/verify-model.test.mjs, packages/bpmn-server/test/verify-application.test.mjs, apps/testSampleApp/test/web/no-engine.test.mjs]

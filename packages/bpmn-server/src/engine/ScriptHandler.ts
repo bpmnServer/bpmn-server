@@ -2,7 +2,7 @@ import { Execution } from './Execution.js';
 import { Item } from './Item.js';
 import { Token } from './Token.js';
 import type { IScriptHandler } from '../interfaces/engine.js';
-import { expressionScript, scriptOf, templateParts, evaluateTemplate, isFeel, conditionScript, freeNames } from './Expressions.js';
+import { expressionScript, scriptOf, templateParts, evaluateTemplate, isFeel, feelExpression, conditionScript, freeNames } from './Expressions.js';
 import { evaluate as feelEvaluate } from 'feelin';
 import { feelView, itemView, instanceView, namesAt } from './DecisionContext.js';
 import { spawn } from 'child_process';
@@ -76,8 +76,10 @@ class ScriptHandler implements IScriptHandler{
      * around it is a wrapper, whatever the language.
      */
     async evaluateCondition(scope: Item|Token, expression, language?: string, label = 'condition') {
-        if (isFeel(language))
-            return this.evaluateFeel(scope, expression);
+        // FEEL: language="feel", or Camunda 8's leading = (feelExpression)
+        const feel = feelExpression(expression, language);
+        if (feel !== null)
+            return this.evaluateFeel(scope, feel);
         return this.evaluateExpression(scope, conditionScript(expression, language), label);
     }
 

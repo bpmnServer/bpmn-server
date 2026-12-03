@@ -131,6 +131,8 @@ test('init --minimal: a Hello application', () => {
   for (const file of ['package.json', '.env', '.gitignore', 'README.md', 'tsconfig.json',
     'src/index.ts', 'src/config.ts', 'src/appDelegate.ts', 'processes/Hello.bpmn'])
     assert.ok(app.exists(file), file);
+  // Hello comes with its tests: run every model's tests, and Hello is one of them, not a model without any
+  assert.match(app.read('processes/Hello.feature'), /@start process:Hello/);
   assert.ok(!app.exists('connectors'), 'not the sample application');
   assert.ok(app.exists('test/services.test.ts'), 'the sample that tries one service at a time, with no case');
   assert.match(app.read('test/services.test.ts'), /callService/);
