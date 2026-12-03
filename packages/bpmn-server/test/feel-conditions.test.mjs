@@ -1,4 +1,4 @@
-// @features: expressions
+// @features: camunda-compatibility, expressions
 // A sequence flow's condition in FEEL: when it says so, over the data's values by name; JavaScript stays the default, and ${...} is a
 // wrapper in either.
 import test from 'node:test';

@@ -1,4 +1,4 @@
-// @features: api-v3
+// @features: api-v3, model-import
 // The API's models and their tests (routes/api/models.ts; /api2 has the same operations): read by anyone the door lets
 // in; saved (checked first, laid out without a diagram), tested, renamed and deleted by a designer's token or the
 // service key; a staff token is refused, with v3's errors.

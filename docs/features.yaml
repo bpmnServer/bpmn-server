@@ -369,6 +369,24 @@ features:
     docs: [docs/docs/verify.md]
     code: [packages/bpmn-server/src/elements/verifyModel.ts]
     tests: [packages/bpmn-server/test/verify-model.test.mjs, packages/bpmn-server/test/verify-application.test.mjs, apps/testSampleApp/test/web/no-engine.test.mjs]
+  - id: camunda-compatibility
+    area: modeling
+    name: "Models from Camunda"
+    status: partial
+    what: "A model made for Camunda runs as written. Camunda 8: a condition marked as FEEL by a leading = (=legalApproved and financeApproved) runs and is checked as FEEL; a service task's job type (zeebe:taskDefinition type) is its service's name, so the application's service of that name runs and a test stubs it (@stub service:<type>); the check names a job type the site has no service for, with what to bind (a service, a connector) and to stub it rather than replace it with a script. Camunda 7: camunda: forms, assignment, input and output as before; an external topic is a service's name too; JUEL expressions are reported with their JavaScript."
+    note: "Not yet read: Camunda 8's task headers (zeebe:taskHeaders) and input and output mappings (zeebe:ioMapping), and a host's table mapping job types to connectors (docs/design/model-metadata-and-camunda-jobs.md)."
+    xml: [taskDefinition]
+    docs: [docs/docs/scripting.md, docs/design/model-metadata-and-camunda-jobs.md]
+    code: [packages/bpmn-server/src/engine/Expressions.ts, packages/bpmn-server/src/elements/Tasks.ts, packages/bpmn-server/src/elements/verifyModel.ts]
+    tests: [packages/bpmn-server/test/feel-conditions.test.mjs, packages/bpmn-server/test/verify-model.test.mjs]
+  - id: model-import
+    area: modeling
+    name: "Importing models"
+    what: "A model brought in through API v3 (an AI agent's, a script's) is checked as the editor's Problems checks it: bpmn-server's checks and the editor's modeling rules (bpmnlint/<rule>, with the team's changes); a broken condition is reported even when a reference does not resolve. One without a diagram is laid out on save, a process in lanes drawn in them, in its pool. Its tests run on its XML before it is saved, for that run alone (POST /models/{name}/test with model): nothing saved, a saved model of the same name untouched."
+    note: "A diagram that came with the model is kept as it is: lanes it leaves undrawn stay undrawn (held: docs/design/roadmap-3.8.md, Pending review 3)."
+    docs: [docs/docs/verify.md, docs/docs/ai/building-workflows.md]
+    code: [packages/bpmn-web/src/runtime/modelLint.ts, packages/bpmn-web/src/routes/layout.ts, packages/bpmn-web/src/routes/api/models.ts, packages/bpmn-server/src/datastore/ModelsDatastoreDB.ts]
+    tests: [apps/testSampleApp/test/web/api-v3-models.test.mjs, packages/bpmn-server/test/verify-model.test.mjs]
 # ------------------------------------------------------------------------------------------------------------ engine
   - id: start-invoke
     area: engine
@@ -698,7 +716,7 @@ features:
   - id: catalog
     area: web
     name: "The model catalog"
-    what: "Models to import from a catalog."
+    what: "Models to import from a catalog: catalog/models, OWF's own examples (eight since 3.8), each listed in catalog.json. Planned: a read-only catalog site (catalog.omniworkflow.com), a plain OWF install limited to a catalog page, its models imported from the BPMN Kit, BPMN Server and other collections, with their tests, Simulate and history."
     docs: [docs/docs/bpmn-web.md]
     code: [packages/bpmn-web/src/routes/catalog.ts]
     tests: [apps/testSampleApp/test/web/catalog.test.mjs, apps/testSampleApp/test/ui/catalog.test.mjs]

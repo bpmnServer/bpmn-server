@@ -330,6 +330,14 @@ export const MODEL_FEATURES: { id: string, name: string, area: string, xml: stri
         ]
     },
     {
+        "id": "camunda-compatibility",
+        "name": "Models from Camunda",
+        "area": "modeling",
+        "xml": [
+            "taskDefinition"
+        ]
+    },
+    {
         "id": "dmn",
         "name": "Decision tables (DMN)",
         "area": "decisions",

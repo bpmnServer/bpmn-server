@@ -1,4 +1,4 @@
-// @features: verify-model
+// @features: camunda-compatibility, model-import, verify-model
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
