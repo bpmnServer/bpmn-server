@@ -104,6 +104,13 @@ Proposed, not decided, not built. Each needs a yes before work starts.
    ids, tenant) and a unique request id on each request, trusted by the service key and checked against the user's privileges. Written, with
    its impact on the code; not built.
 
+3. **Lanes not drawn in an imported diagram (2026-12-03).** Models converted elsewhere (54 of the 58 swimdraft models on try)
+   keep their lanes in the process but leave the pool and the lane shapes out of the diagram, so no editor can draw them. A
+   diagram is only positions, sizes and routes, which someone may have drawn by hand, so a fix must keep them: add the pool
+   and lane bands, moving steps only vertically into their lane's band (53 of the 54 have lanes overlapping), redrawing only
+   the flows between lanes; on the editor's Import and the API's save. Held: the import may be redone. A model saved without
+   a diagram is already laid out in its lanes (`layout.ts`).
+
 ## Before the 3.8 release (agreed 2026-12-02)
 
 1. **Policies in API v3.** *Built 2026-12-03* (routes/api/policies.ts; [API v3](../docs/api-v3.md#policies-and-their-tests)):
