@@ -62,3 +62,15 @@ test('the pages work with sign-in off', async () => {
 test('the old list page has no old title', async () => {
     assert.doesNotMatch(await page('/model/list'), /Demo WF2/);
 });
+
+test('on a phone the menu folds away, and a button opens it', async () => {
+    const html = await page('/dashboard');
+    assert.match(html, /<button class="navbar-toggle collapsed"[^>]*data-target="#navbarCollapse"/);
+    assert.match(html, /id="navbarCollapse"/);
+});
+
+test('the sign-in page, from an old bookmark, opens the Workbench', async () => {
+    const res = await fetch(web.base + '/login', { redirect: 'manual' });
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), '/');
+});

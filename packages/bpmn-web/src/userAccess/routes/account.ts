@@ -36,7 +36,8 @@ export class Account extends Common{
 		 * Primary app routes.
 		 */
 		router.get('/admin', this.adminEnabled, userController.admin);
-		router.get('/login', userController.getLogin);
+		// sign-in off: nothing to sign in to; an old bookmark of the sign-in page opens the Workbench
+		router.get('/login', (req, res, next) => process.env.REQUIRE_AUTHENTICATION === 'false' ? res.redirect('/') : next(), userController.getLogin);
 		router.post('/login', userController.postLogin);
 		router.get('/logout', userController.logout);
 		router.get('/forgot', userController.getForgot);

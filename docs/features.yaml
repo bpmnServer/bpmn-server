@@ -706,7 +706,7 @@ features:
   - id: menu-workbench
     area: pages
     name: "The menu and the Workbench"
-    what: "One menu on every page, the editors' included; the Workbench, home."
+    what: "One menu on every page, the editors' included; the Workbench, home. On a phone it folds away behind a button (☰). With sign-in off, /login opens the Workbench."
     docs: [docs/docs/bpmn-web.md]
     code: [packages/bpmn-web/src/views/includes/menu.pug, packages/bpmn-web/src/views/includes/editorMenu.pug]
     tests: [apps/testSampleApp/test/web/menu.test.mjs, apps/testSampleApp/test/web/menu-no-signin.test.mjs, apps/testSampleApp/test/ui/workbench.test.mjs, apps/testSampleApp/test/ui/navigation.test.mjs]
