@@ -104,6 +104,19 @@ Proposed, not decided, not built. Each needs a yes before work starts.
    ids, tenant) and a unique request id on each request, trusted by the service key and checked against the user's privileges. Written, with
    its impact on the code; not built.
 
+## Before the 3.8 release (agreed 2026-12-02, not built)
+
+1. **Policies in API v3.** Today a policy (`policies/<Name>.rules`) and its tests are read and saved only through the
+   editor's routes under `/model` (`routes/model.ts`: `GET /model/policies?kind=rules`, `POST /model/rules-policy/:name`,
+   `/check`, `/compiled`, `/test`), behind the editor's sign-in, not the service key or a token. A model's tests already
+   are in v3 (`GET`/`PUT /models/:name/feature`, `POST /models/:name/test`). To add, mirroring them and reusing what
+   `model.ts` does:
+   - `GET /policies` and `GET /policies/:name`: `{ name, text, feature, models, problems }`
+   - `PUT /policies/:name`: `{ text, feature?, base? }`, designers; `base` refuses a save over someone else's change, as
+     the model's feature save does
+   - `POST /policies/:name/check` and `POST /policies/:name/test`; `DELETE /policies/:name`
+   - 404 when the policies add-on is off; in the OpenAPI document; tests; the API v3 docs and changelog
+
 ## What is not in 3.8, and why
 
 Tenants and quotas serve a shared public server, not an application integrating with OWF. Work Management is an optional
