@@ -47,7 +47,7 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [GET /models/{name}/elements/{elementId}](#get-modelsnameelementselementid) | One element: its type, name, documentation, lane, assignment and form |
 | [GET /models/{name}/feature](#get-modelsnamefeature) | The tests of the model: its .feature |
 | [PUT /models/{name}/feature](#put-modelsnamefeature) | Write the tests of the model: a .feature that reads as tests; with base, only over the text it came from (design) |
-| [POST /models/{name}/test](#post-modelsnametest) | Run the tests of the model (its .feature, or the one given), in the engine (design) |
+| [POST /models/{name}/test](#post-modelsnametest) | Run the tests of the model (its .feature, or the one given), in the engine; with model, on that XML instead of the saved model, nothing saved (design) |
 | [GET /policies](#get-policies) | The policies: the .rules ones (since 3.8) and the decision tables (assignment, security, notification), each with the models using it; ?kind= one kind |
 | [GET /policies/{name}](#get-policiesname) | A policy: its text (.rules) or xml (a decision table), its tests (feature, or tests), the models using it, its problems |
 | [PUT /policies/{name}](#put-policiesname) | Create or change a policy and, when given, its tests: { text, feature? } for .rules, { xml, tests? } for a decision table; with base (the source as read), only over that (design) |
@@ -583,7 +583,7 @@ Body (JSON, required):
 
 ### POST /models/{name}/test
 
-Run the tests of the model (its .feature, or the one given), in the engine (design).
+Run the tests of the model (its .feature, or the one given), in the engine; with model, on that XML instead of the saved model, nothing saved (design).
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
@@ -595,6 +595,8 @@ Body (JSON):
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `source` | string |  | A .feature, not saved |
+| `model` | string |  | The model's BPMN XML, tested in place of the saved one: for this run alone, not saved |
+| `models` | object |  | Other models it calls, by name: { name: BPMN XML }, for this run alone |
 
 | Answer | Means | Body |
 |---|---|---|

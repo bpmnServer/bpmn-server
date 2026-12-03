@@ -3,6 +3,7 @@ import path from 'node:path';
 import { layoutModel } from '../layout.js';
 import { bpmnToSvg } from '../bpmnToSvg.js';
 import { isSafeModelName } from '../middleware/modelName.js';
+import { lintModel } from '../../runtime/modelLint.js';
 import { checkModel } from '../../runtime/modelVerification.js';
 import { loadFeatureText, saveFeatureText } from '../../testing/scenarios.js';
 import { designDisabled, canDesign } from '../../userAccess/roles.js';
@@ -21,11 +22,15 @@ export class ModelError extends Error {
 }
 
 /** A model's check: valid, its errors and warnings, each with its code, element and message. */
-const asCheck = check => ({
-    valid: check.errors.length === 0,
-    errors: check.errors.map(i => ({ code: i.code, element: i.elementId ?? null, message: i.message })),
-    warnings: check.warnings.map(i => ({ code: i.code, element: i.elementId ?? null, message: i.message })),
-});
+/**
+ * A check as the API answers it: bpmn-server's, then the editor's modeling rules (lint: bpmnlint/<rule>), as the
+ * editor's Problems lists them. valid: no error of either.
+ */
+const asCheck = (check, lint: { severity: string, code: string, elementId?: string, message: string }[] = []) => {
+    const issue = i => ({ code: i.code, element: i.elementId ?? null, message: i.message });
+    const errors = [...check.errors, ...lint.filter(i => i.severity === 'error')];
+    return { valid: errors.length === 0, errors: errors.map(issue), warnings: [...check.warnings, ...lint.filter(i => i.severity !== 'error')].map(issue) };
+};
 
 /** Cucumber's JSON of a run: each scenario, passed or not, and where and why it stopped. */
 export function summarize(results) {
@@ -91,8 +96,10 @@ export class ModelOperations {
         this.assertName(name);
         if (typeof source !== 'string' || !source.trim())
             throw new ModelError(400, 'source, the model\'s BPMN XML, is required', 'BAD_SOURCE');
-        const check = asCheck(await checkModel(this.server, name, source, 'warn'));
-        if (!check.valid && !force)
+        const server = await checkModel(this.server, name, source, 'warn');
+        const check = asCheck(server, await lintModel(source, this.server.configuration?.definitionsPath));
+        // refused for bpmn-server's errors; a modeling rule's error is reported, as the editor shows it, not refused
+        if (server.errors.length && !force)
             throw new ModelError(422, `${name} has ${check.errors.length} error(s): not saved`, 'MODEL_INVALID', check);
         let xml = source, laidOut = false;
         if (!/<(\w+:)?BPMNDiagram[\s>]/.test(xml)) {
@@ -114,7 +121,7 @@ export class ModelOperations {
             await this.assertExists(name);
             xml = await this.definitions.getSource(name);
         }
-        const check = asCheck(await checkModel(this.server, name, xml as string, 'warn'));
+        const check = asCheck(await checkModel(this.server, name, xml as string, 'warn'), await lintModel(xml as string, this.server.configuration?.definitionsPath));
         // saved through the API, a model without a diagram is laid out: say so
         for (const w of check.warnings)
             if (w.code === 'no-diagram') w.message += ' Saved through the API, it is laid out: nothing to do.';

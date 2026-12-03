@@ -119,7 +119,7 @@ export function openApiV3(origin: string) {
                 responses: { 200: answer('Renamed', { type: 'object', properties: { name: { type: 'string' }, renamedFrom: { type: 'string' } } }), ...errors(400, 401, 403, 404, 409) },
             } },
             '/models/{name}/verify': { post: {
-                operationId: 'verifyModel', summary: 'Check a model without saving it: the source given, else the saved model', parameters: [model],
+                operationId: 'verifyModel', summary: "Check a model without saving it, the source given, else the saved model: as the editor's Problems, bpmn-server's checks and the editor's modeling rules (bpmnlint/<rule>)", parameters: [model],
                 requestBody: body({ type: 'object', properties: { source: { type: 'string' } } }), responses: { 200: answer('Its check', ref('Check')), ...errors(400, 401, 404) },
             } },
             '/models/{name}/elements/{elementId}': { get: {

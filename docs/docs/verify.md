@@ -28,6 +28,18 @@ processes/invoice.bpmn: 2 errors, 3 warnings
 
 Each line is the severity, the check's code, the element's id, and the message.
 
+## Through API v3: the editor's Problems
+
+`POST /api/v3/models/{name}/verify` (the source given, else the saved model) and `PUT /api/v3/models/{name}` answer what
+the model editor's **Problems** lists: these checks, and the editor's modeling rules (bpmnlint), each coded
+`bpmnlint/<rule>` as the editor names it (`bpmnlint/fake-join`: a task two flows lead into without a gateway). The rules
+are the editor's: its defaults, with the changes the team saved in the editor's **Rules** dialog (`bpmnlint.json` in
+the models folder). A rule's error makes the check not valid; a save is refused only for bpmn-server's own errors, as in
+the editor. The command line and `verifyModel` run bpmn-server's checks alone; `npm run lint:models` runs the rules.
+
+A model saved through the API without a diagram is laid out; a process in lanes is drawn in them, in a pool (a
+`collaboration` is added for it), so the editor shows its lanes.
+
 The exit code is 1 when a model has errors, so a build or CI step fails on a broken model.
 
 ## From code

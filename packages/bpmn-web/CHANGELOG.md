@@ -9,6 +9,15 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **API v3's check is the editor's Problems** (`runtime/modelLint.ts`): `POST /models/{name}/verify` and `PUT /models/{name}`
+  add the editor's modeling rules (bpmnlint, its configuration and the team's changes in `bpmnlint.json`) to bpmn-server's
+  checks, coded `bpmnlint/<rule>`; an agent sees what the editor shows (`fake-join` and the rest). A save is still refused
+  only for bpmn-server's errors. `bpmnlint` is a dependency now (it was the editor's build only), and the package ships
+  `modeler/src/lint/bpmnlintrc.json`.
+- **A process in lanes is laid out in them** (routes/layout.ts): a model saved or imported without a diagram had its lanes
+  left undrawn (bpmn-auto-layout draws none); now each lane is a band, its elements in it, the pool around them (a
+  `collaboration` and `participant` added when the model has none), flows between lanes drawn at right angles around
+  the other elements, their labels apart.
 - **A model tested before it is saved** (API v3 `POST /models/{name}/test`): `model`, its BPMN XML, with the tests; the
   run reads it in place of the saved model, and `models` ({ name: XML }) in place of others it calls. Only that run sees
   them (bpmn-server's `withDraftModels`); nothing is saved, and a saved model of the same name is untouched. The

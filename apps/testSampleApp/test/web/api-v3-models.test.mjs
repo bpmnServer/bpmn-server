@@ -4,6 +4,8 @@
 // service key; a staff token is refused, with v3's errors.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
 
 const MODEL = 'v3-approval';
@@ -121,4 +123,55 @@ test('a model tested before it is saved: its XML with the tests, for that run al
 
   assert.equal((await v3('POST', `/models/${DRAFT}/test`, designer, { source: feature, model: 42 })).body.error.code, 'BAD_MODEL');
   assert.equal((await v3('POST', `/models/${DRAFT}/test`, designer, { source: feature, models: { '../x': draft } })).body.error.code, 'BAD_MODEL');
+});
+
+const LANES = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d" targetNamespace="urn:test">
+  <bpmn:process id="Lanes" name="In lanes" isExecutable="true">
+    <bpmn:laneSet id="ls">
+      <bpmn:lane id="clerkLane" name="Clerk"><bpmn:flowNodeRef>s</bpmn:flowNodeRef><bpmn:flowNodeRef>enter</bpmn:flowNodeRef><bpmn:flowNodeRef>fix</bpmn:flowNodeRef><bpmn:flowNodeRef>e</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="managerLane" name="Manager"><bpmn:flowNodeRef>approve</bpmn:flowNodeRef><bpmn:flowNodeRef>ok</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="s" />
+    <bpmn:userTask id="enter" name="Enter" />
+    <bpmn:userTask id="approve" name="Approve" />
+    <bpmn:exclusiveGateway id="ok" name="OK?" default="no" />
+    <bpmn:userTask id="fix" name="Fix" />
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="enter" />
+    <bpmn:sequenceFlow id="f2" sourceRef="enter" targetRef="approve" />
+    <bpmn:sequenceFlow id="f3" sourceRef="approve" targetRef="ok" />
+    <bpmn:sequenceFlow id="yes" name="Yes" sourceRef="ok" targetRef="e"><bpmn:conditionExpression>data.ok == true</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="no" name="No" sourceRef="ok" targetRef="fix" />
+    <bpmn:sequenceFlow id="back" sourceRef="fix" targetRef="enter" />
+  </bpmn:process>
+</bpmn:definitions>`;
+
+test("saved without a diagram, a process in lanes is drawn in them: its pool, each lane, each element in its own lane", async () => {
+  const saved = await v3('PUT', '/models/v3-lanes', designer, { source: LANES });
+  assert.ok(saved.status < 300, why(saved));
+  assert.equal(saved.body.laidOut, true);
+  const source = (await v3('GET', '/models/v3-lanes', designer)).body.source;
+  assert.match(source, /<bpmn:collaboration id="Collaboration_Lanes"><bpmn:participant id="Participant_Lanes" name="In lanes" processRef="Lanes" \/>/);
+  const box = id => { const m = new RegExp(`bpmnElement="${id}"[^>]*>\\s*<dc:Bounds x="(\\d+)" y="(\\d+)" width="(\\d+)" height="(\\d+)"`).exec(source); assert.ok(m, id); return m.slice(1).map(Number); };
+  const inside = (id, lane) => { const [, y, , h] = box(id), [, ly, , lh] = box(lane); return y >= ly && y + h <= ly + lh; };
+  for (const id of ['s', 'enter', 'fix', 'e']) assert.ok(inside(id, 'clerkLane'), `${id} in Clerk`);
+  for (const id of ['approve', 'ok']) assert.ok(inside(id, 'managerLane'), `${id} in Manager`);
+  assert.match(source, /bpmnElement="Participant_Lanes" isHorizontal="true"/);
+  assert.equal((await v3('POST', '/models/v3-lanes/verify', designer, {})).body.valid, true);
+  await v3('DELETE', '/models/v3-lanes', designer);
+});
+
+test("the check is the editor's Problems: bpmn-server's and the editor's modeling rules (bpmnlint), with the team's changes", async () => {
+  // a task two flows lead into, without a gateway: the editor's bpmnlint/fake-join
+  const check = (await v3('POST', '/models/v3-lanes/verify', designer, { source: LANES })).body;
+  assert.ok(check.warnings.some(w => w.code === 'bpmnlint/fake-join' && w.element === 'enter'), JSON.stringify(check.warnings));
+  assert.equal(check.valid, true, 'a warning');
+  const rules = path.join(web.bpmnServer.configuration.definitionsPath, 'bpmnlint.json');
+  fs.writeFileSync(rules, JSON.stringify({ rules: { 'fake-join': 'off' } }));
+  try {
+    const off = (await v3('POST', '/models/v3-lanes/verify', designer, { source: LANES })).body;
+    assert.ok(!off.warnings.some(w => w.code === 'bpmnlint/fake-join'), 'turned off by the team');
+  }
+  finally { fs.rmSync(rules, { force: true }); }
 });
