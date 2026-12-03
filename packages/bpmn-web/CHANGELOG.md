@@ -9,6 +9,8 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **The `owf:` descriptor is a file of its own,** `modeler/src/owf.json` (the editor loads it; the same types, now each with
+  its description), published at its namespace, `http://omniworkflow.com/schema/owf/1.0`, by `scripts/owf-schema.mjs`.
 - **API v3's check is the editor's Problems** (`runtime/modelLint.ts`): `POST /models/{name}/verify` and `PUT /models/{name}`
   add the editor's modeling rules (bpmnlint, its configuration and the team's changes in `bpmnlint.json`) to bpmn-server's
   checks, coded `bpmnlint/<rule>`; an agent sees what the editor shows (`fake-join` and the rest). A save is still refused

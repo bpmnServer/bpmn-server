@@ -35,5 +35,14 @@ The old names will be read for at least one release after this one.
 
 ## The editor
 
-`modeler/src/moddle.js`: the `owf` moddle descriptor (prefix `owf`, the URI above) beside Camunda's, used by the
-editor and the page viewers. The prefix is `owf`: the engine reads the attributes by it.
+`modeler/src/owf.json`: the `owf` moddle descriptor (prefix `owf`, the URI above), each type with its description;
+`modeler/src/moddle.js` loads it beside Camunda's, for the editor and the page viewers. The prefix is `owf`: the engine
+reads the attributes by it.
+
+## Published at its namespace
+
+As Camunda publishes `camunda:`'s descriptor (the npm package `camunda-bpmn-moddle`), OWF publishes `owf:`'s where its
+namespace says: `http://omniworkflow.com/schema/owf/1.0` opens a page of the extensions, and `.../1.0/owf.json` is the
+descriptor, for other people's tools (bpmn-js, bpmn-moddle) to read `owf:`. `scripts/owf-schema.mjs` makes both from
+`owf.json`, into the website's repository, at a release that changes it (bpmn-internal's PUBLISHING.md, 3b). An
+extension that changes what an old one means is a new version, `schema/owf/1.1`; the old one stays published.
