@@ -16,7 +16,7 @@ const SITE = 'https://<site>';
 
 /** The areas of the page, in order, by a path's first segment. */
 const AREAS = [
-    ['me', 'Who am I'], ['processes', 'Processes'], ['tasks', 'Tasks'], ['instances', 'Instances'], ['models', 'Models and their tests'],
+    ['me', 'Who am I'], ['processes', 'Processes'], ['tasks', 'Tasks'], ['instances', 'Instances'], ['models', 'Models and their tests'], ['policies', 'Policies and their tests'],
     ['rules', 'Rules'], ['messages', 'Messages and signals'], ['signals', 'Messages and signals'], ['users', 'Users'],
     ['settings', 'Settings'], ['tokens', 'Tokens'], ['handoffs', 'Tokens'],
 ];

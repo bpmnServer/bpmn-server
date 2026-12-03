@@ -11,6 +11,7 @@ import { TaskOperations, DEFAULT_LIMIT } from './tasks.js';
 import { v2TaskError } from '../taskApi.js';
 import { openApiV3 } from './openapi-v3.js';
 import { ModelOperations, ModelError } from './models.js';
+import { PolicyOperations, PolicyError, POLICY_KINDS } from './policies.js';
 import { SettingsOperations, SettingsError, settingsSchema } from './settings.js';
 import { UserOperations, UserError } from './users.js';
 import type { UserService } from '../../userAccess/UserService.js';
@@ -49,6 +50,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     const guides = new GuideOperations(server);
     const instances = new InstanceOperations(server);
     const models = new ModelOperations(server);
+    const policies = new PolicyOperations(server);
     const settings = new SettingsOperations(server);
     const users = managed === undefined ? new UserOperations(server) : new UserOperations(server, managed);
     /** Where a person opens a model: the editor (signed in to the site; a token does not open it). */
@@ -74,6 +76,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     const needs = (level: 'design' | 'administer') => (req, res, next) => !req.apiScope || req.apiScope === level ? next()
         : res.status(403).json({ error: { code: 'LEVEL_REFUSED', message: `This link's level is ${req.apiScope}: this needs a ${level} link` } });
     router.use('/models', needs('design'));
+    router.use('/policies', needs('design'));
     // the settings: an administrator's (or the service key's), and an AI link's at the administer level
     router.use('/settings', needs('administer'), (req: any, res, next) => req.apiCredential === 'service' || isAdminGroups(req.apiUser.userGroups) ? next()
         : res.status(403).json({ error: { code: 'ADMIN_REQUIRED', message: 'Only an administrator reads the settings' } }));
@@ -100,7 +103,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
             res.status(typeof status === 'function' ? status(result) : status).json(result);
         }
         catch (error) {
-            if (error instanceof ModelError)
+            if (error instanceof ModelError || error instanceof PolicyError)
                 return res.status(error.status).json({ error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) } });
             if (error instanceof TokenError || error instanceof HandoffError || error instanceof InstanceError || error instanceof SettingsError || error instanceof UserError || error instanceof RuleError || error instanceof LabelFilterError || error instanceof ListColumnError || error instanceof GuideError)
                 return res.status(error.status).json({ error: { code: error.code, message: error.message } });
@@ -235,6 +238,27 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     router.get('/models/:name/feature', handler(req => models.feature(req.params.name)));
     router.put('/models/:name/feature', designer, handler(req => models.saveFeature(req.params.name, req.body?.text, req.body?.base)));
     router.post('/models/:name/test', designer, handler(req => models.test(req.params.name, req.body?.source, { raw: req.query.raw === 'true' })));
+
+    // ---- policies (routes/api/policies.ts): ?kind=rules (the default; policies/<Name>.rules and its .rules.feature) or
+    // assignment, security, notification (<kind>/<Name>.dmn.xml and its decision tests). Read and checked by anyone the
+    // door lets in; saved, tested and deleted by design. Each kind is the Policies add-on's: off, 404
+    const addOnOn = (req, kind: string) => req.app?.locals?.addOnOn?.(kind) !== false;
+    const policyKind = (req) => {
+        const kind = policies.kind(req.query.kind ?? req.body?.kind);
+        if (!addOnOn(req, kind)) throw new PolicyError(404, `The Policies add-on is off (app-config.json): no ${kind} policies`, 'POLICIES_OFF');
+        return kind;
+    };
+    router.get('/policies', handler(req => {
+        const asked = req.query.kind === undefined || req.query.kind === '' ? null : policyKind(req);
+        const kinds = asked ? [asked] : POLICY_KINDS.filter(k => addOnOn(req, k));
+        if (!kinds.length) throw new PolicyError(404, 'The Policies add-on is off (app-config.json)', 'POLICIES_OFF');
+        return { items: kinds.flatMap(k => policies.list(k)) };
+    }));
+    router.get('/policies/:name', handler(req => policies.get(req.params.name, policyKind(req))));
+    router.put('/policies/:name', designer, handler((req, user) => policies.save(user, req.params.name, policyKind(req), req.body), saved => saved.created ? 201 : 200));
+    router.post('/policies/:name/check', handler(req => policies.check(req.params.name, policyKind(req), req.body)));
+    router.post('/policies/:name/test', designer, handler(req => policies.test(req.params.name, policyKind(req), req.body)));
+    router.delete('/policies/:name', designer, handler(req => policies.remove(req.params.name, policyKind(req), { force: req.query.force === 'true' })));
 
     // ---- the settings, read (secrets masked), and their checks; nothing here changes one
 

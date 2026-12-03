@@ -199,8 +199,12 @@ export function scenarioCount(feature: string): number {
     return count;
 }
 
-/** The models of a folder that attach a policy, and where (the process, or a task's id). */
-export function attachingModels(dir: string, name: string): { model: string; where: string[] }[] {
+/**
+ * The models of a folder that attach a policy, and where (the process, or a task's id): by `owf:policy` (a .rules
+ * policy), or the attribute given (`assignmentPolicy`, `securityPolicy`, `notificationPolicy`: a decision table's).
+ */
+export function attachingModels(dir: string, name: string, attribute = 'policy'): { model: string; where: string[] }[] {
+    const named = new RegExp(`\\sowf:${attribute}\\s*=\\s*"([^"]*)"`);
     let files: string[] = [];
     try { files = FS.readdirSync(dir).filter(f => f.endsWith('.bpmn')); } catch { return []; }
     const out: { model: string; where: string[] }[] = [];
@@ -209,7 +213,7 @@ export function attachingModels(dir: string, name: string): { model: string; whe
         try { xml = FS.readFileSync(path.join(dir, file), 'utf8'); } catch { continue; }
         const where: string[] = [];
         for (const m of xml.matchAll(/<(?:[\w-]+:)?(\w+)\b([^>]*?)\/?>/g)) {
-            const attr = /\sowf:policy\s*=\s*"([^"]*)"/.exec(m[2])?.[1];
+            const attr = named.exec(m[2])?.[1];
             if (!attr || !attr.split(',').map(v => v.trim()).includes(name)) continue;
             where.push(m[1] === 'process' ? 'the process' : (/\sname\s*=\s*"([^"]*)"/.exec(m[2])?.[1] || /\sid\s*=\s*"([^"]*)"/.exec(m[2])?.[1] || m[1]));
         }

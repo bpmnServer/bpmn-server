@@ -48,6 +48,12 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [GET /models/{name}/feature](#get-modelsnamefeature) | The tests of the model: its .feature |
 | [PUT /models/{name}/feature](#put-modelsnamefeature) | Write the tests of the model: a .feature that reads as tests; with base, only over the text it came from (design) |
 | [POST /models/{name}/test](#post-modelsnametest) | Run the tests of the model (its .feature, or the one given), in the engine (design) |
+| [GET /policies](#get-policies) | The policies: the .rules ones (since 3.8) and the decision tables (assignment, security, notification), each with the models using it; ?kind= one kind |
+| [GET /policies/{name}](#get-policiesname) | A policy: its text (.rules) or xml (a decision table), its tests (feature, or tests), the models using it, its problems |
+| [PUT /policies/{name}](#put-policiesname) | Create or change a policy and, when given, its tests: { text, feature? } for .rules, { xml, tests? } for a decision table; with base (the source as read), only over that (design) |
+| [DELETE /policies/{name}](#delete-policiesname) | Delete a policy and its tests; one a model uses is refused (409, POLICY_IN_USE) unless force=true (design) |
+| [POST /policies/{name}/check](#post-policiesnamecheck) | Check a policy without saving it: the text or xml given, else the saved one |
+| [POST /policies/{name}/test](#post-policiesnametest) | Run a policy's tests, saved or given: a .rules' scenarios ({ text?, feature?, scenario? }), a decision table's tests ({ tests? }) (design) |
 | [POST /rules/{name}](#post-rulesname) | Evaluate a decision table of the models folder with the data given, as a business rule task does; nothing changes |
 | [POST /messages/{id}](#post-messagesid) | A message, to what waits for it or starts on it (the system) |
 | [POST /signals/{id}](#post-signalsid) | A signal, to everything that waits for it (the system) |
@@ -599,6 +605,136 @@ Body (JSON):
 | 404 | No such thing, or not this user's to see | [Error](#error) |
 | 422 | The engine refused it | [Error](#error) |
 
+## Policies and their tests
+
+### GET /policies
+
+The policies: the .rules ones (since 3.8) and the decision tables (assignment, security, notification), each with the models using it; ?kind= one kind.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `kind` | query | `"rules"` or `"assignment"` or `"security"` or `"notification"` |  | rules: policies/&lt;Name>.rules (since 3.8); assignment, security, notification: &lt;kind>/&lt;Name>.dmn.xml; default "rules" |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | A list | { items, next } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### GET /policies/{name}
+
+A policy: its text (.rules) or xml (a decision table), its tests (feature, or tests), the models using it, its problems.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `name` | path | string | yes | The policy |
+| `kind` | query | `"rules"` or `"assignment"` or `"security"` or `"notification"` |  | rules: policies/&lt;Name>.rules (since 3.8); assignment, security, notification: &lt;kind>/&lt;Name>.dmn.xml; default "rules" |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The policy | [Policy](#policy) |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### PUT /policies/{name}
+
+Create or change a policy and, when given, its tests: { text, feature? } for .rules, { xml, tests? } for a decision table; with base (the source as read), only over that (design).
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `name` | path | string | yes | The policy |
+| `kind` | query | `"rules"` or `"assignment"` or `"security"` or `"notification"` |  | rules: policies/&lt;Name>.rules (since 3.8); assignment, security, notification: &lt;kind>/&lt;Name>.dmn.xml; default "rules" |
+
+Body (JSON, required):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `text` | string |  |  |
+| `feature` | string |  |  |
+| `xml` | string |  |  |
+| `tests` | list of object |  |  |
+| `base` | string |  |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | Changed | [PolicySaved](#policysaved) |
+| 201 | Created | [PolicySaved](#policysaved) |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+| 409 | It is not waiting, or it is someone else's | [Error](#error) |
+
+### DELETE /policies/{name}
+
+Delete a policy and its tests; one a model uses is refused (409, POLICY_IN_USE) unless force=true (design).
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `name` | path | string | yes | The policy |
+| `kind` | query | `"rules"` or `"assignment"` or `"security"` or `"notification"` |  | rules: policies/&lt;Name>.rules (since 3.8); assignment, security, notification: &lt;kind>/&lt;Name>.dmn.xml; default "rules" |
+| `force` | query | boolean |  |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | Deleted | { name, kind, deleted, usedBy } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+| 409 | It is not waiting, or it is someone else's | [Error](#error) |
+
+### POST /policies/{name}/check
+
+Check a policy without saving it: the text or xml given, else the saved one.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `name` | path | string | yes | The policy |
+| `kind` | query | `"rules"` or `"assignment"` or `"security"` or `"notification"` |  | rules: policies/&lt;Name>.rules (since 3.8); assignment, security, notification: &lt;kind>/&lt;Name>.dmn.xml; default "rules" |
+
+Body (JSON):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `text` | string |  |  |
+| `xml` | string |  |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | Its check | { name, kind, valid, problems, rules } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### POST /policies/{name}/test
+
+Run a policy's tests, saved or given: a .rules' scenarios ({ text?, feature?, scenario? }), a decision table's tests ({ tests? }) (design).
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `name` | path | string | yes | The policy |
+| `kind` | query | `"rules"` or `"assignment"` or `"security"` or `"notification"` |  | rules: policies/&lt;Name>.rules (since 3.8); assignment, security, notification: &lt;kind>/&lt;Name>.dmn.xml; default "rules" |
+
+Body (JSON):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `text` | string |  |  |
+| `feature` | string |  |  |
+| `scenario` | string |  |  |
+| `tests` | list of object |  |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | Each scenario or test | object |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+
 ## Rules
 
 ### POST /rules/{name}
@@ -1130,6 +1266,38 @@ Everything of [Check](#check), and:
 | `created` | boolean |  |  |
 | `laidOut` | boolean |  |  |
 | `url` | string |  |  |
+
+### PolicyProblem
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `line` | integer or null |  |  |
+| `severity` | `"error"` or `"warning"` |  |  |
+| `message` | string |  |  |
+
+### Policy
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | string |  |  |
+| `kind` | string |  |  |
+| `file` | string |  |  |
+| `text` | string |  | .rules |
+| `feature` | string or null |  | .rules: its tests |
+| `xml` | string |  | a decision table |
+| `tests` | list of object |  | a decision table: its tests |
+| `models` | list of { model, where } |  |  |
+| `problems` | list of [PolicyProblem](#policyproblem) |  |  |
+
+### PolicySaved
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `name` | string |  |  |
+| `kind` | string |  |  |
+| `file` | string |  |  |
+| `created` | boolean |  |  |
+| `problems` | list of [PolicyProblem](#policyproblem) |  |  |
 
 ### TestRun
 

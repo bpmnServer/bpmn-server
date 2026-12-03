@@ -57,6 +57,7 @@ declare class BPMNClient3 {
     readonly instances: Instances3;
     readonly models: Models3;
     readonly rules: Rules3;
+    readonly policies: Policies3;
     readonly messages: Messages3;
     readonly signals: Signals3;
     readonly admin: Admin3;
@@ -201,6 +202,58 @@ declare class Models3 extends Area3 {
     test(name: string, options?: {
         source?: string;
         raw?: boolean;
+    }): Promise<any>;
+}
+/** rules: policies/<Name>.rules (since 3.8, the default); assignment, security, notification: the decision tables. */
+export type PolicyKind = 'rules' | 'assignment' | 'security' | 'notification';
+declare class Policies3 extends Area3 {
+    /** Every policy, the .rules ones and the decision tables, with the models using each; or of one kind. */
+    list(options?: {
+        kind?: PolicyKind;
+    }): Promise<{
+        items: {
+            name: string;
+            kind: PolicyKind;
+            models: string[];
+        }[];
+    }>;
+    /** { name, kind, file, text and feature (.rules) or xml and tests (a decision table), models, problems }. */
+    get(name: string, options?: {
+        kind?: PolicyKind;
+    }): Promise<any>;
+    /**
+     * Create or change a policy and, when given, its tests: { text, feature? } for .rules, { xml, tests? } for a decision
+     * table; with base (the source as read), only over that.
+     */
+    save(name: string, policy: {
+        text?: string;
+        feature?: string;
+        xml?: string;
+        tests?: object[];
+        base?: string;
+    }, options?: {
+        kind?: PolicyKind;
+    }): Promise<any>;
+    /** Check a policy without saving it: the text or xml given, else the saved one. */
+    check(name: string, given?: {
+        text?: string;
+        xml?: string;
+    }, options?: {
+        kind?: PolicyKind;
+    }): Promise<any>;
+    /** Run a policy's tests, saved or given ({ text?, feature?, scenario? } for .rules, { tests? } for a decision table). */
+    test(name: string, given?: {
+        text?: string;
+        feature?: string;
+        scenario?: string;
+        tests?: object[];
+    }, options?: {
+        kind?: PolicyKind;
+    }): Promise<any>;
+    /** Delete a policy and its tests; one a model uses is refused unless force. */
+    delete(name: string, options?: {
+        kind?: PolicyKind;
+        force?: boolean;
     }): Promise<any>;
 }
 declare class Rules3 extends Area3 {

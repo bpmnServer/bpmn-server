@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Added
+- **Policies in API v3** (routes/api/policies.ts; docs/docs/api-v3.md, Policies and their tests): `GET /policies` lists the
+  `.rules` policies and the decision tables (assignment, security, notification) together, each with its kind and the models
+  using it (`?kind=` one kind); `GET /policies/{name}` reads one with its tests and problems; `PUT` saves it and its tests
+  (`{ text, feature? }`, or `{ xml, tests? }` for a decision table; with `base`, `409 POLICY_CHANGED` over someone else's
+  change); `POST .../check`, `POST .../test`; `DELETE`, refused while a model uses it (`409 POLICY_IN_USE`, naming the
+  models) unless `force=true`. Read and checked by anyone the door lets in, changed by design (an AI link at the design
+  level); `404 POLICIES_OFF` with the Policies add-on off. In the OpenAPI document. `attachingModels` takes the attribute
+  (`assignmentPolicy`, `securityPolicy`, `notificationPolicy`) to find a decision table's models.
 ### Changed
 - **Settings, reorganised** (docs/docs/integration-settings.md): **Project** and **This environment**; **Open →** on each card.
   *Your application's account* (the API service user, its values marked "(default)" until set) is this environment's.

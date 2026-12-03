@@ -40,6 +40,9 @@ const list = (item: object) => ({ type: 'object', required: ['items'], propertie
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
 const data = { type: 'object', additionalProperties: true };
 const model = { name: 'name', in: 'path', required: true, schema: { type: 'string' }, description: 'The model' };
+const policy = { name: 'name', in: 'path', required: true, schema: { type: 'string' }, description: 'The policy' };
+const POLICY_KINDS_ALL = ['rules', 'assignment', 'security', 'notification'];
+const POLICY_KIND = { name: 'kind', in: 'query', schema: { enum: POLICY_KINDS_ALL, default: 'rules' }, description: 'rules: policies/<Name>.rules (since 3.8); assignment, security, notification: <kind>/<Name>.dmn.xml' };
 
 export function openApiV3(origin: string) {
     return {
@@ -135,6 +138,31 @@ export function openApiV3(origin: string) {
                 operationId: 'runModelTests', summary: 'Run the tests of the model (its .feature, or the one given), in the engine (design)', parameters: [model, { name: 'raw', in: 'query', schema: { type: 'boolean' } }],
                 requestBody: body({ type: 'object', properties: { source: { type: 'string', description: 'A .feature, not saved' } } }),
                 responses: { 200: answer('Each scenario', ref('TestRun')), ...errors(400, 401, 403, 404, 422) },
+            } },
+            '/policies': { get: {
+                operationId: 'listPolicies', summary: 'The policies: the .rules ones (since 3.8) and the decision tables (assignment, security, notification), each with the models using it; ?kind= one kind',
+                parameters: [POLICY_KIND], responses: { 200: answer('A list', list({ type: 'object', properties: { name: { type: 'string' }, kind: { enum: POLICY_KINDS_ALL }, models: { type: 'array', items: { type: 'string' } } } })), ...errors(400, 401, 404) },
+            } },
+            '/policies/{name}': {
+                get: { operationId: 'getPolicy', summary: 'A policy: its text (.rules) or xml (a decision table), its tests (feature, or tests), the models using it, its problems', parameters: [policy, POLICY_KIND],
+                    responses: { 200: answer('The policy', ref('Policy')), ...errors(400, 401, 404) } },
+                put: {
+                    operationId: 'savePolicy', summary: 'Create or change a policy and, when given, its tests: { text, feature? } for .rules, { xml, tests? } for a decision table; with base (the source as read), only over that (design)', parameters: [policy, POLICY_KIND],
+                    requestBody: body({ type: 'object', properties: { text: { type: 'string' }, feature: { type: 'string' }, xml: { type: 'string' }, tests: { type: 'array', items: { type: 'object' } }, base: { type: 'string' } } }, true),
+                    responses: { 200: answer('Changed', ref('PolicySaved')), 201: answer('Created', ref('PolicySaved')), ...errors(400, 401, 403, 404, 409) },
+                },
+                delete: { operationId: 'deletePolicy', summary: 'Delete a policy and its tests; one a model uses is refused (409, POLICY_IN_USE) unless force=true (design)', parameters: [policy, POLICY_KIND, { name: 'force', in: 'query', schema: { type: 'boolean' } }],
+                    responses: { 200: answer('Deleted', { type: 'object', properties: { name: { type: 'string' }, kind: { type: 'string' }, deleted: { type: 'boolean' }, usedBy: { type: 'array', items: { type: 'string' } } } }), ...errors(400, 401, 403, 404, 409) } },
+            },
+            '/policies/{name}/check': { post: {
+                operationId: 'checkPolicy', summary: 'Check a policy without saving it: the text or xml given, else the saved one', parameters: [policy, POLICY_KIND],
+                requestBody: body({ type: 'object', properties: { text: { type: 'string' }, xml: { type: 'string' } } }),
+                responses: { 200: answer('Its check', { type: 'object', properties: { name: { type: 'string' }, kind: { type: 'string' }, valid: { type: 'boolean' }, problems: { type: 'array', items: ref('PolicyProblem') }, rules: { type: 'array', items: { type: 'string' } } } }), ...errors(400, 401, 404) },
+            } },
+            '/policies/{name}/test': { post: {
+                operationId: 'testPolicy', summary: "Run a policy's tests, saved or given: a .rules' scenarios ({ text?, feature?, scenario? }), a decision table's tests ({ tests? }) (design)", parameters: [policy, POLICY_KIND],
+                requestBody: body({ type: 'object', properties: { text: { type: 'string' }, feature: { type: 'string' }, scenario: { type: 'string' }, tests: { type: 'array', items: { type: 'object' } } } }),
+                responses: { 200: answer('Each scenario or test', { type: 'object' }), ...errors(400, 401, 403, 404) },
             } },
             '/settings': { get: { operationId: 'listSettings', summary: 'Every setting by group: its value (secrets as ***), where it comes from (an administrator; an AI link at the administer level)', responses: { 200: answer('The settings', { type: 'object', properties: { groups: { type: 'object', additionalProperties: { type: 'array', items: { type: 'object' } } } } }), ...errors(401, 403) } } },
             '/settings/schema': { get: { operationId: 'getSettingsSchema', summary: 'The settings’ schema: each setting’s type, default, description, group, and whether it is a secret', responses: { 200: answer('The JSON Schema', { type: 'object' }), ...errors(401, 403) } } },
@@ -244,6 +272,10 @@ export function openApiV3(origin: string) {
                 Issue: { type: 'object', properties: { code: { type: 'string' }, element: { type: ['string', 'null'] }, message: { type: 'string' } } },
                 Check: { type: 'object', properties: { name: { type: 'string' }, valid: { type: 'boolean' }, errors: { type: 'array', items: ref('Issue') }, warnings: { type: 'array', items: ref('Issue') } } },
                 ModelSaved: { allOf: [ref('Check'), { type: 'object', properties: { created: { type: 'boolean' }, laidOut: { type: 'boolean' }, url: { type: 'string' } } }] },
+                PolicyProblem: { type: 'object', properties: { line: { type: ['integer', 'null'] }, severity: { enum: ['error', 'warning'] }, message: { type: 'string' } } },
+                Policy: { type: 'object', properties: { name: { type: 'string' }, kind: { type: 'string' }, file: { type: 'string' }, text: { type: 'string', description: '.rules' }, feature: { type: ['string', 'null'], description: '.rules: its tests' }, xml: { type: 'string', description: 'a decision table' }, tests: { type: 'array', items: { type: 'object' }, description: 'a decision table: its tests' },
+                    models: { type: 'array', items: { type: 'object', properties: { model: { type: 'string' }, where: { type: 'array', items: { type: 'string' } } } } }, problems: { type: 'array', items: ref('PolicyProblem') } } },
+                PolicySaved: { type: 'object', properties: { name: { type: 'string' }, kind: { type: 'string' }, file: { type: 'string' }, created: { type: 'boolean' }, problems: { type: 'array', items: ref('PolicyProblem') } } },
                 TestRun: { type: 'object', properties: { name: { type: 'string' }, passed: { type: 'integer' }, failed: { type: 'integer' }, skipped: { type: 'integer' }, scenarios: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, status: { enum: ['passed', 'failed', 'skipped'] }, failedStep: { type: 'string' }, error: { type: 'string' }, instances: { type: 'array', items: { type: 'string' } } } } } } },
                 RuleResult: { type: 'object', properties: { decision: { type: 'string', description: 'The decision\'s id' }, file: { type: 'string' }, result: { description: 'Its output: an object, or a list of them for a table with several hits' } } },
                 InstanceWithItems:{ allOf: [ref('Instance'), { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { label: { type: 'string', description: 'When its element has a label' }, labelValues: { type: 'array', items: ref('LabelValue') } } } } } }] },

@@ -60,6 +60,14 @@ and its hover says what it is and who owns it.
   for every task of it and its case's events. A policy never names a task.
 * `common.rules` in the models folder: definitions and rules for every task.
 
+**Through the API** (API v3, [Policies and their tests](../api-v3.md#policies-and-their-tests); `client.policies` in
+bpmn-client): `GET /policies` lists them all, the `.rules` ones and the decision tables (`?kind=` one kind), each with
+the models using it; `GET /policies/<Name>` reads one with its tests and problems; `PUT` saves it and its tests (with
+`base`, only over what was read: `409 POLICY_CHANGED`); `POST .../check` and `POST .../test`; `DELETE` removes it and its
+tests, refused while a model uses it (`409 POLICY_IN_USE`, naming them) unless `force=true`. `?kind=assignment`,
+`security` or `notification` is a decision table (`<kind>/<Name>.dmn.xml`, its tests a list). Saving, testing and
+deleting are design; with the add-on off, `404 POLICIES_OFF`.
+
 The editor's **Policies** entry attaches them; the **Design** page lists them (what each decides, its rules, problems,
 tests and their last run, the models that attach it, View to read it, New policy). A policy's own page
 (`/model/rules-policy/<Name>`) edits it beside its tests, in the reader's view: the marks hidden, each element one piece

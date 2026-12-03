@@ -114,7 +114,7 @@ A header naming a user is never trusted. How an application uses it:
 3. The application (its back end, or its pages) calls the API with that token, as that user.
 4. When the user signs out, or is disabled, the back end revokes their tokens.
 
-Every call, its parameters, its body, its answers and the shapes they have: the [API v3 reference](api-v3.md), made from the API's OpenAPI document (`GET /api/v3/openapi.json`, no key needed). The calls, in short: who am I (`/me`); the processes this user may start, and starting one; their tasks (list, one with its form, claim, complete); the instances they may see, with why each went its way; models and their tests (design); rules (a decision table); messages and signals (the system); users and settings (administrators); tokens (the service key).
+Every call, its parameters, its body, its answers and the shapes they have: the [API v3 reference](api-v3.md), made from the API's OpenAPI document (`GET /api/v3/openapi.json`, no key needed). The calls, in short: who am I (`/me`); the processes this user may start, and starting one; their tasks (list, one with its form, claim, complete); the instances they may see, with why each went its way; models and their tests (design); policies and their tests, the `.rules` ones and the decision tables (`/policies`, `client.policies`: read and checked by anyone, saved, tested and deleted by design); rules (a decision table); messages and signals (the system); users and settings (administrators); tokens (the service key).
 
 A token is random; the server keeps only its SHA-256 (in `wf_tokens`), so a token can not be read back, and it holds
 across a restart and for every server on the same database. Errors are `{ error: { code, message } }` with a real

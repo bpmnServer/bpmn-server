@@ -9,6 +9,8 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **`client.policies`** (API v3's policies): `list({ kind? })`, `get(name, { kind? })`, `save(name, { text, feature? } or
+  { xml, tests? }, { kind? })` (with `base`), `check`, `test`, `delete(name, { kind?, force? })`; `PolicyKind`.
 - **`tasks.complete` and `processes.start` return `confirmation`** when the model has one (types; docs/docs/documentation.md).
 ### Added
 

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
+import { startWebApp, why, exitIfAlone, WebClient, API_KEY } from '../support/webApp.mjs';
 
 let web, admin;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-web-addons-'));
@@ -67,4 +67,12 @@ test('none on: Design and the guide show no policies, their pages are not there;
     for (const url of ['/model/policy/Any', '/model/security-policy/Any', '/model/notification-policy/Any', '/model/policies', '/model/policies?kind=security', '/dashboard/notifications'])
         assert.equal((await admin.get(url)).status, 404, `${url}: its add-on's`);
     assert.notEqual((await admin.post('/dashboard/admin/roles', { name: 'Clerk' })).status, 404, 'roles can be added');
+});
+
+test('none on: API v3 has no policies, of any kind (POLICIES_OFF)', async () => {
+    const v3 = url => new WebClient(web.base).request('GET', '/api/v3' + url, { headers: { 'x-api-key': API_KEY } });
+    for (const url of ['/policies', '/policies?kind=assignment', '/policies/Approval', '/policies/Approval?kind=security']) {
+        const res = await v3(url);
+        assert.deepEqual([res.status, res.body?.error?.code], [404, 'POLICIES_OFF'], `${url}: ${why(res)}`);
+    }
 });

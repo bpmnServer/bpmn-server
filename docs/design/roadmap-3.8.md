@@ -104,9 +104,11 @@ Proposed, not decided, not built. Each needs a yes before work starts.
    ids, tenant) and a unique request id on each request, trusted by the service key and checked against the user's privileges. Written, with
    its impact on the code; not built.
 
-## Before the 3.8 release (agreed 2026-12-02, not built)
+## Before the 3.8 release (agreed 2026-12-02)
 
-1. **Policies in API v3.** Today a policy (`policies/<Name>.rules`) and its tests are read and saved only through the
+1. **Policies in API v3.** *Built 2026-12-03* (routes/api/policies.ts; [API v3](../docs/api-v3.md#policies-and-their-tests)):
+   both kinds, `.rules` and the decision tables (`?kind=`), listed together; a policy a model uses is deleted only with
+   `force=true` (409 `POLICY_IN_USE`). Before, a policy (`policies/<Name>.rules`) and its tests are read and saved only through the
    editor's routes under `/model` (`routes/model.ts`: `GET /model/policies?kind=rules`, `POST /model/rules-policy/:name`,
    `/check`, `/compiled`, `/test`), behind the editor's sign-in, not the service key or a token. A model's tests already
    are in v3 (`GET`/`PUT /models/:name/feature`, `POST /models/:name/test`). To add, mirroring them and reusing what
