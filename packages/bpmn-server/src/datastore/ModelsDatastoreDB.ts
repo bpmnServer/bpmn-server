@@ -11,6 +11,25 @@ import type { IModelsDatastore } from '../interfaces/datastore.js';
 import { BpmnModelData } from "./ModelsData.js";
 import { QueryTranslator } from "./QueryTranslator.js";
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+/**
+ * Models given for one run (a test of a model not saved: withDraftModels), by name: what this run's getSource and load
+ * read before the saved ones. Only inside that run: anyone else, a real case of the same name included, has the saved
+ * model. One per process, however many copies of this module are loaded (as correlation.ts).
+ */
+const DRAFTS = Symbol.for('bpmn-server.draftModels');
+const drafts: AsyncLocalStorage<Map<string, string>> = (globalThis as any)[DRAFTS] ??= new AsyncLocalStorage<Map<string, string>>();
+
+/** Runs `run` with these models ({ name: BPMN XML }) in place of the saved ones of the same names, for it alone. */
+export function withDraftModels<T>(models: Record<string, string> | undefined | null, run: () => Promise<T>): Promise<T> {
+    const given = Object.entries(models ?? {}).filter(([name, source]) => typeof name === 'string' && typeof source === 'string');
+    if (!given.length) return run();
+    return drafts.run(new Map([...(drafts.getStore() ?? []), ...given]), run);
+}
+/** This run's model of that name, when one was given (withDraftModels). */
+export const draftModel = (name: string): string | undefined => drafts.getStore()?.get(name);
+
 const Definition_collection = 'wf_models';
 const Events_collection = 'wf_events';
 
@@ -91,11 +110,15 @@ class ModelsDatastoreDB extends ServerComponent implements IModelsDatastore {
     }
 
     async getSource(name,owner=null) {
+        const draft = draftModel(name);
+        if (draft !== undefined) return draft;
         let model = await this.loadModel(name);
         return model.source;
 
     }
     async getSVG(name,owner=null) {
+        // a model given for this run has no picture of its own: not the saved one's
+        if (draftModel(name) !== undefined) return null;
         let model = await this.loadModel(name);
         return model.svg;
 

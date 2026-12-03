@@ -237,7 +237,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     router.get('/models/:name/elements/:elementId', handler(req => models.element(req.params.name, req.params.elementId)));
     router.get('/models/:name/feature', handler(req => models.feature(req.params.name)));
     router.put('/models/:name/feature', designer, handler(req => models.saveFeature(req.params.name, req.body?.text, req.body?.base)));
-    router.post('/models/:name/test', designer, handler(req => models.test(req.params.name, req.body?.source, { raw: req.query.raw === 'true' })));
+    router.post('/models/:name/test', designer, handler(req => models.test(req.params.name, req.body?.source, { raw: req.query.raw === 'true', model: req.body?.model, models: req.body?.models })));
 
     // ---- policies (routes/api/policies.ts): ?kind=rules (the default; policies/<Name>.rules and its .rules.feature) or
     // assignment, security, notification (<kind>/<Name>.dmn.xml and its decision tests). Read and checked by anyone the

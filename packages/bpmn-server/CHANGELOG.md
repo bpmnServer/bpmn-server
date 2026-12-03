@@ -9,6 +9,10 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **`withDraftModels(models, run)`** (datastore): models given for one run, `{ name: BPMN XML }`, read by its
+  `getSource` and `load` before the saved ones, and drawn without a picture; only inside that run (an
+  AsyncLocalStorage), so other requests and real cases keep the saved models. API v3 tests a model before it is saved
+  with it.
 - `saveContractItemSyncTo(file, to)` (engine/AppContract.ts): writes where item sync sends (`itemSync.to`: a webhook, a
   connector or a queue; `null` removes it), keeping the rest of the contract.
 - **An outbox in every instance** (engine/Outbox.ts; docs/design/communication-interaction.md, "In brief"): what a step sends
@@ -50,6 +54,9 @@ and here
 - `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
 
 ### Fixed
+- **A broken condition in a model that can not be loaded** (verify): a reference that does not resolve kept the
+  conditions from being checked, so `data.approved ==` went unreported with the other errors; their syntax is now
+  checked from the XML then too (`expression-syntax`, JavaScript or FEEL).
 - **A `pre-query` listener no longer widens what a user sees**: with any listener, the built-in narrowing (the tasks offered to the user) was dropped and only the listeners' conditions applied, so one that only watched let everyone see everything. The built-in narrowing now holds and the conditions narrow it further; a listener that says who sees what in its place sets `context.replacesNarrowing` (the Policies' assignment does).
 - **A MongoDB store, once closed, stays closed**: a call after `close()` (work that finished after its server shut down) fails with "the store is closed" instead of opening a new connection that nothing closed, which kept the process alive.
 - **The request's correlation is one per process**, however many copies of bpmn-server are loaded (a host reaching it by another path, such as `C:` and `c:` on Windows): a copy of its own saw no correlation, so an outbox entry lost its `correlationId`.

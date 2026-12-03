@@ -365,7 +365,7 @@ features:
   - id: verify-model
     area: modeling
     name: "Model verification"
-    what: "Checks a model without running it (structure, gateways, scripts, services, connectors, decisions)."
+    what: "Checks a model without running it (structure, gateways, scripts, services, connectors, decisions). Its conditions' syntax is checked even when a reference does not resolve and the model can not be loaded."
     docs: [docs/docs/verify.md]
     code: [packages/bpmn-server/src/elements/verifyModel.ts]
     tests: [packages/bpmn-server/test/verify-model.test.mjs, packages/bpmn-server/test/verify-application.test.mjs, apps/testSampleApp/test/web/no-engine.test.mjs]
@@ -590,7 +590,7 @@ features:
   - id: api-v3
     area: api
     name: "API v3"
-    what: "/api/v3: every call as one user (a user's token, an AI link, or the service key for the service account); processes, tasks, instances, models and their tests, policies and their tests (the .rules ones and the decision tables, ?kind=; a policy a model uses deleted only with force=true), rules, users, settings, tokens; errors and paged lists in one shape; its OpenAPI document."
+    what: "/api/v3: every call as one user (a user's token, an AI link, or the service key for the service account); processes, tasks, instances, models and their tests (a model's tests run on its XML given with them, before it is saved: for that run alone, nothing saved), policies and their tests (the .rules ones and the decision tables, ?kind=; a policy a model uses deleted only with force=true), rules, users, settings, tokens; errors and paged lists in one shape; its OpenAPI document."
     docs: [docs/docs/client-api.md, docs/docs/security.md, docs/docs/api-v3.md, docs/docs/integrate.md, docs/docs/tutorial/tutorial-integrate.md]
     code: [packages/bpmn-web/src/routes/api/v3.ts, packages/bpmn-web/src/routes/api/door.ts, packages/bpmn-web/src/routes/api/tokens.ts, packages/bpmn-web/src/routes/api/openapi-v3.ts, packages/bpmn-web/src/routes/api/policies.ts]
     tests: [apps/testSampleApp/test/web/api-v3-policies.test.mjs, apps/testSampleApp/test/web/api-door.test.mjs, apps/testSampleApp/test/web/api-v3-contract.test.mjs, apps/testSampleApp/test/web/api-v3-tokens.test.mjs, apps/testSampleApp/test/web/api-v3-tasks.test.mjs, apps/testSampleApp/test/web/api-v3-instances.test.mjs, apps/testSampleApp/test/web/api-v3-models.test.mjs, apps/testSampleApp/test/web/api-v3-users.test.mjs, apps/testSampleApp/test/web/api-v3-rules.test.mjs, apps/testSampleApp/test/web/tutorial-integrate.test.mjs, apps/testSampleApp/test/unit/api-docs.test.mjs, apps/testSampleApp/test/web/instance-diagram.test.mjs]

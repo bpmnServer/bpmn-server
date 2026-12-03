@@ -237,6 +237,8 @@ class ModelVerifier {
                 this.verifyAddOnsOff(definition);
             }
         }
+        // not loaded (a reference that does not resolve): the conditions are still read, from the XML, for their syntax
+        else this.verifyConditionSyntax(processes);
         return this.result();
     }
 
@@ -498,6 +500,35 @@ class ModelVerifier {
         if (!operation.enabled)
             this.add('warning', 'connector-operation-disabled', `The operation '${ref}' is disabled: ${fails} until an administrator enables it.`, def);
         return operation;
+    }
+
+    /**
+     * The conditions' syntax, from the parsed XML, for a model that can not be loaded as the engine does (a reference that
+     * does not resolve): as verifyExecutables checks them once it loads, so a broken condition is reported with the rest.
+     */
+    verifyConditionSyntax(processes) {
+        const handler = this.server && this.server.scriptHandler;
+        if (handler && !(handler instanceof ScriptHandler)) return;
+        const visit = container => {
+            for (const element of container.flowElements || []) {
+                if (is(element, 'bpmn:SequenceFlow')) {
+                    const body = element.conditionExpression && element.conditionExpression.body;
+                    const language = element.conditionExpression && element.conditionExpression.language;
+                    if (body && String(body).trim()) {
+                        if (!isFeel(language))
+                            this.checkExpression(conditionScript(String(body), language), 'condition', element);
+                        else if (!feelParses(scriptOf(String(body).trim()), false))
+                            this.add('error', 'expression-syntax', 'The condition expression is not valid FEEL.', element);
+                    }
+                }
+                if (element.flowElements) visit(element);
+            }
+        };
+        for (const proc of processes) {
+            this.processId = proc.id;
+            visit(proc);
+        }
+        this.processId = undefined;
     }
 
     async verifyExecutables(definition: Definition) {

@@ -135,8 +135,12 @@ export function openApiV3(origin: string) {
                 },
             },
             '/models/{name}/test': { post: {
-                operationId: 'runModelTests', summary: 'Run the tests of the model (its .feature, or the one given), in the engine (design)', parameters: [model, { name: 'raw', in: 'query', schema: { type: 'boolean' } }],
-                requestBody: body({ type: 'object', properties: { source: { type: 'string', description: 'A .feature, not saved' } } }),
+                operationId: 'runModelTests', summary: 'Run the tests of the model (its .feature, or the one given), in the engine; with model, on that XML instead of the saved model, nothing saved (design)', parameters: [model, { name: 'raw', in: 'query', schema: { type: 'boolean' } }],
+                requestBody: body({ type: 'object', properties: {
+                    source: { type: 'string', description: 'A .feature, not saved' },
+                    model: { type: 'string', description: "The model's BPMN XML, tested in place of the saved one: for this run alone, not saved" },
+                    models: { type: 'object', additionalProperties: { type: 'string' }, description: 'Other models it calls, by name: { name: BPMN XML }, for this run alone' },
+                } }),
                 responses: { 200: answer('Each scenario', ref('TestRun')), ...errors(400, 401, 403, 404, 422) },
             } },
             '/policies': { get: {

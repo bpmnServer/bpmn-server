@@ -136,14 +136,24 @@ export class ModelOperations {
     }
 
     /** Runs the model's tests (its .feature, or the one given) in the engine: each scenario's result. */
-    async test(name: string, given?: unknown, { raw = false } = {}) {
+    /**
+     * Runs a model's tests (its .feature, or `given`). With `model` (its BPMN XML) the tests run on that, not on the saved
+     * model, and `models` ({ name: XML }) stand in for others it calls: nothing is saved, and only this run sees them.
+     */
+    async test(name: string, given?: unknown, { raw = false, model, models }: { raw?: boolean, model?: unknown, models?: unknown } = {}) {
         this.assertName(name);
         const file = this.featureFile(name);
         const source = typeof given === 'string' ? given : FS.existsSync(file) ? FS.readFileSync(file, 'utf8') : null;
         if (source === null)
             throw new ModelError(404, `No ${name}.feature: write one, or give it as source`, 'NO_FEATURE');
+        if (model !== undefined && typeof model !== 'string')
+            throw new ModelError(400, 'model is the BPMN XML to test, as text', 'BAD_MODEL');
+        if (models !== undefined && (typeof models !== 'object' || models === null || Array.isArray(models)
+            || Object.entries(models).some(([other, xml]) => !isSafeModelName(other) || typeof xml !== 'string')))
+            throw new ModelError(400, "models is { name: BPMN XML }, each a model's name and its XML", 'BAD_MODEL');
+        const drafts = { ...(models as Record<string, string> ?? {}), ...(typeof model === 'string' ? { [name]: model } : {}) };
         let results;
-        try { results = await this.server.engine.call('runFeature', source, `${name}.feature`); }
+        try { results = await this.server.engine.call('runFeature', source, `${name}.feature`, Object.keys(drafts).length ? drafts : undefined); }
         catch (error) { throw new ModelError(422, String(error?.message ?? error), 'TEST_FAILED_TO_RUN'); }
         return { name, ...summarize(results), ...(raw ? { results } : {}) };
     }

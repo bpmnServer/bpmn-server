@@ -252,3 +252,18 @@ test('a compensation association (a boundary event to its handler) is checked wi
   const result = await verifyModel(source, undefined, 'compensation');
   assert.equal(result.valid, true, JSON.stringify(result.issues ?? result.errors));
 });
+
+test('a broken condition is reported even when a reference does not resolve (the model can not be loaded)', async () => {
+  const result = await verifyModel(model(`
+    <bpmn:startEvent id="s" />
+    <bpmn:exclusiveGateway id="g" default="no" />
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="g" />
+    <bpmn:sequenceFlow id="yes" sourceRef="g" targetRef="e"><bpmn:conditionExpression>data.approved ==</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="feel" sourceRef="g" targetRef="e"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" language="feel">amount &gt;</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="ok" sourceRef="g" targetRef="e"><bpmn:conditionExpression>data.approved == true</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="no" sourceRef="g" targetRef="Missing" />`));
+  assert.ok(codes(result, 'error').includes('unresolved-reference'));
+  const syntax = result.issues.filter(i => i.code === 'expression-syntax').map(i => i.elementId).sort();
+  assert.deepEqual(syntax, ['feel', 'yes'], JSON.stringify(result.issues));
+});

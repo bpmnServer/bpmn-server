@@ -100,3 +100,25 @@ test('renamed, then deleted', async () => {
   assert.equal((await v3('GET', `/models/${MODEL}-2`, staff)).status, 404);
   assert.equal((await v3('PUT', '/models/..%2Fescape', designer, { source: XML() })).status, 400, 'a name that is not a file name');
 });
+
+test('a model tested before it is saved: its XML with the tests, for that run alone; nothing saved', async () => {
+  const DRAFT = 'v3-draft';
+  const draft = XML().replace('V3Approval', 'V3Draft');
+  const feature = FEATURE.replaceAll(MODEL, DRAFT);
+  assert.equal((await v3('POST', `/models/${DRAFT}/test`, designer, { source: feature })).body.scenarios[0].status, 'failed', 'not saved, no model');
+  const run = await v3('POST', `/models/${DRAFT}/test`, designer, { source: feature, model: draft });
+  assert.equal(run.status, 200, why(run));
+  assert.deepEqual([run.body.passed, run.body.failed], [1, 0], JSON.stringify(run.body));
+  assert.equal((await v3('GET', `/models/${DRAFT}`, designer)).status, 404, 'still not saved');
+
+  // a saved model of the same name stays as it is, for everyone else: the run had its own copy
+  assert.equal((await v3('PUT', `/models/${MODEL}`, designer, { source: XML() })).status < 300, true);
+  // the draft has no Approve, so its run fails; the saved model's passes, and is unchanged
+  const other = XML().replaceAll('Approve', 'Review');
+  assert.equal((await v3('POST', `/models/${MODEL}/test`, designer, { source: FEATURE, model: other })).body.failed, 1, 'the run read the draft');
+  assert.equal((await v3('POST', `/models/${MODEL}/test`, designer, { source: FEATURE })).body.passed, 1, 'the saved model, as it was');
+  assert.doesNotMatch((await v3('GET', `/models/${MODEL}`, designer)).body.source, /Review/);
+
+  assert.equal((await v3('POST', `/models/${DRAFT}/test`, designer, { source: feature, model: 42 })).body.error.code, 'BAD_MODEL');
+  assert.equal((await v3('POST', `/models/${DRAFT}/test`, designer, { source: feature, models: { '../x': draft } })).body.error.code, 'BAD_MODEL');
+});

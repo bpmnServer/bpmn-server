@@ -9,6 +9,10 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **A model tested before it is saved** (API v3 `POST /models/{name}/test`): `model`, its BPMN XML, with the tests; the
+  run reads it in place of the saved model, and `models` ({ name: XML }) in place of others it calls. Only that run sees
+  them (bpmn-server's `withDraftModels`); nothing is saved, and a saved model of the same name is untouched. The
+  engine call `runFeature` takes them as a third argument.
 - **AI links on an open site** (routes/aiAccess.ts, `visitorOf`): with sign-in off (`REQUIRE_AUTHENTICATION=false`, a
   public trial), `/ai/key` gives each visitor a link as a visitor of their own (`visitor-<hex>`, one per browser session,
   group `DESIGNER`), at the design level at most, where before it sent them to a sign-in page there was none of; the menu

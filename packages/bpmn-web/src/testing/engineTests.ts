@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { engineCalls } from 'bpmn-server';
+import { engineCalls, withDraftModels } from 'bpmn-server';
 import { movePolicyFolder, type PolicyKind } from '../addons/index.js';
 import { runDecisionTests } from './decisionTests.js';
 import { runFeature } from './gherkin.js';
@@ -17,7 +17,8 @@ export function engineTests(server) {
     const inside = Object.create(server, { engine: { value: engineCalls(server) } });
     return {
         runScenario: async (model: string, scenario, userName?: string) => runScenario(inside, model, scenario, userName),
-        runFeature: async (source: string, uri?: string) => runFeature(inside, source, uri),
+        // models: { name: BPMN XML }, read by this run in place of the saved ones (a model tested before it is saved)
+        runFeature: async (source: string, uri?: string, models?: Record<string, string>) => withDraftModels(models, () => runFeature(inside, source, uri)),
         setTestData: async (instanceId: string, data) => { await setTestData(inside, instanceId, data); },
         // a file's name, in this engine's own folder of models: where the host keeps its copy is not for here
         // (a policy's: <kind>/<name>.dmn.xml, its kind assignment, notification or security; policies/<kind>/ before 3.7.5)

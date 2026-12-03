@@ -3,7 +3,7 @@ const require = createRequire(import.meta.url);
 
 import { Definition } from '../elements/Definition.js';
 import type { IBPMNServer } from '../interfaces/server.js';
-import {ModelsDatastoreDB} from "./ModelsDatastoreDB.js";
+import { ModelsDatastoreDB, draftModel } from "./ModelsDatastoreDB.js";
 import { ModelHistory, type IModelVersion } from "./ModelHistory.js";
 
 import type { IModelsDatastore } from '../interfaces/datastore.js';
@@ -99,7 +99,9 @@ class ModelsDatastore extends ModelsDatastoreDB implements IModelsDatastore {
 
     }
     async getSource(name,owner=null): Promise<string> {
-
+        // a model given for this run (a test of a model not saved), before the saved one
+        const draft = draftModel(name);
+        if (draft !== undefined) return draft;
         const source = await this.getFile(name, 'bpmn');
         if (source == null) throw new Error(`No process definition named ${name} in ${this.definitionsPath}`);
         return source;
@@ -107,6 +109,8 @@ class ModelsDatastore extends ModelsDatastoreDB implements IModelsDatastore {
     }
     /** The model's diagram, or null when it has none (the SVG is optional). */
     async getSVG(name,owner=null): Promise<string> {
+        // a model given for this run has no picture of its own: not the saved one's
+        if (draftModel(name) !== undefined) return null;
         return this.getFile(name, 'svg');
     }
 

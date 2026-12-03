@@ -12,7 +12,9 @@ read [AGENTS.md](https://github.com/bpmnServer/bpmn-server/blob/main/AGENTS.md) 
 1. **Discover**: read the pages below and the reference example.
 2. **Generate**: the BPMN XML, the forms and assignment, and a `.feature` file of tests.
 3. **Check**: `verify` the model; fix every error.
-4. **Test**: run the `.feature`; read what failed and why; correct, and run again.
+4. **Test**: run the `.feature`; read what failed and why; correct, and run again. To test a model before saving it,
+   send its XML with the tests (`POST /api/v3/models/{name}/test` with `source`, the feature, and `model`, the XML):
+   only that run sees it, and nothing is saved.
 5. **Deliver**: the model, its tests passing, and what is left undone. Report a model as deployed only when the server
    says it is.
 
