@@ -18,7 +18,7 @@
 .integration-state.is-on { color: #1a7f37; }
 .integration-state.is-off { color: #9aa1aa; }
 .integration-used { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
-.integration-used-label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; margin-right: 2px; }
+.integration-used-label { font-size: 12px; color: #6b7280; margin-right: 2px; }
 .integration-model { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #eef2f7; color: #1f2937; text-decoration: none; }
 .integration-model:hover { background: #dde6f2; text-decoration: none; }
 .integration-card-links { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; }

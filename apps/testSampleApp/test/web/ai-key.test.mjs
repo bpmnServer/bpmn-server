@@ -51,11 +51,13 @@ test('each person is offered the levels their rights allow; a designer\'s defaul
   assert.deepEqual((await linkFor('admin')).body.levels, ['work', 'design', 'administer']);
   assert.equal((await linkFor('staff', 'administer')).body.level, 'work', 'a level they do not have is not given');
   const page = await designer.client.get('/ai/key?level=work');
-  assert.match(page.text, /A link for your AI agent/);
-  assert.match(page.text, /href="\/ai\/key\?level=design"/);
+  assert.match(page.text, /<h2>AI Agent<\/h2>/);
+  assert.match(page.text, /Your link/);
+  // its sections, one tab each: Help, Work, Design, and for a designer Integrate and Install
+  for (const s of ['help', 'work', 'design', 'integrate', 'install']) assert.match(page.text, new RegExp(`href="/ai/key\\?for=${s}"`), s);
   assert.match(page.text, /curl only, not a browser/);
   // examples of what to ask, by level: several, each one click to put in the box
-  const examples = level => [...level.matchAll(/class="ai-example[^"]*" href="#" data-prompt="([^"]+)"/g)].map(m => m[1]);
+  const examples = level => [...level.matchAll(/class="ai-example[^"]*" href="#"[^>]*? data-prompt="([^"]+)"/g)].map(m => m[1]);
   assert.ok(examples(page.text).length >= 4, 'work: several examples');
   assert.ok(examples(page.text).some(e => /waiting tasks/.test(e)));
   const design = examples((await designer.client.get('/ai/key?level=design')).text);

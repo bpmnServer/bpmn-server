@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import nodemailer from 'nodemailer';
+import { mailTransport } from './mailer.js';
 import { DefaultAppDelegate, dateDiff } from 'bpmn-server';
 
 /**
@@ -45,22 +45,14 @@ export class WebAppDelegate extends DefaultAppDelegate {
     }
     /**
      * sends emails is called by Notification class
-     *   EMAIL_ENABLE=true sends them through gmail (SMTP_USER, SMTP_PASSWORD, EMAIL_FROM); EMAIL_LOG names a file they are written to
+     *   EMAIL_ENABLE=true sends them through the mail server (runtime/mailer.ts: SMTP_HOST, or Gmail; SMTP_USER, SMTP_PASSWORD, EMAIL_FROM); EMAIL_LOG names a file they are written to
      */
     async sendEmail(to, subject, text) {
 
         let emailMsg;
         if (process.env.EMAIL_ENABLE == 'true')
         {
-            const transporter = nodemailer.createTransport({
-                service: 'gmail',
-                auth: {
-                    user: process.env.SMTP_USER,
-                    pass: process.env.SMTP_PASSWORD
-                }
-            });
-
-            const info = await transporter.sendMail({
+            const info = await mailTransport().sendMail({
                 from: process.env.EMAIL_FROM,
                 to: to,
                 subject: subject,

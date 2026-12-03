@@ -75,6 +75,12 @@ mixin integrationSteps(info)
             div: i= step.next
 
 mixin contract(info)
+  //- the AI agent's prompt for the integration is on the AI Agent page (/ai/key, Integrate)
+  p.integration-ai
+    if typeof addOnOn === 'undefined' || addOnOn('ai') !== false
+      a(href='/ai/key?for=integrate') Build the integration with an AI agent →
+    else
+      span.dash-muted Build the integration with an AI agent: turn on the AI Agents add-on (Settings, AI Agents).
   +integrationSteps(info)
   if !info.found
     p.dash-muted The application publishes no contract. Name the application to integrate below (that makes its #[code app-contract.json]), or put one in its folder (or have its delegate answer #[code describe()]): its APIs, pages, roles and functions are then shown here, and models are checked against them.
@@ -139,6 +145,7 @@ mixin contract(info)
       +applicationForm(info)
     details.integration-fold
       summary Pages
+      p.dash-muted Your application's own pages that OWF opens: the forms a model names with #[code formKey="app:&lt;page&gt;"]. Which OWF pages your application shows is chosen in #[a(href='/ai/key?for=integrate') AI Agent, Integrate].
       if info.pages.length
         table
           tr
@@ -149,7 +156,7 @@ mixin contract(info)
               td= p.title || p.id
               td: code= p.url
       else
-        p.dash-muted The contract declares no pages (the application's own forms a model can name, #[code camunda:formKey="app:&lt;page&gt;"]).
+        p.dash-muted None yet: OWF draws every form itself.
     details.integration-fold
       summary Models
       if info.models && info.models.length
@@ -227,29 +234,6 @@ mixin contract(info)
             button.btn.btn-primary.btn-sm(type='submit') Add the roles
       else
         p.dash-muted No roles yet: choose models above, and the groups they give work to are offered here.
-    details.integration-fold
-      summary AI agent prompt
-      ol.dash-muted
-        li Open a terminal in #[code= info.startFolder || 'the folder that holds the OWF host and the application']: both folders must be inside it.
-        li Start your AI agent there (#[code codex] or #[code claude]).
-        li Paste this prompt as its first message. To ask for more screens (a dashboard, a directory, a page of your own), add a line for each.
-      p.dash-muted It points to the guide and this contract, so save the models and roles first.
-      p
-        label
-          input#want-services(type='checkbox', checked, onchange='pickPrompt()')
-          |  Generate the app services #[span.dash-muted (OWF calls the application; people work the cases in OWF's own pages)]
-      p
-        label
-          input#want-screens(type='checkbox', onchange='pickPrompt()')
-          |  UI pages #[span.dash-muted (the application's own To do, Start and task pages; do this once the services work)]
-      textarea#agent-prompt(readonly, rows='4', style='width:100%; font-family:monospace')= info.prompt
-      button.btn.btn-default.btn-sm(type='button', onclick="navigator.clipboard.writeText(document.getElementById('agent-prompt').value).then(function(){this.textContent='Copied'}.bind(this))") Copy the prompt
-      script.
-        var PROMPTS = !{JSON.stringify({ services: info.prompt, screens: info.screensPrompt, both: info.bothPrompt }).replace(/</g, '\\u003c')};
-        function pickPrompt() {
-          var s = document.getElementById('want-services').checked, u = document.getElementById('want-screens').checked;
-          document.getElementById('agent-prompt').value = s && u ? PROMPTS.both : u ? PROMPTS.screens : s ? PROMPTS.services : 'Tick what to generate.';
-        }
     details.integration-fold
       summary Contract summary
       dl
@@ -460,6 +444,50 @@ mixin optionSwitches(p)
             input(type='hidden', name=s.name, value=turn)
             button.btn.btn-default.btn-xs(type='submit')= on ? 'Turn off' : 'Turn on'
 
+//- Item sync: where it sends (the contract's itemSync.to), and a form to change it
+mixin itemsyncTo(info)
+  h3 Sends to
+  if info.to
+    p #[b= info.to.adapter] #[code= info.to.target]
+  else
+    p.integration-attention Nowhere yet: no item is sent until a destination is set.
+  if info.messagingOn === false
+    p.integration-attention It delivers through the Messaging add-on, which is off.
+  if isAdmin
+    form.form-inline(method='post', action='/dashboard/settings/itemsync/destination')
+      input(type='hidden', name='_csrf', value=_csrf)
+      select.form-control.input-sm(name='kind')
+        each k in ['webhook', 'connector', 'queue']
+          option(value=k, selected=info.to && info.to.adapter === k)= k
+      | #{" "}
+      input.form-control.input-sm(name='target', style='width:360px', value=info.to ? info.to.target : '', placeholder='https://... or hr/saveTask', list='itemsync-connectors')
+      datalist#itemsync-connectors
+        each c in (info.connectors || [])
+          option(value=c + '/')
+      | #{" "}
+      button.btn.btn-primary.btn-sm(type='submit') Save
+    p.dash-muted A webhook's address; a connector's #[code &lt;connector&gt;/&lt;operation&gt;]; a queue's name. Saved to app-contract.json (itemSync.to). Empty: nothing is sent.
+  if info.data && info.data.length
+    p.dash-muted Case fields sent with each item: #{info.data.join(', ')}
+
+//- an area's settings: the main ones, the rest under More settings, and Save
+mixin settingsForm(pt, heading)
+  - const main = pt.settings.filter(s => s.main), more = pt.settings.filter(s => !s.main)
+  form(method='post', action='/dashboard/settings/' + pt.id)
+    input(type='hidden', name='_csrf', value=_csrf)
+    if main.length
+      if heading
+        h3= heading
+      +settingsTable(main)
+    if more.length
+      details.integration-more(open=!main.length || more.some(s => s.pending))
+        summary More settings (#{more.length})
+        +settingsTable(more)
+    if pt.settings.some(s => s.editable)
+      p
+        button.btn.btn-primary.btn-sm(type='submit') Save
+        span.dash-muted  Applies when the server restarts.
+
 //- a card: what the area is, in a few words; an add-on's, whether it is on (read only) and the models using it.
 //- Setting it up, and turning an add-on on or off, is on its page.
 mixin card(p)
@@ -470,11 +498,19 @@ mixin card(p)
         a(href='/dashboard/settings/' + p.id)= p.title
         span.integration-tag add-on
       p.integration-brief= p.brief || p.about
+      if p.addOnState.on && p.summary
+        if p.summary.lines && p.summary.lines.length
+          ul.integration-summary
+            each line in p.summary.lines
+              if line
+                li= line
+        if p.summary.attention
+          p.integration-attention= p.summary.attention
       +usedBy(p.addOnState.models)
       .integration-card-links
         if p.docs
           a.integration-docs(href=p.docs, target='_blank', rel='noopener') About ↗
-        a.integration-open(href='/dashboard/settings/' + p.id) Set up →
+        a.integration-open(href='/dashboard/settings/' + p.id) Open →
   else
     a.integration-card(href='/dashboard/settings/' + p.id, id=p.id)
       h2= p.title
@@ -489,7 +525,7 @@ mixin card(p)
         if p.summary.attention
           p.integration-attention= p.summary.attention
       .integration-card-links
-        span.integration-open Set up →
+        span.integration-open Open →
 mixin api(info)
   dl
     dt API v3
@@ -560,8 +596,8 @@ block intro
     if point.docs
       p: a.integration-docs(href=point.docs, target='_blank', rel='noopener') About this add-on ↗
   else
-    p.dash-intro Each card shows what is set up. Open one to change it.
-    p.dash-muted(title=`Saved to ${envFile}; add-ons on or off to ${appConfigFile}`) #{isAdmin ? 'You can change every setting.' : 'You can change the settings marked "designers too".'} Changes apply when the server restarts.
+    p.dash-intro What is set up, by area. Select a card to change it.
+    p.dash-muted(title=`Saved to ${envFile}; add-ons on or off to ${appConfigFile}`) Changes apply after a restart.#{isAdmin ? '' : ' You can change the settings marked "designers too".'}
   if separateEngine
     p.dash-intro The engine runs separately (ENGINE_AT): copy a change to its .env too.
 
@@ -574,8 +610,6 @@ block dash
         if point.addOnState
           +addOnState(point.addOnState, point)
         case point.id
-          when 'secure'
-            +permissions(point.info)
           when 'contract'
             +contract(point.info)
           when 'application'
@@ -584,15 +618,18 @@ block dash
             +connectors(point.info)
           when 'roles'
             +roles(point.info)
+            if point.info.permissions
+              +permissions(point.info.permissions)
           when 'policies'
             if point.info.policies
-              +policyList('Policies', point.info.policies)
-              if point.info.assignment && point.info.assignment.length
-                +policyList('Assignment tables (before 3.8)', point.info.assignment)
-              if point.info.security && point.info.security.length
-                +policyList('Security tables (before 3.8)', point.info.security, point.info.securityOn ? 'on' : 'off')
-              if point.info.notification
-                +notifications(point.info)
+              - const delivery = deliveryOf(point.info)
+              p
+                | The policies are written, tested and attached in #[a(href='/dashboard/design#policies') Design, Policies] (#{point.info.policies.length}).
+              h3 Notifications
+              p
+                span.dash-badge(class=delivery.sent ? 'is-success' : '')= delivery.sent ? 'sent' : 'kept'
+                |  #{delivery.long}
+              p: a(href='/dashboard/notifications') See the notifications →
           when 'assignment'
             if point.info.assignment
               +policyList('Assignment policies', point.info.assignment)
@@ -604,37 +641,45 @@ block dash
               +notifications(point.info)
           when 'api'
             +api(point.info)
+          when 'itemsync'
+            +itemsyncTo(point.info)
+          when 'email'
+            if isAdmin
+              form(method='post', action='/dashboard/settings/email/test')
+                input(type='hidden', name='_csrf', value=_csrf)
+                button.btn.btn-default.btn-sm(type='submit') Send a test email
+                span.dash-muted  To you, through the mail server as it is set now (saved changes apply after a restart).
         if !point.settings.length && point.addOnState
           p.dash-muted No settings of its own.
         if point.settings.length && !point.options
-          - const main = point.settings.filter(s => s.main), more = point.settings.filter(s => !s.main)
-          form(method='post', action='/dashboard/settings/' + point.id)
-            input(type='hidden', name='_csrf', value=_csrf)
-            if main.length
-              h3 Settings
-              +settingsTable(main)
-            if more.length
-              details.integration-more(open=!main.length || more.some(s => s.pending))
-                summary More settings (#{more.length})
-                +settingsTable(more)
-            if point.settings.some(s => s.editable)
-              p
-                button.btn.btn-primary.btn-sm(type='submit') Save
-                span.dash-muted  Applies when the server restarts.
+          +settingsForm(point, 'Settings')
+        //- Model Options' sections: Models and forms, and Labels (routes/integration.ts, SECTION_OF)
+        if point.id === 'modeling'
+          - const formsPoint = points.find(x => x.id === 'models'), labelsPoint = points.find(x => x.id === 'labels')
+          if formsPoint
+            h3#models Forms and checks
+            p.dash-muted= formsPoint.about
+            +settingsForm(formsPoint)
+          if labelsPoint
+            h3#labels Labels
+            p.dash-muted= labelsPoint.about
+            if labelsPoint.addOnState
+              +addOnSwitch(labelsPoint.addOnState)
+              +usedBy(labelsPoint.addOnState.models)
     nav.integration-points
-      each p, i in points
-        if p.id !== point.id
-          a(href='/dashboard/settings/' + p.id)= p.title
-          if i < points.length - 1
-            | &nbsp;·&nbsp;
+      - const others = points.filter(x => x.id !== point.id && !sectionOf[x.id])
+      each p, i in others
+        a(href='/dashboard/settings/' + p.id)= p.title
+        if i < others.length - 1
+          | &nbsp;·&nbsp;
   else
     //- the overview, by subject (routes/integration.ts, SETTINGS_GROUPS): the server's areas and the add-ons that go
     //- with them side by side, each in a few words; an add-on's card says it is one, and whether it is on
-    p.dash-muted#add-ons #[span.integration-tag add-on] marks a feature you turn on when you need it#{isAdmin ? '' : ' (an administrator turns it on or off)'}.
+    p.dash-muted#add-ons #[span.integration-tag add-on] An optional feature you turn on#{isAdmin ? '' : ' (an administrator turns it on or off)'}.
     if addOns.length && addOns[0].problem
       p.integration-attention= addOns[0].problem
     each g in groups
-      h2.integration-group(id=g.id)= g.title
+      h2.integration-group(id=g.id)= g.id === 'group-environment' && envName ? `${g.title}: ${envName.charAt(0).toUpperCase()}${envName.slice(1)}` : g.title
       p.dash-muted.integration-group-about= g.about
       .integration-overview
         each p in g.points
@@ -643,7 +688,7 @@ block dash
       section.dash-card.wide#restart
         h2 Restart
         if supervisor
-          p.dash-muted Saved settings apply when the server restarts: #{supervisor} starts it again.
+          p.dash-muted Saved changes apply after a restart. #{supervisor} restarts the server for you.
           a.btn.btn-default.btn-sm(href='/dashboard/admin#server') Restart from Administration
         else
-          p.dash-muted Saved settings apply when the server restarts. Nothing restarts this server when it stops: restart it where it runs.
+          p.dash-muted Saved changes apply after a restart. Restart the server where it runs.

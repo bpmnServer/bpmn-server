@@ -9,6 +9,8 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- `saveContractItemSyncTo(file, to)` (engine/AppContract.ts): writes where item sync sends (`itemSync.to`: a webhook, a
+  connector or a queue; `null` removes it), keeping the rest of the contract.
 - **An outbox in every instance** (engine/Outbox.ts; docs/design/communication-interaction.md, "In brief"): what a step sends
   (a message or signal to another instance, an add-on's notification or item snapshot) is kept in `instance.outbox`, saved with
   the state in the same write, and delivered after the save, once the engine call has released the instance; a pass (at start-up,

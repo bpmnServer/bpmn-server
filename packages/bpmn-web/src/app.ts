@@ -1,6 +1,6 @@
 import { siteGuide } from './routes/siteGuide.js';
 import { rateLimit } from 'express-rate-limit';
-import { levelsFor, issueAiLink, aiLinkHolder, revokeAiLinks } from './routes/aiAccess.js';
+import { levelsFor, issueAiLink, aiLinkHolder, revokeAiLinks, AI_SECTIONS } from './routes/aiAccess.js';
 import { originOf } from './routes/modelApi.js';
 import { apiTrace } from './routes/middleware/apiTrace.js';
 import { correlation } from './routes/middleware/correlation.js';
@@ -299,16 +299,36 @@ export class WebApp {
 				const levels = levelsFor(req.user);
 				const revoked = req.query.revoked !== undefined ? Number(req.query.revoked) : undefined;
 				if (!levels.length)
-					return res.render('aiKey', { title: 'A link for your AI agent', levels, level: null, revoked });
-				// the level asked for, if theirs; else the lowest that lets an agent build workflows, if they design
-				const asked = String(req.query.level ?? '');
-				const level = levels.includes(asked as any) ? asked as any : levels.includes('design') ? 'design' : levels[0];
-				const issued = await issueAiLink(this.bpmnServer, req.user, level);
-				const url = `${originOf(req)}/ai/${issued.key}`;
+					return res.render('aiKey', { title: 'AI Agent', levels, level: null, revoked, sections: [] });
+				// what the agent helps with (help, work, design, integrate, install), each at its level; a section whose level is
+				// not theirs is not offered, but integrate and install, whose prompts need no link, for whoever designs (with a link
+				// only when the administer level is theirs)
+				const sections = AI_SECTIONS.filter(s => levels.includes(s.level) || (['integrate', 'install'].includes(s.id) && levels.includes('design')));
+				const askedFor = String(req.query.for ?? '');
+				const fromLevel = { work: 'work', design: 'design', administer: 'integrate' }[String(req.query.level ?? '')];
+				const section = sections.find(s => s.id === askedFor) ?? sections.find(s => s.id === fromLevel)
+					?? sections.find(s => s.id === 'design') ?? sections[0];
+				const level = levels.includes(section.level) ? section.level : null;
+				const issued = level ? await issueAiLink(this.bpmnServer, req.user, level) : undefined;
+				const url = issued ? `${originOf(req)}/ai/${issued.key}` : undefined;
 				if (req.query.format === 'json')
-					return res.json({ url, level, levels, expiresAt: issued.expiresAt, minutes: issued.minutes, userName: req.user.userName, groups: issued.groups });
-				res.render('aiKey', { title: 'A link for your AI agent', url, level, levels, userName: req.user.userName, groups: issued.groups,
-					expiresAt: issued.expiresAt, minutes: issued.minutes, revoked });
+					return res.json({ url, level, levels, for: section.id, expiresAt: issued?.expiresAt, minutes: issued?.minutes, userName: req.user.userName, groups: issued?.groups });
+				// integrate: the prompts made from the application's contract (routes/integration.ts, agentPrompt)
+				let integrate;
+				if (section.id === 'integrate') {
+					const { agentPrompt } = await import('./routes/integration.js');
+					let contract = null;
+					try { contract = this.bpmnServer.appDelegate?.describe?.() ?? null; } catch { contract = null; }
+					if (contract) {
+						const folder = process.cwd();
+						const models = (Array.isArray(contract.models) ? contract.models : []).filter(m => typeof m?.name === 'string').map(m => ({ name: m.name, selected: true }));
+						const args = { name: contract.name, folder, models } as any;
+						integrate = { name: contract.name, startFolder: path.dirname(folder), models: models.length,
+							services: agentPrompt(args, 1), screens: agentPrompt(args, 2), both: agentPrompt(args, 3) };
+					}
+				}
+				res.render('aiKey', { title: 'AI Agent', url, level, levels, sections, section: section.id, origin: originOf(req), integrate,
+					userName: req.user.userName, groups: issued?.groups ?? [], expiresAt: issued?.expiresAt, minutes: issued?.minutes, revoked });
 			}
 			catch (error) { next(error); }
 		});

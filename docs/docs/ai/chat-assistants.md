@@ -22,7 +22,7 @@ Restart the server after changing `.env`.
 
 ## Today: a link for your agent
 
-A signed-in user gets a link for their agent: **Link for an AI agent**, in the menu under their name (`/ai/key`). They
+A signed-in user gets a link for their agent: **AI Agent**, in the menu (`/ai/key`). They
 choose its **level**, among those their rights allow, and the page shows the link, with a Copy button and an example
 request for that level:
 

@@ -252,14 +252,14 @@
       "x-restart": true
     },
     "API_SERVICE_USER_GROUPS": {
-      "description": "The service account a key acts as (`/api`, `/api2`, a key used alone): its name. Default `integration`",
+      "description": "The groups of that account, comma separated: what your application may do. Default SYSTEM (everything)",
       "x-where": "env",
       "x-group": "api",
       "type": "string",
       "x-restart": true
     },
     "API_SERVICE_USER_NAME": {
-      "description": "The service account a key acts as (`/api`, `/api2`, a key used alone): its groups, comma separated. Default `SYSTEM`",
+      "description": "The name your application's calls are recorded under, when it calls with the service key and not for one of its users. Default integration",
       "x-where": "env",
       "x-group": "api",
       "type": "string",
@@ -351,7 +351,7 @@
       "x-restart": true
     },
     "EMAIL_ENABLE": {
-      "description": "`true` sends notifications",
+      "description": "true: this server sends email. Otherwise none is sent (EMAIL_LOG can still write them to a file)",
       "x-where": "env",
       "x-group": "email",
       "type": "boolean",
@@ -359,7 +359,7 @@
       "x-check": "email"
     },
     "EMAIL_FROM": {
-      "description": "The account they're sent through. The password is a secret",
+      "description": "The address emails come from",
       "x-where": "env",
       "x-group": "email",
       "type": "string",
@@ -373,15 +373,37 @@
       "x-restart": true
     },
     "SMTP_PASSWORD": {
-      "description": "The account they're sent through. The password is a secret",
+      "description": "The mail account's password. A secret",
       "x-where": "env",
       "x-group": "email",
       "type": "string",
       "x-secret": true,
       "x-restart": true
     },
+    "SMTP_HOST": {
+      "description": "The mail server, such as smtp.office365.com. Unset: Gmail, with SMTP_USER and SMTP_PASSWORD",
+      "x-where": "env",
+      "x-group": "email",
+      "type": "string",
+      "x-restart": true
+    },
+    "SMTP_PORT": {
+      "description": "The mail server's port: 587 (STARTTLS) or 465 (TLS). Default 587",
+      "x-where": "env",
+      "x-group": "email",
+      "type": "integer",
+      "minimum": 1,
+      "x-restart": true
+    },
+    "SMTP_SECURE": {
+      "description": "TLS from the start (port 465). Unset: on for port 465, else STARTTLS",
+      "x-where": "env",
+      "x-group": "email",
+      "type": "boolean",
+      "x-restart": true
+    },
     "SMTP_USER": {
-      "description": "The account they're sent through. The password is a secret",
+      "description": "The mail account's user name",
       "x-where": "env",
       "x-group": "email",
       "type": "string",

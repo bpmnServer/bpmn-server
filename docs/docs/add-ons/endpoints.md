@@ -1,4 +1,6 @@
-# Interaction endpoints (add-on)
+# Action links (add-on)
+
+*Called interaction endpoints in the design and the API (`/api/v3/endpoints`).*
 
 An **interaction endpoint** is a secret address, `/e/<token>`, that does **one engine operation** for someone with no sign-in: start a
 process, complete a user task, deliver a message or a signal, trigger an event. It is for a link in a notification, and for a webhook.

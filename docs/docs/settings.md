@@ -105,8 +105,8 @@ by `npm run features`: edit the schema, not these tables.
 | `API_KEY` | **A secret, required in production.** Runs processes |
 | `API_RATE_LIMIT` | Calls a minute one address may make to the APIs (`/api`, `/api2`, `/api/v3`, the administration APIs); over it, `429`. Unset, no limit |
 | `API_SERVICE_MODELS_OWNER`, `API_SERVICE_TENANT_ID` | The tenant and models owner of that account |
-| `API_SERVICE_USER_GROUPS` | The service account a key acts as (`/api`, `/api2`, a key used alone): its name. Default `integration` |
-| `API_SERVICE_USER_NAME` | The service account a key acts as (`/api`, `/api2`, a key used alone): its groups, comma separated. Default `SYSTEM` |
+| `API_SERVICE_USER_GROUPS` | The groups of that account, comma separated: what your application may do. Default SYSTEM (everything) |
+| `API_SERVICE_USER_NAME` | The name your application's calls are recorded under, when it calls with the service key and not for one of its users. Default integration |
 | `OUTBOX_MAX_ATTEMPTS` | The messaging add-on: how many times a message is delivered before it is given up (dead, kept with its error). Default `8` |
 | `OUTBOX_POLL_SECONDS` | The messaging add-on: how often the outbox and the inbox look for work, in seconds. Default `5` |
 | `INBOX_RACE_MINUTES` | The messaging add-on: how long a message that arrives before its receiver is waiting is tried again, in minutes. Default `10` |
@@ -135,9 +135,14 @@ by `npm run features`: edit the schema, not these tables.
 
 | Setting | Means |
 |---|---|
-| `EMAIL_ENABLE` | `true` sends notifications |
-| `EMAIL_FROM`, `SMTP_PASSWORD`, `SMTP_USER` | The account they're sent through. The password is a secret |
+| `EMAIL_ENABLE` | true: this server sends email. Otherwise none is sent (EMAIL_LOG can still write them to a file) |
+| `EMAIL_FROM` | The address emails come from |
 | `EMAIL_LOG` | A file that also gets each message |
+| `SMTP_PASSWORD` | The mail account's password. A secret |
+| `SMTP_HOST` | The mail server, such as smtp.office365.com. Unset: Gmail, with SMTP_USER and SMTP_PASSWORD |
+| `SMTP_PORT` | The mail server's port: 587 (STARTTLS) or 465 (TLS). Default 587 |
+| `SMTP_SECURE` | TLS from the start (port 465). Unset: on for port 465, else STARTTLS |
+| `SMTP_USER` | The mail account's user name |
 
 ### Diagnostics
 

@@ -17,6 +17,7 @@ import { parseEnv, renderEnv, settingProblem } from 'bpmn-server';
 import type { IModelNeeds } from 'bpmn-server';
 import { settingsSchema } from './api/settings.js';
 import { stepsOf, type Step } from './integrationSteps.js';
+import { DEFAULT_SERVICE_USER_NAME, DEFAULT_SERVICE_USER_GROUPS } from '../runtime/hostSettings.js';
 
 export type Editor = 'admin' | 'designer';
 
@@ -54,17 +55,18 @@ export function addOnArea(manifest: { name: string; title: string; description?:
  * last group, Other add-ons.
  */
 export const SETTINGS_GROUPS: { id: string; title: string; about: string; members: string[] }[] = [
-    { id: 'group-application', title: 'The application', about: 'How the application connects to OWF.',
-      members: ['contract', 'application', 'connectors', 'api', 'messaging', 'endpoints', 'itemsync'] },
-    { id: 'group-access', title: 'Resources and access', about: 'Who does the work, and what each role may do.',
-      members: ['roles', 'secure', 'policies'] },
-    { id: 'group-modeling', title: 'Modeling', about: 'How models are built, checked and run.',
-      members: ['models', 'modeling', 'labels', 'ai'] },
-];
+    { id: 'group-project', title: 'Project', about: 'The same in every environment. Kept with your application.',
+      members: ['contract', 'application', 'connectors', 'roles', 'modeling', 'policies', 'ai', 'messaging', 'endpoints', 'itemsync'] },
+    { id: 'group-environment', title: 'This environment', about: 'This server only (development, test or production). Kept in .env, never in git.',
+      members: ['environment', 'database', 'secure', 'keys', 'api', 'runs', 'email'] },
+]
+
+/** Areas shown as a section of another's page, not as cards of their own: Models and forms, and Labels, are Model Options'. */
+export const SECTION_OF: Record<string, string> = { models: 'modeling', labels: 'modeling' };
 
 /** The overview's cards in their groups (SETTINGS_GROUPS), each group's in its order; the others last; empty groups left out. */
 export function groupedPoints<T extends { id: string }>(points: T[]): { id: string; title: string; about: string; points: T[] }[] {
-    const named = new Set(SETTINGS_GROUPS.flatMap(g => g.members));
+    const named = new Set([...SETTINGS_GROUPS.flatMap(g => g.members), ...Object.keys(SECTION_OF)]);
     const byId = new Map(points.map(p => [p.id, p]));
     const groups = SETTINGS_GROUPS.map(g => ({ id: g.id, title: g.title, about: g.about, points: g.members.map(id => byId.get(id)).filter((p): p is T => !!p) }));
     const rest = points.filter(p => !named.has(p.id));
@@ -73,82 +75,127 @@ export function groupedPoints<T extends { id: string }>(points: T[]): { id: stri
 }
 
 export const INTEGRATION_POINTS: IntegrationPoint[] = [
+    // ---- the project: the same in every environment, kept with the application (docs/design/configuration-inventory.md §8)
     {
-        id: 'contract', title: "Application contract", brief: "What the application publishes, and how it connects to OWF.",
+        id: 'contract', title: "Application contract", brief: "Your application's APIs, pages and roles.",
         about: "The application's APIs, pages, roles and functions, as declared in app-contract.json, and the steps that connect it to OWF.",
         settings: [],
     },
     {
-        id: 'roles', title: "Roles", brief: "The roles that lanes, tasks and policies name.",
-        about: "The roles that lanes and tasks are given to and that policies name, declared by the application. What each role may do is set under Security.",
+        id: 'application', title: "Application code", brief: "The functions and hooks your models call.",
+        about: "The application's delegate: the functions (appServices) that scripts and expressions call, and its hooks for notifications, data objects and events.",
         settings: [],
     },
     {
-        id: 'secure', title: "Security", brief: "Sign-in, what each role may do, and how scripts run.",
-        about: "Who can sign in, what each role may do, and how models' scripts run. The three are set apart; a combination that is not safe is flagged.",
+        id: 'connectors', title: "Connectors", brief: "The external APIs your tasks call.",
+        about: "REST APIs, each described by an OpenAPI document, that service and send tasks call by name. Their keys are this environment's (Keys).",
         settings: [
-            // 1. access and authentication: who can reach the server
-            { name: 'SESSION_SECRET', label: 'Session secret' },
+            { name: 'CONNECTOR_CATALOG_URL', label: 'Connector catalog' },
+        ],
+    },
+    {
+        id: 'roles', title: "Roles and permissions", brief: "The roles tasks use, and what each may do.",
+        about: "The roles that lanes, tasks and policies name, and what each role may do: use, design, administer.",
+        settings: [],
+    },
+    {
+        id: 'models', title: "Models and forms", brief: "How forms and models are checked.",
+        about: "How forms and models are checked, where models come from, and which hosts connectors may call.",
+        settings: [
+            { name: 'FORM_RULES', label: 'Form rules checked', editor: 'designer', main: true },
+            { name: 'VERIFY_MODELS_ON_IMPORT', label: 'Models checked when saved through the APIs', editor: 'designer' },
+            { name: 'CATALOG_URL', label: 'Model catalog' },
+            { name: 'CONNECTORS_ALLOW_HOSTS', label: 'Hosts connectors may call' },
+        ],
+    },
+    // ---- this environment: this server only (development, test, production), kept in .env, not in git
+    {
+        id: 'environment', title: "Environment", brief: "Which environment this is, and its address.",
+        about: "This server's environment (development, test or production), its address, and whether it only reads.",
+        settings: [
+            { name: 'APP_ENV', label: 'Environment', main: true },
+            { name: 'APP_ENV_LABEL', label: 'Label shown on every page' },
+            { name: 'SITE_URL', label: 'Site address', main: true },
+            { name: 'PORT', label: 'Port' },
+            { name: 'HTTPS', label: 'HTTPS directly' },
+            { name: 'SSL_CERT_PATH', label: 'Certificate file' },
+            { name: 'SSL_KEY_PATH', label: 'Certificate key file' },
+        ],
+    },
+    {
+        id: 'database', title: "Database", brief: "Where cases, tasks and users are kept.",
+        about: "The database this server uses: MongoDB, SQLite or memory.",
+        settings: [
+            { name: 'DATABASE', label: 'Database', main: true },
+            { name: 'MONGO_DB_URL', label: 'MongoDB address', main: true },
+            { name: 'MONGO_DB_NAME', label: 'MongoDB database name' },
+        ],
+    },
+    {
+        id: 'secure', title: "Sign-in and security", brief: "Who can sign in, and how.",
+        about: "Sign-in, sessions, self-registration and AI access on this server. What each role may do is the project's: Roles and permissions.",
+        settings: [
+            { name: 'SESSION_SECRET', label: 'Session secret', main: true },
             { name: 'SECURE_COOKIES', label: 'Cookies only over HTTPS' },
             { name: 'AUTH_RATE_LIMIT', label: 'Sign-in attempts a minute per address' },
             { name: 'DISABLE_SIGNUP', label: 'Self-registration off' },
             { name: 'SIGNUP_VERIFY_EMAIL', label: 'A new account verifies its email' },
             { name: 'SIGNUP_GROUPS', label: 'Groups a new account gets' },
             { name: 'ADMIN_PASSWORD', label: "The first administrator's password" },
-            // 2. roles and permissions: what each role is allowed to do is the table above; DISABLE_ADMIN,
-            // DISABLE_DESIGN, READ_ONLY and ENFORCE_SECURITY are not offered here — they take a permission from
-            // everyone, which the table says, and they stay settable in .env
-            // 3. API and AI credentials: the identities that are not people
-            { name: 'API_KEY', label: 'Service key (API v3)' },
+            { name: 'AI_ACCESS', label: 'What an AI agent may do' },
+            { name: 'AI_KEY_TTL_GROUPS', label: 'How long an AI link lasts, by group' },
+            // DISABLE_ADMIN, DISABLE_DESIGN, READ_ONLY and ENFORCE_SECURITY are not offered here: they take a permission
+            // from everyone, which the roles' table says, and they stay settable in .env
+        ],
+    },
+    {
+        id: 'keys', title: "Keys", brief: "The keys that callers and the server use.",
+        about: "The keys of this environment: your application's service key, the administration and task API keys, the key that encrypts stored secrets (connector keys), and the engine's. Never in git.",
+        settings: [
+            { name: 'API_KEY', label: 'Service key (API v3)', main: true },
+            { name: 'SECRETS_KEY', label: 'Key that encrypts stored secrets (connector keys)', main: true },
             { name: 'ADMIN_API_KEY', label: 'Administration key' },
             { name: 'API_ACTING_USER_KEY', label: 'Task API key (acting for a user)' },
             { name: 'API_IMPERSONATION', label: 'Impersonation (the frozen /api)' },
             { name: 'API_RATE_LIMIT', label: 'API calls a minute per address' },
-            { name: 'AI_ACCESS', label: 'What an AI agent may do' },
-            { name: 'AI_KEY_TTL_GROUPS', label: 'How long an AI link lasts, by group' },
-            // 4. execution safety: what the models are allowed to run
+            { name: 'ENGINE_KEY', label: 'Engine key (a separate engine)' },
+        ],
+    },
+    {
+        id: 'api', title: "Your application's account", brief: "Who your application is when it calls OWF with the service key.",
+        about: "When your application calls OWF with the service key, and not for one of its users, OWF records it as this account: its name on what it does, its groups for what it may do.",
+        settings: [
+            { name: 'API_SERVICE_USER_NAME', label: 'Name shown on what your application does', main: true },
+            { name: 'API_SERVICE_USER_GROUPS', label: 'Groups: what your application may do', main: true },
+            { name: 'API_SERVICE_TENANT_ID', label: 'Tenant' },
+            { name: 'API_SERVICE_MODELS_OWNER', label: 'Owner of the models it saves' },
+        ],
+    },
+    {
+        id: 'runs', title: "What runs here", brief: "Timers, service tasks and scripts on this server.",
+        about: "What this server runs: timers, service tasks, scripts in a sandbox or not, and where its engine is. A test server may stop timers; a public one sandboxes scripts.",
+        settings: [
+            { name: 'TIMERS', label: 'Timers run', main: true },
+            { name: 'SERVICE_TASKS', label: 'Service tasks run', main: true },
             { name: 'SCRIPT_SANDBOX', label: 'Scripts run in a sandbox', main: true },
             { name: 'SCRIPT_SANDBOX_SERVICES', label: 'Sandboxed scripts may call appServices' },
-            { name: 'SERVICE_TASKS', label: 'Service tasks run' },
-            { name: 'TIMERS', label: 'Timers run' },
             { name: 'DEMO_MODE', label: 'Public demo: sandboxed scripts, no timers, no service tasks' },
-            { name: 'CONNECTORS_ALLOW_HOSTS', label: 'Hosts connectors may call' },
+            { name: 'ENGINE_AT', label: 'Engine address (a separate engine)' },
         ],
     },
     {
-        id: 'application', title: "Application code", brief: "The functions scripts call, and the application's hooks.",
-        about: "The application's delegate: the functions (appServices) that scripts and expressions call, and its hooks for notifications, data objects and events.",
+        id: 'email', title: "Email", brief: "How this server sends sign-up and account emails.",
+        about: "The mail server and account this server sends email through: sign-up and account emails, and the application's sendEmail. No server named: Gmail. A policy's notifications go through your application (its notify), not here.",
         settings: [
-            { name: 'APP_ENV', label: 'Environment', main: true },
-            { name: 'APP_ENV_LABEL', label: 'Environment label' },
-            { name: 'SITE_URL', label: 'Site address', main: true },
-        ],
-    },
-    {
-        id: 'connectors', title: "Connectors", brief: "The application's REST APIs that tasks call. Keys stay on this server.",
-        about: "REST APIs, each described by an OpenAPI document, that service and send tasks call by name. Their keys stay on this server.",
-        settings: [
-            { name: 'SECRETS_KEY', label: 'Key that encrypts the stored secrets (the connectors\' keys)', main: true },
-            { name: 'CONNECTOR_CATALOG_URL', label: 'Connector catalog' },
-        ],
-    },
-    {
-        id: 'api', title: "OWF API", brief: "API v3, and the keys the application uses to call OWF.",
-        about: "How the application starts processes and acts on tasks: API v3, the task API that acts for its users, and their keys.",
-        settings: [
-            { name: 'API_SERVICE_USER_NAME', label: 'Service account' },
-            { name: 'API_SERVICE_USER_GROUPS', label: 'Service account\'s groups' },
-            { name: 'API_SERVICE_TENANT_ID', label: 'Service account\'s tenant' },
-            { name: 'API_SERVICE_MODELS_OWNER', label: 'Service account\'s models owner' },
-        ],
-    },
-    {
-        id: 'models', title: "Models and scripts", brief: "Form checks, model checks, and how scripts reach the application.",
-        about: "How forms and models are checked, where models are found, and how scripts reach the application. The editor's own options are under Model Options.",
-        settings: [
-            { name: 'FORM_RULES', label: 'Form rules checked', editor: 'designer', main: true },
-            { name: 'VERIFY_MODELS_ON_IMPORT', label: 'Models checked when saved through the APIs', editor: 'designer' },
-            { name: 'CATALOG_URL', label: 'Model catalog' },
+            { name: 'EMAIL_ENABLE', label: 'Email sent', main: true },
+            { name: 'EMAIL_FROM', label: 'From address', main: true },
+            { name: 'SMTP_HOST', label: 'Mail server (empty: Gmail)', main: true },
+            { name: 'SMTP_PORT', label: 'Port (587 or 465)', main: true },
+            { name: 'SMTP_USER', label: 'Account', main: true },
+            { name: 'SMTP_PASSWORD', label: 'Password', main: true },
+            { name: 'SMTP_SECURE', label: 'TLS from the start (port 465)' },
+            { name: 'EMAIL_LOG', label: 'Also write each email to this file' },
+            { name: 'ADMIN_EMAIL', label: "The administrator's email" },
         ],
     },
 ];
@@ -427,6 +474,15 @@ export function agentPrompt({ name, folder, models }: {
     return lines.filter(l => l !== undefined).join('\n');
 }
 
+/** How a policy's notifications go out: by the application's notify, or only kept (NOTIFICATIONS=record, or no notify). */
+export function deliveryOf(info: { notify?: boolean }): { short: string; long: string; sent: boolean } {
+    if (String(process.env.NOTIFICATIONS ?? '').trim().toLowerCase() === 'record')
+        return { short: 'Notifications: kept, not sent', long: 'Kept, not sent: NOTIFICATIONS is record.', sent: false };
+    return info.notify
+        ? { short: 'Notifications: sent by your application', long: "Sent by your application: its delegate's notify takes each one.", sent: true }
+        : { short: 'Notifications: kept, not sent', long: "Kept, not sent: your application's delegate has no notify. Add one to send them (email, chat, its own inbox).", sent: false };
+}
+
 /**
  * What an integration point has, in a few words, for the Settings page's overview: { lines, attention } (attention:
  * something to set up, said so). From what the page knows of it (`info`) and its settings.
@@ -435,67 +491,84 @@ export function summaryOf(id: string, info: any, settings: any[]): { lines: stri
     switch (id) {
         // the three questions, in plain words: who can reach it, what they may do, what its models may run
         case 'secure': {
-            // the settings this area offers come from its list; the restrictions it no longer offers (they take a
-            // permission from everyone: the table says so) are read from the environment as the server runs
-            const is = (name: string, value = 'true') => valueOf(settings, name) === value;
+            // sign-in on this server; what each role may do is the project's (Roles and permissions)
             const env = (name: string, value = 'true') => String(process.env[name] ?? '').trim().toLowerCase() === value;
             const signIn = env('REQUIRE_AUTHENTICATION', 'false')
-                ? 'No sign-in: everyone is anonymous'
-                : `Sign-in required${env('ENFORCE_SECURITY', 'false') ? ', security rules NOT enforced' : ''}`;
+                ? 'Sign-in: off (everyone is anonymous)'
+                : `Sign-in: required${env('ENFORCE_SECURITY', 'false') ? ' (security rules not enforced)' : ''}`;
             const off = [env('DISABLE_ADMIN') && 'administration', env('DISABLE_DESIGN') && 'model design'].filter(Boolean);
-            const may = env('READ_ONLY')
-                ? 'Read-only: cases run, nothing is changed'
-                : off.length ? `Off for everyone: ${off.join(' and ')}` : 'Roles decide what each person may do';
-            const runs = is('DEMO_MODE')
-                ? 'Public demo: scripts sandboxed, no timers, no service tasks'
-                : `Scripts ${is('SCRIPT_SANDBOX') ? 'in a sandbox' : 'run as they are'}`
-                  + `${is('SERVICE_TASKS', 'false') ? ', service tasks off' : ''}${is('TIMERS', 'false') ? ', timers off' : ''}`;
-            // a combination that is not safe: no sign-in is the one that gives everyone an administrator's rights
+            const lines = [signIn, `Self-registration: ${env('DISABLE_SIGNUP') ? 'off' : 'on'}`, ...(env('READ_ONLY') ? ['Read-only'] : off.length ? [`Turned off: ${off.join(' and ')}`] : [])];
             const open = env('REQUIRE_AUTHENTICATION', 'false') && !env('DISABLE_ADMIN') && !env('READ_ONLY');
-            return { lines: [signIn, may, runs], attention: open
+            return { lines, attention: open
                 ? 'No sign-in, and administration is on: anyone reaching this server administers it'
-                : env('REQUIRE_AUTHENTICATION', 'false') && !is('SCRIPT_SANDBOX')
-                    ? 'No sign-in, and scripts are not sandboxed: a model anyone saves runs as this server'
-                    : valueOf(settings, 'SESSION_SECRET') === 'not set' && !env('REQUIRE_AUTHENTICATION', 'false')
-                        ? 'Sign-in is required but no session secret is set'
-                        : undefined };
+                : valueOf(settings, 'SESSION_SECRET') === 'not set' && !env('REQUIRE_AUTHENTICATION', 'false')
+                    ? 'Sign-in is required but no session secret is set' : undefined };
+        }
+        case 'environment': {
+            const name = valueOf(settings, 'APP_ENV');
+            return { lines: [`Environment: ${name === 'not set' ? 'not set' : name}${String(process.env.READ_ONLY ?? '') === 'true' ? ' (read-only)' : ''}`,
+                `Site address: ${valueOf(settings, 'SITE_URL') === 'not set' ? 'not set' : valueOf(settings, 'SITE_URL')}`],
+                attention: valueOf(settings, 'SITE_URL') === 'not set' ? "Site address not set: emails can't include links" : undefined };
+        }
+        case 'database': {
+            const db = String(process.env.DATABASE ?? '');
+            const url = String(process.env.MONGO_DB_URL ?? '');
+            const kind = db.startsWith('sqlite:') ? 'SQLite' : url === 'memory' ? 'Memory (gone on restart)' : 'MongoDB';
+            const name = kind === 'MongoDB' ? (() => { try { return new URL(url).pathname.replace(/^\//, '') || 'bpmn'; } catch { return ''; } })() : '';
+            return { lines: [`${kind}${name ? ` · ${name}` : ''}`] };
+        }
+        case 'keys':
+            return { lines: [`Service key: ${valueOf(settings, 'API_KEY')}`, `Secrets key: ${valueOf(settings, 'SECRETS_KEY')}`],
+                attention: valueOf(settings, 'API_KEY') === 'not set' ? 'No service key: your application cannot call OWF' : undefined };
+        case 'runs': {
+            const on = (name: string) => String(process.env[name] ?? '').trim().toLowerCase() !== 'false';
+            const engine = String(process.env.ENGINE_AT ?? '');
+            return { lines: [`Timers: ${on('TIMERS') ? 'on' : 'off'} · Service tasks: ${on('SERVICE_TASKS') ? 'on' : 'off'}`,
+                `Scripts: ${valueOf(settings, 'SCRIPT_SANDBOX') === 'true' ? 'sandboxed' : 'not sandboxed'}`,
+                `Engine: ${engine && engine !== 'local' ? engine : 'in this server'}`] };
+        }
+        case 'email': {
+            const sent = valueOf(settings, 'EMAIL_ENABLE') === 'true';
+            const host = valueOf(settings, 'SMTP_HOST'), port = valueOf(settings, 'SMTP_PORT');
+            const via = host && host !== 'not set' ? `${host}:${port && port !== 'not set' ? port : 587}` : 'Gmail';
+            const account = valueOf(settings, 'SMTP_USER');
+            return { lines: [sent ? `Email: sent via ${via}` : 'Email: off', ...(sent ? [`From: ${valueOf(settings, 'EMAIL_FROM')}`] : [])],
+                attention: sent && via === 'Gmail' && (!account || account === 'not set') ? 'Email is on, but no account is set' : undefined };
         }
         case 'contract': {
             const card = info as ContractCard;
-            if (!card.found) return { lines: ['No contract: the application publishes none (app-contract.json)'] };
+            if (!card.found) return { lines: ['No contract yet'] };
             const connected = card.apis.filter(a => a.state === 'connected').length;
             return { lines: [
-                `${card.name ?? 'The application'}: ${count(card.apis.length, 'API')}${card.apis.length ? ` (${connected} connected)` : ''}, ${count(card.pages.length, 'page')}, ${count(card.roles.length, 'role')}`,
+                `${card.name ?? 'Your application'} · ${count(card.apis.length, 'API')}${card.apis.length ? ` (${connected} connected)` : ''} · ${count(card.pages.length, 'page')} · ${count(card.roles.length, 'role')}`,
             ], attention: card.problems.length ? `${count(card.problems.length, 'problem')} in app-contract.json`
                 : card.apis.some(a => a.state === 'no connector made') ? 'An API in the contract has no connector yet'
                 : card.apis.some(a => a.state === 'no key' || a.state === 'last test failed') ? 'An API in the contract needs its key or fails its test'
-                : !card.connection.serviceKey ? 'No service key: the application cannot call this server' : undefined };
+                : !card.connection.serviceKey ? 'No service key: your application cannot call OWF' : undefined };
         }
         case 'application': {
             const functions = (info.services ?? []).filter(s => s.kind === 'function').length;
             return { lines: [
-                info.delegate ? `Delegate ${info.delegate}, ${count(functions, 'function')} for scripts` : 'No delegate of its own',
-                `Environment: ${valueOf(settings, 'APP_ENV') === 'not set' ? 'not declared' : valueOf(settings, 'APP_ENV')}${valueOf(settings, 'READ_ONLY') === 'true' ? ', read-only' : ''}`,
-            ], attention: valueOf(settings, 'SITE_URL') === 'not set' ? "Site address not set: emails can't link to it" : undefined };
+                info.delegate ? `${info.delegate} · ${count(functions, 'function')}` : 'No code of its own',
+            ] };
         }
         case 'connectors': {
             const list = info.list ?? [];
             const keyless = list.filter(c => !c.auth?.last4).length;
-            return { lines: [list.length ? `${count(list.length, 'connector')}${keyless ? `, ${keyless} without a key` : ''}` : 'No connectors yet'],
+            return { lines: [list.length ? `${count(list.length, 'connector')}${keyless ? ` · ${keyless} without a key` : ''}` : 'No connectors yet'],
                 attention: list.length && !info.canEncrypt ? 'Connector keys need the encryption key' : undefined };
         }
         case 'roles': {
             const roles = info.roles;
             if (!roles || roles.error) return { lines: [roles?.error ?? ''] };
-            return { lines: [count(roles.list?.length ?? 0, 'role')],
+            return { lines: [count(roles.list?.length ?? 0, 'role'), 'Permissions: by role'],
                 attention: roles.unlisted?.length ? `${count(roles.unlisted.length, 'role')} used but not listed` : undefined };
         }
         // Policies (one add-on since 3.8): its policies, and the decision tables of before where there are any
         case 'policies': {
             if (!info.policies) return { lines: [] };
             const tables = (info.assignment?.length ?? 0) + (info.security?.length ?? 0) + (info.notification?.length ?? 0);
-            return { lines: [count(info.policies.length, 'policy', 'policies'), ...(tables ? [count(tables, 'decision table of before 3.8', 'decision tables of before 3.8')] : []),
-                `Delivered by ${info.notify ? 'the application' : 'email'}; ${count(info.total ?? 0, 'notification')} kept`] };
+            return { lines: [deliveryOf(info).short] };
         }
         // the policies' add-ons before 3.8: what each has, known while it is on
         case 'assignment':
@@ -505,14 +578,22 @@ export function summaryOf(id: string, info: any, settings: any[]): { lines: stri
         case 'notification':
             if (!info.notification) return { lines: [] };
             return { lines: [count(info.notification.length, 'notification policy', 'notification policies'),
-                `Delivered by ${info.notify ? 'the application' : 'email'}; ${count(info.total ?? 0, 'notification')} kept`],
-                attention: !info.notify && valueOf(settings, 'EMAIL_ENABLE') !== 'true' ? 'Email is off: notifications are kept, not sent' : undefined };
+                `${deliveryOf(info).short}; ${count(info.total ?? 0, 'notification')} kept`] };
+        case 'api': {
+            // a value not set is the default's, and says so
+            const defaults = { API_SERVICE_USER_NAME: DEFAULT_SERVICE_USER_NAME, API_SERVICE_USER_GROUPS: DEFAULT_SERVICE_USER_GROUPS.join(',') };
+            const shown = (name: string) => { const s = settings.find(x => x.name === name); return s?.value ? s.value : `${defaults[name]} (default)`; };
+            return { lines: [`Name: ${shown('API_SERVICE_USER_NAME')}`, `Groups: ${shown('API_SERVICE_USER_GROUPS')}`] };
+        }
         case 'modeling':
-            return { lines: [] };     // its options are its card's switches
-        case 'api':
-            return { lines: [`API v3; service key ${valueOf(settings, 'API_KEY') ?? "the application's"}`, `Task API (acting for a user) ${info.taskApi ? 'on' : 'off'}`] };
+            return { lines: [`Form rules: ${info.formRules === false ? 'off' : 'on'} · Labels: ${info.labelsOn === false ? 'off' : 'on'}`] };
+        case 'itemsync': {
+            const to = info.to;
+            return { lines: [to ? `Sends to: ${to.adapter} ${to.target}` : 'Sends to: nowhere yet'],
+                attention: !to ? 'No destination: nothing is sent until one is set' : info.messagingOn === false ? 'Needs the Messaging add-on' : undefined };
+        }
         case 'models':
-            return { lines: [`Form rules ${valueOf(settings, 'FORM_RULES') === 'false' ? 'not checked' : 'checked'}; scripts ${valueOf(settings, 'SCRIPT_SANDBOX') === 'true' ? 'in a sandbox' : 'run as they are'}`] };
+            return { lines: [`Form rules: ${valueOf(settings, 'FORM_RULES') === 'false' ? 'off' : 'on'}`, `Model checks on save: ${valueOf(settings, 'VERIFY_MODELS_ON_IMPORT') === 'false' ? 'off' : 'on'}`] };
         case 'ai': {
             const levels = valueOf(settings, 'AI_ACCESS');
             return { lines: [levels && levels !== 'not set' ? `AI links: ${levels}` : "AI links: as people's rights allow"] };

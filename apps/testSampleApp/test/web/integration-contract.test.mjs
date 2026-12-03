@@ -61,7 +61,7 @@ test('the Settings page has the card, first; its area shows the contract: APIs, 
   assert.equal(overview.status, 200, why(overview));
   assert.ok(overview.text.includes('<a class="integration-card" href="/dashboard/settings/contract" id="contract">'), 'its card');
   assert.ok(overview.text.indexOf('id="contract"') < overview.text.indexOf('id="roles"'), 'before the other areas');
-  assert.match(overview.text, /hr: 2 APIs \(0 connected\), 1 page, 2 roles/);
+  assert.match(overview.text, /hr · 2 APIs \(0 connected\) · 1 page · 2 roles/);
   assert.match(overview.text, /An API in the contract has no connector yet/);
   const area = await admin.get('/dashboard/settings/contract');
   assert.equal(area.status, 200, why(area));
@@ -76,7 +76,7 @@ test('a file with problems is said so, and so is no contract', async () => {
   assert.match((await admin.get('/dashboard/settings')).text, /1 problem in app-contract\.json/);
   assert.match((await admin.get('/dashboard/settings/contract')).text, /kind is function/);
   fs.rmSync(path.join(web.definitionsPath, 'app-contract.json'));
-  assert.match((await admin.get('/dashboard/settings')).text, /No contract: the application publishes none/);
+  assert.match((await admin.get('/dashboard/settings')).text, /No contract yet/);
   assert.match((await admin.get('/dashboard/settings/contract')).text, /The application publishes no contract/);
 });
 
@@ -239,10 +239,14 @@ test('ticking models on the card writes them to the contract with who draws thei
     assert.ok(names.length >= 2, 'the test server has models');
     const [first, second] = names;
     const page = (await admin.get('/dashboard/settings/contract')).text;
-    assert.ok(page.includes('<summary>Models</summary>') && page.includes('<summary>AI agent prompt</summary>'));
-    assert.ok(page.includes('Start your AI agent there'), 'how to start the agent, and where');
-    assert.ok(page.includes('id="want-services"') && page.includes('id="want-screens"'), 'tick what to generate: the app services, the UI pages');
-    assert.ok(page.includes('Part 1 (the services), then Part 2 (the screens)'), 'the prompt for both is there for the ticks to pick');
+    assert.ok(page.includes('<summary>Models</summary>'));
+    // the AI agent's prompt is on the AI Agent page (Integrate), linked from the top of the card
+    assert.ok(page.includes('href="/ai/key?for=integrate"'), 'the link to build it with an AI agent');
+    assert.ok(!page.includes('<summary>AI agent prompt</summary>'), 'no prompt of its own any more');
+    const ai = (await admin.get('/ai/key?for=integrate')).text;
+    assert.ok(ai.includes('Start your AI agent there'), 'how to start the agent, and where');
+    assert.ok(ai.includes('id="want-services"') && ai.includes('id="want-screens"'), 'tick what to generate: the app services, the UI pages');
+    assert.ok(ai.includes('Part 1 (the services), then Part 2 (the screens)'), 'the prompt for both is there for the ticks to pick');
     assert.ok(page.includes(`name="model:${first}"`), 'a tick box for each model');
 
     const saved = await admin.post('/dashboard/settings/contract/models', { [`model:${first}`]: '1', [`forms:${first}`]: 'application', [`model:${second}`]: '1', [`forms:${second}`]: 'owf' });
@@ -253,7 +257,7 @@ test('ticking models on the card writes them to the contract with who draws thei
     assert.deepEqual(written.roles, CONTRACT.roles, 'the rest of the contract is kept');
 
     const after = (await admin.get('/dashboard/settings/contract')).text;
-    assert.match(after, /The decisions are in [^\n]*app-contract\.json/, 'the prompt points to the contract, which now has them');
+    assert.match((await admin.get('/ai/key?for=integrate')).text, /The decisions are in[^\n]*app-contract\.json/, 'the prompt points to the contract, which now has them');
     assert.ok(after.includes(`name="model:${first}" value="1" checked`), 'the card shows the model ticked');
     assert.equal((await designer.post('/dashboard/settings/contract/models', { [`model:${first}`]: '1' })).status, 403, 'an administrator\'s change');
 
@@ -474,4 +478,55 @@ test('an application with no contract file still asks for the application to int
     fs.rmSync(file, { force: true });
     if (before === undefined) delete process.env.NEWAPP_URL; else process.env.NEWAPP_URL = before;
   }
+});
+
+// Item sync: where it sends (itemSync.to in the contract), set by an administrator on its page
+test('item sync: an administrator sets where it sends; checked, saved to the contract, emptied to send nothing', async () => {
+  const file = path.join(web.definitionsPath, 'app-contract.json');
+  fs.writeFileSync(file, JSON.stringify(CONTRACT));
+  const message = res => decodeURIComponent(new URL(res.location, web.base).searchParams.get('message') ?? '');
+  try {
+    await admin.get('/dashboard/settings/itemsync');
+    let res = await admin.post('/dashboard/settings/itemsync/destination', { kind: 'webhook', target: 'https://app.example/items' });
+    assert.equal(res.status, 302, why(res));
+    assert.match(message(res), /items go to the webhook https:\/\/app\.example\/items/);
+    let written = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.deepEqual(written.itemSync.to, { webhook: 'https://app.example/items' });
+    assert.deepEqual(written.roles, CONTRACT.roles, 'the rest of the contract is kept');
+    assert.ok((await admin.get('/dashboard/settings/itemsync')).text.includes('https://app.example/items'), 'its page shows it');
+
+    res = await admin.post('/dashboard/settings/itemsync/destination', { kind: 'connector', target: 'hr/saveTask' });
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).itemSync.to, { connector: 'hr/saveTask' });
+    // what is not one is refused, and nothing changes
+    for (const [kind, target, why] of [['webhook', 'not an address', /A webhook is an address/], ['connector', 'hr', /<connector>\/<operation>/], ['ftp', 'x', /a webhook, a connector or a queue/]]) {
+      res = await admin.post('/dashboard/settings/itemsync/destination', { kind, target });
+      assert.match(message(res), why, kind);
+    }
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).itemSync.to, { connector: 'hr/saveTask' });
+    // emptied: no destination, nothing is sent
+    res = await admin.post('/dashboard/settings/itemsync/destination', { kind: 'webhook', target: '' });
+    assert.match(message(res), /no destination\. Nothing is sent/);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).itemSync.to, undefined);
+    // an administrator's
+    await designer.get('/dashboard/settings/itemsync');
+    res = await designer.post('/dashboard/settings/itemsync/destination', { kind: 'queue', target: 'items' });
+    assert.ok(res.status === 403 || res.status === 302, why(res));
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).itemSync.to, undefined, 'a designer changes nothing');
+  }
+  finally { fs.rmSync(file, { force: true }); }
+});
+
+// Email: the test button sends one email to the administrator, or says why it can not
+test('email: the test email says where it would go, and why it was not sent when mail is not set up', async () => {
+  const saved = { ADMIN_EMAIL: process.env.ADMIN_EMAIL, SMTP_HOST: process.env.SMTP_HOST, SMTP_USER: process.env.SMTP_USER, SMTP_PASSWORD: process.env.SMTP_PASSWORD };
+  try {
+    delete process.env.SMTP_HOST; delete process.env.SMTP_USER; delete process.env.SMTP_PASSWORD;
+    process.env.ADMIN_EMAIL = 'admin@example.test';
+    await admin.get('/dashboard/settings/email');
+    const res = await admin.post('/dashboard/settings/email/test', {});
+    assert.equal(res.status, 302, why(res));
+    assert.match(decodeURIComponent(new URL(res.location, web.base).searchParams.get('message') ?? ''), /not sent: Mail is not set up: SMTP_USER, SMTP_PASSWORD/);
+    assert.ok((await admin.get('/dashboard/settings/email')).text.includes('action="/dashboard/settings/email/test"'), 'the button is on the Email page');
+  }
+  finally { for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v; }
 });

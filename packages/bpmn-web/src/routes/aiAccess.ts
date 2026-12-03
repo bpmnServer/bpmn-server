@@ -17,6 +17,19 @@ import { canDesign, isAdminGroups } from '../userAccess/roles.js';
 export const LEVELS: TokenScope[] = ['work', 'design', 'administer'];
 const ADMINISTER_MINUTES = 10;
 
+/**
+ * What the AI Agent page (/ai/key) helps with, in its order, each with the level of the link it gives: help (how to use OWF,
+ * from the docs; and this server's cases, with a work link), work, design, integrate (the application, from its contract),
+ * install (another environment; a link only for an administrator).
+ */
+export const AI_SECTIONS: { id: string; title: string; level: TokenScope }[] = [
+    { id: 'help', title: 'Help', level: 'work' },
+    { id: 'work', title: 'Work', level: 'work' },
+    { id: 'design', title: 'Design', level: 'design' },
+    { id: 'integrate', title: 'Integrate', level: 'administer' },
+    { id: 'install', title: 'Install', level: 'administer' },
+];
+
 /** The levels this server offers. */
 export function offeredLevels(): TokenScope[] {
     const setting = process.env.AI_ACCESS?.trim().toLowerCase();

@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, rulePolicyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting, outboxCounts, listOutbox, listInbox, retryOutbox, discardOutbox, retryInbox } from '../index.js';
+import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, saveContractItemSyncTo, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, rulePolicyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting, outboxCounts, listOutbox, listInbox, retryOutbox, discardOutbox, retryInbox } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -38,7 +38,7 @@ import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
 import { policySummaries, runPolicyTests } from './policyView.js';
 import { performanceReport, mayMeasure as measures, byPersonOn } from './performance.js';
 import { attachedInSource, servicesNeeded } from '../index.js';
-import { INTEGRATION_POINTS, groupedPoints, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard } from './integration.js';
+import { INTEGRATION_POINTS, groupedPoints, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard, deliveryOf, SECTION_OF } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
 import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
 import type { IAddOnManifest } from '../index.js';
@@ -531,7 +531,7 @@ export class Dashboards extends Common {
          * DESIGNER) keep what they have whatever is sent, so nobody loses access by saving this page.
          */
         router.post('/settings/secure/permissions', this.isAdmin, handler(async (req, res) => {
-            const back = (message: string) => res.redirect('/dashboard/settings/secure?message=' + encodeURIComponent(message));
+            const back = (message: string) => res.redirect('/dashboard/settings/roles?message=' + encodeURIComponent(message));   // the table is on Roles and permissions
             let store: ReturnType<typeof rolesStore>;
             try { store = rolesStore(); }
             catch (exc) { return back(`The roles can not be read: ${exc.message}`); }
@@ -1016,7 +1016,7 @@ export class Dashboards extends Common {
                 api: { taskApi: !!hostSettingsOf(req).actingUserKey, hostSettings: appHostSettings() },
             };
             // the roles are the server's; each policy add-on's, while it is on: its policies (and the notifications they send)
-            info.roles = { roles: await this.roles(dir, users, rolesStore()) };
+            info.roles = { roles: await this.roles(dir, users, rolesStore()), permissions: rolePermissions(rolesStore().names, SecureUser.granted) };
             // the Security area: what each role may do on this server now, and the restrictions that take a right
             // from everyone (userAccess/roles.ts, docs/design/security-profiles.md)
             info.secure = rolePermissions(rolesStore().names, SecureUser.granted);
@@ -1024,6 +1024,17 @@ export class Dashboards extends Common {
             if (addOnsRunning.includes('policies'))
                 info.policies = { policies: rulePolicyNames(dir), assignment: policyNames(dir), security: security.names(), securityOn: security.on,
                     notification: notificationPolicyNames(dir), byStatus, total: notifications.length, notify: methods.includes('notify') };
+            // Model Options: its sections, Models and forms and Labels (routes/integration.ts, SECTION_OF)
+            info.modeling = { formRules: String(process.env.FORM_RULES ?? '').trim().toLowerCase() !== 'false', labelsOn: addOnsRunning.includes('labels') };
+            // Item sync: where it sends (the contract's itemSync), and whether Messaging, which delivers, is on
+            {
+                const said = contract?.itemSync ?? {};
+                const to = said.to?.webhook ? { adapter: 'webhook', target: String(said.to.webhook) }
+                    : said.to?.connector ? { adapter: 'connector', target: String(said.to.connector) }
+                    : said.to?.queue ? { adapter: 'queue', target: String(said.to.queue) } : undefined;
+                info.itemsync = { to, items: said.items ?? null, data: Array.isArray(said.data) ? said.data : [], messagingOn: addOnsRunning.includes('messaging'),
+                    connectors: connectorList.map(c => c.id) };
+            }
             if (addOnsRunning.includes('assignment')) info.assignment = { assignment: policyNames(dir) };
             if (addOnsRunning.includes('security')) info.security = { security: security.names(), securityOn: security.on };
             if (addOnsRunning.includes('notification'))
@@ -1058,17 +1069,50 @@ export class Dashboards extends Common {
         };
         const settingsPage = (req, res, points, point?) => render(req, res, 'integration', {
             title: point ? `Settings: ${point.title}` : 'Settings',
-            points, groups: point ? [] : groupedPoints(points), point, addOns: addOnsOf_(), appConfigFile: appConfigFile(),
+            points, groups: point ? [] : groupedPoints(points), point, envName: (process.env.APP_ENV_LABEL || process.env.APP_ENV || '').trim(), addOns: addOnsOf_(), appConfigFile: appConfigFile(),
             envFile: this.envFile().file, supervisor: supervisor(), separateEngine: !!process.env.ENGINE_AT,
-            message: req.query.message,
+            message: req.query.message, deliveryOf, sectionOf: SECTION_OF,
         });
         // what was /dashboard/integration before 3.7.5, and its areas now an add-on's or renamed
         // assignment, notification and security, three add-ons from 3.7.5, are parts of Policies since 3.8 (and the rules)
-        const MOVED: Record<string, string> = { notifications: 'policies', assignment: 'policies', notification: 'policies', security: 'policies', rules: 'policies', forms: 'modeling' };
+        const MOVED: Record<string, string> = { notifications: 'policies', assignment: 'policies', notification: 'policies', security: 'policies', rules: 'policies', forms: 'modeling', models: 'modeling', labels: 'modeling' };
         router.get(['/integration', '/integration/:point'], (req, res) => res.redirect(301, '/dashboard/settings' + (req.params.point ? '/' + (MOVED[String(req.params.point)] ?? req.params.point) : '')));
         // Policies' parts, each an add-on in 3.7.5; Notifications, its area before; Extended Forms, Model Options' now
         router.get(['/settings/notifications', '/settings/assignment', '/settings/notification', '/settings/security', '/settings/rules', '/settings/forms'],
             (req, res) => res.redirect(301, '/dashboard/settings/' + MOVED[req.path.split('/').pop()]));
+        // Models and forms, and Labels, are sections of Model Options since 3.8 (a message, a save's, goes with them)
+        router.get(['/settings/models', '/settings/labels'], (req, res) => {
+            const from = req.path.split('/').pop();
+            res.redirect(302, '/dashboard/settings/modeling' + (req.query.message ? '?message=' + encodeURIComponent(String(req.query.message)) : '') + '#' + from);
+        });
+        // Item sync: where it sends, written to the contract (itemSync.to); empty removes it
+        router.post('/settings/itemsync/destination', this.isAdmin, handler(async (req, res) => {
+            const back = (message: string) => res.redirect('/dashboard/settings/itemsync?message=' + encodeURIComponent(message));
+            const file = server.configuration?.appContract ?? path.resolve(APP_CONTRACT_FILE);
+            const described: any = (server.appDelegate as any)?.describe?.();
+            if (described && !readAppContract(file).contract)
+                return back("The contract comes from the delegate's describe(), which this page can not change.");
+            const kind = String(req.body?.kind ?? '');
+            const target = String(req.body?.target ?? '').trim();
+            if (!target) { saveContractItemSyncTo(file, null); return back(`Saved to ${APP_CONTRACT_FILE}: no destination. Nothing is sent.`); }
+            if (!['webhook', 'connector', 'queue'].includes(kind)) return back('Nothing saved. Send to a webhook, a connector or a queue.');
+            if (kind === 'webhook' && !/^https?:\/\/\S+$/i.test(target)) return back('Nothing saved. A webhook is an address: https://...');
+            if (kind === 'connector' && !/^[\w-]+\/[\w-]+$/.test(target)) return back('Nothing saved. A connector is <connector>/<operation>, such as hr/saveTask.');
+            saveContractItemSyncTo(file, { [kind]: target });
+            back(`Saved to ${APP_CONTRACT_FILE}: items go to the ${kind} ${target}. It applies when the server restarts.`);
+        }));
+        // Email: one test email to the administrator, through the mail server as it is set now
+        router.post('/settings/email/test', this.isAdmin, handler(async (req, res) => {
+            const back = (message: string) => res.redirect('/dashboard/settings/email?message=' + encodeURIComponent(message));
+            const to = String((req.user as any)?.email || process.env.ADMIN_EMAIL || '').trim();
+            if (!to) return back('Nothing sent: your account has no email, and ADMIN_EMAIL is not set.');
+            try {
+                const { sendMail, mailServerName } = await import('../runtime/mailer.js');
+                await sendMail({ to, subject: 'OWF: a test email', text: `This server sends email through ${mailServerName()}. It works.` });
+                back(`Sent a test email to ${to}. Check that it arrived.`);
+            }
+            catch (exc) { back(`The test email was not sent: ${exc?.message ?? exc}`); }
+        }));
         // the overview: each point, what it has in a few words, and the add-ons; and one point's page, its settings
         router.get('/settings', mayIntegrate, handler(async (req, res) => settingsPage(req, res, await integrationPoints(req))));
         // an administrator turns add-ons on and off: app-config.json, read when the server restarts

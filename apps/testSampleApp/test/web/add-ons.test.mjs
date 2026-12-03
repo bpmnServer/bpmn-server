@@ -27,7 +27,7 @@ test('none on: the menu has no Notifications; on the Settings page each add-on\'
     assert.ok(!home.text.includes('href="/dashboard/notifications"'), 'Notifications are the Notifications add-on\'s');
     const settings = (await admin.get('/dashboard/settings')).text;
     // an add-on's area is there, marked off, with nothing of what it has (its policies) while it is off
-    const card = settings.split('data-addon="policies">')[1].split('Set up')[0];
+    const card = settings.split('data-addon="policies">')[1].split('Open →')[0];
     assert.match(card, /aria-label="Off"/, 'its card says it is off');
     const area = (await admin.get('/dashboard/settings/policies')).text;
     assert.match(area, /Its settings are kept while it is off/);
@@ -39,10 +39,11 @@ test('none on: the menu has no Notifications; on the Settings page each add-on\'
     const old = await admin.get('/dashboard/settings/assignment');
     assert.equal(old.status, 301);
     assert.equal(old.location, '/dashboard/settings/policies');
-    // Extended Forms is part of Model Options: no card of its own
-    for (const name of ['policies', 'labels', 'modeling', 'ai'])
-        assert.match(settings.split(`data-addon="${name}">`)[1].split('Set up')[0], /aria-label="Off"/, `${name} off`);
+    // Extended Forms and Labels are parts of Model Options: no card of their own
+    for (const name of ['policies', 'modeling', 'ai'])
+        assert.match(settings.split(`data-addon="${name}">`)[1].split('Open →')[0], /aria-label="Off"/, `${name} off`);
     assert.ok(!settings.includes('data-addon="forms"'), 'Extended Forms: on the Model Options card');
+    assert.ok(!settings.includes('data-addon="labels"'), 'Labels: on the Model Options page');
 });
 
 test('none on: the editor is told so, and has no Test or History tab', async () => {

@@ -9,11 +9,33 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Changed
+- **Settings, reorganised** (docs/docs/integration-settings.md): **Project** and **This environment**; **Open →** on each card.
+  *Your application's account* (the API service user, its values marked "(default)" until set) is this environment's.
+  **Model Options** holds Forms and checks (Models and forms before) and Labels: `/dashboard/settings/models` and `/labels`
+  lead there. **Policies** links to Design ▸ Policies instead of listing them, says how notifications go out (the delegate's
+  `notify`, or kept, not sent), and no longer offers `SECURITY_POLICY` or the email settings (both still work in `.env`).
+  **Item sync** says where it sends: a webhook, a connector or a queue, saved to the contract's `itemSync.to`
+  (`POST /dashboard/settings/itemsync/destination`, an administrator's). **Email** is this environment's, with a mail
+  server of its own and **Send a test email** (`POST /dashboard/settings/email/test`). The contract card's AI prompt moved to
+  AI Agent ▸ Integrate, linked from its top; its Pages section says they are the application's own pages.
+- **AI Agent page in sections** (docs/docs/add-ons/ai.md): Help (how to use OWF), Work, Design, Integrate (the integration
+  prompt, and the OWF pages an application shows) and Install, one tab each (`/ai/key?for=<section>`; `?level=` still
+  works). A section's link is offered only at a level `AI_ACCESS` allows.
+### Added
+- **A mail server of its own**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` (runtime/mailer.ts). Sign-up and account emails and
+  the delegate's `sendEmail` go through one mailer; with no `SMTP_HOST`, Gmail as before.
+### Fixed
+- The descriptions of `API_SERVICE_USER_NAME` and `API_SERVICE_USER_GROUPS` were swapped.
+- Saving the roles' permissions came back to the Security page, which no longer shows them: it returns to Roles.
+### Changed
 - **Settings, simpler to read**: each card has a short title (Application contract, Application code, Connectors, OWF API,
   ...), a one-line statement of what it is, and what is set up as its main text; the page's intro is one line (where settings
   are saved: on hover). Each area's page opens with a plain statement. The contract card's sections (APIs, pages, models, roles,
   the AI prompt, how it connects) are folded, one line each until opened; its steps show their name, status, what they found and
   what is next (what each proves: on hover). The add-ons' card lines are rewritten the same way.
+- **Settings, plainer still**: card lines in "your application" terms ("How your application calls OWF."), status as label: value
+  ("Sign-in: required", "Scripts: not sandboxed", "Service key: set"); the Interaction endpoints add-on is shown as **Action
+  links** (its name, `endpoints`, and its API, `/api/v3/endpoints`, are as they were).
 - **Messaging on the engine's outbox, on every store** (docs/docs/add-ons/messaging.md): what a case sends is kept in the case and
   delivered after its save; a message or signal no model takes goes to the application's `issueMessage`/`issueSignal`
   (bpmn-server). The add-on keeps the inbox, applied once by the key the case it changes keeps (no transaction), in the outbox's

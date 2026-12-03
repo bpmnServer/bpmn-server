@@ -242,7 +242,7 @@ export function stepsOf(card: Omit<ContractCard, 'steps'>): Step[] {
         about: 'OWF pages open inside the application.',
         status: opened ? 'done' : heard ? 'waiting' : 'later',
         facts: opened ? [`${opened.userName} opened ${opened.page ?? 'a page'}, ${new Date(opened.opened!).toLocaleTimeString()}`] : [],
-        next: opened ? undefined : heard ? 'Open the handoff link as that person.' : 'Once the keys work: use the AI agent prompt, below.',
+        next: opened ? undefined : heard ? 'Open the handoff link as that person.' : 'Once the keys work: build them with an AI agent (AI Agent, Integrate).',
     });
     const chosen = card.models.filter(m => m.selected);
     const gaps = chosen.flatMap(m => m.gaps.map(g => `${m.name}: ${g}`));

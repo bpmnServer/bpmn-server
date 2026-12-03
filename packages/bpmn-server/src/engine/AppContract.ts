@@ -181,6 +181,21 @@ export function saveContractTests(file: string, tests: { model: string; scenario
     return contract.tests;
 }
 
+/**
+ * Where the item sync add-on sends items (the contract's itemSync.to): { webhook }, { connector } or { queue }, the rest
+ * of itemSync (items, data) kept; null removes it. Returns what is saved.
+ */
+export function saveContractItemSyncTo(file: string, to: { webhook?: string; connector?: string; queue?: string } | null): any {
+    const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}';
+    const contract = JSON.parse(text);
+    const itemSync = { ...(contract.itemSync ?? {}) };
+    if (to) itemSync.to = to; else delete itemSync.to;
+    contract.itemSync = itemSync;
+    fs.writeFileSync(file, JSON.stringify(contract, null, 2) + '\n');
+    cache.delete(file);
+    return itemSync.to ?? null;
+}
+
 /** What a role may be allowed to do beyond its own tasks (docs/design/security-profiles.md). */
 export const ROLE_PERMISSIONS = ['user', 'designer', 'administrator'] as const;
 export type RolePermission = typeof ROLE_PERMISSIONS[number];

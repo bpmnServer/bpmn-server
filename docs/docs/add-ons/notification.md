@@ -7,15 +7,15 @@ The **Notifications** add-on tells people what happens to their work. Turn it on
 
 - [Notification policies](../notification-policies.md) (`owf:notificationPolicy`): decision tables whose rules say
   whom to tell, and with what message, as tasks start and end and as a case ends.
-- Each notification is kept (**Dashboard ▸ Notifications**), and delivered by the application's `notify`, or by
-  email.
+- Each notification is kept (**Dashboard ▸ Notifications**), and delivered by the application's `notify` (its
+  delegate). Without one, or with `NOTIFICATIONS=record`, it is kept and not sent: OWF does not email for a policy.
+  The Settings page's Policies area says which.
 
 ## Its settings
 
 | Setting | |
 |---|---|
 | `NOTIFICATIONS` | How notifications are delivered, or only kept (`record`) |
-| `EMAIL_ENABLE`, `EMAIL_FROM`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_LOG` | Email, when the application has no `notify` |
 
 ## When it is off
 

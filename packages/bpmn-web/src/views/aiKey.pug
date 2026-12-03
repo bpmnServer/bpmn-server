@@ -1,19 +1,23 @@
 extends layout
 
-//- /ai/key: a link for your AI agent. It acts as you on this site's API, at the level you choose, for a short time.
+//- /ai/key: what an AI agent helps with (help, work, design, integrate, install), and a link that lets it act as you on
+//- this site's API, at that section's level, for a short time (routes/aiAccess.ts).
 block content
-  - const about = { work: 'Start processes, work on your tasks, read your instances and why they went their way.', design: 'As Work, and build models: read, check, save and test them.', administer: 'As Work, and read this server\'s settings (secrets hidden) and run their checks, to advise you. It changes nothing.' }
-  //- examples of what to ask, by level: the first fills the box; a click on another puts it there instead
+  - const DOCS = 'https://bpmnserver.github.io/bpmn-server/'
+  - const about = { help: 'Ask how to use OWF, or about the cases on this server.', work: 'Your tasks and cases: what waits for you, start a process, complete a task.', design: 'Models, forms, policies and their tests.', integrate: 'Connect your application to OWF: its services, OWF pages in it, its own pages.', install: 'Set up OWF in another environment (test, production), or a copy for a teammate.' }
+  //- examples of what to ask, by section: the first fills the box; a click on another puts it there instead
   - const prompts = {}
+  - prompts.help = ['What waits on whom on this server? List the open tasks by person, oldest first.', 'Why did the last leave request go to HR? Read its Rationale and tell me in plain words.', 'Which processes are on this server, and what is each one for?']
   - prompts.work = ['Show me my waiting tasks, oldest first, and what each one needs from me.', 'Which processes can I start? For each, say in one line what it is for and what it asks for.', 'Start a leave request for 3 days from Monday, then show me my waiting tasks.', 'List my cases that are still running: where each one waits, for whom, and why it went that way (its Rationale).', 'Complete my oldest waiting task with what it needs, asking me for any value you do not know, and tell me what happens next.']
-  - prompts.design = ['Build a workflow named "leave-request" for employee leave requests: an employee submits employeeId, startDate, endDate and reason; a manager approves or rejects it, and an employee must not be able to approve. Write its tests for approved, rejected, and an employee cannot approve. Check the model, save it, save its tests, run them, and fix what fails until they all pass. Give me the model\'s link.', 'Explain the model "leave-request": its steps in order, who does each, the data each needs, and where it can end.', 'Check every model and list the problems found, worst first, with how to fix each. Do not change anything.', 'Run the tests of every model and tell me which pass and which fail, and why each failure fails.', 'In the model "leave-request", add a step after approval that tells HR. Update its tests, run them, and fix what fails until they all pass.', 'Write the missing tests of the model "leave-request": one per path through it. Save them, run them, and report.']
-  - prompts.administer = ['Check this server\'s settings and tell me what to fix for production: what is wrong or missing, and why. Do not change anything; ask me for any secret.', 'Run the settings\' checks and tell me which fail, and what each needs. Do not change anything.', 'Which settings still have their defaults, and which of those matter for production?', 'Is email set up? Tell me what is missing for the notifications to be sent. Do not change anything.', 'Which add-ons are on, and what does each one do on this site?']
-  - const examples = prompts[level] || []
+  - prompts.design = ['Build a workflow named "leave-request" for employee leave requests: an employee submits employeeId, startDate, endDate and reason; a manager approves or rejects it, and an employee must not be able to approve. Write its tests for approved, rejected, and an employee cannot approve. Check the model, save it, save its tests, run them, and fix what fails until they all pass. Give me the model\'s link.', 'Explain the model "leave-request": its steps in order, who does each, the data each needs, and where it can end.', 'Write a policy: a leave longer than 10 days goes to HR, not to the manager. Attach it to "leave-request", write its tests, run them, and fix what fails.', 'Check every model and list the problems found, worst first, with how to fix each. Do not change anything.', 'Run the tests of every model and tell me which pass and which fail, and why each failure fails.', 'Write the missing tests of the model "leave-request": one per path through it. Save them, run them, and report.']
+  - prompts.install = ['Check this server\'s settings and tell me what to fix for production: what is wrong or missing, and why. Do not change anything; ask me for any secret.', 'Run the settings\' checks and tell me which fail, and what each needs. Do not change anything.', 'Which settings still have their defaults, and which of those matter for production?', 'Which add-ons are on, and what does each one do on this site?']
+  - const howTo = ['How do I add a timer to a task?', 'What is a policy, and how do I write one?', 'How do I test a model before it runs?', 'How do I connect my application to OWF?', 'What is the difference between a project setting and an environment setting?']
+  - const examples = prompts[section] || []
+  - const head = url ? `Using ${url}\nUse curl only, not a browser, and only its API.\n\n` : ''
   .container.ai-key-page(style="max-width: 860px")
-    h2 A link for your AI agent
+    h2 AI Agent
     p.lead
-      | Give this link to an AI agent (Codex, Claude Code, ...) and it works on this site for you, through its API, as
-      | you: no more than you may, and no more than the level you choose.
+      | Your AI agent (Codex, Claude Code, ...) helps you with OWF. Pick what it should help with.
 
     if revoked !== undefined
       .alert.alert-info= revoked === 1 ? 'One link was revoked: it no longer works.' : `${revoked} links were revoked: they no longer work.`
@@ -21,33 +25,114 @@ block content
     if !levels.length
       .alert.alert-warning AI links are turned off on this server (AI_ACCESS).
     else
-      h4 The level
-      .btn-group(role="group", aria-label="The link's level", style="margin-bottom: 6px")
-        each l in levels
-          a.btn(class=l === level ? 'btn-primary' : 'btn-default', href=`/ai/key?level=${l}`)= l.charAt(0).toUpperCase() + l.slice(1)
-      p.text-muted= about[level]
+      ul.nav.nav-tabs.ai-sections(style="margin-bottom: 14px")
+        each s in sections
+          li(class=s.id === section ? 'active' : undefined)
+            a(href=`/ai/key?for=${s.id}`, data-section=s.id)= s.title
+      p.text-muted(style="clear: both")= about[section]
 
-      .panel.panel-default
-        .panel-body
-          h4(style="margin-top:0") Your link
-          .input-group
-            input#ai-link.form-control(type="text", readonly, value=url, aria-label="Your link for an AI agent", style="font-family: monospace")
-            span.input-group-btn
-              button.btn.btn-primary(type="button", data-copy="#ai-link") Copy
-          p.text-muted(style="margin-top:10px")
-            | It acts as #[strong= userName]
-            if groups.length
-              |  (#{groups.join(', ')})
-            | , at the #[strong= level] level. It works until #[strong#ai-expires(data-at=expiresAt)= expiresAt]
-            | (#{minutes} minutes), or until you sign out.
+      //- ---- Help: how to use OWF, from the docs (no link); and this server, with a link
+      if section === 'help'
+        h3 How to use OWF
+        p.text-muted No link needed: the agent reads the guides.
+        .input-group(style="margin: 8px 0")
+          textarea#ai-howto.form-control(rows="5", style="font-family: monospace; font-size: 13px", data-head=`Read ${origin}/llms.txt and the guides it lists (${DOCS}). Answer my questions about using OWF from them, and say which page each answer comes from.\n\n`)
+            | Read #{origin}/llms.txt and the guides it lists (#{DOCS}). Answer my questions about using OWF from them, and say which page each answer comes from.
+            |
+            | #{howTo[0]}
+          span.input-group-btn(style="vertical-align: top")
+            button.btn.btn-default(type="button", data-copy="#ai-howto") Copy
+        ul.ai-examples(style="padding-left: 18px")
+          each q, i in howTo
+            li: a.ai-example(href="#", data-target="#ai-howto", data-prompt=q, class=i === 0 ? 'active' : undefined)= q
+        h3 About this server
+        p.text-muted Questions about its cases and models need a link: it reads them as you.
 
-      h3 What to do
-      ol
-        li Copy the link.
-        li
-          | Open your AI agent, and give it the link with what you want done. For example:
+      //- ---- Integrate: the prompts made from the application's contract
+      if section === 'integrate'
+        if !integrate
+          .alert.alert-warning
+            | The application publishes no contract yet. Set it up first: #[a(href="/dashboard/settings/contract") Settings, Application contract].
+        else
+          ol.text-muted
+            li Open a terminal in #[code= integrate.startFolder || 'the folder that holds the OWF host and the application']: both folders must be inside it.
+            li Start your AI agent there (#[code codex] or #[code claude]).
+            li Paste the prompt below as its first message.
+          if !integrate.models
+            p.text-warning No models are chosen in the contract yet: choose them in #[a(href="/dashboard/settings/contract") the Application contract] first.
+          h4 What it builds
+          .ai-integrate-options
+            label: input#want-services(type='checkbox', checked)
+            |  App services #[span.text-muted (OWF calls your application)]
+            br
+            label: input#want-owf-pages(type='checkbox')
+            |  OWF pages in your application #[span.text-muted (the ones ticked below)]
+            br
+            label: input#want-screens(type='checkbox')
+            |  Your own pages in place of OWF's #[span.text-muted (To do, Start, task forms; once the services work)]
+          table.table.table-condensed.ai-owf-pages(style="margin: 8px 0 12px; max-width: 640px")
+            tr
+              th
+              th OWF page
+              th Address
+            each p in [['todo', 'My to-do', 'What is assigned to me, what I can pick up, what I did', '/dashboard'], ['start', 'Start a process', 'What I may start', '/owf/start/<process>'], ['task', 'Task', 'One task, with its form', '/owf/task/<id>'], ['case', 'Case', 'One case: where it is, its history, its diagram', '/owf/instance/<id>'], ['notifications', 'Notifications', 'What I have been told', '/dashboard/notifications'], ['performance', 'Performance', 'How long work takes, by process (managers)', '/dashboard/performance']]
+              tr
+                td: input.owf-page(type='checkbox', value=p[0], data-line=`${p[1]} (${p[3]})`, checked=['todo', 'task', 'case'].includes(p[0]))
+                td
+                  b= p[1]
+                  div.text-muted= p[2]
+                td: code= p[3]
           .input-group(style="margin: 8px 0")
-            textarea#ai-prompt.form-control(rows="6", style="font-family: monospace; font-size: 13px", data-head=`Using ${url}\nUse curl only, not a browser, and only its API.\n\n`)
+            textarea#ai-integrate.form-control(rows="7", readonly, style="font-family: monospace; font-size: 13px")= integrate.services
+            span.input-group-btn(style="vertical-align: top")
+              button.btn.btn-default(type="button", data-copy="#ai-integrate") Copy
+          p.text-muted It reads the guide and app-contract.json: save the models and roles in the contract first.
+          script.
+            var INTEGRATE = !{JSON.stringify({ services: integrate.services, screens: integrate.screens, both: integrate.both }).replace(/</g, '\\u003c')};
+            function pickIntegrate() {
+              var s = document.getElementById('want-services').checked, u = document.getElementById('want-screens').checked;
+              var o = document.getElementById('want-owf-pages').checked;
+              var text = s && u ? INTEGRATE.both : u ? INTEGRATE.screens : s ? INTEGRATE.services : '';
+              var pages = Array.prototype.slice.call(document.querySelectorAll('.owf-page:checked')).map(function (c) { return '- ' + c.dataset.line; });
+              if (o && pages.length) text = (text ? text + '\n' : '') + 'Link to these OWF pages from the application\'s own menu and screens, the person signed in as they are in the application (the guide says how):\n' + pages.join('\n');
+              document.getElementById('ai-integrate').value = text || 'Tick what to build.';
+            }
+            document.querySelectorAll('.ai-integrate-options input, .owf-page').forEach(function (c) { c.addEventListener('change', pickIntegrate); });
+            pickIntegrate();
+
+      //- ---- Install: another environment, from the guides; an administrator's link reads this server's settings
+      if section === 'install'
+        h3 Set up another environment
+        .input-group(style="margin: 8px 0")
+          textarea#ai-install.form-control(rows="6", style="font-family: monospace; font-size: 13px")= `Read ${DOCS}setup/ and ${DOCS}environments/.\nSet up OWF for the <test or production> environment in <folder>.\nTake this project as it is: its models, policies, app-contract.json and app-config.json.\nWrite a new .env for that environment, with new keys: never this one's.\nThen start it, sign in, and tell me what is left to set.`
+          span.input-group-btn(style="vertical-align: top")
+            button.btn.btn-default(type="button", data-copy="#ai-install") Copy
+        if url
+          h3 Check this server
+          p.text-muted With this link, the agent reads this server's settings (secrets hidden) to advise you. It changes nothing.
+
+      //- ---- the link, at the section's level, for every section but Integrate's prompt (which works in the folders)
+      if url
+        .panel.panel-default
+          .panel-body
+            h4(style="margin-top:0") Your link
+            .input-group
+              input#ai-link.form-control(type="text", readonly, value=url, aria-label="Your link for an AI agent", style="font-family: monospace")
+              span.input-group-btn
+                button.btn.btn-primary(type="button", data-copy="#ai-link") Copy
+            p.text-muted(style="margin-top:10px")
+              | It acts as #[strong= userName]
+              if groups.length
+                |  (#{groups.join(', ')})
+              | , at the #[strong= level] level. It works until #[strong#ai-expires(data-at=expiresAt)= expiresAt]
+              | (#{minutes} minutes), or until you sign out.
+              if section === 'integrate'
+                |  Optional here: with it the agent can check this server's contract and settings as it works.
+
+        if examples.length && section !== 'integrate'
+          h4 Give it the link with what you want done
+          .input-group(style="margin: 8px 0")
+            textarea#ai-prompt.form-control(rows="6", style="font-family: monospace; font-size: 13px", data-head=head)
               | Using #{url}
               | Use curl only, not a browser, and only its API.
               |
@@ -55,27 +140,25 @@ block content
             span.input-group-btn(style="vertical-align: top")
               button.btn.btn-default(type="button", data-copy="#ai-prompt") Copy
           if examples.length > 1
-            p.text-muted(style="margin: 6px 0 4px") More examples at this level: pick one, change it as you need, then copy.
+            p.text-muted(style="margin: 6px 0 4px") More examples: pick one, change it as you need, then copy.
             ul.ai-examples(style="padding-left: 18px")
               each example, i in examples
                 li
-                  a.ai-example(href="#", data-prompt=example, class=i === 0 ? 'active' : undefined)= example
-        li
-          | The agent reads the link first: it says what it may do and how to use this site's API.
+                  a.ai-example(href="#", data-target="#ai-prompt", data-prompt=example, class=i === 0 ? 'active' : undefined)= example
 
-      h3 Good to know
-      ul
-        li The agent can do only what you may, and only what the link's level allows: anything else is refused.
-        li Keep the link to yourself: whoever has it acts as you, at its level, until it expires.
-        li
-          | The agent must use curl and the site's API: not a browser. The link tells it so. Use an agent that
-          | runs commands (Codex, Claude Code); a chat that only browses pages can not.
-        li To see what an agent did, open what it made: a model and its test runs, an instance and its Rationale.
+        h3 Good to know
+        ul
+          li The agent can do only what you may, and only what the link's level allows: anything else is refused.
+          li Keep the link to yourself: whoever has it acts as you, at its level, until it expires.
+          li
+            | The agent uses curl and the site's API, not a browser; the link tells it so. Use an agent that runs commands
+            | (Codex, Claude Code): a chat that only browses pages can not.
+          li To see what an agent did, open what it made: a model and its test runs, an instance and its Rationale.
 
-    form(method="post", action="/ai/revoke", style="margin-top: 24px")
-      input(type="hidden", name="_csrf", value=_csrf)
-      button.btn.btn-default(type="submit") Revoke all my links
-      span.text-muted(style="margin-left: 10px") Stops every link you got here, now. Signing out does too.
+        form(method="post", action="/ai/revoke", style="margin-top: 24px")
+          input(type="hidden", name="_csrf", value=_csrf)
+          button.btn.btn-default(type="submit") Revoke all my links
+          span.text-muted(style="margin-left: 10px") Stops every link you got here, now. Signing out does too.
 
   script.
     document.querySelectorAll('[data-copy]').forEach(function (button) {
@@ -91,9 +174,9 @@ block content
     document.querySelectorAll('.ai-example').forEach(function (link) {
       link.addEventListener('click', function (event) {
         event.preventDefault();
-        var box = document.getElementById('ai-prompt');
-        box.value = box.dataset.head + link.dataset.prompt;
-        document.querySelectorAll('.ai-example.active').forEach(function (a) { a.classList.remove('active'); });
+        var box = document.querySelector(link.dataset.target || '#ai-prompt');
+        box.value = (box.dataset.head || '') + link.dataset.prompt;
+        link.closest('ul').querySelectorAll('.ai-example.active').forEach(function (a) { a.classList.remove('active'); });
         link.classList.add('active');
         box.focus();
       });

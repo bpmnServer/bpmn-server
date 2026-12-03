@@ -1,7 +1,7 @@
 {
   "name": "labels",
   "title": "Labels",
-  "brief": "Names for cases and tasks, taken from their data.",
+  "brief": "Names for cases and tasks.",
   "description": "What each case and task is called (owf:label, owf:endLabel): its text from the case's data, and its values as the lists' columns.",
   "docs": "add-ons/labels/",
   "attributes": [

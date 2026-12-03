@@ -27,22 +27,28 @@ test('administrators and designers open it, with every area: the server\'s, then
         const res = await who.get('/dashboard/settings');
         assert.equal(res.status, 200, why(res));
         // the overview: a card for each point, saying what it has in a few words, and linking to its page
-        for (const id of ['contract', 'roles', 'application', 'connectors', 'api', 'models'])
+        for (const id of ['contract', 'roles', 'application', 'connectors', 'api', 'environment', 'database', 'secure', 'keys', 'runs', 'email'])
             assert.ok(res.text.includes(`<a class="integration-card" href="/dashboard/settings/${id}" id="${id}">`), `${who.userName} sees ${id}`);
         // an add-on's card: whether it is on (read only), its title linking to its area, where it is turned on or off;
         // Extended Forms is part of Model Options, and AI Agents an add-on
-        for (const id of ['policies', 'labels', 'modeling', 'ai'])
+        for (const id of ['policies', 'modeling', 'ai'])
             assert.match(res.text, new RegExp(`<div class="integration-card" id="${id}" data-addon="${id}"><h2><span class="integration-state is-on"[^>]*>●</span><a href="/dashboard/settings/${id}">`), `${who.userName} sees ${id}`);
         assert.ok(!res.text.includes('data-addon="forms"'), 'Extended Forms: no card of its own');
-        // by subject: each group its areas and the add-ons that go with them (routes/integration.ts, SETTINGS_GROUPS)
+        assert.ok(!res.text.includes('id="models"') && !res.text.includes('data-addon="labels"'), 'Models and forms, and Labels: on Model Options');
+        // two groups (routes/integration.ts, SETTINGS_GROUPS): the project's, the same in every environment, with the add-ons;
+        // then this environment's, this server only (.env)
         const group = id => res.text.split(`<h2 class="integration-group" id="${id}">`)[1]?.split('<h2 class="integration-group"')[0] ?? '';
         const ids = html => [...html.matchAll(/class="integration-card"[^>]* id="([^"]+)"/g)].map(m => m[1]);
-        assert.deepEqual(ids(group('group-application')), ['contract', 'application', 'connectors', 'api', 'messaging', 'endpoints', 'itemsync']);
-        // the server's own Security area (id="secure") and the Policies add-on (allow and deny, the security tables) together
-        assert.deepEqual(ids(group('group-access')), ['roles', 'secure', 'policies']);
-        assert.deepEqual(ids(group('group-modeling')), ['models', 'modeling', 'labels', 'ai']);
-        assert.ok(res.text.includes('<h2 class="integration-group" id="group-access">Resources and access</h2>'));
-        assert.ok(group('group-access').includes('<a href="/dashboard/settings/policies">Policies</a><span class="integration-tag">add-on</span>'), 'an add-on says so');
+        const project = ids(group('group-project'));
+        assert.deepEqual(project.slice(0, 4), ['contract', 'application', 'connectors', 'roles']);
+        // Models and forms, and Labels: on the Model Options page, no card of their own
+        assert.deepEqual([...project.slice(4)].sort(), ['ai', 'endpoints', 'itemsync', 'messaging', 'modeling', 'policies']);
+        // your application's account (API_SERVICE_USER_*) is this environment's
+        assert.deepEqual(ids(group('group-environment')), ['environment', 'database', 'secure', 'keys', 'api', 'runs', 'email']);
+        assert.ok(res.text.indexOf('id="group-project"') < res.text.indexOf('id="group-environment"'), 'the project first');
+        assert.match(res.text, /<h2 class="integration-group" id="group-project">Project<\/h2>/);
+        assert.match(res.text, /<h2 class="integration-group" id="group-environment">This environment(: \w+)?<\/h2>/);
+        assert.ok(group('group-project').includes('<a href="/dashboard/settings/policies">Policies</a><span class="integration-tag">add-on</span>'), 'an add-on says so');
         // a card says what its area is, in a few words; what it has is on its page (the delegate's name: below)
         assert.doesNotMatch(res.text, /data-setting=/, 'no settings on the overview');
         assert.ok(!res.text.includes(API_KEY), 'the service key is not shown');
@@ -50,7 +56,9 @@ test('administrators and designers open it, with every area: the server\'s, then
         const app = await who.get('/dashboard/settings/application');
         assert.equal(app.status, 200, why(app));
         assert.match(app.text, /<code>(TestDelegate|AppDelegate)<\/code>/);
-        assert.match(app.text, /data-setting="APP_ENV"[\s\S]*<summary>More settings \(1\)<\/summary>[\s\S]*data-setting="APP_ENV_LABEL"/);
+        assert.doesNotMatch(app.text, /data-setting="APP_ENV"/, "the environment is this environment's area");
+        const env = await who.get('/dashboard/settings/environment');
+        assert.match(env.text, /data-setting="APP_ENV"[\s\S]*<summary>More settings \(\d+\)<\/summary>[\s\S]*data-setting="APP_ENV_LABEL"/);
         assert.ok(!(await who.get('/dashboard/settings/secure')).text.includes(API_KEY), 'the service key is not shown');
     }
     // the menu has it for both; the page's address before 3.7.5 leads to it
@@ -62,7 +70,7 @@ test('administrators and designers open it, with every area: the server\'s, then
 
 test('a designer changes the design-side settings; they go to .env, applied on restart', async () => {
     await designer.get('/dashboard/settings');      // the page first, as a browser: its form's CSRF token
-    const res = await designer.post('/dashboard/settings/models', { FORM_RULES: 'false' });
+    const res = await designer.post('/dashboard/settings/models', { FORM_RULES: 'false' });   // on the Model Options page
     assert.equal(res.status, 302, why(res));
     assert.match(messageOf(res), /Saved to \.env: FORM_RULES\. It applies when the server restarts/);
     // the Model History add-on's own setting, in its area
@@ -75,32 +83,37 @@ test('a designer changes the design-side settings; they go to .env, applied on r
     assert.ok(fs.readFileSync(web.envFile + '.bak', 'utf8').includes('FORM_RULES=false'), 'the one before is kept');
     assert.equal(process.env.FORM_RULES, undefined, 'the running server is unchanged until it restarts');
     assert.equal(new URL(res.location, web.base).pathname, '/dashboard/settings/models', 'back to its page');
-    const page = (await designer.get('/dashboard/settings/models')).text;
+    // its page before 3.8 is Model Options' section, Forms and checks
+    const moved = await designer.get('/dashboard/settings/models');
+    assert.equal(moved.status, 302);
+    assert.match(moved.location, /^\/dashboard\/settings\/modeling/);
+    const page = (await designer.get('/dashboard/settings/modeling')).text;
     assert.match(page, /data-setting="FORM_RULES"[\s\S]*?restart to apply/);
 });
 
 test('a designer may not change an administrator\'s setting, even by posting it', async () => {
     const before = envText();
-    const res = await designer.post('/dashboard/settings/secure', { SCRIPT_SANDBOX: 'true' });
+    const res = await designer.post('/dashboard/settings/runs', { SCRIPT_SANDBOX: 'true' });
     assert.match(messageOf(res), /Nothing saved\. .*SCRIPT_SANDBOX.*not changed here/);
     assert.equal(envText(), before);
     assert.equal((await staff.post('/dashboard/settings/models', { FORM_RULES: 'true' })).status, 403);
 });
 
 test('an administrator: values checked against the schema; a secret generated, never shown; the environment\'s left alone', async () => {
-    let res = await admin.post('/dashboard/settings/secure', { API_RATE_LIMIT: 'lots' });
+    let res = await admin.post('/dashboard/settings/keys', { API_RATE_LIMIT: 'lots' });
     assert.match(messageOf(res), /Nothing saved\. .*API_RATE_LIMIT.*a number/);
 
-    res = await admin.post('/dashboard/settings/connectors', { 'generate:SECRETS_KEY': 'on' });
+    res = await admin.post('/dashboard/settings/keys', { 'generate:SECRETS_KEY': 'on' });
     assert.match(messageOf(res), /Saved to \.env: SECRETS_KEY/);
     const key = envText().match(/^SECRETS_KEY=([0-9a-f]+)$/m)?.[1];
     assert.equal(key?.length, 48, envText());
-    assert.ok(!(await admin.get('/dashboard/settings/connectors')).text.includes(key), 'the new key is not shown');
+    assert.ok(!(await admin.get('/dashboard/settings/keys')).text.includes(key), 'the new key is not shown');
 
     // API_KEY is the environment's here (not in .env): shown as set, not changed
-    const page = (await admin.get('/dashboard/settings/secure')).text;
+    const page = (await admin.get('/dashboard/settings/keys')).text;
     assert.match(page, /data-setting="API_KEY"[\s\S]*?set outside \.env/);
-    res = await admin.post('/dashboard/settings/secure', { API_KEY: 'another-key-of-at-least-24-chars' });
+    assert.ok(!page.includes(API_KEY), 'the service key is not shown');
+    res = await admin.post('/dashboard/settings/keys', { API_KEY: 'another-key-of-at-least-24-chars' });
     assert.match(messageOf(res), /Nothing saved\. .*API_KEY.*not changed here/);
     assert.doesNotMatch(envText(), /^API_KEY=/m);
 
@@ -108,7 +121,7 @@ test('an administrator: values checked against the schema; a secret generated, n
     assert.equal((await admin.get('/dashboard/settings/nowhere')).status, 404);
 });
 
-const cardOf = (page, name) => page.split(`data-addon="${name}">`)[1].split('Set up')[0];
+const cardOf = (page, name) => page.split(`data-addon="${name}">`)[1].split('Open →')[0];
 
 test('the add-ons: each card says on or off; an administrator turns one off on its page, saved to app-config.json', async () => {
     const area = async (who = admin) => (await who.get('/dashboard/settings/policies')).text;
@@ -144,22 +157,31 @@ test('each add-on its own area: its manifest\'s settings, on or off, what it has
     await admin.get('/dashboard/settings');
     const policies = await admin.get('/dashboard/settings/policies');
     assert.equal(policies.status, 200, why(policies));
-    for (const name of ['NOTIFICATIONS', 'EMAIL_ENABLE', 'SECURITY_POLICY', 'RULES_POLL_SECONDS', 'HUNG_AFTER_MINUTES'])
+    for (const name of ['NOTIFICATIONS', 'RULES_POLL_SECONDS', 'HUNG_AFTER_MINUTES'])
         assert.ok(policies.text.includes(`data-setting="${name}"`), `the Policies add-on's ${name}`);
+    // email is this environment's (Email); SECURITY_POLICY is no longer offered (it still works in .env)
+    for (const name of ['EMAIL_ENABLE', 'SECURITY_POLICY'])
+        assert.ok(!policies.text.includes(`data-setting="${name}"`), `not on Policies: ${name}`);
+    assert.ok((await admin.get('/dashboard/settings/email')).text.includes('data-setting="EMAIL_ENABLE"'), 'email: its own area');
     assert.match(policies.text, />on</);
-    assert.match(policies.text, /<dt>Policies<\/dt>/, 'its policies');
-    assert.match(policies.text, /<dt>Delivered by<\/dt>/, 'and the notifications they send');
+    // the policies are Design's: a link there, not a list
+    assert.ok(policies.text.includes('href="/dashboard/design#policies"'), 'its policies: in Design');
+    assert.doesNotMatch(policies.text, /<dt>Policies<\/dt>/, 'no list of them here');
+    // how the notifications go out: the delegate's notify, or kept
+    assert.match(policies.text, /<h3>Notifications<\/h3>[\s\S]*?class="dash-badge[^"]*">(sent|kept)</);
     assert.ok(!(await admin.get('/dashboard/settings/application')).text.includes('data-setting="NOTIFICATIONS"'), 'not the server\'s');
     const res = await admin.post('/dashboard/settings/policies', { NOTIFICATIONS: 'record' });
     assert.match(messageOf(res), /Saved to \.env: NOTIFICATIONS\./);
     assert.match(envText(), /^NOTIFICATIONS=record$/m);
     // its doc page, in a new tab: on its area and its card
     assert.match(policies.text, /<a class="integration-docs" href="https:\/\/bpmnserver\.github\.io\/bpmn-server\/add-ons\/policies\/" target="_blank" rel="noopener">/);
-    assert.match(cardOf((await admin.get('/dashboard/settings')).text, 'labels'), /href="https:\/\/bpmnserver\.github\.io\/bpmn-server\/add-ons\/labels\/" target="_blank"/);
+    assert.match(cardOf((await admin.get('/dashboard/settings')).text, 'modeling'), /href="https:\/\/bpmnserver\.github\.io\/bpmn-server\/add-ons\/[\w-]+\/" target="_blank"/);
     // its card says what it is in a few words, before the models using it
-    assert.match(cardOf((await admin.get('/dashboard/settings')).text, 'policies'), /<p class="integration-brief">Who does each task, by when, who is told, and who may see what\.<\/p>/);
-    // an add-on with no settings of its own still has its area
-    assert.match((await admin.get('/dashboard/settings/labels')).text, /No settings of its own/);
+    assert.match(cardOf((await admin.get('/dashboard/settings')).text, 'policies'), /<p class="integration-brief">Who does each task, by when, and who is told\.<\/p>/);
+    // Labels: a section of Model Options, its page before 3.8 leads there
+    const labels = await admin.get('/dashboard/settings/labels');
+    assert.equal(labels.status, 302);
+    assert.match(labels.location, /^\/dashboard\/settings\/modeling/);
     // what were areas of their own before: Policies' now
     for (const [was, now] of [['notifications', 'policies'], ['assignment', 'policies'], ['notification', 'policies'], ['security', 'policies'], ['forms', 'modeling']]) {
         const old = await admin.get('/dashboard/settings/' + was);
@@ -168,35 +190,38 @@ test('each add-on its own area: its manifest\'s settings, on or off, what it has
     }
 });
 
-// The Security area (docs/design/security-profiles.md, the brief's four sections): the settings that were spread over
-// the other areas or were only in .env, and the effective configuration said in plain words.
-test('the Security area: the three questions, with a warning for a combination that is not safe', async () => {
-    const page = (await admin.get('/dashboard/settings/secure')).text;
-    // who may reach it, what each may do, the credentials that are not people, what a model may run
-    for (const name of ['SESSION_SECRET', 'DISABLE_SIGNUP', 'API_KEY', 'AI_ACCESS', 'SCRIPT_SANDBOX',
-        'TIMERS', 'DEMO_MODE'])
-        assert.ok(page.includes(`data-setting="${name}"`), `${name} is on the Security page`);
+// This environment's areas (docs/design/configuration-inventory.md §8): sign-in, keys, what runs here; the settings that
+// decide a permission for everyone are not offered, and the overview says the effective configuration in plain words.
+test('this environment: sign-in, keys and what runs here, each its area, with a warning for a combination that is not safe', async () => {
+    const has = async (area, names) => {
+        const page = (await admin.get('/dashboard/settings/' + area)).text;
+        for (const name of names) assert.ok(page.includes(`data-setting="${name}"`), `${name} is on ${area}`);
+        return page;
+    };
+    const secure = await has('secure', ['SESSION_SECRET', 'DISABLE_SIGNUP', 'AI_ACCESS']);
+    await has('keys', ['API_KEY', 'SECRETS_KEY', 'API_RATE_LIMIT']);
+    await has('runs', ['SCRIPT_SANDBOX', 'TIMERS', 'DEMO_MODE']);
     // what a role is allowed to do is the table's, and these decide it for everyone: not offered as settings here
     for (const name of ['DISABLE_ADMIN', 'DISABLE_DESIGN', 'READ_ONLY', 'ENFORCE_SECURITY',
         'REQUIRE_AUTHENTICATION', 'ALLOW_INSECURE_NO_AUTH', 'SECURITY_POLICY'])
-        assert.ok(!page.includes(`data-setting="${name}"`), `${name} is not offered here`);
-    // and they are no longer on the areas they were spread over
+        assert.ok(!secure.includes(`data-setting="${name}"`), `${name} is not offered here`);
+    // and they are not on the project's areas
     const models = (await admin.get('/dashboard/settings/models')).text;
-    assert.ok(!models.includes('data-setting="SCRIPT_SANDBOX"'), "what a model may run is the Security area's");
+    assert.ok(!models.includes('data-setting="SCRIPT_SANDBOX"'), "what a model may run is this environment's");
     const application = (await admin.get('/dashboard/settings/application')).text;
-    assert.ok(!application.includes('data-setting="READ_ONLY"'), "what people may do is the Security area's");
+    assert.ok(!application.includes('data-setting="READ_ONLY"'));
 
     // the overview's summary: this server signs people in, so it is not the open one
     const overview = (await admin.get('/dashboard/settings')).text;
     const at = overview.indexOf('id="secure"');
     const card = overview.slice(at, at + 900);
-    assert.match(card, /Sign-in required/, 'it says who may reach it');
+    assert.match(card, /Sign-in: required/, 'it says who may reach it');
     assert.doesNotMatch(card, /anyone reaching this server administers it/, 'no warning: sign-in is required here');
 });
 
 // What each role may do, on the Security area (routes/integration.ts, rolePermissions): the server's own groups, the
 // application's roles, and the restrictions that take a right from everyone.
-test('the Security area lists what each role may do, and what a restriction takes from everyone', async () => {
+test('Roles and permissions lists what each role may do, and what a restriction takes from everyone', async () => {
     const { rolePermissions } = await import('bpmn-web');
 
     // as this server runs: sign-in required, nothing disabled
@@ -245,8 +270,9 @@ test('the Security area lists what each role may do, and what a restriction take
         process.env.REQUIRE_AUTHENTICATION = was.q ?? '';
     }
 
-    // and the page draws it
-    const page = (await admin.get('/dashboard/settings/secure')).text;
+    // and Roles and permissions draws it; Sign-in and security does not
+    assert.doesNotMatch((await admin.get('/dashboard/settings/secure')).text, /What each role is allowed to do/);
+    const page = (await admin.get('/dashboard/settings/roles')).text;
     assert.match(page, /What each role is allowed to do/);
     // the server's own rows, then this application's; a checkbox where the row may be changed
     for (const row of ['PUBLIC', 'User', 'SYSTEM', 'Employee', 'Manager'])
@@ -259,8 +285,8 @@ test('the Security area lists what each role may do, and what a restriction take
 });
 
 // Saving the table: every tick is kept, the server's own rows included, and the page cannot lock its administrator out.
-test('the Security table saves every row, and refuses to leave nobody an administrator', async () => {
-    const page = (await admin.get('/dashboard/settings/secure')).text;
+test('the permissions table saves every row, and refuses to leave nobody an administrator', async () => {
+    const page = (await admin.get('/dashboard/settings/roles')).text;
     const csrf = /name="_csrf" value="([^"]+)"/.exec(page)[1];
     const post = (form) => admin.post('/dashboard/settings/secure/permissions', { _csrf: csrf, ...form });
     const rolesOf = () => {
@@ -284,5 +310,6 @@ test('the Security table saves every row, and refuses to leave nobody an adminis
     const before = JSON.stringify(rolesOf());
     const refused = await post({ 'may:Manager:user': 'on' });
     assert.match(decodeURIComponent(refused.location), /at least one role must be an administrator/);
+    assert.match(refused.location, /^\/dashboard\/settings\/roles\?/, 'back to Roles and permissions, where the table is');
     assert.equal(JSON.stringify(rolesOf()), before, 'nothing was written');
 });
