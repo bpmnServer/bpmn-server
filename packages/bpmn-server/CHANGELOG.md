@@ -9,6 +9,10 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **A Camunda job type is its service's name** (`ServiceTask.jobType`): a service task with only Camunda 8's
+  `zeebe:taskDefinition type` (or Camunda 7's external `camunda:topic`) runs the application's service of that name, and a
+  test stubs it by that name (`@stub service:<type>`); the model stays as Camunda wrote it. One the site lacks is reported
+  as `service-not-found`, saying the job type is the service's name.
 - **Camunda 8's FEEL conditions** (`feelExpression`, engine/Expressions.ts): a condition that starts with `=` and names no
   language is FEEL, as Camunda 8 writes it (`=legalApproved and financeApproved`); the engine runs it, the sandbox too, and
   the check reads it as FEEL, where it was refused as JUEL (`expression-juel`). With language="feel" the `=` is taken off too.

@@ -365,7 +365,7 @@ features:
   - id: verify-model
     area: modeling
     name: "Model verification"
-    what: "Checks a model without running it (structure, gateways, scripts, services, connectors, decisions). Its conditions' syntax is checked even when a reference does not resolve and the model can not be loaded. A service task bound to nothing is told what to bind: the Camunda worker it came with, the site's services, a connector, and a stub in its tests. Through API v3 the check is the editor's Problems: with the editor's modeling rules (bpmnlint/<rule>) and the team's changes."
+    what: "Checks a model without running it (structure, gateways, scripts, services, connectors, decisions). Its conditions' syntax is checked even when a reference does not resolve and the model can not be loaded. A Camunda job type (zeebe:taskDefinition type, an external topic) is its service's name. A service task bound to nothing is told what to bind: the Camunda worker it came with, the site's services, a connector, and a stub in its tests. Through API v3 the check is the editor's Problems: with the editor's modeling rules (bpmnlint/<rule>) and the team's changes."
     docs: [docs/docs/verify.md]
     code: [packages/bpmn-server/src/elements/verifyModel.ts]
     tests: [packages/bpmn-server/test/verify-model.test.mjs, packages/bpmn-server/test/verify-application.test.mjs, apps/testSampleApp/test/web/no-engine.test.mjs]

@@ -57,7 +57,18 @@ class ServiceTask extends Node {
         else if (this.def.delegateExpression) {
             return this.def.delegateExpression;
         }
-
+        // a model from Camunda names a job for its workers: the job's type is the service's name
+        // (docs/design/model-metadata-and-camunda-jobs.md, 2), so the application's service of that name runs, and a test stubs it
+        return this.jobType;
+    }
+    /** The job a model from Camunda names: Camunda 8's zeebe:taskDefinition type, or Camunda 7's external topic. */
+    get jobType(): string | undefined {
+        const values = this.def.extensionElements?.values ?? [];
+        const zeebe = values.find(v => /(^|:)taskDefinition$/i.test(String(v.$type ?? '')));
+        const type = zeebe && (zeebe.type ?? zeebe.$attrs?.type);
+        if (typeof type === 'string' && type.trim()) return type.trim();
+        const topic = this.def.$attrs?.['camunda:topic'] ?? this.def.topic;
+        return typeof topic === 'string' && topic.trim() ? topic.trim() : undefined;
     }
     /** The task's camunda:connector, when it calls a connector instead of a service. */
     get connector(): ConnectorBehaviour | undefined {

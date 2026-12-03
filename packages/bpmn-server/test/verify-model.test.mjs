@@ -280,8 +280,25 @@ test("a service task bound to nothing: what to bind it to (Camunda's worker, thi
     <bpmn:sequenceFlow id="f3" sourceRef="plain" targetRef="named" /><bpmn:sequenceFlow id="f4" sourceRef="named" targetRef="e" />`);
   const result = await verifyModel(source, server, 'bindings');
   const of = id => result.issues.find(i => i.elementId === id && /^service-not-/.test(i.code))?.message ?? '';
-  assert.match(of('zeebe'), /worker 'docusignSend'; this site has a service 'docusignSend': name it/);
+  // a Camunda job type is its service's name: the site has docusignSend, so the task is bound, and nothing is said
+  assert.equal(of('zeebe'), '', 'bound by its job type');
   assert.match(of('plain'), /Name one of this site's services \(implementation="<name>": sendForSignature, docusignSend\), or call a connector/);
   assert.match(of('plain'), /stub it \(@stub service:<name>\); keep the service task rather than a script/);
   assert.match(of('named'), /'archiveContract' is not provided.*@stub service:archiveContract/);
+});
+
+test("a Camunda job type is its service's name: the application's service of that name runs; one the site lacks is reported", async () => {
+  const called = [];
+  const { server, dir } = await makeServer({ services: { 'docusign-send'(input) { called.push(input); return { envelopeId: 'E-1' }; } } });
+  const zeebe = type => `<bpmn:serviceTask id="sign"><bpmn:extensionElements><zeebe:taskDefinition xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" type="${type}" /></bpmn:extensionElements></bpmn:serviceTask>`;
+  const source = type => model(`<bpmn:startEvent id="s" />${zeebe(type)}<bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="sign" /><bpmn:sequenceFlow id="f2" sourceRef="sign" targetRef="e" />`);
+  fs.writeFileSync(`${dir}camunda-job.bpmn`, source('docusign-send'));
+  await server.definitions.rebuild();
+  const { instance } = await server.engine.start('camunda-job', { amount: 5 });
+  assert.equal(instance.status, 'end');
+  assert.equal(called.length, 1, 'the service named by the job type ran');
+  const missing = (await verifyModel(source('erp-create-po'), server, 'missing')).issues.find(i => i.elementId === 'sign');
+  assert.equal(missing?.code, 'service-not-found');
+  assert.match(missing.message, /job type 'erp-create-po', which is its service's name.*@stub service:erp-create-po/);
 });

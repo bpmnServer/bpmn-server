@@ -1,6 +1,6 @@
 # A model's own record, and Camunda's jobs
 
-**Status:** proposed 2026-12-03; agreed in discussion, not built.
+**Status:** proposed 2026-12-03; agreed in discussion. Built: 2.1, the job type as the service's name (2026-12-03).
 
 Two things a model brought in from elsewhere needs: a record of what it is and where it came from, kept in the model;
 and its service tasks, written for Camunda's job workers, running in OWF without being rewritten.

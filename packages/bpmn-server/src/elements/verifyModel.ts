@@ -884,7 +884,9 @@ class ModelVerifier {
             : [];
         const same = worker && names.find(name => name.toLowerCase() === String(worker).toLowerCase());
         const parts = [];
-        if (worker && !named)
+        if (worker && named === worker)
+            parts.push(`It came from Camunda with the job type '${worker}', which is its service's name: provide a service of that name, or name another.`);
+        else if (worker && !named)
             parts.push(`It came from Camunda with the worker '${worker}'${same ? `; this site has a service '${same}': name it (implementation="${same}")` : ''}.`);
         if (!same)
             parts.push(names.length
