@@ -39,7 +39,7 @@ and here
   the delegate's `sendEmail` go through one mailer; with no `SMTP_HOST`, Gmail as before.
 ### Fixed
 - **The menu on a phone:** the menu bar folds away on a narrow screen, and there was no button to open it; the bar now
-  has one (☰). **The sign-in page with sign-in off** (`REQUIRE_AUTHENTICATION=false`) sends to the Workbench, instead of a
+  has one (☰), and the menu opens below the logo, one item a line. **The sign-in page with sign-in off** (`REQUIRE_AUTHENTICATION=false`) sends to the Workbench, instead of a
   form with nothing to sign in to (an old bookmark).
 - The descriptions of `API_SERVICE_USER_NAME` and `API_SERVICE_USER_GROUPS` were swapped.
 - Saving the roles' permissions came back to the Security page, which no longer shows them: it returns to Roles.

@@ -46,3 +46,11 @@ tr.color-2 { background-color: #f4f4f5;}
     background: #f9f9f9;
     border-radius: 5px;
 }
+
+/* the menu on a phone (base.pug's button opens it): below the logo and its button, one item a line */
+@media (max-width: 767px) {
+    .navbar-header::after { content: ""; display: table; clear: both; }
+    .navbar-collapse { clear: both; }
+    .navbar-nav.app-menu { margin: 0 -15px; }
+    .navbar-nav.app-menu > li > a { padding: 10px 20px; }
+}
