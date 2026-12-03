@@ -16,6 +16,8 @@ import Login from './pages/Login';
 import Welcome from './pages/Welcome';
 import Account from './pages/Account';
 import Users from './pages/Users';
+import Analytics from './pages/Analytics';
+import { mayOpenAnalytics } from './analytics';
 import { AuthProvider, RequireUser, useAuth, isHrAdmin, mayOpenWorkflow } from './auth';
 
 /**
@@ -27,6 +29,12 @@ function WorkflowPage() {
   const location = useLocation();
   if (!may.known) return null;
   return mayOpenWorkflow(location.pathname + location.search, may) ? <Workflow /> : <Navigate to="/workflow/dashboard" replace />;
+}
+
+/** HR Administrators and Managers: Analytics. */
+function AnalyticsOnly({ children }) {
+  const { user } = useAuth();
+  return mayOpenAnalytics(user) ? children : <Navigate to="/" replace />;
 }
 
 /** HR Administrators only. */
@@ -56,6 +64,7 @@ export default function App() {
                 <Route path="/forms/assignment" element={<AssignmentForm />} />
                 <Route path="/reviews" element={<Reviews />} />
                 <Route path="/reviews/:id" element={<ReviewDetail />} />
+                <Route path="/analytics" element={<AnalyticsOnly><Analytics /></AnalyticsOnly>} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/users" element={<AdminOnly><Users /></AdminOnly>} />
                 <Route path="/workflow/*" element={<WorkflowPage />} />

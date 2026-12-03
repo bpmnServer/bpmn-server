@@ -15,6 +15,7 @@ Open http://localhost:3100: the demo's home page explains it and lists its accou
 |---|---|
 | `/hr/welcome` | the home page (where `/` and `/hr/` go before signing in); `/hr/login` signs in |
 | `/hr/` | the HR pages: Dashboard, Employees, Performance Reviews, Clients, Projects, Assignments; Users and My Account |
+| `/hr/analytics` | how the workflows are doing, for HR Administrators and Managers (below) |
 | `/hr/workflow/...` | BPMN Server's pages in the HR layout: the Workbench, My Work, Design, Administration, Integration |
 | `/` (signed in) | BPMN Server's pages on their own |
 | `/api/hr/...` | the HR REST API; `/api/hr/openapi.json` describes it |
@@ -40,6 +41,16 @@ Workflow, lists those to you (all of them for an administrator), and a case's pa
 The models (`workflow/processes/`) call the HR API through the connector `hr`, made from `/api/hr/openapi.json` and
 pointed at this server at every start, with the key `HR_SERVICE_KEY`. Assign Employee's assignment shows on the HR
 pages.
+
+## Analytics
+
+**Analytics** (`/hr/analytics`, under Workflow in the sidebar) is the HR application's own page about its workflows,
+for HR Administrators and Managers: the cases, how many are running, how long a case takes from start to done, the cases
+by process, those started each of the last 14 days, the leave requests approved, rejected and open, and the tasks
+waiting, the longest first. It asks BPMN Server's API for the cases this person may see (`/api/v3/instances`, and each
+running or leave case's details for its waiting tasks and its outcome), and counts them itself (`src/analytics.js`,
+tested by `src/analytics.test.mjs`): the workflow server answers cases, the application decides what to count. Test
+runs are not counted.
 
 ## Signing in: the HR application's
 
