@@ -9,6 +9,14 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Camunda 8: script tasks, business rule tasks, job types with dots** (`elements/Tasks.ts`): a script task's
+  `zeebe:script` (a FEEL expression and its `resultVariable`) runs; a business rule task's `zeebe:calledDecision` (`decisionId`,
+  `resultVariable`) evaluates the decision, its result shaped as Camunda 8 shapes it (one output, its value; several, an
+  object; several rules, a list); a service named with dots is first looked up whole (`io.camunda.agenticai:aiagent:1`), then
+  as a path (`hr.recordLeave`), as before. BPMN Kit's Expense Report Approval, Four-Eyes Change Review, Customer KYC
+  Onboarding, Incident Escalation and the AI templates went the wrong way before.
+- **`IAddOnManifest.details`**: an add-on's Settings page in parts (each a heading and a text, a list, a note or code), where
+  one paragraph (`description`) is hard to read. Optional: none, the page shows `description`.
 - **Camunda 8's task extensions are read** (`elements/camunda8.ts`): `zeebe:assignmentDefinition` (assignee,
   candidateGroups, candidateUsers), `zeebe:taskSchedule` (dueDate, followUpDate) and `zeebe:priorityDefinition` (priority),
   as their `camunda:` attributes are, a FEEL value (`=owner`, `=["finance", "cfo"]`) evaluated; and `zeebe:ioMapping`
@@ -76,6 +84,8 @@ and here
 - `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
 
 ### Fixed
+- **A task whose element the model no longer has** no longer fails the task list (`Definition.getNodeInfo`: no form key, not an
+  error). A model changed under its running cases broke everyone's `GET /api/v3/tasks` with 500.
 - **A broken condition in a model that can not be loaded** (verify): a reference that does not resolve kept the
   conditions from being checked, so `data.approved ==` went unreported with the other errors; their syntax is now
   checked from the XML then too (`expression-syntax`, JavaScript or FEEL).

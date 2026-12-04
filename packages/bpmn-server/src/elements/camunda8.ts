@@ -8,6 +8,7 @@
  * - zeebe:priorityDefinition: priority
  * - zeebe:ioMapping: zeebe:input and zeebe:output, each a source (FEEL, `=x`) and a target (elements/behaviours/IOBehaviour.ts)
  * - zeebe:taskDefinition: the job type, the service's name (Tasks.ts, jobType)
+ * - zeebe:script: a script task's FEEL expression and its resultVariable (Tasks.ts, ScriptTask)
  */
 
 /** The Camunda 8 element that holds each attribute of a task. */

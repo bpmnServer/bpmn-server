@@ -385,7 +385,8 @@ references:
         let fields;
         if (ext)
             fields = ext.fields;
-        return { node, fields ,formKey: node.def.formKey };
+        // an element the model no longer has (it changed since the item was made): no form key, not an error
+        return { node, fields ,formKey: node?.def?.formKey };
     }
 
 }

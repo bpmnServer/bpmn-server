@@ -12,7 +12,7 @@ import { EXECUTION_STATUS } from '../interfaces/Enums.js';
 import { Item } from '../engine/Item.js';
 import { ScriptHandler } from '../engine/ScriptHandler.js';
 import { expressionScript, templateParts, evaluateTemplate, feelValue } from '../engine/Expressions.js';
-import { camunda8Attribute } from './camunda8.js';
+import { camunda8Attribute, zeebeExtension } from './camunda8.js';
 import type { IAppDelegate, IServiceProvider } from '../interfaces/common.js';
 
 import { DMNEngine } from '../dmn/DMNEngine.js';
@@ -34,6 +34,19 @@ class ScriptTask extends Node {
             }
             if (ret && ret.bpmnError) {
                 await item.token.processError(ret.bpmnError,item);
+            }
+        }
+        else {
+            // Camunda 8's script task: a FEEL expression and the variable its result goes to
+            // (<zeebe:script expression="=sum(for l in lines return l.amount)" resultVariable="total"/>)
+            const zeebe = zeebeExtension(this.def, 'script');
+            const expression = zeebe && String(zeebe.expression ?? zeebe.$attrs?.expression ?? '').trim();
+            const variable = zeebe && String(zeebe.resultVariable ?? zeebe.$attrs?.resultVariable ?? '').trim();
+            if (expression) {
+                const feel = feelValue(expression) ?? expression;
+                const value = await (item.context.scriptHandler as ScriptHandler).evaluateFeel(item, feel);
+                item.token.log(`script task (FEEL): ${feel}${variable ? ` → ${variable} = ${JSON.stringify(value)}` : ''}`);
+                if (variable) item.data[variable] = value;
             }
         }
         return NODE_ACTION.end;
@@ -158,7 +171,13 @@ class ServiceTask extends Node {
         let method: CallableFunction | undefined;
         // The object the service is a method of: it is called as its method (`this` is it).
         let owner: IServiceProvider | undefined;
-        if (obj && this.serviceName)  {
+        // a name with dots that is one service's (a Camunda job type: io.camunda.agenticai:aiagent:1) is that service;
+        // else each part is a step into the provider (hr.recordLeave)
+        if (obj && this.serviceName && typeof obj[this.serviceName] === 'function') {
+            method = obj[this.serviceName] as CallableFunction;
+            owner = obj;
+        }
+        else if (obj && this.serviceName)  {
             const serviceNamePathPart = this.serviceName.split('.');
             for (var i = 0; i <= serviceNamePathPart.length - 1; i++) {
                 const pathPart = serviceNamePathPart[i];
@@ -212,10 +231,20 @@ class ServiceTask extends Node {
  * with that id. Its inputs are read from the instance data and the task's input parameters (which take precedence);
  * the result is the task's output, saved in the data by output parameters or camunda:resultVariable, shaped by
  * camunda:mapDecisionResult (singleEntry, singleResult, collectEntries or resultList) when that is set.
+ * A model from Camunda 8 names it with zeebe:calledDecision (decisionId, resultVariable), and its result is shaped as
+ * Camunda 8 shapes it: one rule's one output, its value; several outputs, an object; several rules, a list of them.
  */
 class BusinessRuleTask extends ServiceTask {
-    get decisionRef(): string { return camundaAttr(this.def, 'decisionRef'); }
-    get resultVariable(): string { return camundaAttr(this.def, 'resultVariable'); }
+    /** Camunda 8's zeebe:calledDecision, when the model has it. */
+    get calledDecision(): any { return zeebeExtension(this.def, 'calledDecision'); }
+    get decisionRef(): string {
+        const c8 = this.calledDecision;
+        return camundaAttr(this.def, 'decisionRef') || String(c8?.decisionId ?? c8?.$attrs?.decisionId ?? '').trim();
+    }
+    get resultVariable(): string {
+        const c8 = this.calledDecision;
+        return camundaAttr(this.def, 'resultVariable') || String(c8?.resultVariable ?? c8?.$attrs?.resultVariable ?? '').trim();
+    }
     get mapDecisionResult(): string { return camundaAttr(this.def, 'mapDecisionResult'); }
 
     async run(item): Promise<NODE_ACTION> {
@@ -250,6 +279,11 @@ class BusinessRuleTask extends ServiceTask {
             return list.length ? list[0] : null;
         };
         const firstValue = (r) => r && typeof r === 'object' ? Object.values(r)[0] : r;
+        // Camunda 8: an output of its own is its value; several stay an object; several rules, a list
+        if (!this.mapDecisionResult && this.calledDecision && !camundaAttr(this.def, 'decisionRef')) {
+            const shaped = (r) => r && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).length === 1 ? Object.values(r)[0] : r;
+            return Array.isArray(result) ? (result.length === 1 ? shaped(result[0]) : result.map(shaped)) : shaped(result);
+        }
         switch (this.mapDecisionResult) {
             case 'singleEntry': return firstValue(single('singleEntry'));
             case 'singleResult': return single('singleResult');

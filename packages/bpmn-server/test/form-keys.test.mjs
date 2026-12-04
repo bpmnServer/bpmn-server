@@ -77,3 +77,14 @@ test('completing takes any data, not only the fields the model lists (section 5)
   assert.equal(done.instance.data.employeeId, 'e-1', 'and what was there already stays');
   await server.shutdown?.();
 });
+
+// A task whose element the model no longer has (the model changed since the task was made): the task list asks each
+// task's form key, and one such task used to fail everyone's list (Definition.getNodeInfo read the element's def).
+test("an element the model no longer has: no form key, and no error", async () => {
+  const { server } = await serverWithModel();
+  const definition = await server.definitions.load('Leave');
+  const gone = definition.getNodeInfo('Removed');
+  assert.equal(gone.node, undefined);
+  assert.equal(gone.formKey, undefined);
+  await server?.shutdown?.();
+});

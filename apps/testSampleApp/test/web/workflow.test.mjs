@@ -195,7 +195,8 @@ test('an administrator forces a waiting event or receive task; others see no For
   const forces = async (client) => {
     const page = await client.get('/instanceDetails?id=' + id);
     assert.equal(page.status, 200, why(page));
-    return [...page.text.matchAll(/<tr data-element="([^"]+)">[\s\S]*?<\/tr>/g)]
+    // an item's row (its why, folded, is a row of its own after it)
+    return [...page.text.matchAll(/<tr class="item-row" data-element="([^"]+)"[^>]*>[\s\S]*?<\/tr>/g)]
       .filter(([row]) => />Force</.test(row)).map(([, element]) => element).sort();
   };
   assert.deepEqual(await forces(admin), ['event_cancel', 'event_timer', 'task_got_payment']);

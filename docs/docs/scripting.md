@@ -257,6 +257,15 @@ In the editor, a flow's **Language** offers FEEL. The Condition field follows it
 imported from Camunda 8 keeps its conditions as they are. (`==` is JavaScript's, not the mark.) Camunda 7's JUEL,
 `${amount gt 100 and approved}`, is not FEEL: the check says what to write in JavaScript instead.
 
+A Camunda 8 **script task** is a FEEL expression and the variable its result goes to, and runs so:
+`<zeebe:script expression="=sum(for line in expenses return line.amount)" resultVariable="total"/>` sets `total`; a
+name not set yet is `null` (`=if revisions = null then 1 else revisions + 1`). A **business rule task** with
+`<zeebe:calledDecision decisionId="kyc-risk-tier" resultVariable="riskTier"/>` evaluates that decision (a `.dmn.xml` file of
+the models folder), its result shaped as Camunda 8 shapes it: one rule's one output, its value (`"low"`); several outputs, an
+object; several rules, a list. A service task's job type is its service's name, dots and all (`io.camunda.agenticai:aiagent:1`
+is one service; `hr.recordLeave` is still `recordLeave` of `hr` when no service has the whole name). A job's result goes into
+the data through the task's `zeebe:output` mappings, as every BPMN Kit template maps it.
+
 # Conditions that give their value by next
 
 With a language of `JavaScript`, a condition may call `next(error, value)` instead of being an expression: on its own, or in statements. An

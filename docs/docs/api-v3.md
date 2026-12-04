@@ -43,7 +43,7 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [PUT /models/{name}](#put-modelsname) | Create or change a model: checked first (with errors, refused unless force=true); laid out when it has no diagram (design) |
 | [DELETE /models/{name}](#delete-modelsname) | Delete a model (design) |
 | [POST /models/{name}/rename](#post-modelsnamerename) | Rename a model (design) |
-| [POST /models/{name}/verify](#post-modelsnameverify) | Check a model without saving it: the source given, else the saved model |
+| [POST /models/{name}/verify](#post-modelsnameverify) | Check a model without saving it, the source given, else the saved model: as the editor's Problems, bpmn-server's checks and the editor's modeling rules (bpmnlint/&lt;rule>) |
 | [GET /models/{name}/elements/{elementId}](#get-modelsnameelementselementid) | One element: its type, name, documentation, lane, assignment and form |
 | [GET /models/{name}/feature](#get-modelsnamefeature) | The tests of the model: its .feature |
 | [PUT /models/{name}/feature](#put-modelsnamefeature) | Write the tests of the model: a .feature that reads as tests; with base, only over the text it came from (design) |
@@ -509,7 +509,7 @@ Body (JSON, required):
 
 ### POST /models/{name}/verify
 
-Check a model without saving it: the source given, else the saved model.
+Check a model without saving it, the source given, else the saved model: as the editor's Problems, bpmn-server's checks and the editor's modeling rules (bpmnlint/<rule>).
 
 | Parameter | In | Type | Required | Description |
 |---|---|---|---|---|
