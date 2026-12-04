@@ -10,8 +10,9 @@ and here
 ## [Unreleased]
 ### Added
 - **The catalog page, first piece** (`/catalog`, views/catalog.pug): the models read-only, the Workbench's model browser in
-  its catalog view: the list and its search, the diagram, Download; no new model, no editing. Next: documentation, tests,
-  Simulate, history, Run in try, search by keyword.
+  its catalog view: the list and its search, the diagram, Download; the model's documentation and its test scenarios (its
+  `.feature`, each scenario by name) under the diagram; no new model, no editing. Next: Simulate, history, Run in try, search
+  by keyword.
 - **The `owf:` descriptor is a file of its own,** `modeler/src/owf.json` (the editor loads it; the same types, now each with
   its description), published at its namespace, `http://omniworkflow.com/schema/owf/1.0`, by `scripts/owf-schema.mjs`.
 - **API v3's check is the editor's Problems** (`runtime/modelLint.ts`): `POST /models/{name}/verify` and `PUT /models/{name}`

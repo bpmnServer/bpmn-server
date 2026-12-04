@@ -53,3 +53,10 @@
   .models-sidebar select { height: 190px; }
   .models-preview { min-height: 300px; height: 48vh; }
 }
+
+/* the catalog's documentation and test scenarios, under the diagram (views/catalog.pug) */
+.catalog-details { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 16px 20px; border-top: 1px solid #e2e8f0; }
+.catalog-details h4 { margin-top: 0; font-size: 15px; font-weight: 600; }
+.catalog-text { white-space: pre-wrap; color: #334155; }
+.catalog-details pre { max-height: 320px; overflow: auto; font-size: 12px; background: #f8fafc; }
+@media (max-width: 900px) { .catalog-details { grid-template-columns: 1fr; } }

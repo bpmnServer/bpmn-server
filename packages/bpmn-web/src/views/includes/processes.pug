@@ -68,6 +68,17 @@ section.models-workspace(aria-labelledby="models-heading")
               img#svg(alt="Selected BPMN process diagram")
             p Preview unavailable for this model.
         p.models-preview-caption Use the zoom buttons to inspect the diagram here, or select it to open at full size.
+      //- the catalog: what the model is (its process's documentation) and how it is tested (its .feature), read from its files
+      if catalog
+        .catalog-details
+          section.catalog-doc(aria-labelledby="catalog-doc-heading")
+            h4#catalog-doc-heading Documentation
+            p#catalog-doc.catalog-text No documentation.
+          section.catalog-tests(aria-labelledby="catalog-tests-heading")
+            h4#catalog-tests-heading Test scenarios
+            ul#catalog-scenarios
+            pre#catalog-feature(hidden)
+            p#catalog-no-tests No tests.
 
 script.
   (function () {
@@ -104,6 +115,26 @@ script.
       });
     }
 
+    async function showCatalogDetails(name) {
+      const doc = document.getElementById('catalog-doc'), list = document.getElementById('catalog-scenarios');
+      const feature = document.getElementById('catalog-feature'), none = document.getElementById('catalog-no-tests');
+      doc.textContent = 'No documentation.'; list.replaceChildren(); feature.hidden = true; none.hidden = false;
+      if (!name) return;
+      const file = ext => fetch('/model/download/' + encodeURIComponent(name + ext)).then(r => r.ok ? r.text() : null, () => null);
+      const [xml, tests] = await Promise.all([file('.bpmn'), file('.feature')]);
+      if (select.value !== name) return;
+      if (xml) {
+        const model = new DOMParser().parseFromString(xml, 'application/xml');
+        const process = [...model.getElementsByTagNameNS('*', 'process')][0];
+        const text = process && [...process.children].filter(c => c.localName === 'documentation').map(c => c.textContent.trim()).filter(Boolean).join(' ');
+        if (text) doc.textContent = text;
+      }
+      if (tests && /^\s*Feature:/m.test(tests)) {
+        const names = [...tests.matchAll(/^\s*Scenario(?: Outline)?:\s*(.+)$/gm)].map(m => m[1].trim());
+        list.replaceChildren(...names.map(n => Object.assign(document.createElement('li'), { textContent: n })));
+        feature.textContent = tests; feature.hidden = false; none.hidden = true;
+      }
+    }
     function updateSelection() {
       const name = select.value;
       document.getElementById('selected-model-name').textContent = name || 'Select a model';
@@ -111,6 +142,8 @@ script.
         execLink: '/execute/', execInputLink: '/executeInput/',
         modelLink: '/model/edit/', renameLink: '/model/rename/', deleteLink: '/model/delete/'
       };
+      // the catalog: its documentation and its test scenarios, from its files
+      if (document.getElementById('catalog-doc')) showCatalogDetails(name);
       // the catalog's Download: the model's file
       const download = document.getElementById('downloadLink');
       if (download) {
