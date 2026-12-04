@@ -114,10 +114,12 @@ The imports first, so the catalog can go on.
    stored (so `SubProcess_1.approved` still finds `approved`, and a sub-process reads the process's data). Writes go to
    the item's own scope. One helper for scripts, gateway conditions and decision inputs. Changed: two sub-processes
    setting the same name now share it; code reading the stored data directly (`instance.data.SubProcess_1`) finds no such
-   key on new instances: check our tests and samples first. Running instances keep their scopes.
+   key on new instances: check our tests and samples first. Running instances keep their scopes. *Done 2026-12-04.*
 2. **BPMN Kit's AI agent models** (ai-agent-tool-loop, ai-orchestrator-workers): their ad hoc sub-process fails with
    "this.currentNode.getOutbounds is not a function". Camunda's agent picks which tools run
    (`zeebe:adHoc activeElementsCollection`); OWF runs them all. See also [ad-hoc-sub.md](ad-hoc-sub.md), deferred.
+   *Done 2026-12-04:* an ad hoc sub-process with a job of its own runs the job and the elements it activates;
+   `activeElementsCollection`, `outputCollection`; its boundary events end with it. BPMN Kit: 59 of 59.
 3. **Lanes not drawn in an imported diagram (2026-12-03).** Models converted elsewhere (54 of the 58 swimdraft models on
    try) keep their lanes in the process but leave the pool and the lane shapes out of the diagram, so no editor can draw
    them. A diagram is only positions, sizes and routes, which someone may have drawn by hand, so a fix must keep them: add
@@ -125,13 +127,18 @@ The imports first, so the catalog can go on.
    redrawing only the flows between lanes; on the editor's Import and the API's save. A model saved without a diagram is
    already laid out in its lanes (`layout.ts`).
 4. **Records:** a boundary event that never fired is `end` without `endedAt`; an end event inside a sub-process has no
-   `endedAt`.
+   `endedAt`. *Done 2026-12-04:* a cancelled step is `cancelled` with its `endedAt`; a step that ran is `end` with its
+   `endedAt` (an end event inside a sub-process, an error end event).
 5. **Identity on every request, both ways** ([request-identity.md](request-identity.md)): the whole user profile (user,
    role and group ids, tenant) and a unique request id on each request, trusted by the service key and checked against
    the user's privileges. Written, with its impact on the code; not built.
 6. **The case's "who may" list on a side-by-side host:** `caseAccess.ts` reads the application's `resources()` when there
    is no user manager (today an empty list there).
 7. **`test:issues`: the parallel join and the inclusive gateway** (employee-onboarding) fail, from before 2026-12-03.
+   *Done 2026-12-04:* not the engine: the test model had a stray condition (` data.title`, saved from the editor on
+   2026-11-06) on a flow into the parallel join; removed.
+8. **A sub-process cut short by an error, all its steps done at once** (none waits): its item is recorded `end`, not
+   `cancelled` (the error is handled after its start has gone on); the case goes the right way. Known gap (2026-12-04).
 
 ## What is not in 3.8, and why
 

@@ -9,12 +9,9 @@ Feature: Error events
       | Error_Code | "" |
     And @check :i element:UserTask2 status is "end"
     And @check :i element:EndEventNormal status is "end"
-    And @check :i element:StartEvent_14s2cpf status is "end"
-    And @check :i element:StartEvent_14s2cpf endedAt is null
-    And @check :i element:BoundaryEvent_catchErrors status is "end"
-    And @check :i element:BoundaryEvent_catchErrors endedAt is null
-    And @check :i element:StartEvent_catchErrors status is "end"
-    And @check :i element:StartEvent_catchErrors endedAt is null
+    And @check :i element:StartEvent_14s2cpf status is "cancelled"
+    And @check :i element:BoundaryEvent_catchErrors status is "cancelled"
+    And @check :i element:StartEvent_catchErrors status is "cancelled"
 
   Scenario: Raise Escalation (error.js)
     When @start process:"Error events" as :i
@@ -25,15 +22,12 @@ Feature: Error events
       | Error_Code | "" |
     And @check :i element:UserTask2 status is "end"
     And @check :i element:EndEventNormal status is "end"
-    And @check :i element:Event_0ce8dnc status is "end"
+    And @check :i element:Event_0ce8dnc status is "cancelled"
     And @check :i element:Event_catchEsclation status is "end"
     And @check :i element:Event_1e95dbp status is "end"
-    And @check :i element:StartEvent_14s2cpf status is "end"
-    And @check :i element:StartEvent_14s2cpf endedAt is null
-    And @check :i element:BoundaryEvent_catchErrors status is "end"
-    And @check :i element:BoundaryEvent_catchErrors endedAt is null
-    And @check :i element:StartEvent_catchErrors status is "end"
-    And @check :i element:StartEvent_catchErrors endedAt is null
+    And @check :i element:StartEvent_14s2cpf status is "cancelled"
+    And @check :i element:BoundaryEvent_catchErrors status is "cancelled"
+    And @check :i element:StartEvent_catchErrors status is "cancelled"
 
   Scenario: Error 1 (error.js)
     When @start process:"Error events" as :i
@@ -44,15 +38,13 @@ Feature: Error events
       | Error_Code | "Error1" |
     And @check :i element:UserTask2 status is "end"
     And @check :i element:Event_error1 status is "end"
-    And @check :i element:Event_0ce8dnc status is "end"
+    And @check :i element:Event_0ce8dnc status is "cancelled"
     And @check :i element:Event_catchEsclation status is "end"
     And @check :i element:Event_1e95dbp status is "end"
     And @check :i element:StartEvent_catchErrors status is "end"
     And @check :i element:EndEvent_subprocessErrorHandler status is "end"
-    And @check :i element:StartEvent_14s2cpf status is "end"
-    And @check :i element:StartEvent_14s2cpf endedAt is null
-    And @check :i element:BoundaryEvent_catchErrors status is "end"
-    And @check :i element:BoundaryEvent_catchErrors endedAt is null
+    And @check :i element:StartEvent_14s2cpf status is "cancelled"
+    And @check :i element:BoundaryEvent_catchErrors status is "cancelled"
 
   Scenario: Error 2 (error.js)
     When @start process:"Error events" as :i
@@ -67,10 +59,8 @@ Feature: Error events
     And @check :i element:Event_catchEsclation status is "end"
     And @check :i element:Event_1e95dbp status is "end"
     And @check :i element:EndEvent_17fzol9 status is "end"
-    And @check :i element:StartEvent_14s2cpf status is "end"
-    And @check :i element:StartEvent_14s2cpf endedAt is null
-    And @check :i element:StartEvent_catchErrors status is "end"
-    And @check :i element:StartEvent_catchErrors endedAt is null
+    And @check :i element:StartEvent_14s2cpf status is "cancelled"
+    And @check :i element:StartEvent_catchErrors status is "cancelled"
 
   Scenario: Error 3 (error.js)
     When @start process:"Error events" as :i
@@ -84,10 +74,8 @@ Feature: Error events
     And @check :i element:Event_catchEsclation status is "end"
     And @check :i element:Event_1e95dbp status is "end"
     And @check :i element:StartEvent_14s2cpf status is "end"
-    And @check :i element:StartEvent_catchErrors status is "end"
-    And @check :i element:StartEvent_catchErrors endedAt is null
-    And @check :i element:BoundaryEvent_catchErrors status is "end"
-    And @check :i element:BoundaryEvent_catchErrors endedAt is null
+    And @check :i element:StartEvent_catchErrors status is "cancelled"
+    And @check :i element:BoundaryEvent_catchErrors status is "cancelled"
 
   Scenario: Error 4 (error.js)
     When @start process:"Error events" as :i
@@ -101,7 +89,5 @@ Feature: Error events
     And @check :i element:Event_catchEsclation status is "end"
     And @check :i element:Event_1e95dbp status is "end"
     And @check :i element:Event_catch_all status is "end"
-    And @check :i element:StartEvent_14s2cpf status is "end"
-    And @check :i element:StartEvent_14s2cpf endedAt is null
-    And @check :i element:BoundaryEvent_catchErrors status is "end"
-    And @check :i element:BoundaryEvent_catchErrors endedAt is null
+    And @check :i element:StartEvent_14s2cpf status is "cancelled"
+    And @check :i element:BoundaryEvent_catchErrors status is "cancelled"

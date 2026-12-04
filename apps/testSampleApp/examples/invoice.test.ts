@@ -18,8 +18,8 @@ test('the payment arrives', async () => {
 
     await run.complete('task_got_payment');
     assert.equal(run.status, 'end');
-    assert.equal(run.item('event_cancel').status, 'end', 'the other events no longer wait');
-    assert.equal(run.item('event_timer').status, 'end', 'no reminder for a paid invoice');
+    assert.equal(run.item('event_cancel').status, 'cancelled', 'the other events no longer wait');
+    assert.equal(run.item('event_timer').status, 'cancelled', 'no reminder for a paid invoice');
 });
 
 test('an admin cancels it', async () => {
@@ -27,5 +27,5 @@ test('an admin cancels it', async () => {
     await run.complete('task_issue_invoice');
     await run.complete('event_cancel');
     assert.equal(run.status, 'end');
-    assert.equal(run.item('task_got_payment').status, 'end', 'the payment is no longer waited for');
+    assert.equal(run.item('task_got_payment').status, 'cancelled', 'the payment is no longer waited for');
 });

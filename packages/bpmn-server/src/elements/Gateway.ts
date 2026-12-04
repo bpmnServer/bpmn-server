@@ -139,7 +139,7 @@ class Gateway extends Node {
             {
                 // a running token whose item has ended is on its way to its next node: still to arrive
                 if ( (token.id != item.token.id) &&
-                    ((token.currentItem.status != ITEM_STATUS.end && token.currentItem.status != ITEM_STATUS.terminated)
+                    ((token.currentItem.status != ITEM_STATUS.end && token.currentItem.status != ITEM_STATUS.terminated && token.currentItem.status != ITEM_STATUS.cancelled)
                         || (token.status == TOKEN_STATUS.running && !token['joined']))) {
 
                     let canReach=this.canReach(token.currentNode,this);

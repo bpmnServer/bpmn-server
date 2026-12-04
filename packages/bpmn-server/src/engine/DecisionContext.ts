@@ -17,6 +17,7 @@
  * names above, which the data can't set. Then the application's facts: appDelegate.decisionContext(context, about).
  */
 import { registrationsOf } from './AddOns.js';
+import { DataHandler } from './DataHandler.js';
 import type { IExpressionPlace } from './AddOns.js';
 
 /** What is deciding: a business rule task's decision, an assignment, security or notification policy. */
@@ -174,7 +175,8 @@ export function runningDecisionContext(item: any, { kind, name, task }: { kind: 
     const token = item.token;
     const execution = token.execution;
     return decisionContext({
-        kind, name, data: token.data, input: item.input, task: task ?? item.elementId ?? item.node?.id, item,
+        kind, name, data: execution.instance?.data ? DataHandler.visible(execution.instance.data, token.dataPath, DataHandler.scopeNames(execution.definition)) : token.data,
+        input: item.input, task: task ?? item.elementId ?? item.node?.id, item,
         user: { userName: execution.userName ?? null }, instance: execution.instance,
         names: namesAt(execution.server, { instance: execution.instance, definition: execution.definition, scope: token.dataPath ?? '', materialized: true,
             items: typeof execution.getItems === 'function' ? execution.getItems() : undefined }),

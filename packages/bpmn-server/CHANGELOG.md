@@ -9,6 +9,13 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Camunda 8's ad hoc sub-processes** (`elements/Tasks.ts`): one with a job of its own (`zeebe:taskDefinition`, an AI
+  agent) runs the job first, its answer the item's output; the elements its answer activates (a Camunda job result's
+  `activateElements`, each an id or `{ elementId, variables }`) run, then the job again, until it activates none or says
+  `isCompletionConditionFulfilled`. Before, every inner element ran and the job never did. `zeebe:adHoc`
+  `activeElementsCollection` activates only the elements it lists; `outputCollection` gathers each one's `outputElement`;
+  the completion condition may be FEEL. An ad hoc sub-process's boundary events end with it (they waited on). The service
+  call is one function for both (`callService`). BPMN Kit's AI Agent with Tools and Orchestrator-Workers pass.
 - **Camunda 8: script tasks, business rule tasks, job types with dots** (`elements/Tasks.ts`): a script task's
   `zeebe:script` (a FEEL expression and its `resultVariable`) runs; a business rule task's `zeebe:calledDecision` (`decisionId`,
   `resultVariable`) evaluates the decision, its result shaped as Camunda 8 shapes it (one output, its value; several, an
@@ -66,6 +73,22 @@ and here
   `thrower`; a throw is tried again later.
 
 ### Changed (breaking)
+- **A cancelled step is `cancelled`, with when** (`elements/Node.ts`, `Events.ts`): a boundary event that never fired, an
+  event sub-process's start that never did, the events an event-based gateway did not take, a step a sub-process's end or
+  a boundary event cut short: status `cancelled` and its `endedAt`; until 3.8 they were `end` with no `endedAt`, so a
+  history read them as done. A step that raised a BPMN error (an error end event) has its `endedAt` too. A join and a
+  compensation count a cancelled step as finished, not done (a cancelled step is not compensated). Scenarios that
+  checked `status is "end"` for such a step say `"cancelled"` (testSampleApp's *.engine.feature).
+- **A sub-process's data is its parent's, as Camunda's** (`elements/Tasks.ts`; docs/data.md): a sub-process (an ad hoc one
+  too) run once has no scope of its own, so what its steps set is read after it by name (`approved`, `data.approved`);
+  until 3.8 it was under its id (`data.<id>`). A loop's and a multi-instance's runs keep their own scopes. **The scope
+  chain** (`DataHandler.visible`, `DataHandler.chained`): a name a step reads that its scope does not have is read from the
+  scope above, up to the process's, nothing copied; a name written is the step's own. For a script's and an expression's
+  `data`, FEEL's names and a decision's inputs (`item.data` is the scope as stored); a reference by a sub-process's id
+  (`data.Sub.approved`, FEEL `Sub.approved`) reads the chain when the data has nothing of that name. Changed: two
+  sub-processes setting the same name now share it; code reading the stored data (`instance.data.<id>`) finds no such key
+  on new cases. Running cases keep their scopes. BPMN Kit's Order to Cash, Payment Saga and Travel Booking Saga read a
+  sub-process's value after it. Not in the sandbox (`SandboxScriptHandler`): there `data` is the scope only.
 - **The engine has no add-ons; the host houses them** (docs/design/add-ons.md, the decision of 2026-12-01). Assignment, Notification, Access Control, Labels, Forms, Modeling and AI moved to bpmn-web (`bpmn-web/src/addons`): bpmn-server no longer exports them (`SecurityPolicy`, `notificationsOf`, `applyPolicy`, `enabledAddOns`, `addOnManifests`, ...: import them from `bpmn-web`), its default configuration has no add-ons (`addOns()` and `addOnManifests()` are empty), and `bpmn-server verify` checks a model without them. An application on bpmn-server alone gives its add-ons in its configuration (`addOns: () => [...]`). New public exports the add-ons use: `expressionScript`, `templateParts`, `evaluateTemplate`, `moddleOptions`.
 
 ### Added

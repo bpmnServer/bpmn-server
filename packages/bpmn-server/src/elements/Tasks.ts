@@ -63,6 +63,83 @@ class ScriptTask extends Node {
  *              output= service (input,context)
  * ```
  */
+/** What callService answers when the service is not called (stubbed by an ended test, or services do not run here). */
+const SKIPPED = Symbol('skipped');
+/**
+ * Calls the service a name says for an item, as a service task does: a test's stub, else the application's service of
+ * that name (a name with dots one service's first, else a path), else the delegate's serviceCalled. Its answer;
+ * SKIPPED (item.output set to {}) when it is not called.
+ */
+async function callService(item: Item, serviceName: string): Promise<any> {
+    const appDelegate: IAppDelegate = item.token.execution.appDelegate;
+
+    // let output = await item.node.getOutput(item);
+
+    let ret;
+
+    // a test's stub stands for the service: it calls nothing, so it runs wherever service tasks do not
+    const stub = (await item.token.execution.server.testStubs?.of(item.token.execution))?.services?.[serviceName];
+
+    // stubbed by a test that has ended, or by an engine since restarted: its instance goes on, and does not reach the real service
+    if (!stub && item.token.execution.instance.flags?.stubbed?.includes(serviceName)) {
+        item.token.decision({
+            seq: item.seq, element: `service task ${item.node.name ? `'${item.node.name}' (${item.node.id})` : item.node.id}`, action: 'ends with no output',
+            why: [`a test stubbed the service ${serviceName} for this instance`, 'that test has ended, and the real service is not called'],
+        });
+        item.output = {};
+        return SKIPPED;
+    }
+
+    if (!stub && item.context.configuration?.runServiceTasks === false) {
+        item.token.decision({
+            seq: item.seq, element: `service task ${item.node.name ? `'${item.node.name}' (${item.node.id})` : item.node.id}`, action: 'ends with no output',
+            why: [`a real server calls ${serviceName ? `the service ${serviceName}` : 'its service'} here`, 'service tasks do not run on this server'],
+        });
+        item.output = {};
+        return SKIPPED;
+    }
+
+    item.log("invoking service:" + serviceName + " input:" + JSON.stringify(item.input));
+
+    // the context of this call (docs/design/context-object.md): what the service and the delegate are handed
+    const context = itemContext(item, { what: serviceName, input: item.input });
+    const servicesProvider= stub ? null : await appDelegate.getServicesProvider(item.token.execution, context);
+
+    let obj = servicesProvider;
+
+    let method: CallableFunction | undefined;
+    // The object the service is a method of: it is called as its method (`this` is it).
+    let owner: IServiceProvider | undefined;
+    // a name with dots that is one service's (a Camunda job type: io.camunda.agenticai:aiagent:1) is that service;
+    // else each part is a step into the provider (hr.recordLeave)
+    if (obj && serviceName && typeof obj[serviceName] === 'function') {
+        method = obj[serviceName] as CallableFunction;
+        owner = obj;
+    }
+    else if (obj && serviceName)  {
+        const serviceNamePathPart = serviceName.split('.');
+        for (var i = 0; i <= serviceNamePathPart.length - 1; i++) {
+            const pathPart = serviceNamePathPart[i];
+            if (typeof obj[pathPart] === 'function') {
+                method = obj[pathPart] as CallableFunction;
+                owner = obj;
+            } else if (typeof obj[pathPart] === 'object') {
+                obj = obj[pathPart] as IServiceProvider;
+            }
+        }
+    }
+
+    if (stub) {
+        ret = await stub(item.input, item.data);
+    } else if (typeof method === 'function') {
+        ret = await (method as Function).call(owner, item.input, context);
+    } else {
+        ret = await appDelegate['serviceCalled'](item.input, item.context, item, context);
+    }
+
+        return ret;
+}
+
 class ServiceTask extends Node {
     get serviceName() {
         if (this.def.implementation && typeof this.def.implementation!=='undefined') {
@@ -131,73 +208,9 @@ class ServiceTask extends Node {
         const connector = this.connector;
         if (connector)
             return this.runConnector(item, connector);
-        // calling appDelegate by service name
-        const appDelegate: IAppDelegate = item.token.execution.appDelegate;
-
-        // let output = await item.node.getOutput(item);
-
-        let ret;
-
-        // a test's stub stands for the service: it calls nothing, so it runs wherever service tasks do not
-        const stub = (await item.token.execution.server.testStubs?.of(item.token.execution))?.services?.[this.serviceName];
-
-        // stubbed by a test that has ended, or by an engine since restarted: its instance goes on, and does not reach the real service
-        if (!stub && item.token.execution.instance.flags?.stubbed?.includes(this.serviceName)) {
-            item.token.decision({
-                seq: item.seq, element: `service task ${item.node.name ? `'${item.node.name}' (${item.node.id})` : item.node.id}`, action: 'ends with no output',
-                why: [`a test stubbed the service ${this.serviceName} for this instance`, 'that test has ended, and the real service is not called'],
-            });
-            item.output = {};
+        const ret = await callService(item, this.serviceName);
+        if (ret === SKIPPED)
             return NODE_ACTION.end;
-        }
-
-        if (!stub && item.context.configuration?.runServiceTasks === false) {
-            item.token.decision({
-                seq: item.seq, element: `service task ${item.node.name ? `'${item.node.name}' (${item.node.id})` : item.node.id}`, action: 'ends with no output',
-                why: [`a real server calls ${this.serviceName ? `the service ${this.serviceName}` : 'its service'} here`, 'service tasks do not run on this server'],
-            });
-            item.output = {};
-            return NODE_ACTION.end;
-        }
-
-        item.log("invoking service:" + this.serviceName + " input:" + JSON.stringify(item.input));
-
-        // the context of this call (docs/design/context-object.md): what the service and the delegate are handed
-        const context = itemContext(item, { what: this.serviceName, input: item.input });
-        const servicesProvider= stub ? null : await appDelegate.getServicesProvider(item.token.execution, context);
-
-        let obj = servicesProvider;
-
-        let method: CallableFunction | undefined;
-        // The object the service is a method of: it is called as its method (`this` is it).
-        let owner: IServiceProvider | undefined;
-        // a name with dots that is one service's (a Camunda job type: io.camunda.agenticai:aiagent:1) is that service;
-        // else each part is a step into the provider (hr.recordLeave)
-        if (obj && this.serviceName && typeof obj[this.serviceName] === 'function') {
-            method = obj[this.serviceName] as CallableFunction;
-            owner = obj;
-        }
-        else if (obj && this.serviceName)  {
-            const serviceNamePathPart = this.serviceName.split('.');
-            for (var i = 0; i <= serviceNamePathPart.length - 1; i++) {
-                const pathPart = serviceNamePathPart[i];
-                if (typeof obj[pathPart] === 'function') {
-                    method = obj[pathPart] as CallableFunction;
-                    owner = obj;
-                } else if (typeof obj[pathPart] === 'object') {
-                    obj = obj[pathPart] as IServiceProvider;
-                }
-            }
-        }
-
-        if (stub) {
-            ret = await stub(item.input, item.data);
-        } else if (typeof method === 'function') {
-            ret = await (method as Function).call(owner, item.input, context);
-        } else {
-            ret = await appDelegate['serviceCalled'](item.input, item.context, item, context);
-        }
-        
         item.log("service returned " + ret);
         item.output = ret;
         item.log('service '+ this.serviceName+' completed-output:' + ret + item.output);
@@ -398,15 +411,9 @@ class SubProcess extends Node {
 
         item.status = ITEM_STATUS.wait;
 
-        let dp;
-        // check if am also a loop
-        let isLoop=false;
-        if (token.loop && token.path.length==1)
-            dp=token.dataPath
-        else if (token.dataPath!=='')
-            dp=token.dataPath+'.'+this.id;
-        else
-            dp=this.id;
+        // its data is its parent's, as Camunda's: a loop's or a multi-instance's run is already a scope of its own
+        // (token.dataPath, Loop.ts); a sub-process run once has none (until 3.8 it had: data[<its id>])
+        const dp = token.dataPath;
 
         const newToken = await Token.startNewToken(TOKEN_TYPE.SubProcess, token.execution,
                 startNode, dp, token, item, null, null, true);
@@ -427,7 +434,7 @@ class SubProcess extends Node {
         // An interrupting boundary event fired during the synchronous child execution
         // has terminated the child token; the subprocess must not take its outgoing
         // sequence flow.
-        if (newToken.status === TOKEN_STATUS.terminated)
+        if (newToken.status === TOKEN_STATUS.terminated || item.status === ITEM_STATUS.cancelled)
             return NODE_ACTION.end;
         if (newToken.status === TOKEN_STATUS.end) {     // done within its start: on
             item.status = ITEM_STATUS.start;
@@ -455,10 +462,25 @@ class AdHocSubProcess extends Node {
     get requiresWait() { return true; }
     get canBeInvoked() { return false; }
 
+    /** Camunda 8's job for the ad hoc sub-process itself (an AI agent): its zeebe:taskDefinition type, a service's name. */
+    get jobType(): string | undefined {
+        const type = zeebeExtension(this.def, 'taskDefinition');
+        const value = type && (type.type ?? type.$attrs?.type);
+        return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+    }
+    /** Camunda 8's zeebe:adHoc: activeElementsCollection, outputCollection, outputElement. */
+    get adHoc(): { activeElementsCollection?: string; outputCollection?: string; outputElement?: string } {
+        const z = zeebeExtension(this.def, 'adHoc');
+        const read = (name: string) => { const v = z && (z[name] ?? z.$attrs?.[name]); return typeof v === 'string' && v.trim() ? v.trim() : undefined; };
+        return { activeElementsCollection: read('activeElementsCollection'), outputCollection: read('outputCollection'), outputElement: read('outputElement') };
+    }
+
     /**
      * Offers every activity without an incoming flow at once, each on its own token. The ad hoc sub-process
      * completes when all of them are done, when one reaches an end event, or when its completionCondition holds
-     * after one is done (adHocTokenEnded).
+     * after one is done (adHocTokenEnded). As Camunda 8: with zeebe:adHoc activeElementsCollection, only the
+     * elements it lists; with a job of its own (zeebe:taskDefinition: an AI agent), the job first, and the elements its
+     * answer activates (runJob).
      */
     async start(item): Promise<NODE_ACTION> {
         const token = item.token;
@@ -469,27 +491,100 @@ class AdHocSubProcess extends Node {
         await this.childProcess.start(token.execution, token);
         await this.startBoundaryEvents(item, token);
 
-        const tokens = [];
-        for (const node of this.getAdHocNodes())
-            tokens.push(await Token.startNewToken(TOKEN_TYPE.AdHoc, token.execution, node, this.id, token, item, null, null, true));
-        for (const adHoc of tokens)
-            await adHoc.execute(null);
+        if (this.jobType) {
+            if (await this.runJob(item))
+                item.status = ITEM_STATUS.start;     // done at once: it goes on as a task would
+        }
+        else {
+            let nodes = this.getAdHocNodes();
+            const collection = this.adHoc.activeElementsCollection;
+            if (collection) {
+                const ids = await token.execution.scriptHandler.evaluateCondition(item, collection, undefined, 'activeElementsCollection');
+                const wanted = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
+                nodes = this.childProcess.childrenNodes.filter(n => wanted.has(n.id));
+                token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `activates ${nodes.map(n => n.id).join(', ') || 'nothing'}`,
+                    why: ['activeElementsCollection', [collection], `result: ${JSON.stringify(ids)}`] });
+            }
+            if (nodes.length)
+                await this.activate(item, nodes.map(node => ({ node })));
+            else
+                item.status = ITEM_STATUS.start;
+        }
 
         if (item.status == ITEM_STATUS.wait)
             return NODE_ACTION.wait;
         else
             return NODE_ACTION.continue;
     }
+    /** Starts these activities, each on its own token, with its variables (Camunda's activateElements' variables). */
+    async activate(item: Item, which: { node: Node; variables?: any }[]) {
+        const token = item.token;
+        const tokens = [];
+        for (const { node, variables } of which)
+            tokens.push(await Token.startNewToken(TOKEN_TYPE.AdHoc, token.execution, node, token.dataPath, token, item, null,
+                variables && typeof variables === 'object' ? variables : null, true));
+        for (const adHoc of tokens)
+            await adHoc.execute(null);
+    }
+    /**
+     * The ad hoc sub-process's own job (Camunda 8, an AI agent): the service its type names, called again each time
+     * the elements it activated are done. Its answer is the item's output (its zeebe:output mapping reads it); a
+     * Camunda job result's activateElements (each an elementId, or { elementId, variables }) are started; none, or
+     * isCompletionConditionFulfilled, and it is done (true).
+     */
+    async runJob(item: Item): Promise<boolean> {
+        const ret = await callService(item, this.jobType);
+        if (ret === SKIPPED)
+            return true;
+        item.output = ret;
+        if (ret?.bpmnError) {
+            await item.token.processError(ret.bpmnError, item);
+            return false;
+        }
+        const result = ret?.result && typeof ret.result === 'object' ? ret.result : ret;
+        const asked = Array.isArray(result?.activateElements) ? result.activateElements : [];
+        const which = asked.map(e => typeof e === 'string' ? { elementId: e } : e)
+            .map(e => ({ node: this.childProcess.childrenNodes.find(n => n.id === e?.elementId), variables: e?.variables }))
+            .filter(e => e.node);
+        const done = !which.length || result?.isCompletionConditionFulfilled === true;
+        item.token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`,
+            action: done ? 'completes' : `activates ${which.map(e => e.node.id).join(', ')}`,
+            why: [`its job ${this.jobType} answered`, which.length ? `activateElements: ${which.map(e => e.node.id).join(', ')}` : 'no element to activate'] });
+        if (done)
+            return true;
+        await this.activate(item, which);
+        return false;
+    }
+    /** Camunda 8's outputElement of an activity done, added to the outputCollection (zeebe:adHoc). */
+    async collectOutput(item: Item, ended: Token) {
+        const { outputCollection, outputElement } = this.adHoc;
+        if (!outputCollection || !outputElement)
+            return;
+        const last = ended.currentItem ?? item;
+        const value = await item.token.execution.scriptHandler.evaluateCondition(last, outputElement, undefined, 'outputElement');
+        const data = item.token.data;
+        if (!Array.isArray(data[outputCollection]))
+            data[outputCollection] = [];
+        data[outputCollection].push(value);
+    }
     /** An activity's token ended (not cancelled): complete the ad hoc sub-process when it is done. */
     async adHocTokenEnded(item: Item, ended: Token) {
         if (item.status != ITEM_STATUS.wait)
             return;
+        await this.collectOutput(item, ended);
         const active = item.token.getChildrenTokens().filter(t => t.type == TOKEN_TYPE.AdHoc
             && t.status != TOKEN_STATUS.end && t.status != TOKEN_STATUS.terminated);
+        // its job's elements done: the job again, which activates more or completes it
+        if (this.jobType && active.length == 0 && ended.currentNode.type != BPMN_TYPE.EndEvent) {
+            if (!(await this.runJob(item)))
+                return;
+            await item.token.signal(null);
+            return;
+        }
         let done = active.length == 0 || ended.currentNode.type == BPMN_TYPE.EndEvent;
         const condition = this.def.completionCondition?.body;
         if (!done && condition) {
-            done = !!(await item.token.execution.scriptHandler.evaluateExpression(item, condition, 'completionCondition'));
+            done = !!(await item.token.execution.scriptHandler.evaluateCondition(item, condition, this.def.completionCondition?.language, 'completionCondition'));
             item.token.decision({
                 seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: done ? 'completes' : 'goes on',
                 why: ['completionCondition', [condition], `result: ${done}`],

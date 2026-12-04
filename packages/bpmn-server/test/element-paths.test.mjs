@@ -75,7 +75,8 @@ test('a script returns a BPMN error or an escalation: the event catches it', asy
   const escalated = await serverWith(made(script('{ escalation: "X1" }'), '<bpmn:escalationEventDefinition escalationRef="X1" />'));
   const { instance } = await escalated.server.engine.start('m', {});
   assert.equal(item(instance, 'c').status, 'end');
-  assert.equal(item(instance, 'w').status, 'end', 'an escalation does not stop the task');
+  // the boundary event interrupts (cancelActivity, BPMN's default): the task that escalated is cancelled, since 3.8 said so
+  assert.equal(item(instance, 'w').status, 'cancelled', 'the interrupting escalation event cancels the task');
   await escalated.server.shutdown();
 
   const service = await serverWith(made('<bpmn:serviceTask id="w" implementation="work" />', '<bpmn:errorEventDefinition errorRef="E1" />'), { services: { work: async () => ({ bpmnError: 'E1' }) } });

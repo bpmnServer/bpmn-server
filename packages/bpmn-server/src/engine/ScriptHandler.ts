@@ -7,9 +7,19 @@ import { evaluate as feelEvaluate } from 'feelin';
 import { feelView, itemView, instanceView, namesAt } from './DecisionContext.js';
 import { spawn } from 'child_process';
 import vm from 'node:vm';
+import { DataHandler } from './DataHandler.js';
+
+/** The data path a scope (an item, a token) reads at; null for an execution (the process's own data, the top). */
+function dataPathOfScope(scope): string | null {
+    if (!scope || typeof scope !== 'object' || Object.prototype.hasOwnProperty.call(scope, 'tokens')) return null;
+    const token = scope.token ?? (Object.prototype.hasOwnProperty.call(scope, 'startNodeId') ? scope : undefined);
+    return typeof token?.dataPath === 'string' ? token.dataPath : null;
+}
 
     
 /** What scripts see already: a context can not replace these. */
+/** The parameter a compiled script's `data` comes from, when its scope reads up the chain. */
+const CHAINED = '__owfScopeData';
 const RESERVED = new Set(['data', 'item', 'instance', 'input', 'output', 'appDelegate', 'appServices', 'appUtils', 'this']);
 
 /** A variable scripts see besides their own: its value, from a copy of the data (so it can not change the process's). */
@@ -63,6 +73,29 @@ class ScriptHandler implements IScriptHandler{
         return scope.token?.execution ?? scope.execution;
     }
 
+    /**
+     * The names an expression reads by themselves (FEEL's `amount`): its scope's, then its parents', up to the
+     * process's (DataHandler.visible); `fallback` where the scope has no data path.
+     */
+    static visibleData(scope, fallback: any): Record<string, any> {
+        const execution = ScriptHandler.executionOf(scope);
+        const path = dataPathOfScope(scope);
+        if (path === null || !execution?.instance?.data) return fallback;
+        const names = DataHandler.visible(execution.instance.data, path, DataHandler.scopeNames(execution.definition));
+        // a scope made for one evaluation (an output mapping's: the data and the service's result) is read over it
+        return fallback && typeof fallback === 'object' && fallback !== DataHandler.getData(execution.instance.data, path)
+            ? { ...names, ...fallback } : names;
+    }
+    /** A script's `data`: its scope, reading up the chain for a name it does not have (DataHandler.chained). */
+    static chainedData(scope): any {
+        const execution = ScriptHandler.executionOf(scope);
+        const path = dataPathOfScope(scope);
+        if (path === null || !execution?.instance?.data) return undefined;
+        // only the scope as stored: one made for one evaluation is read as it is
+        if (scope.data !== DataHandler.getData(execution.instance.data, path)) return undefined;
+        return DataHandler.chained(execution.instance.data, path, DataHandler.scopeNames(execution.definition));
+    }
+
     /** The context's values for a scope. */
     contextValues(scope): Record<string, any> {
         const names = Object.keys(this.context);
@@ -94,7 +127,7 @@ class ScriptHandler implements IScriptHandler{
         const item = scope?.token ? scope : undefined;
         const seen = itemView(item, data);
         const context = {
-            ...data, data, input: item?.input ?? {}, output: item?.output ?? {}, this: seen, item: seen,
+            ...ScriptHandler.visibleData(scope, data), data, input: item?.input ?? {}, output: item?.output ?? {}, this: seen, item: seen,
             instance: instanceView(execution?.instance), appServices: feelView(execution?.servicesProvider) ?? {},
             ...this.standardValues(scope), ...this.contextValues(scope),
         };
@@ -253,6 +286,8 @@ class ScriptHandler implements IScriptHandler{
         const reads = ScriptHandler.namesRead(body);
         const standard = Object.fromEntries(Object.entries(this.standardValues(scope)).filter(([name]) => reads.has(name)));
         const context: Record<string, any> = { ...standard, ...this.contextValues(scope) };
+        const chained = ScriptHandler.chainedData(scope);
+        if (chained !== undefined) context[CHAINED] = chained;
         return ScriptHandler.compile(scope, body, label, Object.keys(context)).call(scope, ...Object.values(context));
     }
     /** bpmn:///<model>/<element>/<label>.js: the element is the item's; a process's own scripts are under 'process'. */
@@ -267,7 +302,7 @@ class ScriptHandler implements IScriptHandler{
 
         if (isToken) {
             return `
-            var data=this.data;
+            var data=(typeof __owfScopeData !== 'undefined' && __owfScopeData) || this.data;
             var instance=this.execution.instance;
             var input=this.input;
             var output=this.output;
@@ -291,7 +326,7 @@ class ScriptHandler implements IScriptHandler{
         else {
             return `
             var item=this;
-            var data=this.data;
+            var data=(typeof __owfScopeData !== 'undefined' && __owfScopeData) || this.data;
             var instance=this.token.execution.instance;
             var input=this.input;
             var output=this.output;

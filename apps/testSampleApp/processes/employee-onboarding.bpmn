@@ -19,9 +19,7 @@
     <bpmn:sequenceFlow id="Flow_provision_provision-accounts" sourceRef="provision" targetRef="provision-accounts" />
     <bpmn:sequenceFlow id="Flow_provision_order-equipment" sourceRef="provision" targetRef="order-equipment" />
     <bpmn:sequenceFlow id="Flow_provision_enrol-payroll" sourceRef="provision" targetRef="enrol-payroll" />
-    <bpmn:sequenceFlow id="Flow_provision-accounts_provisioned" sourceRef="provision-accounts" targetRef="provisioned">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression"> data.title</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_provision-accounts_provisioned" sourceRef="provision-accounts" targetRef="provisioned" />
     <bpmn:sequenceFlow id="Flow_order-equipment_provisioned" sourceRef="order-equipment" targetRef="provisioned" />
     <bpmn:sequenceFlow id="Flow_enrol-payroll_provisioned" sourceRef="enrol-payroll" targetRef="provisioned" />
     <bpmn:sequenceFlow id="Flow_provisioned_send-welcome" sourceRef="provisioned" targetRef="send-welcome" />

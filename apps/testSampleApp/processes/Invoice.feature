@@ -44,8 +44,8 @@ Feature: Invoice
     And @invoke element:task_issue_invoice in :instance
     And @invoke element:task_got_payment in :instance
     Then @check :instance status is "end"
-    And @check :instance last element:event_cancel status is "end"
-    And @check :instance last element:event_timer status is "end"
+    And @check :instance last element:event_cancel status is "cancelled"
+    And @check :instance last element:event_timer status is "cancelled"
 
   Scenario: Scenario 6
     When @start process:Invoice as :instance

@@ -53,7 +53,7 @@ test('a transaction that finishes goes on the normal way; its compensation does 
   assert.equal(after.status, 'end');
   assert.deepEqual(status(after, 'done'), ['end']);
   assert.deepEqual(status(after, 'sorry'), []);
-  assert.equal(after.data.trans.booked, true, 'a transaction keeps its data under its id');
+  assert.equal(after.data.booked, true, 'a transaction run once keeps its data on the process, as a sub-process (3.8)');
   await server.shutdown();
 });
 
@@ -65,7 +65,7 @@ test('a cancel end event undoes what completed and leaves through the cancel bou
   assert.deepEqual(status(after, 'done'), [], 'not the normal way');
   assert.ok(status(after, 'undo').includes('end'), 'the compensation event of what had completed fired');
   assert.deepEqual(status(after, 'unbook'), ['end']);
-  assert.equal(after.data.trans.booked, false, 'and undid it');
+  assert.equal(after.data.booked, false, 'and undid it');
   await server.shutdown();
 });
 

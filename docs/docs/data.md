@@ -87,14 +87,20 @@ The instance object is similar to:
 
 ### Where instance.data is visible
 
-The entire execution will have one data scope object, shared among all nodes, except the following will have own item part of the data object
+The entire execution has one data scope object, shared among all nodes, except loops (multi-instance and standard
+loops): each run of a loop has a scope of its own, part of the data object, under the loop's id.
 
-- SubProcess
-- and Loops (Multi-instances)
+A sub-process run once has no scope of its own (since 3.8, as Camunda): what its steps set is the process's data, read
+after it by name. Until 3.8 it had one, under its id (`data.<id>`); such a reference still reads the same values (below).
+
+**The scope chain.** A name a step reads that is not in its scope is read from the scope above, up to the process's:
+inside a loop's run, `data.salutation` (JavaScript) or `salutation` (FEEL) reads the process's `salutation` when the run
+has none. A name written is always the step's own scope. Nothing is copied: it is only how names are found. It holds for
+a script's and an expression's `data`, FEEL's names and a decision's inputs; `item.data` is the scope as stored.
 
 ![Image description](images/Data_BuyUsedCar.PNG)
 
-However, for SubProcess and Loop elements a seperate scope
+The pictures below are from before 3.8, when a sub-process run once had a scope of its own
 
 ![Image description](images/Data_scripts_services_model.PNG)
 ![Image description](images/Data_scripts_services.PNG)

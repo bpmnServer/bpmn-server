@@ -374,12 +374,18 @@ class Token implements IToken {
             this.currentItem.statusDetails={bpmnError:errorCode,errorHandler:errorHandlerToken.currentItem.id,callingEvent:callingEvent.id};
             this.log("bpmnError raised by:"+callingEvent.elementId+" directing flow to:"+ errorHandlerToken.currentNode.id +  "bpmnError:"+ errorCode)
             await errorHandlerToken.signal({errorCode});
-            this.currentItem.status = ITEM_STATUS.end;
+            this.currentItem.status = ITEM_STATUS.end;     // it ran: an error end event, a task that raised it
+            if (!this.currentItem.endedAt) this.currentItem.endedAt = new Date();
             await this.end(true);
         }
         else {
             this.currentItem.statusDetails={bpmnError:errorCode,callingEvent:callingEvent.id};
             this.log("Aborting due to bpmnError",errorCode)
+            // what raised it ran (an error end event, a task): ended, not cancelled with the rest
+            if (this.currentItem && this.currentItem.status !== ITEM_STATUS.end) {
+                this.currentItem.status = ITEM_STATUS.end;
+                if (!this.currentItem.endedAt) this.currentItem.endedAt = new Date();
+            }
             await this.execution.terminate();
             return;
         }
@@ -677,7 +683,8 @@ class Token implements IToken {
             }
     
         if (this.type==TOKEN_TYPE.SubProcess) {
-            this.currentItem.status= ITEM_STATUS.end;
+            if (this.currentItem.status !== ITEM_STATUS.cancelled)   // cancelled stays so (Node.end)
+                this.currentItem.status= ITEM_STATUS.end;
             this.log('..subprocess token has ended');
 
             // ended within its sub-process's start: that start goes on (SubProcess.start), not a signal as well

@@ -9,9 +9,9 @@ Feature: Event Based Gateway
     And @check :i element:Task_receive status is "wait"
     And @check :i element:event_signal status is "wait"
     And @wait :i element:timerEvent status is "end" within 40 seconds
-    And @check :i element:messageEvent status is "end"
-    And @check :i element:Task_receive status is "end"
-    And @check :i element:event_signal status is "end"
+    And @check :i element:messageEvent status is "cancelled"
+    And @check :i element:Task_receive status is "cancelled"
+    And @check :i element:event_signal status is "cancelled"
     And @check :i element:reminder status is "wait"
     And @invoke first element:reminder in :i
 
@@ -24,9 +24,9 @@ Feature: Event Based Gateway
     And @check :i element:Task_receive status is "wait"
     And @check :i element:event_signal status is "wait"
     And @wait :i element:timerEvent status is "end" within 40 seconds
-    And @check :i element:messageEvent status is "end"
-    And @check :i element:Task_receive status is "end"
-    And @check :i element:event_signal status is "end"
+    And @check :i element:messageEvent status is "cancelled"
+    And @check :i element:Task_receive status is "cancelled"
+    And @check :i element:event_signal status is "cancelled"
     And @check :i element:reminder status is "wait"
     And @invoke first element:reminder in :i
 
@@ -39,8 +39,8 @@ Feature: Event Based Gateway
     And @check :i element:Task_receive status is "wait"
     And @check :i element:event_signal status is "wait"
     And @wait :i element:timerEvent status is "end" within 40 seconds
-    And @check :i element:messageEvent status is "end"
-    And @check :i element:Task_receive status is "end"
-    And @check :i element:event_signal status is "end"
+    And @check :i element:messageEvent status is "cancelled"
+    And @check :i element:Task_receive status is "cancelled"
+    And @check :i element:event_signal status is "cancelled"
     And @check :i element:reminder status is "wait"
     And @invoke first element:reminder in :i

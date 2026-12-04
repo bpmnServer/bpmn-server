@@ -20,7 +20,5 @@ Feature: SubProcess-engine-test
     And @check :i element:sub_usertask_2 status is "wait"
     And @invoke first element:Event_cancel in :i
     And @check :i element:Event_0eg36vn status is "end"
-    And @check :i element:task_subProcess status is "end"
-    And @check :i element:task_subProcess endedAt is null
-    And @check :i element:sub_usertask_2 status is "end"
-    And @check :i element:sub_usertask_2 endedAt is null
+    And @check :i element:task_subProcess status is "cancelled"
+    And @check :i element:sub_usertask_2 status is "cancelled"

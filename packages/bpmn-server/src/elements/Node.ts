@@ -390,7 +390,8 @@ class Node extends Element {
             let boundaryEvent = this.attachments[i];
             item.token.log('        cancelBoundaryEvent:'+boundaryEvent.id);
             let childrenTokens;
-            if (this.type==BPMN_TYPE.SubProcess || this.type==BPMN_TYPE.AdHocSubProcess || this.type==BPMN_TYPE.Transaction) // subprocess
+            // a sub-process's are its inner token's children; an ad hoc sub-process's are its own token's, as a task's (Tasks.ts)
+            if (this.type==BPMN_TYPE.SubProcess || this.type==BPMN_TYPE.Transaction)
             {
                 //find the subprocess token
                 item.token.execution.tokens.forEach(tok =>
@@ -413,7 +414,7 @@ class Node extends Element {
                     {
                         item.token.log('     cancellBoundaryEvents childToken:'+token.id+' startnode:'+token.startNodeId+' status:'+token.firstItem.status);
                         if (token.startNodeId == boundaryEvent.id) {
-                            if (token.firstItem.status != ITEM_STATUS.end)
+                            if (token.firstItem.status != ITEM_STATUS.end && token.firstItem.status != ITEM_STATUS.cancelled)
                                 await token.terminate();
                         }
                     }
@@ -460,8 +461,14 @@ class Node extends Element {
 
     }
     async end(item: Item,cancel:Boolean=false) {
-        if (!item  || item.status==ITEM_STATUS.end)
+        // ended or cancelled already
+        if (!item  || item.status==ITEM_STATUS.end || item.status==ITEM_STATUS.cancelled)
             return;
+        // ending already: what its end sets off (an end event's sub-process ending, which cancels what is left in it)
+        // does not cancel it
+        if (cancel==true && item['ending'])
+            return;
+        item['ending'] = true;
 
         if (cancel==true)
             item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Cancelled'}`);
@@ -495,11 +502,11 @@ class Node extends Element {
                     }
             }
         }
-        item.status=ITEM_STATUS.end;
-        if (cancel)
-            item.endedAt = null;
-        else
-            item.endedAt = new Date();
+        // cancelled (a boundary event that never fired, a step a sub-process's end cut short): said so, and when;
+        // until 3.8 it was 'end' with no endedAt
+        item.status = cancel ? ITEM_STATUS.cancelled : ITEM_STATUS.end;
+        item.endedAt = new Date();
+        delete item['ending'];
                 item.token.logE('Node('+this.name+'|'+this.id+').end: ended item=' + item.id);
                 
     }

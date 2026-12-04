@@ -47,7 +47,10 @@ class Event extends Node {
         if (!item.token.parentToken)
             return;
         item.token.log('BoundaryEvent(' + item.node.id + ').run: isCancelling .. parentToken: '+item.token.parentToken.id);
-        item.token.parentToken.currentItem.status = ITEM_STATUS.end; //force status so it would not run
+        // the activity it interrupts is cancelled (so it does not run on), and when
+        const interrupted = item.token.parentToken.currentItem;
+        interrupted.status = ITEM_STATUS.cancelled;
+        if (!interrupted.endedAt) interrupted.endedAt = new Date();
         /* fix bug #86
         */
         item.status = ITEM_STATUS.end;
@@ -71,7 +74,7 @@ class Event extends Node {
                 await item.token.parentToken.terminate();
                 
         if (item.token.parentToken.originItem && item.token.parentToken.originItem.elementId==item.node.attachedTo.id) { // finding the attached item
-            item.token.parentToken.originItem.node.end(item.token.parentToken.originItem,true);
+            await item.token.parentToken.originItem.node.end(item.token.parentToken.originItem,true);
         }
    
     }    
@@ -158,12 +161,20 @@ class EndEvent extends Event {
     async end(item: Item,cancel) {
 
         let subProcessToken=item.token.getSubProcessToken();
-        if (subProcessToken && item.status !== ITEM_STATUS.end)
+        if (subProcessToken && item.status !== ITEM_STATUS.end && item.status !== ITEM_STATUS.cancelled)
         {
+            // reached, it ends its sub-process, which cancels what is left there: not this end event (Node.end)
+            if (!cancel) item['ending'] = true;
             await subProcessToken.end(cancel);
         }
         
-        return super.end(item,cancel);
+        // reached, an end event has done all it does: when what is left is cancelled while it runs (a branch beside it
+        // ended the sub-process), it is still recorded as ended, not cancelled (the flow is as before)
+        const reached = cancel == true && item.status === ITEM_STATUS.start;
+        const ret = await super.end(item,cancel);
+        if (reached && item.status === ITEM_STATUS.cancelled)
+            item.status = ITEM_STATUS.end;
+        return ret;
     }
 }
 class StartEvent extends Event {

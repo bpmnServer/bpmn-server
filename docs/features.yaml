@@ -90,11 +90,11 @@ features:
   - id: sub-process
     area: modeling
     name: "Embedded sub-process"
-    what: "A part of the process with its own data scope (data.<id>)."
+    what: "A part of the process; run once, its data is the process's (as Camunda); a name not in a scope is read from the scope above."
     xml: ["bpmn:subProcess"]
     docs: [docs/docs/examples/subProcess.md, docs/docs/data.md]
     code: [packages/bpmn-server/src/elements/Tasks.ts]
-    tests: [apps/testSampleApp/test/custom/subprocess.test.ts, apps/testSampleApp/processes/SubProcess-engine-test.engine.feature]
+    tests: [apps/testSampleApp/test/custom/subprocess.test.ts, apps/testSampleApp/processes/SubProcess-engine-test.engine.feature, packages/bpmn-server/test/subprocess-scope.test.mjs]
   - id: event-sub-process
     area: modeling
     name: "Event sub-process"
@@ -114,11 +114,11 @@ features:
   - id: ad-hoc-sub-process
     area: modeling
     name: "Ad hoc sub-process"
-    what: "Its tasks run in any order, until its completion condition holds."
+    what: "Its tasks run in any order, until its completion condition holds. From Camunda 8: with a job of its own (an AI agent), the job first and the elements its answer activates; with activeElementsCollection, only those listed; outputCollection gathers their results."
     xml: ["bpmn:adHocSubProcess"]
     docs: [docs/docs/examples/adHoc.md]
     code: [packages/bpmn-server/src/elements/Tasks.ts]
-    tests: [apps/testSampleApp/test/issues/github-issues.test.ts]
+    tests: [apps/testSampleApp/test/issues/github-issues.test.ts, packages/bpmn-server/test/adhoc-camunda.test.mjs]
   - id: exclusive-gateway
     area: modeling
     name: "Exclusive gateway, conditions, default flow"
@@ -373,7 +373,7 @@ features:
     area: modeling
     name: "Models from Camunda"
     status: partial
-    what: "A model made for Camunda runs as written. Camunda 8: a condition marked as FEEL by a leading = (=legalApproved and financeApproved) runs and is checked as FEEL, and the editor does not mark it as JavaScript; so does an input parameter, a timer or any other value with a leading = (=amount * 2); who works on a user task (zeebe:assignmentDefinition: assignee, candidateGroups, candidateUsers, FEEL or text), when it is due (zeebe:taskSchedule) and its priority (zeebe:priorityDefinition) are read as Camunda 7's; a task's zeebe:ioMapping is its inputs and outputs, each source FEEL, an output reading the job's result by name (=documentId); a service task's job type (zeebe:taskDefinition type) is its service's name, so the application's service of that name runs and a test stubs it (@stub service:<type>); the check names a job type the site has no service for, with what to bind (a service, a connector) and to stub it rather than replace it with a script. A script task's zeebe:script (a FEEL expression, its resultVariable) runs; a business rule task's zeebe:calledDecision evaluates the decision by its id, its result shaped as Camunda 8's (one output, its value; several, an object; several rules, a list); a job type with dots is one service's name when the application has one so (io.camunda.agenticai:aiagent:1). BPMN Kit's 25 templates, run with their own 59 scenarios (bpmn-internal catalog/scripts/kit-tests.mts): 52 pass; an ad-hoc sub-process run by an AI agent, and a sub-process's values read after it (Camunda keeps them on the process, OWF under the sub-process), are not yet. Camunda 7: camunda: forms, assignment, input and output as before; an external topic is a service's name too; JUEL expressions are reported with their JavaScript."
+    what: "A model made for Camunda runs as written. Camunda 8: a condition marked as FEEL by a leading = (=legalApproved and financeApproved) runs and is checked as FEEL, and the editor does not mark it as JavaScript; so does an input parameter, a timer or any other value with a leading = (=amount * 2); who works on a user task (zeebe:assignmentDefinition: assignee, candidateGroups, candidateUsers, FEEL or text), when it is due (zeebe:taskSchedule) and its priority (zeebe:priorityDefinition) are read as Camunda 7's; a task's zeebe:ioMapping is its inputs and outputs, each source FEEL, an output reading the job's result by name (=documentId); a service task's job type (zeebe:taskDefinition type) is its service's name, so the application's service of that name runs and a test stubs it (@stub service:<type>); the check names a job type the site has no service for, with what to bind (a service, a connector) and to stub it rather than replace it with a script. A script task's zeebe:script (a FEEL expression, its resultVariable) runs; a business rule task's zeebe:calledDecision evaluates the decision by its id, its result shaped as Camunda 8's (one output, its value; several, an object; several rules, a list); a job type with dots is one service's name when the application has one so (io.camunda.agenticai:aiagent:1). An ad hoc sub-process with a job of its own (an AI agent) runs the job and the elements it activates; a sub-process's values are the process's, as Camunda's. BPMN Kit's 25 templates, run with their own 59 scenarios (bpmn-internal catalog/scripts/kit-tests.mts): 59 pass. Camunda 7: camunda: forms, assignment, input and output as before; an external topic is a service's name too; JUEL expressions are reported with their JavaScript."
     note: "Not yet read: Camunda 8's task headers (zeebe:taskHeaders), its forms (zeebe:formDefinition, Camunda Forms), and a host's table mapping job types to connectors (docs/design/model-metadata-and-camunda-jobs.md)."
     xml: [taskDefinition]
     docs: [docs/docs/scripting.md, docs/design/model-metadata-and-camunda-jobs.md]
