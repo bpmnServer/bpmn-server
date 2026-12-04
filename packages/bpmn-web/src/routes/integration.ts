@@ -26,8 +26,13 @@ export interface IntegrationPoint {
     title: string;
     /** What it is, in a sentence. */
     about: string;
-    /** Its settings, each changed by `admin` (the default) or by a designer too; `main`, shown first (the rest under More settings). */
-    settings: { name: string; label: string; editor?: Editor; main?: boolean }[];
+    /**
+     * Its settings, each changed by `admin` (the default) or by a designer too; `main`, shown first (the rest under More
+     * settings); `readonly`, shown but changed in .env only; `section`, the heading it is under (Add-ons here: its add-on).
+     */
+    settings: { name: string; label: string; editor?: Editor; main?: boolean; readonly?: boolean; section?: string }[];
+    /** A project area's .env settings are this environment's: the area of This environment that has them. */
+    settingsAt?: string;
     /** An add-on's area: its name (its manifest's); none, one of the server's */
     addOn?: string;
     /** An add-on's doc page: its full address */
@@ -58,7 +63,7 @@ export const SETTINGS_GROUPS: { id: string; title: string; about: string; member
     { id: 'group-project', title: 'Project', about: 'The same in every environment. Kept with your application.',
       members: ['contract', 'application', 'connectors', 'roles', 'modeling', 'policies', 'ai', 'messaging', 'endpoints', 'itemsync'] },
     { id: 'group-environment', title: 'This environment', about: 'This server only (development, test or production). Kept in .env, never in git.',
-      members: ['environment', 'database', 'secure', 'keys', 'api', 'runs', 'email'] },
+      members: ['environment', 'database', 'secure', 'keys', 'api', 'runs', 'email', 'models-env', 'addons-env', 'advanced'] },
 ]
 
 /** Areas shown as a section of another's page, not as cards of their own: Models and forms, and Labels, are Model Options'. */
@@ -89,9 +94,7 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
     {
         id: 'connectors', title: "Connectors", brief: "The external APIs your tasks call.",
         about: "REST APIs, each described by an OpenAPI document, that service and send tasks call by name. Their keys are this environment's (Keys).",
-        settings: [
-            { name: 'CONNECTOR_CATALOG_URL', label: 'Connector catalog' },
-        ],
+        settings: [], settingsAt: 'models-env',
     },
     {
         id: 'roles', title: "Roles and permissions", brief: "The roles tasks use, and what each may do.",
@@ -101,12 +104,7 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
     {
         id: 'models', title: "Models and forms", brief: "How forms and models are checked.",
         about: "How forms and models are checked, where models come from, and which hosts connectors may call.",
-        settings: [
-            { name: 'FORM_RULES', label: 'Form rules checked', editor: 'designer', main: true },
-            { name: 'VERIFY_MODELS_ON_IMPORT', label: 'Models checked when saved through the APIs', editor: 'designer' },
-            { name: 'CATALOG_URL', label: 'Model catalog' },
-            { name: 'CONNECTORS_ALLOW_HOSTS', label: 'Hosts connectors may call' },
-        ],
+        settings: [], settingsAt: 'models-env',
     },
     // ---- this environment: this server only (development, test, production), kept in .env, not in git
     {
@@ -120,6 +118,10 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
             { name: 'HTTPS', label: 'HTTPS directly' },
             { name: 'SSL_CERT_PATH', label: 'Certificate file' },
             { name: 'SSL_KEY_PATH', label: 'Certificate key file' },
+            { name: 'SERVE', label: 'What is served: both, api or ui' },
+            { name: 'SITE_NAME', label: 'Name and address used in emails' },
+            { name: 'NODE_ENV', label: 'Node environment (production refuses unsafe settings)' },
+            { name: 'HOST', label: 'Host (bpmn-mcp)' },
         ],
     },
     {
@@ -144,8 +146,15 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
             { name: 'ADMIN_PASSWORD', label: "The first administrator's password" },
             { name: 'AI_ACCESS', label: 'What an AI agent may do' },
             { name: 'AI_KEY_TTL_GROUPS', label: 'How long an AI link lasts, by group' },
-            // DISABLE_ADMIN, DISABLE_DESIGN, READ_ONLY and ENFORCE_SECURITY are not offered here: they take a permission
-            // from everyone, which the roles' table says, and they stay settable in .env
+            { name: 'REQUIRE_AUTHENTICATION', label: 'Sign-in required' },
+            { name: 'ALLOW_INSECURE_NO_AUTH', label: 'No sign-in allowed in production' },
+            { name: 'ITSM_HOST', label: 'Browser origin allowed to call (CORS)' },
+            { name: 'SECURITY_POLICY', label: 'Security policies on' },
+            // these take a permission from everyone (the roles' table says what is left): shown, changed in .env only
+            { name: 'ENFORCE_SECURITY', label: 'Security rules enforced', readonly: true },
+            { name: 'DISABLE_ADMIN', label: 'Administration off', readonly: true },
+            { name: 'DISABLE_DESIGN', label: 'Design off (no model editor, no test runs)', readonly: true },
+            { name: 'READ_ONLY', label: 'Read only: nothing can be changed', readonly: true },
         ],
     },
     {
@@ -159,6 +168,7 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
             { name: 'API_IMPERSONATION', label: 'Impersonation (the frozen /api)' },
             { name: 'API_RATE_LIMIT', label: 'API calls a minute per address' },
             { name: 'ENGINE_KEY', label: 'Engine key (a separate engine)' },
+            { name: 'CONNECTORS_KEY', label: "SECRETS_KEY's name before 3.7.5" },
         ],
     },
     {
@@ -181,6 +191,7 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
             { name: 'SCRIPT_SANDBOX_SERVICES', label: 'Sandboxed scripts may call appServices' },
             { name: 'DEMO_MODE', label: 'Public demo: sandboxed scripts, no timers, no service tasks' },
             { name: 'ENGINE_AT', label: 'Engine address (a separate engine)' },
+            { name: 'PYTHON_CMD', label: 'Command that runs Python scripts' },
         ],
     },
     {
@@ -198,7 +209,63 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
             { name: 'ADMIN_EMAIL', label: "The administrator's email" },
         ],
     },
+    {
+        id: 'models-env', title: "Models and connectors here", brief: "Catalogs, model and form checks, and the hosts connectors may call.",
+        about: "This environment's settings for models and connectors: where the catalogs are, how forms and models are checked, and which hosts connectors may call. The models, forms and connectors themselves are the project's.",
+        settings: [
+            { name: 'FORM_RULES', label: 'Form rules checked', editor: 'designer', main: true },
+            { name: 'VERIFY_MODELS_ON_IMPORT', label: 'Models checked when saved through the APIs', editor: 'designer', main: true },
+            { name: 'CATALOG_URL', label: 'Model catalog' },
+            { name: 'CONNECTOR_CATALOG_URL', label: 'Connector catalog' },
+            { name: 'CONNECTORS_ALLOW_HOSTS', label: 'Hosts connectors may call' },
+        ],
+    },
+    {
+        id: 'advanced', title: "Advanced", brief: "The engine's timing, locks, traces, paths and limits.",
+        about: "Settings most servers leave as they are: the engine's timing and locks, API traces and the profiler, folders, request size, Performance's audience, and what restarts the server.",
+        settings: [
+            { name: 'ENGINE_TIMEOUT_MS', label: 'How long to wait for the engine' },
+            { name: 'ENGINE_SHUTDOWN_TIMEOUT_MS', label: 'How long executions get to finish on shutdown' },
+            { name: 'ENGINE_LISTEN', label: 'Engine listening address (a separate engine)' },
+            { name: 'ENGINE_PORT', label: 'Engine port (a separate engine)' },
+            { name: 'SERVER_ID', label: "This process's name in its locks" },
+            { name: 'LOCK_RETRY_DELAY_MS', label: 'Locks: time between tries' },
+            { name: 'LOCK_MAX_TRIES', label: 'Locks: tries before giving up' },
+            { name: 'LOCK_STALE_AFTER_MS', label: 'Locks: age at which one is taken over' },
+            { name: 'API_TRACE', label: 'API trace file' },
+            { name: 'API_TRACE_MAX', label: 'API trace: most characters of a body' },
+            { name: 'ENABLE_PROFILER', label: 'Database profiler' },
+            { name: 'BODY_LIMIT', label: 'Largest request' },
+            { name: 'PERFORMANCE_GROUPS', label: 'Groups who see Performance' },
+            { name: 'PERFORMANCE_BY_PERSON', label: "Performance shows each person's figures" },
+            { name: 'DEFINITIONS_PATH', label: 'Models folder' },
+            { name: 'DOCS_PATH', label: 'Docs folder' },
+            { name: 'APP_CONTRACT', label: "The application's contract file" },
+            { name: 'MODELER', label: 'Model editor (classic: the old one)' },
+            { name: 'RESTART_ON_EXIT', label: 'Something restarts the server when it exits' },
+            { name: 'BPMN_ENV_FILE', label: 'bpmn-mcp: the file it reads in place of .env' },
+        ],
+    },
 ];
+
+/**
+ * The areas as the page shows them: every .env setting is this environment's. An add-on's settings (its manifest's) are
+ * on Add-ons here, under its name, each once (one another area of this environment has is not repeated); its own area keeps
+ * what it is and whether it is on, and says where its settings are.
+ */
+export function arrangeAreas(areas: IntegrationPoint[]): IntegrationPoint[] {
+    const environment = new Set(SETTINGS_GROUPS.find(g => g.id === 'group-environment')!.members);
+    const elsewhere = new Set(areas.filter(a => environment.has(a.id)).flatMap(a => a.settings.map(s => s.name)));
+    const fromAddOns = areas.filter(a => a.addOn && !environment.has(a.id))
+        .flatMap(a => a.settings.filter(s => !elsewhere.has(s.name)).map(s => ({ ...s, section: a.title })));
+    const arranged = areas.map(a => a.addOn && !environment.has(a.id) && a.settings.length ? { ...a, settings: [], settingsAt: 'addons-env' } : a);
+    const addOnsHere: IntegrationPoint = {
+        id: 'addons-env', title: 'Add-ons here', brief: "The add-ons' settings in this environment.",
+        about: "Each add-on's settings in this environment, under its name: kept while it is off. Turning an add-on on or off is the project's, on its own card.",
+        settings: fromAddOns,
+    };
+    return fromAddOns.length ? [...arranged, addOnsHere] : arranged;
+}
 
 /** The API's settings: the application's own (`hostSettings`) when it gives them, not .env's. */
 const HOST_SETTINGS = new Set(['API_KEY', 'ADMIN_API_KEY', 'API_ACTING_USER_KEY', 'API_IMPERSONATION',
@@ -608,7 +675,7 @@ const mayChange = (viewer: Viewer, editor: Editor = 'admin') => viewer.isAdmin |
 export function settingsOf(point: IntegrationPoint, viewer: Viewer, env: EnvFile, appHostSettings: boolean) {
     const schema = settingsSchema().properties;
     const inFile = env.read();
-    return point.settings.map(({ name, label, editor, main }) => {
+    return point.settings.map(({ name, label, editor, main, readonly, section }) => {
         const entry = schema[name] ?? {};
         const secret = !!entry['x-secret'];
         const running = process.env[name];
@@ -619,7 +686,7 @@ export function settingsOf(point: IntegrationPoint, viewer: Viewer, env: EnvFile
         const pending = !fromEnvironment && (file ?? '') !== (env.started()[name] ?? '');
         const source = byApplication ? 'the application' : fromEnvironment ? 'the environment' : running !== undefined && running !== '' ? '.env' : 'default';
         return {
-            name, label, secret, editor: editor ?? 'admin', main: !!main,
+            name, label, secret, editor: editor ?? 'admin', main: !!main, readonly: !!readonly, section,
             description: plain(entry.description),
             type: entry.type, choices: entry.enum ?? (entry.type === 'boolean' ? ['true', 'false'] : null),
             default: entry.default, examples: entry.examples ?? [],
@@ -629,7 +696,7 @@ export function settingsOf(point: IntegrationPoint, viewer: Viewer, env: EnvFile
             set: !!running,
             fileValue: secret ? undefined : file,
             source, pending,
-            editable: mayChange(viewer, editor) && !fromEnvironment && !byApplication,
+            editable: mayChange(viewer, editor) && !fromEnvironment && !byApplication && !readonly,
         };
     });
 }

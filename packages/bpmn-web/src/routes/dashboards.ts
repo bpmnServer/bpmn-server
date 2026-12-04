@@ -38,7 +38,7 @@ import { hostSettings as hostSettingsOf } from '../runtime/hostSettings.js';
 import { policySummaries, runPolicyTests } from './policyView.js';
 import { performanceReport, mayMeasure as measures, byPersonOn } from './performance.js';
 import { attachedInSource, servicesNeeded } from '../index.js';
-import { INTEGRATION_POINTS, groupedPoints, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, rolePermissions, SERVER_ROLES, contractCard, deliveryOf, SECTION_OF } from './integration.js';
+import { INTEGRATION_POINTS, groupedPoints, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, arrangeAreas, rolePermissions, SERVER_ROLES, contractCard, deliveryOf, SECTION_OF } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
 import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
 import type { IAddOnManifest } from '../index.js';
@@ -1041,7 +1041,8 @@ export class Dashboards extends Common {
                 info.notification = { notification: notificationPolicyNames(dir), byStatus, total: notifications.length, notify: methods.includes('notify') };
             const addOns = addOnsOf_();
             // an add-on that is another's option (Extended Forms, Model Options') has no area of its own
-            const areas = [...INTEGRATION_POINTS, ...addOns.filter(a => !a.partOf).map(a => addOnArea(a))];
+            // every .env setting under This environment: an add-on's on Add-ons here (routes/integration.ts, arrangeAreas)
+            const areas = arrangeAreas([...INTEGRATION_POINTS, ...addOns.filter(a => !a.partOf).map(a => addOnArea(a))]);
             return areas.map(p => {
                 const settings = settingsOf(p, viewer, this.envFile(), appHostSettings());
                 const addOn = p.addOn ? addOns.find(a => a.name === p.addOn) : undefined;
@@ -1151,7 +1152,7 @@ export class Dashboards extends Common {
             settingsPage(req, res, points, point);
         }));
         router.post(['/integration/:point', '/settings/:point'], mayIntegrate, handler(async (req, res) => {
-            const areas = [...INTEGRATION_POINTS, ...(server.configuration?.addOnManifests?.() ?? []).map(m => addOnArea(m))];
+            const areas = arrangeAreas([...INTEGRATION_POINTS, ...(server.configuration?.addOnManifests?.() ?? []).map(m => addOnArea(m))]);
             const point = areas.find(p => p.id === req.params.point);
             if (!point) return res.status(404).send('No such settings page');
             const back = (message: string) => res.redirect(`/dashboard/settings/${point.id}?message=` + encodeURIComponent(message));

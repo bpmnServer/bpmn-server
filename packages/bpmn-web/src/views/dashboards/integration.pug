@@ -422,7 +422,7 @@ mixin addOnState(a, p)
     p.dash-muted The engine ignores what these models say of it while it is off.
   if !a.on
     p.dash-muted Its settings are kept while it is off; they apply when it is on.
-  if p.options
+  if p.options && p.settings.length
     h3 Options
     +optionSwitches(p)
 
@@ -473,13 +473,19 @@ mixin itemsyncTo(info)
 //- an area's settings: the main ones, the rest under More settings, and Save
 mixin settingsForm(pt, heading)
   - const main = pt.settings.filter(s => s.main), more = pt.settings.filter(s => !s.main)
+  - const sections = [...new Set(pt.settings.map(s => s.section).filter(Boolean))]
   form(method='post', action='/dashboard/settings/' + pt.id)
     input(type='hidden', name='_csrf', value=_csrf)
-    if main.length
+    if sections.length
+      //- Add-ons here: each add-on's settings under its name
+      each sec in sections
+        h3(id='section-' + sec.toLowerCase().replace(/[^a-z0-9]+/g, '-'))= sec
+        +settingsTable(pt.settings.filter(s => s.section === sec))
+    else if main.length
       if heading
         h3= heading
       +settingsTable(main)
-    if more.length
+    if more.length && !sections.length
       details.integration-more(open=!main.length || more.some(s => s.pending))
         summary More settings (#{more.length})
         +settingsTable(more)
@@ -560,7 +566,7 @@ mixin setting(s)
         span.dash-badge.is-warning(title='.env holds a change the server will read when it restarts') restart to apply
     td
       if !s.editable
-        span.dash-muted= s.source === 'the environment' ? 'set outside .env: change it there' : s.source === 'the application' ? "the application's" : 'administrators'
+        span.dash-muted= s.readonly ? 'in .env only: it takes a right from everyone' : s.source === 'the environment' ? 'set outside .env: change it there' : s.source === 'the application' ? "the application's" : 'administrators'
       else if s.secret
         input.form-control(type='password', name=s.name, autocomplete='new-password', placeholder=s.set ? 'a new value replaces it' : 'not set')
         if s.generate
@@ -649,7 +655,12 @@ block dash
                 input(type='hidden', name='_csrf', value=_csrf)
                 button.btn.btn-default.btn-sm(type='submit') Send a test email
                 span.dash-muted  To you, through the mail server as it is set now (saved changes apply after a restart).
-        if !point.settings.length && point.addOnState
+        if point.settingsAt
+          - const at = points.find(x => x.id === point.settingsAt)
+          if at
+            p.integration-settings-at
+              | Its settings are this environment's (.env): #[a(href='/dashboard/settings/' + at.id + (point.addOnState ? '#section-' + point.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''))= `This environment › ${at.title} →`]
+        else if !point.settings.length && point.addOnState
           p.dash-muted No settings of its own.
         if point.settings.length && !point.options
           +settingsForm(point, 'Settings')
@@ -659,7 +670,11 @@ block dash
           if formsPoint
             h3#models Forms and checks
             p.dash-muted= formsPoint.about
-            +settingsForm(formsPoint)
+            if formsPoint.settingsAt
+              p.integration-settings-at
+                | How they are checked is this environment's: #[a(href='/dashboard/settings/' + formsPoint.settingsAt) This environment › Models and connectors here →]
+            else
+              +settingsForm(formsPoint)
           if labelsPoint
             h3#labels Labels
             p.dash-muted= labelsPoint.about
