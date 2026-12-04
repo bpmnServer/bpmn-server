@@ -76,6 +76,11 @@ section.models-workspace(aria-labelledby="models-heading")
             p#catalog-doc.catalog-text No documentation.
           section.catalog-tests(aria-labelledby="catalog-tests-heading")
             h4#catalog-tests-heading Test scenarios
+            //- run them in the engine; each scenario's case opens on its page, where Simulate plays it
+            button#catalog-run.btn.btn-default.btn-sm(type="button", hidden)
+              i.fa.fa-play(aria-hidden="true")
+              |  Run the tests
+            p#catalog-run-status.catalog-text(aria-live="polite")
             ul#catalog-scenarios
             pre#catalog-feature(hidden)
             p#catalog-no-tests No tests.
@@ -118,7 +123,9 @@ script.
     async function showCatalogDetails(name) {
       const doc = document.getElementById('catalog-doc'), list = document.getElementById('catalog-scenarios');
       const feature = document.getElementById('catalog-feature'), none = document.getElementById('catalog-no-tests');
+      const run = document.getElementById('catalog-run'), status = document.getElementById('catalog-run-status');
       doc.textContent = 'No documentation.'; list.replaceChildren(); feature.hidden = true; none.hidden = false;
+      run.hidden = true; status.textContent = '';
       if (!name) return;
       const file = ext => fetch('/model/download/' + encodeURIComponent(name + ext)).then(r => r.ok ? r.text() : null, () => null);
       const [xml, tests] = await Promise.all([file('.bpmn'), file('.feature')]);
@@ -132,9 +139,37 @@ script.
       if (tests && /^\s*Feature:/m.test(tests)) {
         const names = [...tests.matchAll(/^\s*Scenario(?: Outline)?:\s*(.+)$/gm)].map(m => m[1].trim());
         list.replaceChildren(...names.map(n => Object.assign(document.createElement('li'), { textContent: n })));
-        feature.textContent = tests; feature.hidden = false; none.hidden = true;
+        feature.textContent = tests; feature.hidden = false; none.hidden = true; run.hidden = false;
       }
     }
+    // the tests run in the engine (POST /model/test/feature: read-only allows it); each scenario, passed or not, with
+    // its case: Simulate opens it on its page
+    async function runCatalogTests() {
+      const name = select.value, status = document.getElementById('catalog-run-status'), list = document.getElementById('catalog-scenarios');
+      if (!name) return;
+      status.textContent = 'Running…';
+      let answer;
+      try {
+        const res = await fetch('/model/test/feature', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ processName: name }) });
+        answer = await res.json();
+        if (!res.ok) throw new Error(answer.error || res.statusText);
+      }
+      catch (error) { status.textContent = 'The tests could not run: ' + error.message; return; }
+      if (select.value !== name) return;
+      const scenarios = (answer.results || []).flatMap(f => f.elements || []);
+      const passed = scenarios.filter(s => (s.steps || []).every(step => step.result && step.result.status === 'passed'));
+      status.textContent = passed.length + ' of ' + scenarios.length + ' passed';
+      list.replaceChildren(...scenarios.map(s => {
+        const ok = passed.includes(s), li = document.createElement('li');
+        li.append((ok ? '✓ ' : '✗ ') + s.name + ' ');
+        li.className = ok ? 'catalog-passed' : 'catalog-failed';
+        const id = (s.instances || [])[0];
+        if (id) li.append(Object.assign(document.createElement('a'), { href: '/instanceDetails?id=' + encodeURIComponent(id), textContent: 'Simulate', target: '_blank' }));
+        return li;
+      }));
+    }
+    const runButton = document.getElementById('catalog-run');
+    if (runButton) runButton.addEventListener('click', runCatalogTests);
     function updateSelection() {
       const name = select.value;
       document.getElementById('selected-model-name').textContent = name || 'Select a model';

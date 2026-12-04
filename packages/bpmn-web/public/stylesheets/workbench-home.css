@@ -60,3 +60,6 @@
 .catalog-text { white-space: pre-wrap; color: #334155; }
 .catalog-details pre { max-height: 320px; overflow: auto; font-size: 12px; background: #f8fafc; }
 @media (max-width: 900px) { .catalog-details { grid-template-columns: 1fr; } }
+.catalog-passed { color: #166534; }
+.catalog-failed { color: #991b1b; }
+.catalog-details li a { margin-left: 6px; }

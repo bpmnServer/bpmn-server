@@ -31,6 +31,7 @@ test("a model's documentation and its test scenarios, under the diagram, from it
   const html = await (await fetch(web.base + '/catalog')).text();
   assert.match(html, /id="catalog-doc"/);
   assert.match(html, /id="catalog-scenarios"/);
+  assert.match(html, /id="catalog-run"/, 'Run the tests: each scenario then opens its case, to Simulate');
   fs.writeFileSync(path.join(web.bpmnServer.configuration.definitionsPath, 'leave-request.feature'), 'Feature: leave-request\n  Scenario: Three days\n');
   const tests = await fetch(web.base + '/model/download/' + encodeURIComponent('leave-request.feature'));
   assert.equal(tests.status, 200);
