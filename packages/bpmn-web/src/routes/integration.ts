@@ -119,7 +119,7 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
             { name: 'SSL_CERT_PATH', label: 'Certificate file' },
             { name: 'SSL_KEY_PATH', label: 'Certificate key file' },
             { name: 'SERVE', label: 'What is served: both, api or ui' },
-            { name: 'SITE_NAME', label: 'Name and address used in emails' },
+            { name: 'SITE_NAME', label: 'Site name in emails' },
             { name: 'NODE_ENV', label: 'Node environment (production refuses unsafe settings)' },
             { name: 'HOST', label: 'Host (bpmn-mcp)' },
         ],

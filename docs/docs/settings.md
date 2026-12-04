@@ -36,14 +36,17 @@ by `npm run features`: edit the schema, not these tables.
 | `APP_ENV_LABEL` | What the environment's band says instead of its name, in any environment: `Staging`, `Public demo`. Shown in production too |
 | `BODY_LIMIT` | The largest request. Default `50mb` |
 | `DOCS_PATH` | The folder of the docs pages the server shows |
-| `HTTPS`, `SSL_CERT_PATH`, `SSL_KEY_PATH` | Serve HTTPS directly |
+| `HTTPS` | `true`: this server serves HTTPS itself, with `SSL_CERT_PATH` and `SSL_KEY_PATH` (not needed behind a proxy that does) |
 | `ITSM_HOST` | The origin allowed to call the server from a browser (CORS) |
 | `NODE_ENV` | `production` stops the server from starting with unsafe settings: see [Security](security.md) |
 | `PORT` | The web server's port. Default `3000` |
 | `RESTART_ON_EXIT` | `true`: something restarts this process when it exits |
 | `SECURE_COOKIES` | Cookies only over HTTPS, when something in front of the server handles it |
 | `SERVE` | `both`, `api` (the REST APIs only) or `ui` (the web pages only) |
-| `SITE_NAME`, `SITE_URL` | The name and address used in emails |
+| `SITE_NAME` | The site's name in the emails it sends (sign-up, password). Default `bpmn-server` |
+| `SITE_URL` | This server's address as people reach it (`https://...`): the links it sends begin with it, and a handoff link is made on it |
+| `SSL_CERT_PATH` | With `HTTPS=true`: the certificate file |
+| `SSL_KEY_PATH` | With `HTTPS=true`: the certificate's private key file |
 
 ### The database *(host and engine)*
 
@@ -61,14 +64,19 @@ by `npm run features`: edit the schema, not these tables.
 | `DEMO_MODE` | Engine | `true` gives `TIMERS`, `SERVICE_TASKS`, `SCRIPT_SANDBOX` and `SCRIPT_SANDBOX_SERVICES` their public demo values, unless they are set |
 | `ENGINE_AT` | Host | The engine's address. Unset or `local`: in this process. `none`: no engine |
 | `ENGINE_KEY` | Both | **A secret.** Required for a separate engine |
-| `ENGINE_LISTEN`, `ENGINE_PORT` | Engine | Its port (`3001`) and listening address (`127.0.0.1`) |
+| `ENGINE_LISTEN` | Engine | A separate engine: the address it listens on. Default `127.0.0.1` |
+| `ENGINE_PORT` | Engine | A separate engine: the port it listens on. Default `3001` |
 | `ENGINE_SHUTDOWN_TIMEOUT_MS` | Both | How long running executions get to finish on shutdown. Default `10000` |
 | `ENGINE_TIMEOUT_MS` | Host | How long to wait for an answer. Default and most `300000`, five minutes. The call isn't tried again: the engine may still be running it |
-| `LOCK_MAX_TRIES`, `LOCK_RETRY_DELAY_MS`, `LOCK_STALE_AFTER_MS` | Both | Instance locks: time between tries, tries before giving up, and the age at which a lock is taken over |
+| `LOCK_MAX_TRIES` | Both | Instance locks: how many tries before giving up |
+| `LOCK_RETRY_DELAY_MS` | Both | Instance locks: the time between tries to take a lock, in milliseconds |
+| `LOCK_STALE_AFTER_MS` | Both | Instance locks: the age, in milliseconds, at which a lock is taken over (its holder presumed gone) |
 | `PYTHON_CMD` | Engine | The command that runs Python scripts. Default `python` |
-| `SCRIPT_SANDBOX`, `SCRIPT_SANDBOX_SERVICES` | Engine | `true` runs scripts in a sandbox, and lets sandboxed scripts call services |
+| `SCRIPT_SANDBOX` | Engine | `true` runs the models' scripts in a sandbox: for a server others put models on |
+| `SCRIPT_SANDBOX_SERVICES` | Engine | With `SCRIPT_SANDBOX=true`: `true` lets sandboxed scripts call the application's services |
 | `SERVER_ID` | Both | This process's name in the locks it takes |
-| `SERVICE_TASKS`, `TIMERS` | Engine | `false` stops timers or service tasks from running |
+| `SERVICE_TASKS` | Engine | `false` stops service tasks from running: for a test server |
+| `TIMERS` | Engine | `false` stops timers from firing: for a test server |
 
 ### Signing in and access
 
@@ -84,15 +92,17 @@ by `npm run features`: edit the schema, not these tables.
 | `DISABLE_ADMIN` | `true`: no administration pages or `/admin` APIs |
 | `DISABLE_DESIGN` | `true`: no model editor or test runs, and **no test calls on the engine**. Set it on both for production |
 | `DISABLE_SIGNUP` | `true`: no self-registration |
-| `ENFORCE_SECURITY`, `REQUIRE_AUTHENTICATION` | On unless set to `false` (`init` writes `true`). `false` turns off sign-in and the security rules: for development only |
+| `ENFORCE_SECURITY` | On unless set to `false` (`init` writes `true`). `false` turns the security rules off on the pages (API v3 keeps them): for development only |
 | `NOTIFICATIONS` | Notification policies (docs/design/notification-policies.md): `record` keeps every notification in wf_notifications without delivering it (the application's notify is not called), for a test or staging server; unset, they are delivered (a test run's are only kept) |
 | `RULES_POLL_SECONDS` | How often the policies' timers are checked, in seconds (docs/design/work-rules-syntax.md): a rule's time (2 days after it was created, before due, month end) fires at most this late. Default 60 |
 | `HUNG_AFTER_MINUTES` | A step started and not finished (status start) this many minutes ago is hung: the policies' `When the case is hung` rules are told, once, and its Rationale says so. Default 10 |
 | `PERFORMANCE_BY_PERSON` | Performance (Dashboard ▸ Performance, API v3 `/performance/people`) shows each person's figures (tasks done, working time, open) and each group's (tasks offered, how long they waited): `true` to turn on. Default off |
 | `PERFORMANCE_GROUPS` | Groups, comma separated, who see Performance besides administrators and designers (the page and API v3 `/performance`) |
 | `SECURITY_POLICY` | Security policies (docs/design/security-policies.md): unset, they are on when the models folder has `security/`; `default` turns them on with the built-in default policy; `off` turns them off |
+| `REQUIRE_AUTHENTICATION` | On unless set to `false` (`init` writes `true`). `false`: no sign-in on the pages, whoever reaches them is an administrator: for development only |
 | `SESSION_SECRET` | **A secret, required in production.** Secures sessions and CSRF tokens |
-| `SIGNUP_GROUPS`, `SIGNUP_VERIFY_EMAIL` | Sign-up sends a verification email, and gives these groups once verified |
+| `SIGNUP_GROUPS` | The groups a new account gets, comma separated (with `SIGNUP_VERIFY_EMAIL`, once verified) |
+| `SIGNUP_VERIFY_EMAIL` | `true`: sign-up sends a verification email, and the account gets its groups only once it is verified |
 | `READ_ONLY` | `true`: people use the server but can't change it. They start cases and complete tasks; the models, decision tables, policies, tests, roles, connectors, settings and users can't be changed, through a page or an API. For a public demo. See [Environments](environments.md#read-only) |
 
 ### REST APIs
@@ -104,7 +114,8 @@ by `npm run features`: edit the schema, not these tables.
 | `API_IMPERSONATION` | `true`: `/api` acts as the user a call names (`userName`, or `options.userName`), with no security rules, as before 3.7. For integrations that need time to move to `/api2/tasks`; goes at 4.0. Default off: the name is ignored, and the answer's `Warning` header says so |
 | `API_KEY` | **A secret, required in production.** Runs processes |
 | `API_RATE_LIMIT` | Calls a minute one address may make to the APIs (`/api`, `/api2`, `/api/v3`, the administration APIs); over it, `429`. Unset, no limit |
-| `API_SERVICE_MODELS_OWNER`, `API_SERVICE_TENANT_ID` | The tenant and models owner of that account |
+| `API_SERVICE_MODELS_OWNER` | Your application's account: the owner of the models it saves |
+| `API_SERVICE_TENANT_ID` | Your application's account: its tenant |
 | `API_SERVICE_USER_GROUPS` | The groups of that account, comma separated: what your application may do. Default SYSTEM (everything) |
 | `API_SERVICE_USER_NAME` | The name your application's calls are recorded under, when it calls with the service key and not for one of its users. Default integration |
 | `OUTBOX_MAX_ATTEMPTS` | The messaging add-on: how many times a message is delivered before it is given up (dead, kept with its error). Default `8` |
