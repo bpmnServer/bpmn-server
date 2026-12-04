@@ -85,31 +85,9 @@ The open questions of 2026-11-25, settled so the work can go on. Each can be reo
 
 ## Pending review (2026-11-27)
 
-Proposed, not decided, not built. Each needs a yes before work starts.
-
-1. **The application's people, for a side-by-side host.** OWF never expands a role into people: a task goes to the role as a
-   candidate group (a person's token carries their groups, so To do matches them then), and a notification hands the role to the
-   application's `notifyUsers`, which sends it. The one place OWF lists people is `IUserManager.listUsers()`, for "who may" on
-   a case. Only an embedded application (`apps/hrdemo`) has a user manager, so a side-by-side host (`sampleApp2`) has no list
-   and names people only from what a case says (starter, assignee, candidates).
-   *Proposal:* an optional **users** operation in the application's API (for example `GET /api/hr/users`, each with its groups),
-   called through the connector as `appServices.users()`; `caseAccess.ts` reads it when there is no user manager of the
-   application's own (the user manager stays the way to take over sign-in, not a hook for one list). The contract's *what OWF
-   may need* lists it, the contract card shows its absence as a gap, and Part 1 of the guide says to add it. Optional:
-   nothing breaks without it.
-   *Also open:* a **users in a role** operation, for a model that must pick a person of a role (least busy, a list in an
-   expression). Not needed by role assignment or notifying; add only when a model needs it.
-
-2. **Identity on every request, both ways** ([request-identity.md](request-identity.md)): the whole user profile (user, role and group
-   ids, tenant) and a unique request id on each request, trusted by the service key and checked against the user's privileges. Written, with
-   its impact on the code; not built.
-
-3. **Lanes not drawn in an imported diagram (2026-12-03).** Models converted elsewhere (54 of the 58 swimdraft models on try)
-   keep their lanes in the process but leave the pool and the lane shapes out of the diagram, so no editor can draw them. A
-   diagram is only positions, sizes and routes, which someone may have drawn by hand, so a fix must keep them: add the pool
-   and lane bands, moving steps only vertically into their lane's band (53 of the 54 have lanes overlapping), redrawing only
-   the flows between lanes; on the editor's Import and the API's save. Held: the import may be redone. A model saved without
-   a diagram is already laid out in its lanes (`layout.ts`).
+Settled 2026-12-04: all three move to the list below, for 3.8. (Item 1, the application's people, needs no new
+operation: the application already answers `appServices.findResources` and `resources()` (the policies); only the
+case's "who may" list (`caseAccess.ts`) still reads the user manager's `listUsers()` alone.)
 
 ## Before the 3.8 release (agreed 2026-12-02)
 
@@ -125,6 +103,35 @@ Proposed, not decided, not built. Each needs a yes before work starts.
      the model's feature save does
    - `POST /policies/:name/check` and `POST /policies/:name/test`; `DELETE /policies/:name`
    - 404 when the policies add-on is off; in the OpenAPI document; tests; the API v3 docs and changelog
+
+## To fix for 3.8 (agreed 2026-12-04)
+
+The imports first, so the catalog can go on.
+
+1. **A sub-process's data, as Camunda (decided).** A sub-process with no loop or multi-instance writes to its parent's
+   scope, not a scope of its own (`Tasks.ts` SubProcess.start); a loop and multi-instance keep theirs, a run each. And a
+   **scope chain** on reading: a name not found in its scope is looked for in the parent's, up to the process, nothing
+   stored (so `SubProcess_1.approved` still finds `approved`, and a sub-process reads the process's data). Writes go to
+   the item's own scope. One helper for scripts, gateway conditions and decision inputs. Changed: two sub-processes
+   setting the same name now share it; code reading the stored data directly (`instance.data.SubProcess_1`) finds no such
+   key on new instances: check our tests and samples first. Running instances keep their scopes.
+2. **BPMN Kit's AI agent models** (ai-agent-tool-loop, ai-orchestrator-workers): their ad hoc sub-process fails with
+   "this.currentNode.getOutbounds is not a function". Camunda's agent picks which tools run
+   (`zeebe:adHoc activeElementsCollection`); OWF runs them all. See also [ad-hoc-sub.md](ad-hoc-sub.md), deferred.
+3. **Lanes not drawn in an imported diagram (2026-12-03).** Models converted elsewhere (54 of the 58 swimdraft models on
+   try) keep their lanes in the process but leave the pool and the lane shapes out of the diagram, so no editor can draw
+   them. A diagram is only positions, sizes and routes, which someone may have drawn by hand, so a fix must keep them: add
+   the pool and lane bands, moving steps only vertically into their lane's band (53 of the 54 have lanes overlapping),
+   redrawing only the flows between lanes; on the editor's Import and the API's save. A model saved without a diagram is
+   already laid out in its lanes (`layout.ts`).
+4. **Records:** a boundary event that never fired is `end` without `endedAt`; an end event inside a sub-process has no
+   `endedAt`.
+5. **Identity on every request, both ways** ([request-identity.md](request-identity.md)): the whole user profile (user,
+   role and group ids, tenant) and a unique request id on each request, trusted by the service key and checked against
+   the user's privileges. Written, with its impact on the code; not built.
+6. **The case's "who may" list on a side-by-side host:** `caseAccess.ts` reads the application's `resources()` when there
+   is no user manager (today an empty list there).
+7. **`test:issues`: the parallel join and the inclusive gateway** (employee-onboarding) fail, from before 2026-12-03.
 
 ## What is not in 3.8, and why
 
