@@ -63,3 +63,4 @@
 .catalog-passed { color: #166534; }
 .catalog-failed { color: #991b1b; }
 .catalog-details li a { margin-left: 6px; }
+.catalog-history { grid-column: 1 / -1; }

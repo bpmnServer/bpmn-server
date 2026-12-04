@@ -84,6 +84,11 @@ section.models-workspace(aria-labelledby="models-heading")
             ul#catalog-scenarios
             pre#catalog-feature(hidden)
             p#catalog-no-tests No tests.
+          //- its saved versions, newest first: when, who; each one's file (GET /model/history/<name>/<version>)
+          section.catalog-history(aria-labelledby="catalog-history-heading")
+            h4#catalog-history-heading History
+            ul#catalog-versions
+            p#catalog-no-history No saved versions.
 
 script.
   (function () {
@@ -126,9 +131,11 @@ script.
       const run = document.getElementById('catalog-run'), status = document.getElementById('catalog-run-status');
       doc.textContent = 'No documentation.'; list.replaceChildren(); feature.hidden = true; none.hidden = false;
       run.hidden = true; status.textContent = '';
+      document.getElementById('catalog-versions').replaceChildren(); document.getElementById('catalog-no-history').hidden = false;
       if (!name) return;
       const file = ext => fetch('/model/download/' + encodeURIComponent(name + ext)).then(r => r.ok ? r.text() : null, () => null);
-      const [xml, tests] = await Promise.all([file('.bpmn'), file('.feature')]);
+      const versionsOf = fetch('/model/history/' + encodeURIComponent(name)).then(r => r.ok ? r.json() : { versions: [] }, () => ({ versions: [] }));
+      const [xml, tests, history] = await Promise.all([file('.bpmn'), file('.feature'), versionsOf]);
       if (select.value !== name) return;
       if (xml) {
         const model = new DOMParser().parseFromString(xml, 'application/xml');
@@ -136,6 +143,15 @@ script.
         const text = process && [...process.children].filter(c => c.localName === 'documentation').map(c => c.textContent.trim()).filter(Boolean).join(' ');
         if (text) doc.textContent = text;
       }
+      const versions = (history.versions || []).slice().sort((a, b) => b.version - a.version);
+      const versionList = document.getElementById('catalog-versions');
+      versionList.replaceChildren(...versions.map(v => {
+        const li = document.createElement('li');
+        li.append(Object.assign(document.createElement('a'), { href: '/model/history/' + encodeURIComponent(name) + '/' + v.version, textContent: 'Version ' + v.version, target: '_blank' }));
+        li.append(' · ' + new Date(v.savedAt).toLocaleString() + (v.savedBy ? ' · ' + v.savedBy : ''));
+        return li;
+      }));
+      document.getElementById('catalog-no-history').hidden = versions.length > 0;
       if (tests && /^\s*Feature:/m.test(tests)) {
         const names = [...tests.matchAll(/^\s*Scenario(?: Outline)?:\s*(.+)$/gm)].map(m => m[1].trim());
         list.replaceChildren(...names.map(n => Object.assign(document.createElement('li'), { textContent: n })));

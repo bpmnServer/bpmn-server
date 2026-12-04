@@ -37,3 +37,10 @@ test("a model's documentation and its test scenarios, under the diagram, from it
   assert.equal(tests.status, 200);
   assert.match(await tests.text(), /Scenario: Three days/);
 });
+
+test("its history: the saved versions, read-only", async () => {
+  assert.match(await (await fetch(web.base + '/catalog')).text(), /id="catalog-versions"/);
+  const history = await fetch(web.base + '/model/history/leave-request');
+  assert.equal(history.status, 200);
+  assert.ok(Array.isArray((await history.json()).versions));
+});
