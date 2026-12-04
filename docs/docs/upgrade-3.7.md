@@ -8,7 +8,7 @@ before you start; the rest is a checklist.
 ## Before you start
 
 1. **Back up** the database (`mongodump`, or a copy of the SQLite file), the models folder (commit it) and `.env`.
-2. **Node.js 20 or later** (22.5 or later for a SQLite database), as before.
+2. **Node.js 20 or later** (22.13 or later for a SQLite database; 22.5 to 22.12 with --experimental-sqlite), as before.
 3. **A server with guest access** (`GUEST_ACCESS`): delete its guest users (group `GUEST`) first. Guest access is gone, and a
    kept session would otherwise sign one in as a designer of the shared models.
 4. **API clients that name a user** (`userName`, `options.userName`, bpmn-client's `userId`): see

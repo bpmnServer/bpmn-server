@@ -11,8 +11,8 @@ A bpmn-web application needs no code for SQLite: `DATABASE=sqlite:./data/bpmn.sq
 file: instances, models, locks, and the users and sessions too (since 3.7, on the same store as the instances). `npx
 bpmn-server setup` offers it. A MongoDB server's users and sessions stay where they were.
 
-- `SqliteDocumentStore(file)` keeps everything in one SQLite file (Node's built-in `node:sqlite`, Node 22.5 or
-  later): no database server, for small installs, demos and desktop use. Several servers may share the file.
+- `SqliteDocumentStore(file)` keeps everything in one SQLite file (Node's built-in `node:sqlite`, Node 22.13 or later;
+  22.5 to 22.12 with --experimental-sqlite): no database server, for small installs, demos and desktop use. Several servers may share the file.
 - `MemoryDocumentStore` keeps everything in memory, for tests and demos.
 - An application can implement `IDocumentStore` to use its own database.
 

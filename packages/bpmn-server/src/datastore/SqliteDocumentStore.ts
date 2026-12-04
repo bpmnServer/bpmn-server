@@ -53,7 +53,12 @@ export class SqliteDocumentStore implements IDocumentStore {
             sqlite = createRequire(import.meta.url)('node:sqlite');
         }
         catch {
-            throw new Error(`SQLite storage needs Node.js 22.5 or later (node:sqlite); this is ${process.version}`);
+            // node:sqlite came in 22.5 behind --experimental-sqlite, and without the flag from 22.13 (and in 23.4 and later)
+            const [major, minor] = process.versions.node.split('.').map(Number);
+            const flagged = (major === 22 && minor >= 5 && minor < 13) || (major === 23 && minor < 4);
+            throw new Error(flagged
+                ? `SQLite storage needs node:sqlite, which Node.js ${process.version} has only with --experimental-sqlite: start Node with it (NODE_OPTIONS=--experimental-sqlite), or use Node.js 22.13 or later`
+                : `SQLite storage needs Node.js 22.13 or later (node:sqlite); this is ${process.version}`);
         }
         const db = new sqlite.DatabaseSync(this.filename);
         db.exec(`PRAGMA busy_timeout = ${Number(this.options.busyTimeout ?? 5000)}`);

@@ -544,7 +544,7 @@ features:
   - id: sqlite
     area: data
     name: "SQLite storage"
-    what: "A table per collection in one file (node:sqlite, Node 22.5 or later). bpmn-web runs on it with DATABASE=sqlite:<file>: instances, models, locks, users and sessions in the one file, no database server."
+    what: "A table per collection in one file (node:sqlite, Node 22.13 or later; 22.5 to 22.12 with --experimental-sqlite). bpmn-web runs on it with DATABASE=sqlite:<file>: instances, models, locks, users and sessions in the one file, no database server."
     docs: [docs/docs/setup.md, docs/docs/persistence.md, docs/docs/settings.md]
     code: [packages/bpmn-server/src/datastore/SqliteDocumentStore.ts, packages/bpmn-web/src/start.ts, packages/bpmn-web/src/userAccess/userStore.ts, packages/bpmn-web/src/userAccess/models/User.ts]
     tests: [packages/bpmn-server/test/sqlite-store.test.mjs, apps/testSampleApp/test/unit/user-store.test.mjs]

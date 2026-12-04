@@ -284,7 +284,7 @@
       "x-restart": true
     },
     "DATABASE": {
-      "description": "`sqlite:<file>` keeps everything (instances, models, users, sessions) in one SQLite file, such as `sqlite:./data/bpmn.sqlite`: no database server (Node 22.5 or later). Unset: MongoDB, at `MONGO_DB_URL`",
+      "description": "`sqlite:<file>` keeps everything (instances, models, users, sessions) in one SQLite file, such as `sqlite:./data/bpmn.sqlite`: no database server (Node 22.13 or later; 22.5 to 22.12 with --experimental-sqlite). Unset: MongoDB, at `MONGO_DB_URL`",
       "x-where": "env",
       "x-group": "database",
       "type": "string",

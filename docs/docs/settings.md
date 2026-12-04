@@ -52,7 +52,7 @@ by `npm run features`: edit the schema, not these tables.
 
 | Setting | Means |
 |---|---|
-| `DATABASE` | `sqlite:<file>` keeps everything (instances, models, users, sessions) in one SQLite file, such as `sqlite:./data/bpmn.sqlite`: no database server (Node 22.5 or later). Unset: MongoDB, at `MONGO_DB_URL` |
+| `DATABASE` | `sqlite:<file>` keeps everything (instances, models, users, sessions) in one SQLite file, such as `sqlite:./data/bpmn.sqlite`: no database server (Node 22.13 or later; 22.5 to 22.12 with --experimental-sqlite). Unset: MongoDB, at `MONGO_DB_URL` |
 | `DEFINITIONS_PATH` | The models folder, in place of the one in `settings/config.ts`. Used for tests and separate deployments |
 | `MONGO_DB_NAME` | The database's name, when the URL has none |
 | `MONGO_DB_URL` | **Required, unless `DATABASE` is SQLite.** The MongoDB database, or `memory` to try without one |

@@ -84,6 +84,8 @@ and here
 - `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
 
 ### Fixed
+- **SQLite on Node 22.5 to 22.12** says what is missing: `node:sqlite` there needs `--experimental-sqlite` (it was:
+  "needs Node.js 22.5 or later; this is v22.12.0"); without the flag from 22.13. The docs say 22.13.
 - **A task whose element the model no longer has** no longer fails the task list (`Definition.getNodeInfo`: no form key, not an
   error). A model changed under its running cases broke everyone's `GET /api/v3/tasks` with 500.
 - **A broken condition in a model that can not be loaded** (verify): a reference that does not resolve kept the

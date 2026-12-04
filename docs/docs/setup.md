@@ -30,7 +30,7 @@ npx bpmn-server setup owf-app     # a new application, then its settings; in an 
 as `setup`. `setup` asks for the settings in `.env` step by step, and only what a server needs to start:
 
 1. **The database**: MongoDB, a MongoDB in memory (nothing to install; the data goes when the server stops), or a SQLite
-   file (`DATABASE=sqlite:<file>`; one writer at a time, Node 22.5 or later). Checked: when it does not answer, you are
+   file (`DATABASE=sqlite:<file>`; one writer at a time, Node 22.13 or later; 22.5 to 22.12 with --experimental-sqlite). Checked: when it does not answer, you are
    asked whether to keep the address anyway.
 2. **The site**: its port, and the address people reach it by.
 
