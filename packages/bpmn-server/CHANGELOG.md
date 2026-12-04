@@ -9,6 +9,15 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Camunda 8's task extensions are read** (`elements/camunda8.ts`): `zeebe:assignmentDefinition` (assignee,
+  candidateGroups, candidateUsers), `zeebe:taskSchedule` (dueDate, followUpDate) and `zeebe:priorityDefinition` (priority),
+  as their `camunda:` attributes are, a FEEL value (`=owner`, `=["finance", "cfo"]`) evaluated; and `zeebe:ioMapping`
+  (`elements/behaviours/IOBehaviour.ts`): each `zeebe:input` and `zeebe:output` is an input or output parameter, its
+  source FEEL, an output reading the job's result by name (`=documentId`). A Camunda 8 model's candidate groups count
+  among its needs (`ModelNeeds`). Before, a model from Camunda 8 ran with its tasks open to anyone and its mappings ignored.
+- **Camunda 8's FEEL in any value, not only a condition** (`Expressions.ts`, `feelValue`): an input parameter, a timer and
+  any other value written with a leading `=` (`=amount * 2`, not `==`) is evaluated as FEEL, as a condition already was;
+  before, it was kept as the text. The check counts it as evaluated (a FEEL timer is not an invalid duration).
 - **A Camunda job type is its service's name** (`ServiceTask.jobType`): a service task with only Camunda 8's
   `zeebe:taskDefinition type` (or Camunda 7's external `camunda:topic`) runs the application's service of that name, and a
   test stubs it by that name (`@stub service:<type>`); the model stays as Camunda wrote it. One the site lacks is reported

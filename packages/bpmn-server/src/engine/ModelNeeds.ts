@@ -35,6 +35,8 @@ export function modelNeeds(source: string): IModelNeeds {
     const expression = (v: string) => v.startsWith('$') || v.startsWith('#');
     const groups = [
         ...all(/camunda:candidateGroups="([^"]*)"/g).flatMap(v => v.split(',')),
+        // Camunda 8's: <zeebe:assignmentDefinition candidateGroups="legal"/>
+        ...all(/<zeebe:assignmentDefinition[^>]*candidateGroups="([^"=][^"]*)"/g).flatMap(v => v.split(',')),
         ...all(/<(?:bpmn2?:)?lane\b[^>]*\bname="([^"]*)"/g),
     ].map(g => g.trim()).filter(g => g && !expression(g));
     const services = [

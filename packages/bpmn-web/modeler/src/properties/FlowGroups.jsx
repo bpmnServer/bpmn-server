@@ -112,7 +112,9 @@ export function ConditionGroup(element, translate) {
                     ? 'This is the default flow: it is taken when no other flow\'s condition holds, so a condition here is not used'
                     : feel
                     ? 'A FEEL expression, e.g. days > 5 (the data\'s values by name); the flow is taken when it is true'
-                    : 'A JavaScript expression, e.g. data.days > 5; the flow is taken when it is true',
+                    : /^\s*=(?!=)/.test(condition?.get('body') ?? '')
+                    ? 'Starts with =: read as FEEL (Camunda 8\'s way), e.g. =days > 5; the flow is taken when it is true'
+                    : 'A JavaScript expression, e.g. data.days > 5; the flow is taken when it is true (=days > 5: FEEL, as in Camunda 8)',
                 getValue: () => bo.get('conditionExpression')?.get('body') || '',
                 setValue: (value, { commandStack, bpmnFactory }) => {
                     const condition = bo.get('conditionExpression');

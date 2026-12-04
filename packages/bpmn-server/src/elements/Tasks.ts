@@ -11,7 +11,8 @@ import { IExecution } from '../interfaces/engine.js';
 import { EXECUTION_STATUS } from '../interfaces/Enums.js';
 import { Item } from '../engine/Item.js';
 import { ScriptHandler } from '../engine/ScriptHandler.js';
-import { expressionScript, templateParts, evaluateTemplate } from '../engine/Expressions.js';
+import { expressionScript, templateParts, evaluateTemplate, feelValue } from '../engine/Expressions.js';
+import { camunda8Attribute } from './camunda8.js';
 import type { IAppDelegate, IServiceProvider } from '../interfaces/common.js';
 
 import { DMNEngine } from '../dmn/DMNEngine.js';
@@ -291,10 +292,13 @@ class SendTask extends ServiceTask {
  * add-ons that read others (who works on it).
  */
 export async function taskAttribute(item, def, attr: string, isDate = false): Promise<{ value: any } | null> {
-    const exp = def?.$attrs?.['camunda:' + attr];
+    // Camunda 7's attribute, else Camunda 8's (zeebe:assignmentDefinition, zeebe:taskSchedule, zeebe:priorityDefinition)
+    const exp = def?.$attrs?.['camunda:' + attr] ?? camunda8Attribute(def, attr);
     if (!exp) return null;
     let value;
-    if (expressionScript(exp) !== null)
+    if (feelValue(exp) !== null)        // Camunda 8's FEEL: =["legal", "finance"], =requester
+        value = await item.context.scriptHandler.evaluateCondition(item, exp, undefined, attr);
+    else if (expressionScript(exp) !== null)
         value = await item.context.scriptHandler.evaluateExpression(item, exp, attr);
     else if (exp.startsWith('#'))
         value = await item.context.scriptHandler.executeScript(item, 'return ' + exp.substring(1), attr);
@@ -324,7 +328,7 @@ class UserTask extends Node {
         let desc = super.describe();
 
         attrs.forEach(attr => {
-            let val = owfAttribute(this.def, attr);
+            let val = owfAttribute(this.def, attr) ?? camunda8Attribute(this.def, attr);
             if (val)
                 desc.push([attr, val]);
         });

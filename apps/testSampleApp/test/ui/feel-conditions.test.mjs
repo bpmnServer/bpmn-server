@@ -1,4 +1,4 @@
-// @features: expressions
+// @features: camunda-compatibility, expressions
 // A condition in FEEL in the editor: its field and language follow it, and the Problems tab has no complaint; the Test tab runs it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -142,6 +142,22 @@ test('the Test tab runs a FEEL condition: the data chooses the path', async () =
   // the Rationale says which way, and shows the FEEL it read
   for (const summary of await page.locator('.test-timeline .test-steps-rows > summary').all()) await summary.click();
   assert.match(await page.locator('.test-timeline').innerText(), /amount > 1000 and approved/);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test("Camunda 8's FEEL, a leading =, in a JavaScript condition: not marked, and the hint says it is read as FEEL", async () => {
+  const { page, errors, close } = await openEditor();
+  await selectFlow(page);
+  await field(page).waitFor();
+  await language(page).selectOption('JavaScript');
+  await type(page, '=legalApproved and financeApproved');
+  assert.equal(await noError(page), true, 'the engine reads it as FEEL: no JavaScript error');
+  await page.waitForTimeout(500);     // written after a pause in typing: the hint follows
+  assert.match(await field(page).textContent(), /Starts with =: read as FEEL/);
+  // == is JavaScript's comparison, not the mark: still checked as JavaScript
+  await type(page, '== 5 and');
+  assert.equal(await noError(page), false, 'not JavaScript');
   assert.deepEqual(errors, []);
   await close();
 });

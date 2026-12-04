@@ -3,7 +3,7 @@ import { Node } from '../Node.js';
 import { Behaviour } from './Behaviour.js';
 import type { Item } from "../../engine/Item.js";
 import { ScriptHandler } from "../../engine/ScriptHandler.js";
-import { evaluateText } from "../../engine/Expressions.js";
+import { evaluateText, feelValue } from "../../engine/Expressions.js";
 
 /*
  * will prepare input at start
@@ -16,12 +16,18 @@ class IOParameter {
     name;
     subType;
     value;
-    isInput() { return (this.type == 'camunda:inputParameter'); }
-    isOutput() { return (this.type == 'camunda:outputParameter'); }
+    isInput() { return (this.type == 'camunda:inputParameter' || this.type == 'zeebe:input'); }
+    isOutput() { return (this.type == 'camunda:outputParameter' || this.type == 'zeebe:output'); }
     constructor(ioObject) {
         
         this.type = ioObject['$type'];
         this.name = ioObject['name'];
+        // Camunda 8's zeebe:input and zeebe:output: a target (the name) and a source (FEEL: =amount * 2)
+        if (this.type == 'zeebe:input' || this.type == 'zeebe:output') {
+            this.name = ioObject['target'] ?? ioObject.$attrs?.['target'];
+            this.value = ioObject['source'] ?? ioObject.$attrs?.['source'];
+            return;
+        }
         if (ioObject['$body'])
             this.value = ioObject['$body'];
         else if (ioObject['$children']) {
@@ -216,7 +222,16 @@ class IOBehaviour extends Behaviour {
                  * scenario for call results
                  * */
 
-                if (typeof param.value !== 'undefined' && param.value !== '') {
+                if (feelValue(param.value) !== null) {
+                    // Camunda 8's output source reads the job's result by name (=documentId): FEEL over the data with
+                    // the task's output on top
+                    const result = item.output && typeof item.output == 'object' && !Array.isArray(item.output) ? item.output : {};
+                    const scope = Object.create(item, { data: { value: { ...item.token.data, ...result } } });
+                    const val = await (item.context.scriptHandler as any).evaluateCondition(scope, param.value, undefined, 'output');
+                    item.log('...set at exit data output : data.' + param.name + ' = ' + val);
+                    item.token.data[param.name] = val;
+                }
+                else if (typeof param.value !== 'undefined' && param.value !== '') {
                     var val = await item.context.scriptHandler.evaluateExpression(item, param.value);
                     item.log('...set at exit data output : data.' + param.name + ' = ' + val);
                     item.token.data[param.name] = val;

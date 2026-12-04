@@ -9,6 +9,18 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Every .env setting is under This environment** on the Settings page (`routes/integration.ts`, `arrangeAreas`): a
+  Project area (Connectors, Model Options, Policies, AI Agents, Messaging, Action links) keeps what it is and what it has,
+  and links to where its settings are. New areas of This environment: **Models and connectors here** (the form and model
+  checks, the catalogs, the hosts connectors may call), **Add-ons here** (each add-on's manifest settings under its name;
+  one another area has, `AI_ACCESS`, not repeated) and **Advanced** (the engine's timing, locks, traces, paths, limits).
+  Settings no area showed are shown: `SERVE`, `SITE_NAME`, `NODE_ENV`, `HOST` (Environment), `REQUIRE_AUTHENTICATION`,
+  `ALLOW_INSECURE_NO_AUTH`, `ITSM_HOST`, `SECURITY_POLICY` (Security), `PYTHON_CMD` (What runs), `CONNECTORS_KEY` (Keys).
+  `DISABLE_ADMIN`, `DISABLE_DESIGN`, `READ_ONLY` and `ENFORCE_SECURITY` are shown on Security with their values, read
+  only: changed in .env only. A setting may be `readonly`, and have a `section`.
+- **The editor reads Camunda 8's FEEL in a condition** (`properties/code/CodeEntry.jsx`): a JavaScript condition or
+  expression with a leading `=` (`=legalApproved and financeApproved`) is no longer marked as not compiling; its hint says
+  it is read as FEEL, as the engine reads it.
 - **The catalog page, first piece** (`/catalog`, views/catalog.pug): the models read-only, the Workbench's model browser in
   its catalog view: the list and its search, the diagram, Download; the model's documentation and its test scenarios (its
   `.feature`, each scenario by name) under the diagram; Run the tests (each scenario passed or not), and Simulate, which opens

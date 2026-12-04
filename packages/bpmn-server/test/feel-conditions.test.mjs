@@ -98,3 +98,31 @@ test("Camunda 8's FEEL: a leading = with no language, as Camunda 8 writes it; ch
   const broken = await verifyModel(gateway(cond('=amount >')));
   assert.ok(broken.issues.some(i => i.code === 'expression-syntax' && /FEEL/.test(i.message)), JSON.stringify(broken.issues));
 });
+
+// Camunda 8 writes an input parameter's value, and others, the same way: =amount * 2 is FEEL (Expressions.ts, feelValue)
+const withInput = value => `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d" targetNamespace="urn:test"><process id="p" isExecutable="true">
+  <startEvent id="start" />
+  <scriptTask id="calc" scriptFormat="JavaScript"><extensionElements><camunda:inputOutput>
+    <camunda:inputParameter name="doubled">${xml(value)}</camunda:inputParameter>
+  </camunda:inputOutput></extensionElements><script>this.data.got = this.input.doubled;</script></scriptTask>
+  <endEvent id="end" />
+  ${flow('f0', 'start', 'calc')}
+  ${flow('f1', 'calc', 'end')}
+</process></definitions>`;
+
+test("Camunda 8's FEEL in an input parameter: =amount * 2 is evaluated, not kept as the text", async () => {
+  const run = async value => {
+    const name = `feel-input-${++count}`;
+    fs.writeFileSync(`${dir}${name}.bpmn`, withInput(value));
+    await server.definitions.rebuild();
+    const { instance } = await server.engine.start(name, { amount: 21, who: 'Ada' });
+    return instance.data.got;
+  };
+  assert.equal(await run('=amount * 2'), 42);
+  assert.equal(await run('= who'), 'Ada', 'a space after the =');
+  assert.equal(await run('plain text'), 'plain text', 'any other text, as written');
+  assert.equal(await run('$data.amount + 1'), 22, 'JavaScript as it was');
+  const checked = await verifyModel(withInput('=amount * 2'));
+  assert.deepEqual(checked.issues.filter(i => i.severity === 'error'), [], JSON.stringify(checked.issues));
+});

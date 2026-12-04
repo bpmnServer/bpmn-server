@@ -35,6 +35,7 @@ const Behaviour_names = {
     CamundaScript2: 'camunda:executionListener',
     CamundaScript3: 'camunda:taskListener',
     CamundaIO: 'camunda:inputOutput',
+    ZeebeIO: 'zeebe:ioMapping',
     CamundaConnector: 'camunda:connector'
 
 }
@@ -58,6 +59,12 @@ class BehaviourLoader {
         },
         {
             name: Behaviour_names.CamundaIO, funct: function (node, def) {
+                return new IOBehaviour(node, def);
+            }
+        },
+        {
+            // Camunda 8's inputs and outputs: as Camunda 7's (IOBehaviour, zeebe:input and zeebe:output)
+            name: Behaviour_names.ZeebeIO, funct: function (node, def) {
                 return new IOBehaviour(node, def);
             }
         },

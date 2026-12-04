@@ -93,9 +93,17 @@ export function conditionScript(expression: string, language: any): string {
     return `(async () => { let __value; const next = (error, value) => { if (error) throw error; __value = value; }; ${script}; return __value; })()`;
 }
 
-/** A value that is evaluated when the process runs: an expression, or a text with ${...} parts. */
+/**
+ * A value Camunda 8 marks as FEEL, by a leading `=` (`=amount * 2`, not `==`): its FEEL text. Null for any other value.
+ * An input parameter, a timer and any other value written in a model is FEEL so, as a condition is (feelExpression).
+ */
+export function feelValue(value: any): string | null {
+    return typeof value == 'string' && /^\s*=(?!=)/.test(value) ? value.trim().slice(1).trim() : null;
+}
+
+/** A value that is evaluated when the process runs: an expression, a text with ${...} parts, or FEEL (a leading =). */
 export function isEvaluated(value: any): boolean {
-    return expressionScript(value) !== null || templateParts(value) !== null;
+    return expressionScript(value) !== null || templateParts(value) !== null || feelValue(value) !== null;
 }
 
 /** A text with ${...} parts: each part's value in its place ('' for null and undefined). */
@@ -114,6 +122,9 @@ export async function evaluateTemplate(handler: IScriptHandler, scope, text: str
 
 /** A value as written in a model: an expression evaluated, a text with ${...} parts filled in, any other text as it is. */
 export async function evaluateText(handler: IScriptHandler, scope, value: any): Promise<any> {
+    // Camunda 8's FEEL (=amount * 2): as a condition's, through the handler's FEEL
+    if (feelValue(value) !== null && handler.evaluateCondition)
+        return await handler.evaluateCondition(scope, value, undefined, 'value');
     if (expressionScript(value) !== null)
         return await handler.evaluateExpression(scope, value);
     if (templateParts(value))

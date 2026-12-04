@@ -2,7 +2,7 @@ import { Execution } from './Execution.js';
 import { Item } from './Item.js';
 import { Token } from './Token.js';
 import type { IScriptHandler } from '../interfaces/engine.js';
-import { expressionScript, scriptOf, templateParts, evaluateTemplate, isFeel, feelExpression, conditionScript, freeNames } from './Expressions.js';
+import { expressionScript, scriptOf, templateParts, evaluateTemplate, isFeel, feelExpression, feelValue, conditionScript, freeNames } from './Expressions.js';
 import { evaluate as feelEvaluate } from 'feelin';
 import { feelView, itemView, instanceView, namesAt } from './DecisionContext.js';
 import { spawn } from 'child_process';
@@ -130,7 +130,10 @@ class ScriptHandler implements IScriptHandler{
             return;
         var val;
 
-        if (expressionScript(exp) !== null) {
+        if (feelValue(exp) !== null) {        // Camunda 8's FEEL: =amount * 2
+            val = await this.evaluateCondition(item, exp, undefined, 'input');
+        }
+        else if (expressionScript(exp) !== null) {
             val =await this.evaluateExpression(item, exp);
         }
         else {

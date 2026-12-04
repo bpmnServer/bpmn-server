@@ -18,6 +18,9 @@ import { javascript } from '@codemirror/lang-javascript';
 export function compileError(code, mode) {
     if (!code.trim() || mode === 'feel')
         return null;
+    // an expression with a leading = (not ==) is Camunda 8's FEEL, which the engine reads as FEEL (Expressions.ts, feelValue)
+    if (mode === 'expression' && /^\s*=(?!=)/.test(code))
+        return null;
     try {
         if (mode === 'expression')
             Function(`return (${code.startsWith('$') ? code.slice(1) : code});`);
