@@ -1,0 +1,14 @@
+extends layoutHome
+
+//- /catalog: the models, read-only (docs/design: the catalog site): the list and its search on the left; the diagram and
+//- the actions on the right. The Workbench's model browser (includes/processes.pug) in its catalog view: no new model,
+//- no editing; Download. On a catalog site (READ_ONLY=true, sign-in off) it is the one page, with a case's details.
+block content
+	link(rel="stylesheet", href=asset("/stylesheets/workbench-home.css"))
+	main.workbench-home
+		header.workbench-header
+			h1 Catalog
+			p.workbench-intro Ready-made workflows: browse one, read it, try it, download it.
+		section#processes
+			- const catalogView = true
+			include includes/processes.pug

@@ -716,10 +716,10 @@ features:
   - id: catalog
     area: web
     name: "The model catalog"
-    what: "Models to import from a catalog: catalog/models, OWF's own examples (eight since 3.8), each listed in catalog.json. Planned: a read-only catalog site (catalog.omniworkflow.com), a plain OWF install limited to a catalog page, its models imported from the BPMN Kit, BPMN Server and other collections, with their tests, Simulate and history."
+    what: "Models to import from a catalog: catalog/models, OWF's own examples (eight since 3.8), each listed in catalog.json. /catalog: the models read-only (list, search, diagram, Download; more to come). Planned: a read-only catalog site (catalog.omniworkflow.com), a plain OWF install limited to a catalog page, its models imported from the BPMN Kit, BPMN Server and other collections, with their tests, Simulate and history."
     docs: [docs/docs/bpmn-web.md]
     code: [packages/bpmn-web/src/routes/catalog.ts]
-    tests: [apps/testSampleApp/test/web/catalog.test.mjs, apps/testSampleApp/test/ui/catalog.test.mjs]
+    tests: [apps/testSampleApp/test/web/catalog.test.mjs, apps/testSampleApp/test/ui/catalog.test.mjs, apps/testSampleApp/test/web/catalog-page.test.mjs]
 # ------------------------------------------------------------------------------------------------------------- pages
   - id: menu-workbench
     area: pages

@@ -1,9 +1,11 @@
+//- catalogView (views/catalog.pug): read-only, the models to browse, read and download; no new model, no editing
+- const catalog = typeof catalogView !== 'undefined' && catalogView
 section.models-workspace(aria-labelledby="models-heading")
   .models-heading
     div
       h2#models-heading Models
-      p Browse a process, inspect its diagram, then open or run it.
-    if canDesign
+      p= catalog ? 'Choose a model to see its diagram.' : 'Browse a process, inspect its diagram, then open or run it.'
+    if canDesign && !catalog
       .models-create
         a.btn.btn-primary(href="/model/new")
           i.fa.fa-plus(aria-hidden="true")
@@ -26,7 +28,11 @@ section.models-workspace(aria-labelledby="models-heading")
           span.models-eyebrow BPMN model
           h3#selected-model-name Select a model
         .models-actions
-          if canDesign
+          if catalog
+            a#downloadLink.btn.btn-primary(href="#", download)
+              i.fa.fa-download(aria-hidden="true")
+              | Download
+          else if canDesign
             a#modelLink.btn.btn-primary(href="#")
               i.fa.fa-pencil-square-o(aria-hidden="true")
               | Open model
@@ -37,7 +43,7 @@ section.models-workspace(aria-labelledby="models-heading")
             a#execLink.btn.btn-primary(href="#")
               i.fa.fa-play(aria-hidden="true")
               | Start process
-          if canDesign
+          if canDesign && !catalog
             .details-menu
               button.btn.btn-default(type="button", aria-expanded="false", aria-controls="model-more-actions")
                 i.fa.fa-ellipsis-h(aria-hidden="true")
@@ -105,6 +111,12 @@ script.
         execLink: '/execute/', execInputLink: '/executeInput/',
         modelLink: '/model/edit/', renameLink: '/model/rename/', deleteLink: '/model/delete/'
       };
+      // the catalog's Download: the model's file
+      const download = document.getElementById('downloadLink');
+      if (download) {
+        download.href = name ? '/model/download/' + encodeURIComponent(name + '.bpmn') : '#';
+        download.setAttribute('aria-disabled', name ? 'false' : 'true');
+      }
       Object.keys(urls).forEach(id => {
         const link = document.getElementById(id);
         if (link) {

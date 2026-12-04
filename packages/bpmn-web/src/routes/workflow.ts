@@ -122,6 +122,11 @@ export class Workflow extends Common {
             return display(request,response, 'Show', output);
         }));
 
+        // the catalog: the models, read-only (views/catalog.pug)
+        router.get('/catalog', this.isAuthenticated, awaitAppDelegateFactory(async (request, response) => {
+            response.render('catalog', { title: 'Catalog', procs: await getProcs(request), request });
+        }));
+
         router.get('/setUser', this.isAdmin, awaitAppDelegateFactory(async (request, response) => {
             let output = [];
             setForUser(request);
