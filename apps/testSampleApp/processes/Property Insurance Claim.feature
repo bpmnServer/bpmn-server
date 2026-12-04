@@ -1,5 +1,4 @@
 Feature: Property Insurance Claim
 
-  @generated
-  Scenario: Path to Claim rejected
+  Scenario: Scenario 1
     When @start process:"Property Insurance Claim" as :instance
