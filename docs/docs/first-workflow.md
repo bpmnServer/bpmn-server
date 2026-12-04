@@ -24,8 +24,8 @@ What to look at:
   manager to see it waiting for them.
 - **The application's own screens.** The employee list, the reviews and the leave pages are the application's. The
   tasks and the cases come from OmniWorkflow through its API.
-- **Why a case went its way.** Open a case and read its Rationale: each step, and what decided it, including which
-  rule assigned a task and which path a gateway took.
+- **Why a case went its way.** Open a case: each of its items opens to what happened to it and
+  why, including which rule assigned a task and which path a gateway took.
 - **The workflow pages inside the application.** Under **Workbench** and **My Work**, OmniWorkflow's own pages appear
   in the HR application's layout, for the people whose role allows it.
 

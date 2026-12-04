@@ -38,25 +38,20 @@ block content
       });
       setUpFilters();
     });
-    // Filters: a type, an element; the items and the Rationale by their rows' element, the logs by the element ids
+    // Filters: a type, an element; the items by their rows' element, the logs by the element ids
     // a line names (its action, 'Node(name|id)', a flow's id, ...)
-    // a step of the Rationale opens to its rows, and closes
-    function openStep(group, open) {
-      group.classList.toggle('rationale-open', open);
-      var line = group.querySelector('.rationale-step');
-      line.setAttribute('aria-expanded', String(open));
-      line.querySelector('.rationale-caret').className = 'fa rationale-caret ' + (open ? 'fa-caret-down' : 'fa-caret-right');
+    // an item opens to what happened to it and why (its row under it), and closes
+    function openItem(row, open) {
+      var button = row.querySelector('.item-why-toggle'), why = document.getElementById(button.getAttribute('aria-controls'));
+      button.setAttribute('aria-expanded', String(open));
+      button.querySelector('i').className = 'fa ' + (open ? 'fa-caret-down' : 'fa-caret-right');
+      row.classList.toggle('item-open', open);
+      if (why) why.hidden = !open || row.hidden;
     }
-    // one listener for every step's line, whenever the page drew it
-    function toggleStep(e) {
-      var line = e.target.closest && e.target.closest('.rationale-table .rationale-step');
-      if (!line || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
-      e.preventDefault();
-      var group = line.closest('tbody');
-      openStep(group, !group.classList.contains('rationale-open'));
-    }
-    document.addEventListener('click', toggleStep);
-    document.addEventListener('keydown', toggleStep);
+    document.addEventListener('click', function (e) {
+      var button = e.target.closest && e.target.closest('.item-why-toggle');
+      if (button) openItem(button.closest('tr'), button.getAttribute('aria-expanded') !== 'true');
+    });
     function setUpFilters() {
       var typeSelect = document.getElementById('filter-type');
       var elementSelect = document.getElementById('filter-element');
@@ -76,15 +71,13 @@ block content
         if (element && type && typeOf[element] !== type) { elementSelect.value = ''; element = ''; }
         var ids = element ? [element] : type ? elements.filter(function (e) { return e.type === type; }).map(function (e) { return e.id; }) : null;
         var shown = 0, all = 0;
-        document.querySelectorAll('#dataTable tbody tr[data-element], .rationale-table tbody tr[data-element]').forEach(function (tr) {
+        document.querySelectorAll('#dataTable tbody tr.item-row').forEach(function (tr) {
           var show = !ids || ids.indexOf(tr.dataset.element) >= 0;
           tr.hidden = !show;
-          if (tr.closest('#dataTable')) { all++; if (show) shown++; }
-        });
-        document.querySelectorAll('.rationale-table tbody.rationale-group').forEach(function (group) {
-          var any = !!group.querySelector('tr[data-element]:not([hidden])');
-          group.hidden = !!ids && !any;
-          if (ids && any && opening) openStep(group, true);
+          all++; if (show) shown++;
+          // its what and why: shown with it when it is open
+          var why = document.getElementById('why-' + tr.dataset.seq);
+          if (why) why.hidden = !show || !tr.classList.contains('item-open');
         });
         document.querySelectorAll('#logs tr.log-row').forEach(function (tr) {
           tr.hidden = !!ids && !mentions(tr.textContent, ids);
@@ -241,63 +234,6 @@ block content
         #caseTimeline
         script(type="application/json" id="caseTimelineData")!= JSON.stringify(caseTimeline).replace(/</g, '\\u003c')
 
-    section.instance-card.instance-collapsible(aria-labelledby="rationale-heading")
-      .instance-card-heading
-        div
-          h2#rationale-heading Rationale
-          p.instance-hint Step by step: each action on the instance (its start, a task completed, a timer, a message), then what it caused and why: conditions with the values they read, gateways, joins, timers.
-        button#showRationale.btn.btn-default(type="button", onclick="toggleDetails('rationale', 'showRationale')", aria-expanded="true", aria-controls="rationale", aria-label="Toggle the Rationale")
-          i.fa.fa-chevron-up(aria-hidden="true")
-      //- open, each step one line: a click on a step opens it to what it caused, and why
-      #rationale.instance-table-scroll
-        table.instance-table.rationale-table
-          thead
-            tr
-              th(scope="col") Seq #
-              th(scope="col") At
-              th(scope="col") Element
-              th(scope="col") Type
-              th(scope="col") What happened
-              th(scope="col") Why
-          each step in rationale
-            //- a step: what drove the instance, who, with what data; it opens to what it caused, and why
-            tbody.rationale-group
-              tr.rationale-step(tabindex="0", role="button", aria-expanded="false")
-                td(colspan="6")
-                  i.fa.fa-caret-right.rationale-caret(aria-hidden="true")
-                  strong Step #{step.n}#{step.label ? ` · ${step.label}` : ''}
-                  if step.name || step.element
-                    |  #{step.name || step.element}
-                  if step.userName
-                    |  by #{step.userName}
-                  if step.data && Object.keys(step.data).length
-                    code.rationale-step-data #{JSON.stringify(step.data)}
-                  span.rationale-step-count #{step.events.length} rows
-              each e in step.events
-                tr(class=e.decisions.length ? 'rationale-chose' : undefined data-element=e.id)
-                  td #{e.seq != null ? e.seq : ''}
-                  td.instance-nowrap #{e.at}
-                  td #{e.name ? `${e.name} (${e.id})` : (e.id || '')}
-                  td.instance-nowrap #{e.type || ''}
-                  td.instance-nowrap
-                    if e.word
-                      if e.raw === 'Waiting'
-                        span.status-badge.status-wait #{e.word}
-                      else if e.raw === 'Aborted' || e.raw === 'Cancelled'
-                        span.status-badge.status-error #{e.word}
-                      else
-                        | #{e.word}
-                    each d in e.decisions
-                      if d.action
-                        div.rationale-decision(class=d.not ? 'rationale-not' : undefined) #{d.action}
-                  td.rationale-why
-                    each d in e.decisions
-                      div #{d.why}
-          if !rationale.length
-            tbody
-              tr
-                td(colspan="6") Nothing to show: the server keeps an instance's log when its configuration says so (SAVE_LOGS).
-
     //- under the Rationale, for designers and administrators while security policies are on: who may do what with
     //- the instance now (its policy asked for each person and role: CaseAccess.instanceAccess)
     if access && access.on && accessDetails
@@ -305,7 +241,7 @@ block content
         .instance-card-heading
           div
             h2#access-heading Access
-            p.instance-hint Who may do what now, as the security policy says, asked for each person and role (those with no access are not listed). How each task was assigned is in the Rationale.
+            p.instance-hint Who may do what now, as the security policy says, asked for each person and role (those with no access are not listed). How each task was assigned is under its item, in Instance items.
           button#showAccess.btn.btn-default(type="button", onclick="toggleDetails('access', 'showAccess')", aria-expanded="true", aria-controls="access", aria-label="Toggle assignment and access")
             i.fa.fa-chevron-up(aria-hidden="true")
         #access.instance-table-scroll
@@ -374,11 +310,13 @@ block content
       .instance-card-heading
         div
           h2#items-heading Instance items
-          p.instance-hint Times are measured from the start of execution.
+          p.instance-hint Each step of the case, in order. ▸ opens what happened to it and why: who acted and with what, the decisions made there with the values they read, its output. Filter by type or element above.
       .instance-table-scroll
         table#dataTable.instance-table
           thead
             tr
+              th(scope="col")
+                span.sr-only What and why
               th(scope="col") Seq #
               th(scope="col") Element
               th(scope="col") Name
@@ -405,8 +343,15 @@ block content
               - if (user && user.isAdmin() && item.status === 'wait' && (item.type.includes('Event') || item.type === 'bpmn:ReceiveTask')) label = 'Force';
               - var key = item.itemKey ? `[${item.itemKey}]` : '';
               - seq++;
-              tr(data-element=item.elementId)
-                //- the engine's seq (from 1), as the Rationale, the diagram and the log give it
+              - const story = (stories || {})[item.seq] || { events: [], by: [] }
+              - const showOutput = !person && item.output != null && (typeof item.output !== 'object' || Object.keys(item.output).length) && /ServiceTask|ScriptTask|BusinessRuleTask|SendTask|CallActivity/.test(item.type || '')
+              - const hasStory = story.events.length || story.by.length || showOutput
+              tr.item-row(data-element=item.elementId, data-seq=item.seq)
+                td.item-why-cell
+                  if hasStory
+                    button.item-why-toggle(type="button", aria-expanded="false", aria-controls=`why-${item.seq}`, title="What happened and why", aria-label=`What happened to ${item.name || item.elementId}, and why`)
+                      i.fa.fa-caret-right(aria-hidden="true")
+                //- the engine's seq (from 1), as the diagram and the log give it
                 td #{item.seq != null ? item.seq : seq}
                 td.instance-nowrap #{item.elementId}
                 td #{item.name} #{key}
@@ -440,9 +385,42 @@ block content
                 td.instance-nowrap #{prettyDate(item.dueDate)}
                 td.instance-nowrap #{prettyDate(item.followUpDate)}
                 td #{item.priority}
+              if hasStory
+                //- what happened to it and why (testing/rationale.ts, itemStories)
+                tr.item-why(id=`why-${item.seq}`, data-element=item.elementId, hidden)
+                  td
+                  td(colspan=person ? 14 : 15)
+                    ul.item-why-list
+                      each b in story.by
+                        li.item-why-by
+                          span.item-why-at #{b.at}
+                          b #{b.label}
+                          if b.userName
+                            |  by #{b.userName}
+                          if b.data && Object.keys(b.data).length
+                            code.item-why-data #{JSON.stringify(b.data)}
+                      each e in story.events
+                        li(class=e.decisions.length ? 'item-why-decision' : undefined)
+                          span.item-why-at #{e.at}
+                          if e.raw === 'decision'
+                            if e.id && e.id !== item.elementId
+                              span.item-why-what #{e.name ? e.name + ' (' + e.id + ')' : e.id}:
+                          else
+                            span.item-why-what #{e.word}
+                          each d in e.decisions
+                            if d.action
+                              span.item-why-action(class=d.not ? 'item-why-not' : undefined)  #{d.action}
+                            if d.why
+                              div.item-why-reason #{d.why}
+                      if showOutput
+                        li
+                          span.item-why-what Output
+                          code.item-why-data #{typeof item.output === 'object' ? JSON.stringify(item.output) : String(item.output)}
             if !items || !items.length
               tr
-                td(colspan=person ? 14 : 15) No items to show.
+                td(colspan=person ? 15 : 16) No items to show.
+      #notifications.instance-table-scroll
+        +notificationsTable(notifications, false)
 
     //- the model report and the logs are for those who work on the models, not for a person an application handed here
     unless person

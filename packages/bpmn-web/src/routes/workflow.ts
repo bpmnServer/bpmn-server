@@ -7,7 +7,7 @@ import { BPMNAPI , SecureUser, formFieldLookup } from '../index.js';
 import { answerMessage, Common } from './common.js';
 import { packageReadme } from './docs.js';
 import { ViewHelper } from './ViewHelper.js';
-import { rationaleSteps } from '../testing/rationale.js';
+import { rationaleSteps, itemStories } from '../testing/rationale.js';
 import { caseTimeline } from './caseTimeline.js';
 import { runProcess } from './runErrors.js';
 import { labelFilterOf } from './labelFilter.js';
@@ -692,6 +692,8 @@ export async function renderInstance(request, response, instance, version?, test
     // a person is shown the steps, not the tokens that took them: none of the token marks
     let decorations = JSON.stringify(ViewHelper.calculateDecorations(items, instance.tokens).filter(d => !person || d.type !== 'token'));
 
+    // the run step by step (Simulate reads it), and each item's what and why (the Items), from it
+    const rationale = person ? person.rationale : rationaleSteps(logs, items, instance.startedAt);
     response.render('InstanceDetails',
         {
             instance, vars, actors, notifications, request, user, person: !!person, embed: !!person, framed: !!person,
@@ -699,7 +701,7 @@ export async function renderInstance(request, response, instance, version?, test
             title: 'Instance Details',
             logs,items:items, svg,
             decorations, definition: defJson, lastItem,
-            rationale: person ? person.rationale : rationaleSteps(logs, items, instance.startedAt),
+            rationale, stories: itemStories(rationale, items),
             // the case over time (docs/design/case-timeline.md): its items, its history, its messages
             caseTimeline: caseTimeline({ instance, items, logs, notifications }),
             // under it: its user tasks' assignment, after the fact; who may do what, for those who work on the models

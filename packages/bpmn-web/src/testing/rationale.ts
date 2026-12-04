@@ -76,7 +76,7 @@ export function rationaleSteps(logs, items, startedAt) {
         if (!x) { slice.push(l); continue; }
         close();
         const item = byItemId[x.itemId];
-        step = { label: x.label, element: x.startNodeId ?? item?.elementId ?? x.id ?? null, name: item?.name ?? '',
+        step = { label: x.label, element: x.startNodeId ?? item?.elementId ?? x.id ?? null, name: item?.name ?? '', itemId: x.itemId ?? null,
             userName: x.userName ?? null, data: x.inputData ?? null, at: elapsed(l.date) };
     }
     close();
@@ -93,4 +93,38 @@ export function rationaleSteps(logs, items, startedAt) {
             const { logs: _, ...rest } = g;
             return { ...rest, n: n + 1, outcome, statusBefore };
         });
+}
+
+/**
+ * Each item's what and why (the instance page's Items): the Rationale's rows put under the item they are of, by its seq
+ * (started, waits, completed by whom; a gateway's choice of flow and why, with the values it read), and the operations
+ * that acted on it (a task completed by a person, with the data given; the process started). A row of no item (a flow's
+ * decision) goes under the item before it, the gateway that decided. From the steps (rationaleSteps), so a person's
+ * case page (routes/embed.ts), whose steps say only what they may read, gives its items no more.
+ */
+export function itemStories(steps, items) {
+    const bySeq = new Map<number, any>(), byId = new Map<string, any>(), byElement = new Map<string, any>();
+    for (const i of items || []) { bySeq.set(Number(i.seq), i); byId.set(i.id, i); if (!byElement.has(i.elementId)) byElement.set(i.elementId, i); }
+    const stories: Record<string, { events: any[]; by: any[] }> = {};
+    const storyOf = (item) => (stories[item.seq] ??= { events: [], by: [] });
+    for (const step of steps || []) {
+        // its rows, each under its item
+        let last = null, first = null;
+        const placed: [any, any][] = [];
+        for (const e of step.events || []) {
+            const atSeq = e.seq != null ? bySeq.get(Number(e.seq)) : null;
+            const item = (atSeq && (atSeq.elementId === e.id || e.raw === 'decision') ? atSeq : null) || byElement.get(e.id) || last;
+            if (!item) continue;
+            placed.push([item, e]);
+            first ??= item;
+            last = item;
+        }
+        // the operation, first: under the item it acted on (the task completed), the element it started at, else the
+        // first item it reached (the process's start, a timer's event)
+        const target = (step.itemId && byId.get(step.itemId)) || (step.element && byElement.get(step.element)) || first;
+        if (target && step.label)
+            storyOf(target).by.push({ label: step.label, userName: step.userName ?? null, data: step.data ?? null, at: step.at ?? '' });
+        for (const [item, e] of placed) storyOf(item).events.push(e);
+    }
+    return stories;
 }

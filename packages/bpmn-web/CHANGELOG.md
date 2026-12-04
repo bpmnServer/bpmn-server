@@ -9,6 +9,18 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **The instance page: each item opens to what happened to it and why** (`testing/rationale.ts`, `itemStories`): the
+  Rationale's rows under the item they are of, in order: the operation that acted on it (who completed a task, with what
+  data; the process started), its start, waits and end, the decisions made there (the flow a gateway took and why, a flow's
+  condition with the values it read, a join waiting), and a task's output; the page's filters narrow them. The Rationale is
+  no longer a section of its own (its steps stay on the page, for Simulate; API v3's `/instances/{id}/rationale` and the
+  editor's Test tab are as they were; a step now says its `itemId`).
+- **The instance page's Timeline, across or down** (`modeler/src/instance/timeline.js`): **Vertical**, each step and each of
+  the policies' marks in time order under its day, who had it and how long it waited and was worked on, a click saying
+  its step, following the page's filter; the browser keeps the choice.
+### Fixed
+- **A task offered to one group or user saved as text** (`"legal"`) was named by its letters on the case's timeline
+  (`l, e, g, a, l`); it is the name (`routes/caseTimeline.ts`).
 - **Every .env setting is under This environment** on the Settings page (`routes/integration.ts`, `arrangeAreas`): a
   Project area (Connectors, Model Options, Policies, AI Agents, Messaging, Action links) keeps what it is and what it has,
   and links to where its settings are. New areas of This environment: **Models and connectors here** (the form and model

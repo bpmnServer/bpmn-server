@@ -107,3 +107,18 @@
 /* a test run's case (testing/testCases.ts), and a test case from its file */
 .status-test { background: #fef3c7; color: #78350f; margin-left: 8px; }
 .test-case-card { margin: 0 0 16px; }
+
+/* Instance items: each opens to what happened to it and why (testing/rationale.ts, itemStories) */
+.item-why-cell { width: 28px; padding-right: 0 !important; }
+.item-why-toggle { border: 0; background: transparent; cursor: pointer; min-width: 26px; min-height: 26px; border-radius: 4px; color: #3b5268; }
+.item-why-toggle:hover, .item-why-toggle:focus-visible { background: #e8eef4; }
+tr.item-open > td { background: #f2f7fb; }
+tr.item-why > td { background: #f7fafc; border-top: 0; padding-top: 2px; }
+.item-why-list { list-style: none; margin: 0; padding: 4px 0 8px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.item-why-at { display: inline-block; min-width: 54px; color: #637588; font-variant-numeric: tabular-nums; }
+.item-why-what { font-weight: 600; margin-right: 4px; }
+.item-why-action { color: #166534; font-weight: 600; }
+.item-why-not { color: #8a4b00; font-weight: 400; }
+.item-why-reason { margin: 2px 0 0 58px; color: #3b5268; white-space: pre-wrap; }
+.item-why-data { margin-left: 6px; font-size: 12px; word-break: break-all; }
+.item-why-decision { border-left: 2px solid #b9c7d4; padding-left: 6px; }

@@ -1,6 +1,6 @@
 // @features: instance-page
-// The instance page's filters: a type of element, then an element of it; the items, the Rationale and the logs
-// show only their rows.
+// The instance page's filters: a type of element, then an element of it; the items (each with its what and why) and the
+// logs show only their rows.
 //   npm run test:ui
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,38 +41,22 @@ async function openInstance(id = instanceId) {
 
 const visible = (page, selector) => page.locator(selector).evaluateAll(trs => trs.filter(tr => !tr.hidden).map(tr => tr.dataset.element ?? tr.textContent));
 
-test('a type shows its elements in the items and the Rationale, and the log lines that name them', async () => {
+const items = page => visible(page, '#dataTable tbody tr.item-row');
+
+test('a type shows its elements in the items, and the log lines that name them; no Rationale of its own', async () => {
     const { page, errors, close } = await openInstance();
-    // at first: every item, under a header of its own; the Rationale open, above them, each step one line
     assert.equal(await page.inputValue('#filter-type'), '');
     assert.equal(await page.locator('#filter-count').innerText(), '');
-    const everything = await visible(page, '#dataTable tbody tr[data-element]');
+    const everything = await items(page);
     assert.ok(everything.length >= 7, everything.join());
     const columns = await page.locator('#dataTable thead th').count();
-    assert.equal(await page.locator('#dataTable tbody tr[data-element]').first().locator('td').count(), columns, 'a header for each column');
-    assert.equal(await page.locator('#rationale').isVisible(), true);
+    assert.equal(await page.locator('#dataTable tbody tr.item-row').first().locator('td').count(), columns, 'a header for each column');
     const order = await page.locator('main section h2').allInnerTexts();
-    assert.ok(order.indexOf('Rationale') >= 0 && order.indexOf('Rationale') < order.indexOf('Instance items'), order.join(' | '));
-    assert.equal(await page.locator('.rationale-table tbody.rationale-group tr:not(.rationale-step)').first().isVisible(), false, 'its steps closed');
-    // its heading closes and opens it, as its button does
-    await page.click('#rationale-heading');
-    assert.equal(await page.locator('#rationale').isHidden(), true);
-    await page.click('#rationale-heading');
-    assert.equal(await page.locator('#rationale').isVisible(), true);
+    assert.ok(!order.includes('Rationale'), 'its what and why are the items\': ' + order.join(' | '));
+    assert.equal(await page.locator('#dataTable tbody tr.item-why').first().isVisible(), false, 'each item closed');
+
     await page.selectOption('#filter-type', 'bpmn:UserTask');
-    // each step closed, its line alone; a click on it opens it
-    // (a row the filter shows: Submit's)
-    const first = page.locator('.rationale-table tbody.rationale-group').first();
-    const submit = first.locator('tr[data-element="Submit"]').first();
-    // the filter was chosen before the Rationale was shown: its steps with a row of it are open
-    if (await submit.isVisible()) await first.locator('.rationale-step').click();
-    assert.equal(await submit.isVisible(), false, 'closed');
-    await first.locator('.rationale-step').click();
-    assert.equal(await submit.isVisible(), true, 'opened by its line');
-    await first.locator('.rationale-step').click();
-    assert.equal(await submit.isVisible(), false, 'and closed');
-    assert.deepEqual(await visible(page, '#dataTable tbody tr[data-element]'), ['Submit', 'Approve']);
-    assert.deepEqual([...new Set(await visible(page, '.rationale-table tbody tr[data-element]'))], ['Submit', 'Approve']);
+    assert.deepEqual(await items(page), ['Submit', 'Approve']);
     const options = await page.locator('#filter-element option').evaluateAll(os => os.filter(o => !o.hidden).map(o => o.value));
     assert.deepEqual(options, ['', 'Submit', 'Approve'], 'the elements of the type');
     assert.match(await page.locator('#filter-count').innerText(), /^2 of \d+ items$/);
@@ -80,46 +64,46 @@ test('a type shows its elements in the items and the Rationale, and the log line
     assert.ok(logs.length > 0 && logs.every(l => /\bSubmit\b|\bApprove\b/.test(l)), 'only lines that name them');
 
     await page.selectOption('#filter-element', 'Submit');
-    assert.deepEqual(await visible(page, '#dataTable tbody tr[data-element]'), ['Submit']);
+    assert.deepEqual(await items(page), ['Submit']);
     assert.ok((await visible(page, '#logs tr.log-row')).every(l => /\bSubmit\b/.test(l) && !/'Approve'/.test(l)));
 
     await page.click('#filter-clear');
-    const allItems = await visible(page, '#dataTable tbody tr[data-element]');
+    const allItems = await items(page);
     assert.ok(allItems.length >= 7, allItems.join());
     assert.equal(await page.locator('#filter-count').innerText(), '');
     assert.deepEqual(errors, []);
     await close();
 });
 
-test('a flow: the gateway\'s choice of it is not its row, its condition is', async () => {
-    const { page, close } = await openInstance();
+test('an item opens to what happened to it and why: a flow its condition and the value read; the filter keeps it with its item', async () => {
+    const { page, errors, close } = await openInstance();
     await page.click('#filter-clear');
-    await page.selectOption('#filter-element', 'ToApprove');
-    // the steps with a row of it open, the others hidden; in a step, its rows alone
-    const rows = await page.locator('.rationale-table tbody:not([hidden]) tr:not(.rationale-step)').evaluateAll(trs => trs.filter(tr => !tr.hidden).map(tr => tr.innerText.replace(/\s+/g, ' ').trim()));
-    assert.ok(rows.some(r => /yes \(ToApprove\) bpmn:SequenceFlow taken .*result: true \(days=10\)/.test(r)), rows.join('\n'));
-    assert.ok(rows.every(r => /ToApprove/.test(r)), rows.join('\n'));
-    const lines = await page.locator('.rationale-table tbody:not([hidden]) .rationale-step').allInnerTexts();
-    assert.equal(lines.length, 1, 'the step that took it, alone');
-    assert.match(lines[0], /^Step 2 · Invoke Item\s+Submit request\s+by admin/);
-
-    // a step opens and closes on its line (the filter opened the one it showed)
+    const flow = page.locator('#dataTable tbody tr.item-row[data-element="ToApprove"]');
+    const why = page.locator(`#why-${await flow.getAttribute('data-seq')}`);
+    assert.equal(await why.isVisible(), false, 'closed');
+    await flow.locator('.item-why-toggle').click();
+    assert.equal(await why.isVisible(), true, 'opened by its toggle');
+    assert.match(await why.innerText(), /taken[\s\S]*result: true \(days=10\)/);
+    // a user task: who completed it, with what
+    const submit = page.locator('#dataTable tbody tr.item-row[data-element="Submit"]');
+    await submit.locator('.item-why-toggle').click();
+    assert.match(await page.locator(`#why-${await submit.getAttribute('data-seq')}`).innerText(), /Invoke Item by admin\s*\{"days":10\}[\s\S]*completed by admin/);
+    // the filter hides an open item with its what and why, and shows them again
+    await page.selectOption('#filter-type', 'bpmn:UserTask');
+    assert.equal(await why.isVisible(), false, 'hidden with its flow');
     await page.click('#filter-clear');
-    const step2 = page.locator('.rationale-table tbody.rationale-group').nth(1);
-    const open = () => step2.locator('tr:not(.rationale-step)').first().isVisible();
-    assert.equal(await open(), true);
-    await step2.locator('.rationale-step').click();
-    assert.equal(await open(), false, 'closed: its line alone');
-    await step2.locator('.rationale-step').click();
-    assert.equal(await open(), true);
+    assert.equal(await why.isVisible(), true, 'shown again, still open');
+    await flow.locator('.item-why-toggle').click();
+    assert.equal(await why.isVisible(), false, 'and closed');
+    assert.deepEqual(errors, []);
     await close();
 });
 
 test('the diagram numbers its elements by their items\' seq, as the items table; Simulate shows the run as the editor does', async () => {
     const { page, errors, close } = await openInstance();
     // the shapes' items (a flow has no badge)
-    const seqs = await page.locator('#dataTable tbody tr[data-element]').evaluateAll(trs => trs
-        .filter(tr => !/bpmn:SequenceFlow/.test(tr.innerText)).map(tr => tr.cells[0].innerText.trim()));
+    const seqs = await page.locator('#dataTable tbody tr.item-row').evaluateAll(trs => trs
+        .filter(tr => !/bpmn:SequenceFlow/.test(tr.innerText)).map(tr => tr.cells[1].innerText.trim()));
     await page.waitForSelector('[id^="seq_"]', { state: 'attached' });
     const badges = await page.locator('[id^="seq_"]').evaluateAll(els => els.map(e => e.id.slice(4)));
     assert.deepEqual([...badges].sort((a, b) => a - b), [...seqs].sort((a, b) => a - b), 'a badge per item, by its seq');

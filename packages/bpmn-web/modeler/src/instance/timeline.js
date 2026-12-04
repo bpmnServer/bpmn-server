@@ -55,6 +55,9 @@ export function drawTimeline(holder, data) {
     const start = t(data.start), end = t(data.end);
     let view = { from: start - (end - start) * 0.02, to: end + (end - start) * 0.03 };
     let by = 'step';
+    // across (lanes against time) or down (a list in time order, as a phone or a narrow panel reads it); the browser keeps it
+    const KEPT = 'owf.case-timeline.orientation';
+    let orientation = (() => { try { return localStorage.getItem(KEPT) === 'vertical' ? 'vertical' : 'horizontal'; } catch { return 'horizontal'; } })();
     // the page's filter (its type, its element): only their steps and marks; the case's span stays
     let only = null;
     document.addEventListener('instance-filter', e => { only = e.detail?.ids ?? null; render(); });
@@ -66,10 +69,15 @@ export function drawTimeline(holder, data) {
     const byStep = button('By step', 'A lane per step', () => { by = 'step'; render(); });
     const byPerson = button('By person', 'A lane per person', () => { by = 'person'; render(); });
     toggle.append(byStep, byPerson);
+    const orient = html('div', { class: 'btn-group timeline-orientation', role: 'group', 'aria-label': 'Orientation' });
+    const turn = o => () => { orientation = o; try { localStorage.setItem(KEPT, o); } catch { } render(); };
+    const across = button('Horizontal', 'Lanes against time', turn('horizontal'));
+    const down = button('Vertical', 'A list in time order', turn('vertical'));
+    orient.append(across, down);
     const zoom = f => { const mid = (view.from + view.to) / 2, half = (view.to - view.from) * f / 2; view = { from: mid - half, to: mid + half }; render(); };
     const head = html('div', { class: 'timeline-head' },
         html('span', { class: 'timeline-range' }, `${when(data.start)} → ${data.running ? 'now' : when(data.end)} · ${span(end - start)}${data.running ? ' so far' : ''}`),
-        toggle, button('Fit', 'All of the case', () => { view = { from: start - (end - start) * 0.02, to: end + (end - start) * 0.03 }; render(); }),
+        orient, toggle, button('Fit', 'All of the case', () => { view = { from: start - (end - start) * 0.02, to: end + (end - start) * 0.03 }; render(); }),
         button('+', 'Zoom in', () => zoom(0.5)), button('−', 'Zoom out', () => zoom(2)));
     const legend = html('div', { class: 'timeline-legend' },
         html('span', { class: 'tl-key tl-waiting' }), ' waiting (offered, no one has it) ', html('span', { class: 'tl-key tl-working' }), ' working ',
@@ -91,6 +99,11 @@ export function drawTimeline(holder, data) {
 
     function render() {
         byStep.classList.toggle('active', by === 'step'); byPerson.classList.toggle('active', by === 'person');
+        across.classList.toggle('active', orientation === 'horizontal'); down.classList.toggle('active', orientation === 'vertical');
+        across.setAttribute('aria-pressed', String(orientation === 'horizontal')); down.setAttribute('aria-pressed', String(orientation === 'vertical'));
+        // the lanes, Fit and zoom are the horizontal view's
+        holder.classList.toggle('timeline-vertical', orientation === 'vertical');
+        if (orientation === 'vertical') return renderVertical();
         const width = Math.max(480, holder.clientWidth || 900), plot = width - LABEL - RIGHT;
         const x = ms => LABEL + (ms - view.from) / (view.to - view.from) * plot;
         const rows = lanes();
@@ -204,6 +217,47 @@ export function drawTimeline(holder, data) {
             render();
         });
         canvas.replaceChildren(s);
+    }
+
+    /**
+     * Down the page: each step and each of the policies' marks in time order, under its day; a step says who had it, and
+     * how long it waited and was worked on. As the lanes do, it follows the page's filter; a click says the step.
+     */
+    function renderVertical() {
+        const entries = [];
+        for (const lane of data.lanes.filter(l => shown(l.key))) for (const bar of lane.bars) entries.push({ at: bar.from, bar });
+        for (const m of data.markers) if (!only || (m.elementId && only.includes(m.elementId))) entries.push({ at: m.at, mark: m });
+        if (!entries.length) { canvas.replaceChildren(html('p', { class: 'instance-hint timeline-none' }, 'No step of the filter is on the timeline.')); return; }
+        entries.sort((a, b) => t(a.at) - t(b.at));
+        const list = html('ol', { class: 'timeline-list', 'aria-label': 'The case over time, in order' });
+        let day = null;
+        for (const e of entries) {
+            const d = new Date(e.at), key = d.toDateString();
+            if (key !== day) { day = key; list.append(html('li', { class: 'timeline-day' }, `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`)); }
+            const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            if (e.mark) {
+                const m = e.mark;
+                list.append(html('li', { class: `timeline-entry timeline-mark${m.status === 'failed' ? ' tl-mark-failed' : ''}` },
+                    html('span', { class: 'timeline-time' }, time),
+                    html('span', { class: 'timeline-glyph', 'aria-hidden': 'true' }, GLYPH[m.verb] ?? '•'),
+                    html('span', { class: 'timeline-text' }, m.text, m.why?.length ? html('div', { class: 'instance-hint' }, m.why.join(' · ')) : null)));
+                continue;
+            }
+            const bar = e.bar;
+            const sum = phase => bar.segments.filter(s => s.phase === phase).reduce((a, s) => a + t(s.to) - t(s.from), 0);
+            const who = [...new Set(bar.segments.map(s => s.who).filter(Boolean))].join(', ');
+            const howLong = bar.task ? `waited ${span(sum('waiting'))} · worked ${span(sum('working'))}${bar.open ? ' (so far)' : ''}` : `ran ${span(t(bar.to) - t(bar.from))}`;
+            const entry = html('li', { class: `timeline-entry${bar.task ? ' timeline-task' : ''}${bar.open ? ' timeline-open' : ''}` },
+                html('span', { class: 'timeline-time' }, time),
+                html('span', { class: `timeline-dot ${bar.task ? 'tl-working' : 'tl-step'}`, 'aria-hidden': 'true' }),
+                html('button', { type: 'button', class: 'timeline-text', title: 'Say this step' },
+                    html('b', {}, bar.name), ` · ${bar.status}`, who ? ` · ${who}` : '',
+                    html('div', { class: 'instance-hint' }, howLong)));
+            entry.querySelector('button').addEventListener('click', () => say(bar));
+            list.append(entry);
+        }
+        if (data.running) list.append(html('li', { class: 'timeline-entry timeline-now' }, html('span', { class: 'timeline-time' }, 'now'), html('span', { class: 'timeline-text' }, 'still running')));
+        canvas.replaceChildren(list);
     }
 
     /** A bar's step, said: when it started, who had it, when it ended; waiting and working. */

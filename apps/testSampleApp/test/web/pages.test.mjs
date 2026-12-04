@@ -86,45 +86,32 @@ test('the instance page shows the diagram with its elements and the replay data'
   assert.match(res.text, /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/, 'dates are formatted');
 });
 
-test('the instance page gives the Rationale: the run from start to end, each step with what happened and why', async () => {
+test('the instance page: each item opens to what happened to it and why, in its order; no Rationale of its own', async () => {
   const { instance } = await web.bpmnServer.engine.start(MODEL, {});
   await web.bpmnServer.engine.invoke({ id: instance.id, 'items.elementId': 'Submit' }, { days: 10 }, 'admin');
   const page = await admin.get(`/instanceDetails?id=${instance.id}`);
   assert.equal(page.status, 200, why(page));
-  assert.match(page.text, /<h2 id="rationale-heading">Rationale<\/h2>/);
-  const table = page.text.match(/<table class="instance-table rationale-table">([^]*?)<\/table>/)[1];
-  const text = html => html.replace(/<[^>]+>/g, '').replace(/&#39;/g, "'").replace(/&gt;/g, '>');
-  // each row's cells: seq, at, the element (its name and id, or its id), type, what happened, why
-  // a step's row heads what it caused: its number, what it was, who, the data, what waits after it
-  const steps = [...table.matchAll(/<tr class="rationale-step"[^>]*>([^]*?)<\/tr>/g)].map(r => r[1].replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim());
-  assert.deepEqual(steps, [
-    'Step 1 · Start Process 4 rows',
-    'Step 2 · Invoke Item Submit request by admin {"days":10} 8 rows',
-  ]);
-  const rows = [...table.matchAll(/<tr([^>]*)>([^]*?)<\/tr>/g)].slice(1).filter(r => !/rationale-step/.test(r[1]))
-    .map(r => [...r[2].matchAll(/<td[^>]*>([^]*?)<\/td>/g)].map(c => text(c[1])))
-    .map(([seq, at, element, type, happened, why]) => {
-      const [, name, id] = /^(.*) \(([^()]+)\)$/.exec(element) ?? [, '', element];
-      return { seq: Number(seq), at, id, name, type, happened, why };
-    });
-  // the log, in its order: each item's start (waiting as it starts: one row), end, and each decision where made
-  assert.deepEqual(rows.map(r => [r.seq, r.id, r.name, r.type, r.happened]), [
-    [1, 'Requested', 'Leave requested', 'bpmn:StartEvent', 'started'],
-    [1, 'Requested', 'Leave requested', 'bpmn:StartEvent', 'ended'],
-    [2, 'ToSubmit', '', 'bpmn:SequenceFlow', 'taken'],
-    [3, 'Submit', 'Submit request', 'bpmn:UserTask', 'started · waits'],
-    [3, 'Submit', 'Submit request', 'bpmn:UserTask', 'completed by admin'],
-    [4, 'ToGateway', '', 'bpmn:SequenceFlow', 'taken'],
-    [5, 'LongLeave', 'More than 5 days?', 'bpmn:ExclusiveGateway', 'started'],
-    [5, 'LongLeave', 'More than 5 days?', 'bpmn:ExclusiveGateway', 'ended'],
-    [6, 'ToApprove', 'yes', 'bpmn:SequenceFlow', 'taken'],
-    [6, 'ToApprove', 'yes', 'bpmn:SequenceFlow', 'taken'],
-    [5, 'LongLeave', 'More than 5 days?', 'bpmn:ExclusiveGateway', "takes 'yes' (ToApprove)"],
-    [7, 'Approve', 'Approve request', 'bpmn:UserTask', 'started · waits'],
-  ], 'every event, in the order logged');
-  assert.match(rows[0].at, /^\d+\.\ds$/, 'when, from the start');
-  assert.match(rows[8].why, /^from .*\ncondition\n    \$\(Number\(item\.data\.days\) > 5\)\nresult: true \(days=10\)$/, 'the why of a decision');
-  assert.equal(rows[4].why, '', 'no why for an event');
+  assert.doesNotMatch(page.text, /id="rationale-heading"|class="instance-table rationale-table"/, 'the Rationale is the items\x27 now');
+  assert.match(page.text, /id="rationaleSteps"/, 'its steps still on the page, for Simulate');
+  const text = html => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+  // each item's what and why: the row under it, by its seq, closed
+  const whyOf = seq => {
+    const row = new RegExp(`<tr class="item-why" id="why-${seq}"[^>]*hidden[^>]*>([^]*?)</tr>`).exec(page.text);
+    assert.ok(row, `item ${seq} has its what and why, closed`);
+    return [...row[1].matchAll(/<li[^>]*>([^]*?)<\/li>/g)].map(li => text(li[1]).replace(/^\d+\.\ds /, ''));
+  };
+  // the start: the process started there, then its start and end
+  assert.deepEqual(whyOf(1), ['Start Process', 'started', 'ended']);
+  // a user task: completed by whom, with the data given
+  assert.deepEqual(whyOf(3), ['Invoke Item by admin {"days":10}', 'started · waits', 'completed by admin']);
+  // a gateway: its choice, and why, with the values its condition read
+  const gateway = whyOf(5);
+  assert.deepEqual(gateway.slice(0, 2), ['started', 'ended']);
+  assert.match(gateway.join(' | '), /takes 'yes' \(ToApprove\)/);
+  // the flow taken: its condition, and the value it read
+  assert.match(whyOf(6).join(' | '), /condition \$\(Number\(item\.data\.days\) > 5\) result: true \(days=10\)/);
+  // a button opens each, in its row
+  assert.match(page.text, /<tr class="item-row" data-element="LongLeave" data-seq="5"><td class="item-why-cell"><button class="item-why-toggle" type="button" aria-expanded="false" aria-controls="why-5"/);
 });
 
 test('every page loads its own scripts and stylesheets by a URL that carries their build (public/ is cached for a year)', async () => {

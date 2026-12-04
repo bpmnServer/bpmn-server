@@ -72,6 +72,25 @@ test('the timeline: a lane per step, the task by who had it; a bar says its step
     assert.ok(await width() > before, `zoomed in: ${before} → ${await width()}`);
     await page.click('#caseTimeline button:has-text("Fit")');
     assert.equal(await width(), before, 'Fit: as it was');
+
+    // Vertical: down the page, each step in time order under its day, who had it, how long; the browser keeps it
+    await page.click('#caseTimeline button:has-text("Vertical")');
+    await page.waitForSelector('#caseTimeline .timeline-list');
+    assert.equal(await page.locator('#caseTimeline svg').count(), 0, 'no lanes');
+    assert.match(await page.locator('#caseTimeline .timeline-day').first().textContent(), /^\w{3} \d+ \w{3} \d{4}$/);
+    const approve = page.locator('#caseTimeline .timeline-task').filter({ hasText: 'Approve' }).first();
+    assert.match(await approve.textContent(), /^\d\d:\d\d.*Approve · \w+.*bob[\s\S]*waited .* · worked /);
+    await approve.locator('button').click();
+    assert.match(await page.locator('#caseTimeline .timeline-detail-title').textContent(), /^Approve/, 'a click says its step');
+    // it follows the filter, as the lanes do
+    await page.selectOption('#filter-element', 'Approve');
+    assert.deepEqual((await page.locator('#caseTimeline .timeline-entry:not(.timeline-mark) b').allTextContents()), ['Approve']);
+    await page.click('#filter-clear');
+    // kept: the page opened again draws it down; Horizontal back
+    await page.reload();
+    await page.waitForSelector('#caseTimeline .timeline-list');
+    await page.click('#caseTimeline button:has-text("Horizontal")');
+    await page.waitForSelector('#caseTimeline svg .tl-lane');
     assert.deepEqual(errors, []);
     await context.close();
 });

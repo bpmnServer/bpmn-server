@@ -45,3 +45,21 @@
 .timeline-detail-title { font-weight: 600; margin-top: 6px; }
 .timeline-said td { padding: 1px 12px 1px 0; }
 .timeline-said td:first-child { color: #555; white-space: nowrap; }
+
+/* the timeline down the page (Vertical): each step and mark in time order, under its day */
+.timeline-orientation { margin-right: 6px; }
+.timeline-vertical .timeline-by, .timeline-vertical .timeline-head > .btn:not(.timeline-orientation .btn), .timeline-vertical .timeline-legend { display: none; }
+.timeline-list { list-style: none; margin: 8px 0 0; padding: 0 0 0 4px; }
+.timeline-day { font-weight: 600; font-size: 12px; color: #60778b; text-transform: uppercase; letter-spacing: .4px; margin: 10px 0 4px; }
+.timeline-entry { display: grid; grid-template-columns: 48px 18px minmax(0, 1fr); align-items: start; gap: 6px; position: relative; padding: 3px 0; }
+.timeline-entry::before { content: ''; position: absolute; left: 62px; top: 0; bottom: 0; width: 2px; background: #dce4ec; }
+.timeline-time { color: #637588; font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 3px; }
+.timeline-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; position: relative; z-index: 1; border: 2px solid #fff; }
+.timeline-dot.tl-working { background: #2e7d32; }
+.timeline-dot.tl-step { background: #8597a8; }
+.timeline-open .timeline-dot { background: #b45309; }
+.timeline-glyph { text-align: center; position: relative; z-index: 1; background: #fff; }
+.timeline-text { text-align: left; border: 0; background: transparent; padding: 2px 6px; border-radius: 6px; font: inherit; color: inherit; }
+button.timeline-text { cursor: pointer; }
+button.timeline-text:hover, button.timeline-text:focus-visible { background: #f0f3f6; }
+.timeline-now .timeline-time { color: #b45309; font-weight: 600; }

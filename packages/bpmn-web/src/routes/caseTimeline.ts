@@ -76,7 +76,9 @@ export function caseTimeline({ instance, items, logs, notifications = [], now = 
             // who had it, from the history; a task assigned by its model (no line) is someone's from its start
             const hands = lines.filter(l => l.seq === item.seq && HANDS.has(l.verb) && ms(l.at) >= from - 1000 && ms(l.at) <= to + 1000)
                 .sort((a, b) => ms(a.at) - ms(b.at));
-            const offered = [...(item.candidateUsers ?? []), ...(item.candidateGroups ?? [])].join(', ') || null;
+            // a list, or a text (one name, or names with commas): a single group saved as "legal" is one name, not its letters
+            const names = (v: any): string[] => v == null ? [] : Array.isArray(v) ? v.map(String) : String(v).split(',').map(n => n.trim()).filter(Boolean);
+            const offered = [...names(item.candidateUsers), ...names(item.candidateGroups)].join(', ') || null;
             let phase: 'waiting' | 'working' = hands.length || !item.assignee ? 'waiting' : 'working';
             let who: string | null = phase === 'working' ? item.assignee : offered;
             let at = from;

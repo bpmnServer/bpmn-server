@@ -128,12 +128,12 @@ test('giving a task to someone else is a policy action too: whoever asked may no
     await access.requireAssignment({ ...person('admin', ['admin']), isAdmin: () => true }, { 'items.id': approve.id }, { assignee: 'olga' });
 });
 
-test('who may do what with a case: under the Rationale on the instance page, and API v3\'s access (administrators); each task\'s assignment, after the fact', async () => {
+test('who may do what with a case: under the Timeline on the instance page, and API v3\'s access (administrators); each task\'s assignment, after the fact', async () => {
     // the instance page, as an administrator: the case's policy asked for each person and role
     const admin = await web.login('admin');
     const page = (await admin.get(`/instanceDetails?id=${samsCase}`)).text;
     assert.match(page, /<h2 id="access-heading">Access<\/h2>/);
-    assert.ok(page.indexOf('id="access-heading"') > page.indexOf('id="rationale-heading"'), 'under the Rationale');
+    assert.ok(page.indexOf('id="access-heading"') > page.indexOf('id="timeline-heading"') && page.indexOf('id="timeline-heading"') > 0, 'under the Timeline');
     const row = (table, who) => (new RegExp(`<tr data-who="${who}"[^>]*>([^]*?)</tr>`).exec(table) ?? [])[1] ?? '';
     const caseTable = /<table class="instance-table access-table" id="access-case">([^]*?)<\/table>/.exec(page)?.[1] ?? '';
     assert.match(row(caseTable, 'sam'), /started it[^]*full[^]*what forms entered/, 'sam asked: he sees it, what forms entered');

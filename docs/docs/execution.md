@@ -200,8 +200,15 @@ Each operation on the instance is logged too, as a JSON entry: `{"type":"executi
 (`Start Process`, `Invoke Item`, `Timer Fired` for a timer the server fires, `Invoke Event`, `Retry Item`,
 `Restart Item`, with who and the data), and `{"type":"outcome",...}` when it saves: the instance's `status`, the
 items whose status `changed` (each with its new status) and the items `waiting`. The **Rationale** is the log cut at
-each operation: on the instance page, open above the items, each step is a line that opens to its rows, and in the
-Test tab each step of the timeline has **What happened**, its checks offered from the outcome as logged.
+each operation. On the instance page it is the items': each item of **Instance items** opens (▸) to what happened to it
+and why, in order: the operation that acted on it (who completed a task, with what data; the process started), its
+start, its waits and its end, the decisions made there (the flow a gateway took and why, a flow's condition with the
+values it read, a join waiting for its branches), and a task's output; the page's filters (a type, an element) narrow
+them. In the Test tab each step of the timeline has **What happened**, its checks offered from the outcome as logged.
+
+The instance page's **Timeline** is drawn across (a lane per step or per person, against time, with Fit and zoom) or
+down (**Vertical**: each step and each of the policies' marks in time order, under its day, who had it and how long it
+waited and was worked on); the browser keeps the choice.
 
 **Simulate**, on the instance page as in the Test tab, plays the run on its diagram one change at a time (**Back**,
 **Step**, **Play**, **Stop**); with **Show details**, each change says what the Rationale says of it: who completed

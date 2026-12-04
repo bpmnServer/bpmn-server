@@ -62,3 +62,10 @@ test('a running case: its open task runs to now, and the timeline to now; a task
     assert.equal(bar.open, true);
     assert.deepEqual(bar.segments.map(s => [s.phase, s.who, s.to]), [['working', 'bob', at(5)]]);
 });
+
+test('a task offered to one group saved as text ("legal", as a Camunda 8 model gives it): the name, not its letters', () => {
+    const one = [{ id: 'j1', seq: 1, elementId: 'Legal', name: 'Legal review', type: 'bpmn:UserTask', status: 'wait', startedAt: at(0),
+        candidateGroups: 'legal', candidateUsers: 'ada, grace' }];
+    const tl = caseTimeline({ instance: { id: 'c2', startedAt: at(0), status: 'running' }, items: one, logs: [], notifications: [], now: new Date(at(1)) });
+    assert.deepEqual(tl.lanes[0].bars[0].segments.map(s => s.who), ['ada, grace, legal']);
+});

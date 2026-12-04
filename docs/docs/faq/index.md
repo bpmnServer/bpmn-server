@@ -34,8 +34,8 @@ See [Managing data](../data.md), [Data objects](../data-objects.md) and [Scripti
 
 ## How do I find out why a step failed?
 
-Open the case and read its **Rationale**: every step, in order, with what decided it. A failed step shows the error
-it raised and where it stopped. The instance's log holds the detail.
+Open the case: under **Instance items**, every step in order; open one (▸) for what happened to it and what decided it.
+A failed step shows the error it raised and where it stopped. The instance's log holds the detail.
 
 Over the API, `GET /api/v3/instances/{id}/rationale` answers the same, which is how an AI agent inspects a failing
 test: [API v3](../api-v3.md).
