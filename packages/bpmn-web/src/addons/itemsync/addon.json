@@ -4,6 +4,53 @@
   "brief": "Copies tasks to your application's database.",
   "description": "The application may want its user tasks in its own relational database, to list and report on them as it likes. As an item starts, waits, is assigned, ends or is cancelled, a full snapshot of it is kept in the case's outbox, saved with its state, and delivered after the save through the messaging add-on's adapters (a webhook, a connector, a queue) with retries; one older than a snapshot already sent for the item is not sent. What the application writes, where, and who may read it are the application's: OWF holds no copy and writes no schema. Needs the messaging add-on. Deleting is not sent yet.",
   "docs": "add-ons/item-sync/",
+  "details": [
+    {
+      "head": "What it is",
+      "text": "A message, not a table and not a function call: each time a task changes, OWF sends a snapshot of it to your application. Your application writes it into its own database, in its own table."
+    },
+    {
+      "head": "Sent when",
+      "list": [
+        "an item starts, waits, is assigned or reassigned, ends, or is cancelled",
+        "every user task by default; the filter (itemSync.items) picks others: by type, model, element and change, with * wildcards"
+      ]
+    },
+    {
+      "head": "Sent to",
+      "list": [
+        "a webhook: https://…",
+        "a connector: <connector>/<operation>",
+        "a queue"
+      ],
+      "note": "Through the Messaging add-on, with retries: both must be on."
+    },
+    {
+      "head": "What is sent",
+      "text": "The whole item, each time: its state, assignee and candidates, dates, priority, the instance's version, and only the case fields you name (itemSync.data).",
+      "code": "{ \"kind\": \"item\", \"changes\": [\"start\", \"wait\"], \"itemId\": \"…\", \"instanceId\": \"…\", \"instanceVersion\": 7,\n  \"processName\": \"Leave\", \"elementId\": \"Approve\", \"type\": \"bpmn:UserTask\", \"status\": \"wait\",\n  \"assignee\": null, \"candidateGroups\": [\"People Manager\"], \"dueDate\": null, \"priority\": null,\n  \"startedAt\": \"…\", \"endedAt\": null, \"data\": { \"requester\": \"…\", \"days\": 3 } }"
+    },
+    {
+      "head": "Your table",
+      "text": "Yours: its shape, where it is, who may read it. OWF holds no copy and writes no schema. One row an item, written by itemId; apply a snapshot only if it is not older:",
+      "code": "UPDATE tasks SET … WHERE itemId = @itemId AND version <= @instanceVersion"
+    },
+    {
+      "head": "Keep in mind",
+      "list": [
+        "at least once, possibly out of order: hence the version check",
+        "eventually consistent: after an action, show the API's answer for that case; use the copy for lists",
+        "read-only: a claim, an assignment or a completion goes to the API and comes back as the next snapshot",
+        "the copy is outside OWF's access rules: your queries decide who sees which task",
+        "deleting a case or an item is not sent yet"
+      ]
+    },
+    {
+      "head": "Set up",
+      "text": "In app-contract.json (the same in every environment), with \"addOns\": [\"messaging\", \"itemsync\"] in app-config.json:",
+      "code": "\"itemSync\": {\n  \"to\": { \"webhook\": \"REPLICA_URL\" },\n  \"items\": [\"userTask\"],\n  \"data\": [\"requester\", \"days\"]\n}"
+    }
+  ],
   "defaultOn": false,
   "attributes": [],
   "settings": []

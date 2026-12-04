@@ -471,25 +471,32 @@ mixin itemsyncTo(info)
     p.dash-muted Case fields sent with each item: #{info.data.join(', ')}
 
 //- an area's settings: the main ones, the rest under More settings, and Save
-mixin settingsForm(pt, heading)
+//- opts.saveTo: the area that saves them (an add-on's own page saves through Add-ons here), opts.back: the page to come back to
+mixin settingsForm(pt, heading, opts)
   - const main = pt.settings.filter(s => s.main), more = pt.settings.filter(s => !s.main)
   - const sections = [...new Set(pt.settings.map(s => s.section).filter(Boolean))]
-  form(method='post', action='/dashboard/settings/' + pt.id)
+  - const rowsIn = list => list.filter(s => !s.partOf).length
+  //- a row that may be changed: a composite's as its row says (the Security rules off: read only)
+  - const changeable = pt.settings.some(s => !s.partOf && (s.composite ? s.composite.editable : s.editable))
+  form.integration-form(method='post', action='/dashboard/settings/' + ((opts && opts.saveTo) || pt.id))
     input(type='hidden', name='_csrf', value=_csrf)
+    if opts && opts.back
+      input(type='hidden', name='_back', value=opts.back)
     if sections.length
       //- Add-ons here: each add-on's settings under its name
       each sec in sections
-        h3(id='section-' + sec.toLowerCase().replace(/[^a-z0-9]+/g, '-'))= sec
-        +settingsTable(pt.settings.filter(s => s.section === sec))
+        section.integration-section(data-section=sec)
+          h3(id='section-' + sec.toLowerCase().replace(/[^a-z0-9]+/g, '-'))= sec
+          +settingsTable(pt.settings.filter(s => s.section === sec))
     else if main.length
       if heading
         h3= heading
       +settingsTable(main)
-    if more.length && !sections.length
+    if rowsIn(more) && !sections.length
       details.integration-more(open=!main.length || more.some(s => s.pending))
-        summary More settings (#{more.length})
+        summary More settings (#{rowsIn(more)})
         +settingsTable(more)
-    if pt.settings.some(s => s.editable)
+    if changeable
       p
         button.btn.btn-primary.btn-sm(type='submit') Save
         span.dash-muted  Applies when the server restarts.
@@ -543,8 +550,68 @@ mixin api(info)
   if info.hostSettings
     p.dash-muted The application gives these settings itself (hostSettings): they are not changed here.
 
+//- several .env variables as one setting (routes/integration.ts, COMPOSITES): Database, HTTPS, Security policies
+mixin composite(c)
+  tr.integration-composite(data-setting=c.id, data-composite=c.id, data-source=c.source, data-pending=c.pending ? 'true' : undefined,
+    data-text=[c.label, ...c.names, c.now].join(' ').toLowerCase())
+    td
+      b= c.label
+      .dash-muted
+        code= c.names.join(' · ')
+      if c.about
+        .dash-muted= c.about
+    td
+      span= c.now
+      if c.source !== 'default'
+        |  #[span.integration-source= c.source === 'the environment' ? 'set outside .env' : c.source]
+      if c.pending
+        |  #[span.dash-badge.is-warning(title='.env holds a change the server will read when it restarts') restart to apply]
+    td
+      if !c.editable
+        span.dash-muted= c.id === 'security' && c.kind === 'off' ? 'in .env only: it takes a right from everyone' : 'set outside .env, or administrators only'
+      else if c.id === 'database'
+        .integration-seg(role='radiogroup', aria-label='Kind of database')
+          each k in [['mongodb', 'MongoDB'], ['sqlite', 'SQLite'], ['memory', 'Memory (to try)']]
+            label
+              input(type='radio', name='database:kind', value=k[0], checked=c.kind === k[0])
+              |  #{k[1]}
+        .integration-sub(data-when='database:kind=mongodb')
+          label Address
+            input.form-control(type='text', name='MONGO_DB_URL', value=c.url, placeholder='mongodb://localhost:27017/bpmn')
+          label Database name (when the address has none)
+            input.form-control(type='text', name='MONGO_DB_NAME', value=c.dbName)
+        .integration-sub(data-when='database:kind=sqlite')
+          label File
+            input.form-control(type='text', name='database:file', value=c.file, placeholder='./data/bpmn.sqlite')
+          span.dash-muted Everything in one file: no database server (Node 22.5 or later).
+        .integration-sub(data-when='database:kind=memory')
+          span.dash-muted Nothing is kept after a restart: to try OWF only.
+      else if c.id === 'https'
+        input(type='hidden', name='https:shown', value='1')
+        label.checkbox-inline
+          input(type='checkbox', name='HTTPS', value='true', checked=c.kind === 'on')
+          |  This server serves HTTPS itself
+        .integration-sub(data-when='HTTPS=true')
+          label Certificate file
+            input.form-control(type='text', name='SSL_CERT_PATH', value=c.cert, placeholder='/etc/ssl/certs/site.pem')
+          label Its private key file
+            input.form-control(type='text', name='SSL_KEY_PATH', value=c.key, placeholder='/etc/ssl/private/site.key')
+      else if c.id === 'security'
+        .integration-seg.is-column(role='radiogroup', aria-label='Security policies')
+          each k in c.choices
+            label(title=k.about)
+              input(type='radio', name='security:kind', value=k.id, checked=c.kind === k.id)
+              |  #{k.label}
+
 mixin setting(s)
-  tr(data-setting=s.name)
+  if s.composite
+    +composite(s.composite)
+  else if !s.partOf
+    +settingRow(s)
+
+mixin settingRow(s)
+  tr(data-setting=s.name, data-source=s.source, data-secret=s.secret ? 'true' : undefined, data-pending=s.pending ? 'true' : undefined,
+    data-text=[s.name, s.label, s.description].join(' ').toLowerCase())
     td
       b= s.label
       .dash-muted
@@ -559,9 +626,10 @@ mixin setting(s)
       else if s.value !== ''
         code= s.value
       else
-        span.dash-muted= s.default !== undefined ? `default (${s.default})` : 'not set'
+        //- not set: what it is then, its default
+        span.dash-muted= s.type === 'boolean' ? `${String(s.default) === 'true' ? 'on' : 'off'} (default)` : s.default !== undefined ? `${s.default} (default)` : 'not set'
       if s.source !== 'default'
-        .dash-muted= s.source
+        |  #[span.integration-source= s.source === 'the environment' ? 'set outside .env' : s.source]
       if s.pending
         span.dash-badge.is-warning(title='.env holds a change the server will read when it restarts') restart to apply
     td
@@ -598,7 +666,8 @@ mixin settingsTable(list)
 block intro
   if point
     p: a(href='/dashboard/settings') ← Settings
-    p.dash-intro= point.about
+    //- an add-on in parts: its brief here, the parts below (its manifest's details); else what it is, in a paragraph
+    p.dash-intro= point.details && point.brief ? point.brief : point.about
     if point.docs
       p: a.integration-docs(href=point.docs, target='_blank', rel='noopener') About this add-on ↗
   else
@@ -609,101 +678,199 @@ block intro
 
 block dash
   link(rel="stylesheet", href=asset("/stylesheets/integration.css"))
-  if point
-    //- one point: what is in place, its main settings, the rest under More settings
-    .dash-grid
-      section.dash-card.wide(id=point.id)
-        if point.addOnState
-          +addOnState(point.addOnState, point)
-        case point.id
-          when 'contract'
-            +contract(point.info)
-          when 'application'
-            +application(point.info)
-          when 'connectors'
-            +connectors(point.info)
-          when 'roles'
-            +roles(point.info)
-            if point.info.permissions
-              +permissions(point.info.permissions)
-          when 'policies'
-            if point.info.policies
-              - const delivery = deliveryOf(point.info)
-              p
-                | The policies are written, tested and attached in #[a(href='/dashboard/design#policies') Design, Policies] (#{point.info.policies.length}).
-              h3 Notifications
-              p
-                span.dash-badge(class=delivery.sent ? 'is-success' : '')= delivery.sent ? 'sent' : 'kept'
-                |  #{delivery.long}
-              p: a(href='/dashboard/notifications') See the notifications →
-          when 'assignment'
-            if point.info.assignment
-              +policyList('Assignment policies', point.info.assignment)
-          when 'security'
-            if point.info.security
-              +policyList('Security policies', point.info.security, point.info.security.length ? (point.info.securityOn ? 'on' : 'off') : '')
-          when 'notification'
-            if point.info.notification
-              +notifications(point.info)
-          when 'api'
-            +api(point.info)
-          when 'itemsync'
-            +itemsyncTo(point.info)
-          when 'email'
-            if isAdmin
-              form(method='post', action='/dashboard/settings/email/test')
-                input(type='hidden', name='_csrf', value=_csrf)
-                button.btn.btn-default.btn-sm(type='submit') Send a test email
-                span.dash-muted  To you, through the mail server as it is set now (saved changes apply after a restart).
-        if point.settingsAt
-          - const at = points.find(x => x.id === point.settingsAt)
-          if at
-            p.integration-settings-at
-              | Its settings are this environment's (.env): #[a(href='/dashboard/settings/' + at.id + (point.addOnState ? '#section-' + point.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''))= `This environment › ${at.title} →`]
-        else if !point.settings.length && point.addOnState
-          p.dash-muted No settings of its own.
-        if point.settings.length && !point.options
-          +settingsForm(point, 'Settings')
-        //- Model Options' sections: Models and forms, and Labels (routes/integration.ts, SECTION_OF)
-        if point.id === 'modeling'
-          - const formsPoint = points.find(x => x.id === 'models'), labelsPoint = points.find(x => x.id === 'labels')
-          if formsPoint
-            h3#models Forms and checks
-            p.dash-muted= formsPoint.about
-            if formsPoint.settingsAt
-              p.integration-settings-at
-                | How they are checked is this environment's: #[a(href='/dashboard/settings/' + formsPoint.settingsAt) This environment › Models and connectors here →]
-            else
-              +settingsForm(formsPoint)
-          if labelsPoint
-            h3#labels Labels
-            p.dash-muted= labelsPoint.about
-            if labelsPoint.addOnState
-              +addOnSwitch(labelsPoint.addOnState)
-              +usedBy(labelsPoint.addOnState.models)
-    nav.integration-points
-      - const others = points.filter(x => x.id !== point.id && !sectionOf[x.id])
-      each p, i in others
-        a(href='/dashboard/settings/' + p.id)= p.title
-        if i < others.length - 1
-          | &nbsp;·&nbsp;
-  else
-    //- the overview, by subject (routes/integration.ts, SETTINGS_GROUPS): the server's areas and the add-ons that go
-    //- with them side by side, each in a few words; an add-on's card says it is one, and whether it is on
-    p.dash-muted#add-ons #[span.integration-tag add-on] An optional feature you turn on#{isAdmin ? '' : ' (an administrator turns it on or off)'}.
-    if addOns.length && addOns[0].problem
-      p.integration-attention= addOns[0].problem
-    each g in groups
-      h2.integration-group(id=g.id)= g.id === 'group-environment' && envName ? `${g.title}: ${envName.charAt(0).toUpperCase()}${envName.slice(1)}` : g.title
-      p.dash-muted.integration-group-about= g.about
-      .integration-overview
+  //- the side: every area by group, its settings set of all (this environment's), and a search of all the settings
+  .settings-layout
+    nav.settings-side(aria-label='Settings areas')
+      form.settings-find(method='get', action='/dashboard/settings/all', role='search')
+        input.form-control.input-sm(type='search', name='q', value=query || '', placeholder='Find a setting', aria-label='Find a setting: its name, label or what it does')
+      a.settings-nav-item(href='/dashboard/settings', class=!point ? 'is-on' : '') Overview
+      - const allPoint = points.find(x => x.id === 'all')
+      if allPoint
+        a.settings-nav-item(href='/dashboard/settings/all', class=point && point.id === 'all' ? 'is-on' : '')
+          span All settings
+          span.settings-count= allPoint.settings.filter(x => !x.partOf).length
+      each g in navGroups
+        .settings-nav-group= g.title
         each p in g.points
-          +card(p)
-    if isAdmin
-      section.dash-card.wide#restart
-        h2 Restart
-        if supervisor
-          p.dash-muted Saved changes apply after a restart. #{supervisor} restarts the server for you.
-          a.btn.btn-default.btn-sm(href='/dashboard/admin#server') Restart from Administration
-        else
-          p.dash-muted Saved changes apply after a restart. Restart the server where it runs.
+          - const rows = p.settings.filter(x => !x.partOf)
+          a.settings-nav-item(href='/dashboard/settings/' + p.id, class=point && point.id === p.id ? 'is-on' : '')
+            span
+              = p.title
+              if p.addOnState
+                |  #[+onIcon(p.addOnState)]
+              if p.pending
+                |  #[span.settings-dot(title='a saved change waits for a restart') ●]
+            if rows.length
+              span.settings-count(title='set here, of all')= `${rows.filter(x => x.source !== 'default').length}/${rows.length}`
+    .settings-main
+      if point
+        //- one point: what is in place, its main settings, the rest under More settings
+        .dash-grid
+          section.dash-card.wide(id=point.id)
+            if point.addOnState
+              +addOnState(point.addOnState, point)
+            //- an add-on in parts (its manifest's details): what it is, when, where...
+            if point.details
+              dl.integration-parts
+                each part in point.details
+                  dt= part.head
+                  dd
+                    if part.text
+                      = part.text
+                    if part.list
+                      ul
+                        each item in part.list
+                          li= item
+                    if part.note
+                      .dash-muted= part.note
+                    if part.code
+                      pre.integration-code= part.code
+            case point.id
+              when 'all'
+                //- the filters: each row says where it comes from (routes/integration.ts, settingsOf), read by the script below
+                .integration-filters(role='group', aria-label='Show')
+                  each f in [['all', 'All'], ['set', 'Set in .env'], ['changed', 'Not the default'], ['secrets', 'Secrets'], ['pending', 'Restart to apply']]
+                    button.integration-chip(type='button', data-show=f[0], class=f[0] === 'all' ? 'is-on' : '', aria-pressed=f[0] === 'all' ? 'true' : 'false')= f[1]
+                  input.form-control.input-sm.integration-filter-text(type='search', value=query || '', placeholder='Find: a name, a label, what it does', aria-label='Find a setting')
+                p.dash-muted.integration-filter-none(hidden) No setting here.
+              when 'contract'
+                +contract(point.info)
+              when 'application'
+                +application(point.info)
+              when 'connectors'
+                +connectors(point.info)
+              when 'roles'
+                +roles(point.info)
+                if point.info.permissions
+                  +permissions(point.info.permissions)
+              when 'policies'
+                if point.info.policies
+                  - const delivery = deliveryOf(point.info)
+                  p
+                    | The policies are written, tested and attached in #[a(href='/dashboard/design#policies') Design, Policies] (#{point.info.policies.length}).
+                  h3 Notifications
+                  p
+                    span.dash-badge(class=delivery.sent ? 'is-success' : '')= delivery.sent ? 'sent' : 'kept'
+                    |  #{delivery.long}
+                  p: a(href='/dashboard/notifications') See the notifications →
+              when 'assignment'
+                if point.info.assignment
+                  +policyList('Assignment policies', point.info.assignment)
+              when 'security'
+                if point.info.security
+                  +policyList('Security policies', point.info.security, point.info.security.length ? (point.info.securityOn ? 'on' : 'off') : '')
+              when 'notification'
+                if point.info.notification
+                  +notifications(point.info)
+              when 'api'
+                +api(point.info)
+              when 'itemsync'
+                +itemsyncTo(point.info)
+              when 'email'
+                if isAdmin
+                  form(method='post', action='/dashboard/settings/email/test')
+                    input(type='hidden', name='_csrf', value=_csrf)
+                    button.btn.btn-default.btn-sm(type='submit') Send a test email
+                    span.dash-muted  To you, through the mail server as it is set now (saved changes apply after a restart).
+            if point.settingsAt
+              - const at = points.find(x => x.id === point.settingsAt)
+              //- an add-on's own settings: this environment's, shown here too and saved through Add-ons here
+              if at && point.envSettings && point.envSettings.length && !point.options
+                h3 Its settings, in this environment (#{point.envSettings.filter(x => !x.partOf).length})
+                +settingsForm({ ...point, settings: point.envSettings.map(x => ({ ...x, section: undefined })) }, null, { saveTo: at.id, back: point.id })
+                p.integration-settings-at
+                  | Also under #[a(href='/dashboard/settings/' + at.id + '#section-' + point.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'))= `This environment › ${at.title} →`]
+              else if at
+                p.integration-settings-at
+                  | Its settings are this environment's (.env): #[a(href='/dashboard/settings/' + at.id + (point.addOnState ? '#section-' + point.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''))= `This environment › ${at.title} →`]
+            else if !point.settings.length && point.addOnState
+              p.dash-muted No settings of its own.
+            if point.settings.length && !point.options
+              +settingsForm(point, 'Settings')
+            //- what an add-on reads in a model
+            if point.attributes && point.attributes.length
+              h3 What it reads in a model (#{point.attributes.length})
+              p.integration-attributes
+                each a in point.attributes
+                  code= a
+            //- Model Options' sections: Models and forms, and Labels (routes/integration.ts, SECTION_OF)
+            if point.id === 'modeling'
+              - const formsPoint = points.find(x => x.id === 'models'), labelsPoint = points.find(x => x.id === 'labels')
+              if formsPoint
+                h3#models Forms and checks
+                p.dash-muted= formsPoint.about
+                if formsPoint.settingsAt
+                  p.integration-settings-at
+                    | How they are checked is this environment's: #[a(href='/dashboard/settings/' + formsPoint.settingsAt) This environment › Models and connectors here →]
+                else
+                  +settingsForm(formsPoint)
+              if labelsPoint
+                h3#labels Labels
+                p.dash-muted= labelsPoint.about
+                if labelsPoint.addOnState
+                  +addOnSwitch(labelsPoint.addOnState)
+                  +usedBy(labelsPoint.addOnState.models)
+      else
+        //- the overview, by subject (routes/integration.ts, SETTINGS_GROUPS): the server's areas and the add-ons that go
+        //- with them side by side, each in a few words; an add-on's card says it is one, and whether it is on
+        p.dash-muted#add-ons #[span.integration-tag add-on] An optional feature you turn on#{isAdmin ? '' : ' (an administrator turns it on or off)'}.
+        if addOns.length && addOns[0].problem
+          p.integration-attention= addOns[0].problem
+        each g in groups
+          h2.integration-group(id=g.id)= g.id === 'group-environment' && envName ? `${g.title}: ${envName.charAt(0).toUpperCase()}${envName.slice(1)}` : g.title
+          p.dash-muted.integration-group-about= g.about
+          .integration-overview
+            each p in g.points
+              +card(p)
+        if isAdmin
+          section.dash-card.wide#restart
+            h2 Restart
+            if supervisor
+              p.dash-muted Saved changes apply after a restart. #{supervisor} restarts the server for you.
+              a.btn.btn-default.btn-sm(href='/dashboard/admin#server') Restart from Administration
+            else
+              p.dash-muted Saved changes apply after a restart. Restart the server where it runs.
+  //- the composites' fields shown for the kind chosen; All settings' filters and search
+  script.
+    (() => {
+      const shown = el => {
+        const [name, value] = el.dataset.when.split('=');
+        const form = el.closest('form');
+        const input = form && [...form.elements].find(e => e.name === name && (e.type === 'radio' || e.type === 'checkbox' ? e.checked : true));
+        el.hidden = !input || input.value !== value;
+      };
+      const whens = () => document.querySelectorAll('[data-when]').forEach(shown);
+      document.addEventListener('change', e => { if (e.target.matches('input[type=radio], input[type=checkbox]')) whens(); });
+      whens();
+      const chips = [...document.querySelectorAll('.integration-chip')];
+      if (!chips.length) return;
+      const text = document.querySelector('.integration-filter-text');
+      let show = 'all';
+      const SHOW = {
+        all: () => true,
+        set: r => r.dataset.source === '.env',
+        changed: r => r.dataset.source !== 'default',
+        secrets: r => r.dataset.secret === 'true',
+        pending: r => r.dataset.pending === 'true',
+      };
+      const apply = () => {
+        const q = (text.value || '').trim().toLowerCase();
+        let any = false;
+        document.querySelectorAll('.integration-section').forEach(sec => {
+          let n = 0;
+          sec.querySelectorAll('tr[data-setting]').forEach(r => {
+            const on = SHOW[show](r) && (!q || (r.dataset.text || '').includes(q));
+            r.hidden = !on; if (on) n++;
+          });
+          sec.hidden = !n; if (n) any = true;
+        });
+        document.querySelector('.integration-filter-none').hidden = any;
+      };
+      chips.forEach(c => c.addEventListener('click', () => {
+        show = c.dataset.show;
+        chips.forEach(x => { x.classList.toggle('is-on', x === c); x.setAttribute('aria-pressed', String(x === c)); });
+        apply();
+      }));
+      text.addEventListener('input', apply);
+      apply();
+    })();

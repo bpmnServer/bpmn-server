@@ -56,3 +56,40 @@
 .integration-fold { border-top: 1px solid #e6ebf0; padding: 8px 0; }
 .integration-fold > summary { cursor: pointer; font-size: 15px; font-weight: 600; color: #2b2f36; list-style: revert; }
 .integration-fold[open] > summary { margin-bottom: 8px; }
+
+/* every Settings page: the areas on the side (by group, each with its settings set of all), the page beside them */
+.settings-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .settings-layout { grid-template-columns: 1fr; } }
+.settings-side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 1px; background: #fff; border: 1px solid #dce4ec; border-radius: 10px; padding: 8px; max-height: calc(100vh - 24px); overflow: auto; }
+.settings-find { margin: 2px 2px 8px; }
+.settings-nav-group { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; padding: 12px 10px 4px; }
+.settings-nav-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; color: #1f2937; font-size: 14px; text-decoration: none; }
+.settings-nav-item:hover, .settings-nav-item:focus { background: #f0f3f6; color: #1f2937; text-decoration: none; }
+.settings-nav-item.is-on { background: #e3edf7; font-weight: 600; }
+.settings-count { font-size: 11px; font-weight: 400; background: #eef2f7; color: #52575f; border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
+.settings-dot { color: #b45309; font-size: 10px; }
+.settings-main { min-width: 0; }
+.integration-source { font-size: 11px; border-radius: 10px; padding: 1px 8px; background: #e3edf7; color: #0d47a1; white-space: nowrap; }
+
+/* All settings: what to show, and a search */
+.integration-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
+.integration-chip { border: 1px solid #cbd6e0; background: #fff; border-radius: 16px; padding: 3px 12px; font-size: 13px; cursor: pointer; }
+.integration-chip.is-on { background: #e3edf7; border-color: #1f62c8; font-weight: 600; }
+.integration-filter-text { max-width: 320px; margin-left: auto; }
+
+/* a composite: several .env variables as one setting (Database, HTTPS, Security policies) */
+.integration-seg { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 6px; }
+.integration-seg.is-column { flex-direction: column; }
+.integration-seg label { font-weight: 400; margin: 0; cursor: pointer; }
+.integration-sub { display: flex; flex-direction: column; gap: 6px; }
+.integration-sub label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 400; color: #52575f; margin: 0; }
+
+/* an add-on in parts (its manifest's details), and what it reads in a model */
+.integration-parts { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px 18px; margin: 12px 0 16px; max-width: 980px; }
+.integration-parts dt { font-weight: 600; color: #2b2f36; }
+.integration-parts dd { margin: 0; color: #3b4048; }
+.integration-parts ul { margin: 0; padding-left: 18px; }
+@media (max-width: 700px) { .integration-parts { grid-template-columns: 1fr; } }
+.integration-code { margin: 6px 0 0; background: #f6f8fa; border: 1px solid #e5ebf0; border-radius: 6px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; }
+.integration-attributes { display: flex; flex-wrap: wrap; gap: 6px; }
+.integration-attributes code { background: #eef2f7; border-radius: 4px; padding: 2px 8px; color: #1f2937; }

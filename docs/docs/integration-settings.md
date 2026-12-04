@@ -11,6 +11,27 @@ https://…*, *Notifications: kept, not sent*), whether an add-on is on, and *re
 for a restart; **Open →** opens its area's page (`/dashboard/settings/<area>`): what is in place, its main settings, and
 the rest under **More settings**. Saving comes back to that page.
 
+**Every page has the areas on its side** (3.8): **Overview**, **All settings**, then each group's areas, an add-on's with
+whether it is on, and This environment's each with how many of its settings are set (*4/12*: set in `.env` or outside it,
+of all); a dot when a saved change waits for a restart. A search box above them (*Find a setting*) opens All settings with
+it. **All settings** (`/dashboard/settings/all`, `?q=` to search) shows every setting of this environment on one page, under
+the area it belongs to (an add-on's as *Add-ons here › Policies*), with what to show: **All**, **Set in .env**, **Not the
+default**, **Secrets**, **Restart to apply**, and a search of their names, labels and what they do. Saved as on each area's page.
+
+A setting not set says what it is then: *3000 (default)*, *off (default)*; one set says where from (*.env*, *set outside .env*,
+*the application*). **Some settings are one thing**, several `.env` variables in one row (routes/integration.ts, `COMPOSITES`):
+
+- **Database** (`DATABASE`, `MONGO_DB_URL`, `MONGO_DB_NAME`): MongoDB (its address and database name), SQLite (its file:
+  `DATABASE=sqlite:<file>`) or Memory (`MONGO_DB_URL=memory`); only what the kind needs is shown, and the others are left as they are.
+- **HTTPS** (`HTTPS`, `SSL_CERT_PATH`, `SSL_KEY_PATH`): off, or on with its certificate and key files (on without both is refused).
+- **Security policies** (`SECURITY_POLICY`, `ENFORCE_SECURITY`): the models' policies (`security/`, the default), the built-in
+  default policy (`default`), or none (`off`). The security rules off (`ENFORCE_SECURITY=false`) is shown, read only: it takes a
+  right from everyone, so it is set in `.env` only.
+
+**Not offered** (they still work in `.env`; [Settings](settings.md) lists every one): sign-up's three (`DISABLE_SIGNUP`,
+`SIGNUP_VERIFY_EMAIL`, `SIGNUP_GROUPS`), `ALLOW_INSECURE_NO_AUTH`, and the service account's `API_SERVICE_TENANT_ID` and
+`API_SERVICE_MODELS_OWNER`.
+
 **Project**
 
 | Area | Shows | Settings (main first) |
@@ -20,7 +41,7 @@ the rest under **More settings**. Saving comes back to that page.
 | **Connectors** | Each connector: enabled or not, its key (last 4 characters), the models that call it | none: the connector catalog and the hosts they may call are on **Models and connectors here**, their keys on **Keys** |
 | **Roles** | The roles (the application's `app-contract.json`), and what each is allowed to do | none |
 | **Model Options** (`modeling`, add-on) | The editor's options; **Forms and checks** (Models and forms before 3.8: `/dashboard/settings/models` leads here); **Labels**, with its own on/off (`/dashboard/settings/labels` leads here) | none: its options are on **Add-ons here**, the form and model checks and the catalog on **Models and connectors here** |
-| **Policies** (add-on) | A link to **Design ▸ Policies**, where the policies are written, tested and attached; how their notifications go out: **sent** through the application's `notify` (its delegate), or **kept, not sent** (no `notify`, or `NOTIFICATIONS=record`); OWF does not email for a policy | none: on **Add-ons here**; `SECURITY_POLICY` on **Security** |
+| **Policies** (add-on) | A link to **Design ▸ Policies**, where the policies are written, tested and attached; how their notifications go out: **sent** through the application's `notify` (its delegate), or **kept, not sent** (no `notify`, or `NOTIFICATIONS=record`); OWF does not email for a policy | on its page too (saved through **Add-ons here**); `SECURITY_POLICY` on **Security** |
 | **AI Agents** (`ai`, add-on) | Who may give an AI agent a link, and the AI Agent page (`/ai/key`) | none: `AI_GUIDE` on **Add-ons here**, `AI_ACCESS` on **Security** |
 | **Messaging**, **Action links** (`endpoints`) (add-ons) | Incoming messages and their delivery; links that start a process or complete a task | none: on **Add-ons here** |
 | **Item sync** (`itemsync`, add-on) | **Sends to**: where the tasks go, a webhook (`https://…`), a connector (`<connector>/<operation>`) or a queue, saved to the contract's `itemSync.to` by an administrator (empty: nothing is sent); it warns when none is set, or Messaging is off | none |
@@ -29,10 +50,10 @@ the rest under **More settings**. Saving comes back to that page.
 
 | Area | Shows | Settings (main first) |
 |---|---|---|
-| **Environment**, **Database** | What this server is (`APP_ENV`), its address, what it serves, and where it keeps its data | `APP_ENV`, `SITE_URL`; `APP_ENV_LABEL`, `PORT`, `HTTPS` and its certificate, `SERVE`, `SITE_NAME`, `NODE_ENV`, `HOST`; the database's |
-| **Security** (`secure`) | Who can reach this server, what each of them may do, and what its models may run — the three apart, with the effective configuration in plain words and a warning for a combination that is not safe. **What each role is allowed to do**: a table with a row for each role — `PUBLIC` (not signed in), `User` (anyone signed in), `SYSTEM` (the server itself), then the application's own — and a column for each permission (User, Designer, Administrator). Every cell is a tick, saved to the application's `app-contract.json`: a role the contract does not mention keeps the server's default for its name, one it mentions decides for itself either way, so a role can be given Administrator or have it taken away. A save that would leave no role an administrator is refused. `DISABLE_ADMIN`, `DISABLE_DESIGN`, `READ_ONLY` and `ENFORCE_SECURITY` take a right from everyone, which the table says: they are shown, with their values, and changed in `.env` only (*in .env only*) | **Access:** `REQUIRE_AUTHENTICATION`, `ENFORCE_SECURITY`; `ALLOW_INSECURE_NO_AUTH`, `SESSION_SECRET`, `SECURE_COOKIES`, `AUTH_RATE_LIMIT`, the sign-up settings, `ADMIN_PASSWORD`. **What they may do:** `READ_ONLY`, `DISABLE_ADMIN`, `DISABLE_DESIGN`; `SECURITY_POLICY`. **Credentials:** `API_KEY`, `ADMIN_API_KEY`, `API_ACTING_USER_KEY`, `API_IMPERSONATION`, `API_RATE_LIMIT`, `AI_ACCESS`, `AI_KEY_TTL_GROUPS`. **What runs:** `SCRIPT_SANDBOX`; `SCRIPT_SANDBOX_SERVICES`, `SERVICE_TASKS`, `TIMERS`, `DEMO_MODE`, `CONNECTORS_ALLOW_HOSTS` |
+| **Environment**, **Database** | What this server is (`APP_ENV`), its address, what it serves, and where it keeps its data | `APP_ENV`, `SITE_URL`; `APP_ENV_LABEL`, `PORT`, **HTTPS** (one row: `HTTPS` and its certificate), `SERVE`, `SITE_NAME`, `NODE_ENV`, `HOST`; **Database** (one row: its kind, then what it needs) |
+| **Security** (`secure`) | Who can reach this server, what each of them may do, and what its models may run — the three apart, with the effective configuration in plain words and a warning for a combination that is not safe. **What each role is allowed to do**: a table with a row for each role — `PUBLIC` (not signed in), `User` (anyone signed in), `SYSTEM` (the server itself), then the application's own — and a column for each permission (User, Designer, Administrator). Every cell is a tick, saved to the application's `app-contract.json`: a role the contract does not mention keeps the server's default for its name, one it mentions decides for itself either way, so a role can be given Administrator or have it taken away. A save that would leave no role an administrator is refused. `DISABLE_ADMIN`, `DISABLE_DESIGN`, `READ_ONLY` and `ENFORCE_SECURITY` (in the Security policies row) take a right from everyone, which the table says: they are shown, with their values, and changed in `.env` only (*in .env only*) | **Access:** `REQUIRE_AUTHENTICATION`, `ENFORCE_SECURITY`; `SESSION_SECRET`, `SECURE_COOKIES`, `AUTH_RATE_LIMIT`, `ADMIN_PASSWORD`. **What they may do:** `READ_ONLY`, `DISABLE_ADMIN`, `DISABLE_DESIGN`; `SECURITY_POLICY`. **Credentials:** `API_KEY`, `ADMIN_API_KEY`, `API_ACTING_USER_KEY`, `API_IMPERSONATION`, `API_RATE_LIMIT`, `AI_ACCESS`, `AI_KEY_TTL_GROUPS`. **What runs:** `SCRIPT_SANDBOX`; `SCRIPT_SANDBOX_SERVICES`, `SERVICE_TASKS`, `TIMERS`, `DEMO_MODE`, `CONNECTORS_ALLOW_HOSTS` |
 | **Keys** | The keys this server holds | `API_KEY`, `SECRETS_KEY`, `API_RATE_LIMIT`, … |
-| **Your application's account** (`api`) | The account your application's calls act as, when no user is named: its name and groups, "(default)" until set | `API_SERVICE_USER_NAME`, `API_SERVICE_USER_GROUPS`; its tenant and models owner |
+| **Your application's account** (`api`) | The account your application's calls act as, when no user is named: its name and groups, "(default)" until set | `API_SERVICE_USER_NAME`, `API_SERVICE_USER_GROUPS` |
 | **What runs** (`runs`) | Scripts, service tasks, timers | `SCRIPT_SANDBOX`, `TIMERS`, `DEMO_MODE`, … |
 | **Models and connectors here** (`models-env`) | This environment's settings for models and connectors | `FORM_RULES`, `VERIFY_MODELS_ON_IMPORT` (designers too); `CATALOG_URL`, `CONNECTOR_CATALOG_URL`, `CONNECTORS_ALLOW_HOSTS` |
 | **Add-ons here** (`addons-env`) | Each add-on's settings, under its name (its manifest's; kept while it is off): Model Options, Policies, AI Agents, Messaging, Action links. A setting another area of this environment has is not repeated (`AI_ACCESS`: Security) | `MODEL_TESTS`, `MODEL_HISTORY`, `ELEMENT_TEMPLATES`, `EXTENDED_FORMS`; `NOTIFICATIONS`, `RULES_POLL_SECONDS`, `HUNG_AFTER_MINUTES`; `AI_GUIDE`; the outbox's and inbox's; `ENDPOINT_LINK_DAYS`, `ENDPOINT_BODY_KB` |
@@ -40,8 +61,11 @@ the rest under **More settings**. Saving comes back to that page.
 | **Email** | Sign-up and account emails, and the delegate's `sendEmail`: the mail server (`SMTP_HOST`; none: Gmail, as before), and **Send a test email** (to you, or `ADMIN_EMAIL`), which says why when it is not sent | `EMAIL_ENABLE`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`; `SMTP_SECURE`, `EMAIL_LOG`, `ADMIN_EMAIL` |
 
 An add-on's settings are the ones its manifest declares (`addon.json`, `settings`: each a `.env` name, its label,
-`editor: "designer"` when a designer changes it too, `main` to show it first), shown on **Add-ons here** under its title; its card says what it is in a few
-words (`brief`) and links to its doc page (`docs`, opened in a new tab). An application's own add-on gets an area the
+`editor: "designer"` when a designer changes it too, `main` to show it first), shown on **Add-ons here** under its title and on its own page (*Its settings, in this environment*, saved through Add-ons here); its card says what it is in a few
+words (`brief`) and links to its doc page (`docs`, opened in a new tab). Its page opens with that line and, when the manifest
+has `details`, shows it in parts instead of one paragraph: each a heading (`head`) and a `text`, a `list`, a `note` or
+`code` (Policies: When, If, Then, Who gets it, Why afterwards, Where they live; Item sync: what it is, a message, not a table or a
+call; what is sent, to where, your table, set up). It ends with **What it reads in a model**, the manifest's `attributes`. An application's own add-on gets an area the
 same way. An add-on's area says whether it is on and which models use it, and its settings are kept while it is off.
 Before 3.8, Assignment, Notifications and Access Control were areas of their own; they lead to **Policies**, and
 Extended Forms to **Model Options**.

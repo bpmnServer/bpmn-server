@@ -63,6 +63,11 @@ export interface IAddOnManifest {
     partOf?: string;
     /** its doc page: a path of the docs site (`add-ons/policies/`), or a full address for an application's own */
     docs?: string;
+    /**
+     * Its Settings page in parts, where one paragraph (`description`) is hard to read: each a heading and a text, a list,
+     * a note under them, or code (a snippet of JSON or SQL). None: the page shows `description`.
+     */
+    details?: { head: string; text?: string; list?: string[]; note?: string; code?: string }[];
     /** the model attributes it reads: `camunda:candidateGroups`, `owf:assignmentPolicy` */
     attributes: string[];
     /** the model elements it reads: `owf:list`, `owf:lookup` */

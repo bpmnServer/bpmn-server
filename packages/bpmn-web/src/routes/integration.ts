@@ -41,6 +41,12 @@ export interface IntegrationPoint {
     brief?: string;
     /** Its settings are its options, switched on or off on its card (Model Options) */
     options?: boolean;
+    /** An add-on's page in parts (its manifest's `details`): what it is, when, where... each a heading and a text, a list, a note or code */
+    details?: { head: string; text?: string; list?: string[]; note?: string; code?: string }[];
+    /** An add-on's model attributes (its manifest's): what it reads in a model */
+    attributes?: string[];
+    /** An add-on's .env settings, shown on its own page too (they are this environment's: Add-ons here has them) */
+    envSettings?: IntegrationPoint['settings'];
 }
 
 /** BPMN Server's docs site: an add-on's doc page is a path of it, unless its manifest gives a full address. */
@@ -48,8 +54,10 @@ export const DOCS_SITE = 'https://bpmnserver.github.io/bpmn-server/';
 const docsAddress = (docs?: string) => !docs ? undefined : /^https?:\/\//.test(docs) ? docs : DOCS_SITE + docs.replace(/^\//, '');
 
 /** An add-on's area: its manifest's title, description and settings. */
-export function addOnArea(manifest: { name: string; title: string; description?: string; brief?: string; docs?: string; options?: boolean; settings?: IntegrationPoint['settings'] }): IntegrationPoint {
+export function addOnArea(manifest: { name: string; title: string; description?: string; brief?: string; docs?: string; options?: boolean; settings?: IntegrationPoint['settings'];
+    details?: IntegrationPoint['details']; attributes?: string[] }): IntegrationPoint {
     return { id: manifest.name, title: manifest.title, about: manifest.description ?? '', settings: manifest.settings ?? [], addOn: manifest.name,
+        ...(manifest.details?.length ? { details: manifest.details } : {}), ...(manifest.attributes?.length ? { attributes: manifest.attributes } : {}),
         ...(manifest.brief ? { brief: manifest.brief } : {}), ...(manifest.options ? { options: true } : {}), ...(manifest.docs ? { docs: docsAddress(manifest.docs) } : {}) };
 }
 
@@ -71,7 +79,7 @@ export const SECTION_OF: Record<string, string> = { models: 'modeling', labels: 
 
 /** The overview's cards in their groups (SETTINGS_GROUPS), each group's in its order; the others last; empty groups left out. */
 export function groupedPoints<T extends { id: string }>(points: T[]): { id: string; title: string; about: string; points: T[] }[] {
-    const named = new Set([...SETTINGS_GROUPS.flatMap(g => g.members), ...Object.keys(SECTION_OF)]);
+    const named = new Set([...SETTINGS_GROUPS.flatMap(g => g.members), ...Object.keys(SECTION_OF), 'all']);
     const byId = new Map(points.map(p => [p.id, p]));
     const groups = SETTINGS_GROUPS.map(g => ({ id: g.id, title: g.title, about: g.about, points: g.members.map(id => byId.get(id)).filter((p): p is T => !!p) }));
     const rest = points.filter(p => !named.has(p.id));
@@ -140,14 +148,10 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
             { name: 'SESSION_SECRET', label: 'Session secret', main: true },
             { name: 'SECURE_COOKIES', label: 'Cookies only over HTTPS' },
             { name: 'AUTH_RATE_LIMIT', label: 'Sign-in attempts a minute per address' },
-            { name: 'DISABLE_SIGNUP', label: 'Self-registration off' },
-            { name: 'SIGNUP_VERIFY_EMAIL', label: 'A new account verifies its email' },
-            { name: 'SIGNUP_GROUPS', label: 'Groups a new account gets' },
             { name: 'ADMIN_PASSWORD', label: "The first administrator's password" },
             { name: 'AI_ACCESS', label: 'What an AI agent may do' },
             { name: 'AI_KEY_TTL_GROUPS', label: 'How long an AI link lasts, by group' },
             { name: 'REQUIRE_AUTHENTICATION', label: 'Sign-in required' },
-            { name: 'ALLOW_INSECURE_NO_AUTH', label: 'No sign-in allowed in production' },
             { name: 'ITSM_HOST', label: 'Browser origin allowed to call (CORS)' },
             { name: 'SECURITY_POLICY', label: 'Security policies on' },
             // these take a permission from everyone (the roles' table says what is left): shown, changed in .env only
@@ -177,8 +181,6 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         settings: [
             { name: 'API_SERVICE_USER_NAME', label: 'Name shown on what your application does', main: true },
             { name: 'API_SERVICE_USER_GROUPS', label: 'Groups: what your application may do', main: true },
-            { name: 'API_SERVICE_TENANT_ID', label: 'Tenant' },
-            { name: 'API_SERVICE_MODELS_OWNER', label: 'Owner of the models it saves' },
         ],
     },
     {
@@ -258,13 +260,148 @@ export function arrangeAreas(areas: IntegrationPoint[]): IntegrationPoint[] {
     const elsewhere = new Set(areas.filter(a => environment.has(a.id)).flatMap(a => a.settings.map(s => s.name)));
     const fromAddOns = areas.filter(a => a.addOn && !environment.has(a.id))
         .flatMap(a => a.settings.filter(s => !elsewhere.has(s.name)).map(s => ({ ...s, section: a.title })));
-    const arranged = areas.map(a => a.addOn && !environment.has(a.id) && a.settings.length ? { ...a, settings: [], settingsAt: 'addons-env' } : a);
+    const arranged = areas.map(a => a.addOn && !environment.has(a.id) && a.settings.length ? { ...a, settings: [], settingsAt: 'addons-env', envSettings: a.settings } : a);
     const addOnsHere: IntegrationPoint = {
         id: 'addons-env', title: 'Add-ons here', brief: "The add-ons' settings in this environment.",
         about: "Each add-on's settings in this environment, under its name: kept while it is off. Turning an add-on on or off is the project's, on its own card.",
         settings: fromAddOns,
     };
     return fromAddOns.length ? [...arranged, addOnsHere] : arranged;
+}
+
+/**
+ * Settings the page does not offer: they still work in .env (docs/docs/settings.md lists every one). Sign-up's three
+ * (an application that signs people up has its own), insecure no-auth in production (only ever by hand), and the
+ * service account's tenant and models owner (multi-tenant, 3.8 onwards).
+ */
+export const NOT_OFFERED = ['DISABLE_SIGNUP', 'SIGNUP_VERIFY_EMAIL', 'SIGNUP_GROUPS', 'ALLOW_INSECURE_NO_AUTH', 'API_SERVICE_TENANT_ID', 'API_SERVICE_MODELS_OWNER'];
+
+/**
+ * All settings: every .env setting of this environment on one page, each under the area that has it (an add-on's under
+ * its name, on Add-ons here), in the page's order. Saved as on each area's page.
+ */
+export function allSettingsArea(areas: IntegrationPoint[]): IntegrationPoint {
+    const order = SETTINGS_GROUPS.find(g => g.id === 'group-environment')!.members;
+    const seen = new Set<string>();
+    const settings: IntegrationPoint['settings'] = [];
+    for (const id of order) {
+        const area = areas.find(a => a.id === id);
+        for (const s of area?.settings ?? [])
+            if (!seen.has(s.name)) { seen.add(s.name); settings.push({ ...s, section: s.section ? `${area!.title} › ${s.section}` : area!.title }); }
+    }
+    return { id: 'all', title: 'All settings', brief: "Every setting of this environment, on one page.",
+        about: "Every setting of this environment (.env) on one page, under the area it belongs to. Saved as on each area's page; a change applies when the server restarts.",
+        settings };
+}
+
+/**
+ * Settings that are one thing: several .env variables, one row on the page. Database: its kind (MongoDB, SQLite,
+ * memory), then only what that kind needs. HTTPS: off, or on with its certificate and key. Security: whose security
+ * policies apply (ENFORCE_SECURITY=false, the rules off, is read only: it takes a right from everyone).
+ */
+export const COMPOSITES: { id: string; label: string; names: string[] }[] = [
+    { id: 'database', label: 'Database', names: ['DATABASE', 'MONGO_DB_URL', 'MONGO_DB_NAME'] },
+    { id: 'https', label: 'HTTPS', names: ['HTTPS', 'SSL_CERT_PATH', 'SSL_KEY_PATH'] },
+    { id: 'security', label: 'Security policies', names: ['SECURITY_POLICY', 'ENFORCE_SECURITY'] },
+];
+/** Security's choices: SECURITY_POLICY's value for each (`off`, ENFORCE_SECURITY=false, is not chosen here). */
+export const SECURITY_CHOICES: { id: string; label: string; about: string; value: string }[] = [
+    { id: 'models', label: "The models' policies", about: "The security policies in the models folder's security/ (none there: none apply)", value: '' },
+    { id: 'default', label: 'Built-in default policy', about: "OWF's built-in default security policy", value: 'default' },
+    { id: 'none', label: 'No security policies', about: 'Sign-in and the roles only: no security policy applies', value: 'off' },
+];
+const TRUE = /^(true|1|yes|on)$/i;
+
+/** What a composite's member is now: .env's value, else the running one. */
+const currentOf = (s: any) => s ? String(s.fileValue !== undefined ? s.fileValue : s.value ?? '') : '';
+
+/** A composite as its row shows it: its kind, what it is now in words, its fields' values, and whether it may be changed. */
+export function compositeView(id: string, settings: any[]) {
+    const c = COMPOSITES.find(x => x.id === id)!;
+    const by = (n: string) => settings.find(s => s.name === n);
+    const v = (n: string) => currentOf(by(n));
+    const members = c.names.map(by).filter(Boolean);
+    // where it comes from: the member that decides what it is (Database: DATABASE when SQLite, else the address; HTTPS: HTTPS; Security: the rules when off, else the policy)
+    const sourceOf = (n: string) => by(n)?.source ?? 'default';
+    const base = { id, label: c.label, names: c.names, pending: members.some(s => s.pending), source: sourceOf(c.names[0]) };
+    if (id === 'database') {
+        const kind = v('DATABASE').startsWith('sqlite:') ? 'sqlite' : v('MONGO_DB_URL') === 'memory' ? 'memory' : 'mongodb';
+        const now = kind === 'sqlite' ? `SQLite · ${v('DATABASE').slice(7)}` : kind === 'memory' ? 'Memory: nothing is kept after a restart'
+            : `MongoDB · ${v('MONGO_DB_URL') || 'not set'}${v('MONGO_DB_NAME') ? ` · ${v('MONGO_DB_NAME')}` : ''}`;
+        return { ...base, source: sourceOf(kind === 'sqlite' ? 'DATABASE' : 'MONGO_DB_URL'), kind, now, file: kind === 'sqlite' ? v('DATABASE').slice(7) : '', url: v('MONGO_DB_URL') === 'memory' ? '' : v('MONGO_DB_URL'), dbName: v('MONGO_DB_NAME'),
+            editable: members.every(s => s.editable) };
+    }
+    if (id === 'https') {
+        const on = TRUE.test(v('HTTPS'));
+        return { ...base, kind: on ? 'on' : 'off', now: on ? `on · ${v('SSL_CERT_PATH') || 'no certificate yet'}` : 'off (default): a proxy in front serves HTTPS, or none',
+            cert: v('SSL_CERT_PATH'), key: v('SSL_KEY_PATH'), editable: members.every(s => s.editable) };
+    }
+    // security
+    const off = /^false$/i.test(v('ENFORCE_SECURITY'));
+    const policy = v('SECURITY_POLICY');
+    const kind = off ? 'off' : policy === 'default' ? 'default' : policy === 'off' ? 'none' : 'models';
+    const choice = SECURITY_CHOICES.find(x => x.id === kind);
+    return { ...base, source: sourceOf(off ? 'ENFORCE_SECURITY' : 'SECURITY_POLICY'), kind, now: off ? 'Off: the security rules are off on the pages (ENFORCE_SECURITY=false), for development only' : `${choice!.label}${kind === 'models' ? ' (default)' : ''}`,
+        about: choice?.about, choices: SECURITY_CHOICES, editable: !off && !!by('SECURITY_POLICY')?.editable };
+}
+
+/**
+ * The settings of a list with its composites: the first member of each that the list has carries `composite` (its row),
+ * the others `partOf` (no row of their own).
+ */
+export function withComposites(settings: any[]) {
+    const done = new Set<string>();
+    return settings.map(s => {
+        const c = COMPOSITES.find(x => x.names.includes(s.name));
+        if (!c) return s;
+        if (done.has(c.id)) return { ...s, partOf: c.id };
+        done.add(c.id);
+        return { ...s, composite: compositeView(c.id, settings) };
+    });
+}
+
+/**
+ * A composite's fields, posted, as its members' values (what changesFrom reads): { body, problems }. Database:
+ * `database:kind` mongodb | sqlite | memory, with `MONGO_DB_URL`, `MONGO_DB_NAME` or `database:file`. HTTPS: `https:shown`
+ * with `HTTPS` (a checkbox: none sent is off), `SSL_CERT_PATH`, `SSL_KEY_PATH`. Security: `security:kind`, one of SECURITY_CHOICES.
+ * A member a kind does not need is left as it is.
+ * `inFile`: .env as it is (a MongoDB address left empty, where .env has none, changes nothing).
+ */
+export function compositeFields(posted: Record<string, any>, inFile: Record<string, string> = {}) {
+    const body: Record<string, any> = { ...posted };
+    const problems: string[] = [];
+    const kind = body['database:kind'];
+    if (kind !== undefined) {
+        if (kind === 'sqlite') {
+            const file = String(body['database:file'] ?? '').trim();
+            if (!file) problems.push('Database: SQLite needs its file (such as ./data/bpmn.sqlite)');
+            body.DATABASE = 'sqlite:' + file;
+            delete body.MONGO_DB_URL; delete body.MONGO_DB_NAME;
+        }
+        else if (kind === 'memory') { body.DATABASE = ''; body.MONGO_DB_URL = 'memory'; delete body.MONGO_DB_NAME; }
+        else if (kind === 'mongodb') {
+            body.DATABASE = '';
+            const url = String(body.MONGO_DB_URL ?? '').trim();
+            // none given: a problem when it would leave the server with none (SQLite or memory in .env before), else nothing changes
+            if (!url && !inFile.MONGO_DB_URL && !String(inFile.DATABASE ?? '').startsWith('sqlite:')) delete body.MONGO_DB_URL;
+            else if (!url || url === 'memory') problems.push('Database: MongoDB needs its address (mongodb://...)');
+        }
+        else problems.push('Database: MongoDB, SQLite or memory');
+    }
+    if (body['https:shown'] !== undefined) {
+        const on = TRUE.test(String(body.HTTPS ?? ''));
+        body.HTTPS = on ? 'true' : '';
+        if (on && (!String(body.SSL_CERT_PATH ?? '').trim() || !String(body.SSL_KEY_PATH ?? '').trim()))
+            problems.push('HTTPS: on, it needs its certificate file and its key file');
+        if (!on) { delete body.SSL_CERT_PATH; delete body.SSL_KEY_PATH; }
+    }
+    const security = body['security:kind'];
+    if (security !== undefined) {
+        const choice = SECURITY_CHOICES.find(x => x.id === security);
+        if (choice) body.SECURITY_POLICY = choice.value;
+        else problems.push(`Security policies: ${SECURITY_CHOICES.map(x => x.label).join(', ')}`);
+    }
+    return { body, problems };
 }
 
 /** The API's settings: the application's own (`hostSettings`) when it gives them, not .env's. */
@@ -675,7 +812,7 @@ const mayChange = (viewer: Viewer, editor: Editor = 'admin') => viewer.isAdmin |
 export function settingsOf(point: IntegrationPoint, viewer: Viewer, env: EnvFile, appHostSettings: boolean) {
     const schema = settingsSchema().properties;
     const inFile = env.read();
-    return point.settings.map(({ name, label, editor, main, readonly, section }) => {
+    return withComposites(point.settings.map(({ name, label, editor, main, readonly, section }) => {
         const entry = schema[name] ?? {};
         const secret = !!entry['x-secret'];
         const running = process.env[name];
@@ -698,7 +835,7 @@ export function settingsOf(point: IntegrationPoint, viewer: Viewer, env: EnvFile
             source, pending,
             editable: mayChange(viewer, editor) && !fromEnvironment && !byApplication && !readonly,
         };
-    });
+    }));
 }
 
 /**
@@ -706,11 +843,12 @@ export function settingsOf(point: IntegrationPoint, viewer: Viewer, env: EnvFile
  * checked against the schema. A field left out changes nothing; empty, back to the default (a secret: kept, unless
  * `clear:` asks); `generate:` a new random key.
  */
-export function changesFrom(point: IntegrationPoint, body, viewer: Viewer, env: EnvFile, appHostSettings: boolean) {
+export function changesFrom(point: IntegrationPoint, posted, viewer: Viewer, env: EnvFile, appHostSettings: boolean) {
     const schema = settingsSchema().properties;
     const inFile = env.read();
     const changes: Record<string, string | null> = {};
-    const problems: string[] = [];
+    // a composite's fields (Database, HTTPS, Security) as its members' values
+    const { body, problems } = compositeFields(posted ?? {}, inFile);
     for (const s of settingsOf(point, viewer, env, appHostSettings)) {
         if (!s.editable) {
             // the page shows no field for it: one sent anyway is refused, not ignored

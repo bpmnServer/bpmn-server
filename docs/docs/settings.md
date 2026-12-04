@@ -94,8 +94,8 @@ by `npm run features`: edit the schema, not these tables.
 | `DISABLE_SIGNUP` | `true`: no self-registration |
 | `ENFORCE_SECURITY` | On unless set to `false` (`init` writes `true`). `false` turns the security rules off on the pages (API v3 keeps them): for development only |
 | `NOTIFICATIONS` | Notification policies (docs/design/notification-policies.md): `record` keeps every notification in wf_notifications without delivering it (the application's notify is not called), for a test or staging server; unset, they are delivered (a test run's are only kept) |
-| `RULES_POLL_SECONDS` | How often the policies' timers are checked, in seconds (docs/design/work-rules-syntax.md): a rule's time (2 days after it was created, before due, month end) fires at most this late. Default 60 |
-| `HUNG_AFTER_MINUTES` | A step started and not finished (status start) this many minutes ago is hung: the policies' `When the case is hung` rules are told, once, and its Rationale says so. Default 10 |
+| `RULES_POLL_SECONDS` | How often the policies' timers are checked, in seconds (docs/design/work-rules-syntax.md): a rule's time (2 days after it was created, before due, month end) fires at most this late |
+| `HUNG_AFTER_MINUTES` | A step started and not finished (status start) this many minutes ago is hung: the policies' `When the case is hung` rules are told, once, and its Rationale says so |
 | `PERFORMANCE_BY_PERSON` | Performance (Dashboard ▸ Performance, API v3 `/performance/people`) shows each person's figures (tasks done, working time, open) and each group's (tasks offered, how long they waited): `true` to turn on. Default off |
 | `PERFORMANCE_GROUPS` | Groups, comma separated, who see Performance besides administrators and designers (the page and API v3 `/performance`) |
 | `SECURITY_POLICY` | Security policies (docs/design/security-policies.md): unset, they are on when the models folder has `security/`; `default` turns them on with the built-in default policy; `off` turns them off |

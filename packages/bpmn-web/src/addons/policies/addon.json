@@ -4,6 +4,54 @@
   "brief": "Who does each task, by when, and who is told.",
   "description": "One kind of policy for how work is performed: policies/*.rules in the models folder (one file a policy), attached to a task or a process (owf:policy). When an event, a time or a request, if conditions hold, Then actions: assign, notify, set the due date and the priority, escalate, allow or deny. Resources are chosen by criteria (a group, a skill, a license, the fewest open tasks) from the application's directory; every decision is written to the case's Rationale with its rule and why. Policies are tested on their own (a .rules.feature beside each). The decision tables of before (owf:assignmentPolicy, owf:notificationPolicy, owf:securityPolicy: assignment/, notification/, security/) still work.",
   "docs": "add-ons/policies/",
+  "details": [
+    {
+      "head": "What a policy is",
+      "text": "A rule for how work is performed: When something happens, If conditions hold, Then actions."
+    },
+    {
+      "head": "When",
+      "list": [
+        "an event: a task is created, completed, reassigned",
+        "a time: 2 days after it was created, a day before it is due, at month end",
+        "a request: someone asks to see, start or do something"
+      ]
+    },
+    {
+      "head": "If",
+      "text": "Conditions on the case's data and the task: an amount, a type, who started it."
+    },
+    {
+      "head": "Then",
+      "list": [
+        "assign it",
+        "notify",
+        "set the due date and the priority",
+        "escalate",
+        "allow or deny"
+      ]
+    },
+    {
+      "head": "Who gets it",
+      "text": "Resources chosen by criteria from the application's directory: a group, a skill, a license, the fewest open tasks."
+    },
+    {
+      "head": "Why, afterwards",
+      "text": "Every decision is written on the case, under the item it decided, with its rule and why."
+    },
+    {
+      "head": "Where they live",
+      "list": [
+        "policies/<Name>.rules in the models folder: one file a policy",
+        "attached to a task or a process with owf:policy",
+        "tested on their own: <Name>.rules.feature beside each"
+      ]
+    },
+    {
+      "head": "Still supported",
+      "text": "The decision tables of before: owf:assignmentPolicy, owf:notificationPolicy and owf:securityPolicy, in assignment/, notification/ and security/."
+    }
+  ],
   "attributes": [
     "owf:policy",
     "camunda:assignee",

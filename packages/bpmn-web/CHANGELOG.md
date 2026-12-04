@@ -9,6 +9,15 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Settings: the areas on the side of every page, All settings, and settings that are one thing** (`routes/integration.ts`):
+  every Settings page lists the areas by group (this environment's each with its settings set of all, *4/12*) with a search;
+  **All settings** (`/dashboard/settings/all`, `?q=`) shows every .env setting under its area, with filters (All, Set in .env,
+  Not the default, Secrets, Restart to apply). A setting not set says its default (*3000 (default)*, *off (default)*).
+  **Database**, **HTTPS** and **Security policies** are one row each (`COMPOSITES`): a kind, then only what it needs, saved as
+  their variables (`compositeFields`; HTTPS on without its files, SQLite without a file, are refused). An add-on's page opens
+  with its brief, shows its manifest's `details` in parts (Policies; Item sync: a message, not a table), its own settings
+  (saved through Add-ons here, back to its page) and the model attributes it reads. `RULES_POLL_SECONDS` and
+  `HUNG_AFTER_MINUTES` have their defaults (60, 10) in the schema.
 - **The instance page: each item opens to what happened to it and why** (`testing/rationale.ts`, `itemStories`): the
   Rationale's rows under the item they are of, in order: the operation that acted on it (who completed a task, with what
   data; the process started), its start, waits and end, the decisions made there (the flow a gateway took and why, a flow's
@@ -66,6 +75,9 @@ and here
   level); `404 POLICIES_OFF` with the Policies add-on off. In the OpenAPI document. `attachingModels` takes the attribute
   (`assignmentPolicy`, `securityPolicy`, `notificationPolicy`) to find a decision table's models.
 ### Changed
+- **Settings: not offered** (they still work in `.env`): `DISABLE_SIGNUP`, `SIGNUP_VERIFY_EMAIL`, `SIGNUP_GROUPS`,
+  `ALLOW_INSECURE_NO_AUTH`, `API_SERVICE_TENANT_ID`, `API_SERVICE_MODELS_OWNER` (`NOT_OFFERED`). `ENFORCE_SECURITY` is part of the
+  Security policies row (read only when it is `false`). The list of other areas at the foot of an area's page gave way to the side.
 - **Settings, reorganised** (docs/docs/integration-settings.md): **Project** and **This environment**; **Open →** on each card.
   *Your application's account* (the API service user, its values marked "(default)" until set) is this environment's.
   **Model Options** holds Forms and checks (Models and forms before) and Labels: `/dashboard/settings/models` and `/labels`
