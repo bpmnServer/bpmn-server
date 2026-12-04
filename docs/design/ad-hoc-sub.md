@@ -1,5 +1,70 @@
 # OWF – BPMN Ad-Hoc Subprocess Design
 
+Status: **reviewed, deferred.** Not needed for 3.9; for a later release. The decisions of the review (2026-12-04)
+come first and replace the sections below where they disagree, notably the replacement Items of §3, §5 and §6.
+
+## Decisions (review of 2026-12-04)
+
+**What is offered.** Only an activity with no incoming flow is offered, as the engine does today (`getAdHocNodes`).
+An activity with an incoming flow runs when the flow reaches it, on the same token, and is required once its chain has
+started: `optional` is only ever on the first activity of a chain. Boundary events are not offered; a nested
+sub-process is one activity.
+
+**No automatic replacement.** An activity is offered once; done, it is not offered again. A **loop marker** on an
+activity with no incoming flow makes it a **manual loop**: when its chain ends, the activity is offered again, one
+optional Item at a time, `loopMaximum` (if set) the most times. This is stricter than BPMN, which lets the performers
+repeat anything; it is CMMN's repetition rule, and Flowable shows the cost of the other way (its sub-process never
+ends by itself). With an incoming flow, a loop marker keeps its BPMN meaning (an automatic loop on `loopCondition`).
+A multi-instance marker runs its instances as usual and is not offered again.
+
+**Data of a loop.** Each run keeps its input and output on its own Item. A one-time activity writes to the
+sub-process scope as today; a looped one collects into a list on the sub-process, an entry a run (as multi-instance's
+`outputCollection`), so a later run does not overwrite an earlier one.
+
+**The flag for listeners.** The Item waits with `optional: true` and the flag is passed in the context: notifications,
+reminders and the app's handlers skip optional Items themselves. Nothing else in the engine needs to know.
+
+**Automatic tasks.** A service, script, business rule or send task, or a call activity, with no incoming flow runs as
+soon as the sub-process starts. The model check warns ("runs at the start of the ad hoc sub-process"); a modeler who
+wants it to wait puts a user task before it (Run credit check → the service). Starting on invocation (Flowable's
+`executeActivityInAdhocSubProcess`) is not needed.
+
+**Ending it.**
+- When nothing but optional Items is left: the active count ignores optional Items not invoked. With no loop this is
+  today's "all done", and the existing scenario keeps passing.
+- An end event reached ends it, as today. **A manual end is a model, not a feature:** an optional user task "Close"
+  followed by an end event; a script can cancel or terminate too.
+- The `completionCondition`, for what a click cannot say. It is checked **after each activity inside completes** (as
+  Camunda), not only when a chain's token ends as today, and after a data update on a task inside (below).
+- A sub-process with a looped activity is never "all done": it needs a condition, an end event or a Close task. The
+  model check can say so.
+
+**Changes outside the sub-process are a known gap.** The condition may read the process's data but is not checked
+when another branch changes it; the next activity to complete inside picks it up. There is no watching of the
+condition. A model that must react to the outside uses an **interrupting boundary event** (a signal or message thrown
+by the other branch) on the ad hoc sub-process, which the engine already starts.
+
+**A data update call (a dependency, useful beyond this).** Saving data without moving the flow is only `assign` today,
+built around an assignment. Wanted: `api.data.update(query, data)`: a waiting task, or a case and one of its scopes;
+saves and records the change in the history; no assignment, no flow; authorized as `assign`; inside an ad hoc
+sub-process, the completion check after it. Also for saving a form part-way and for correcting a case's data from
+outside.
+
+**The engine work, then:**
+1. `optional: true` on the Item when it waits, passed in the context.
+2. The completion count ignores optional Items not invoked; the condition checked after each activity inside.
+3. A looped activity with no incoming flow offered again when its chain ends; a looped activity's data collected.
+4. The model check's warnings: an automatic task with no incoming flow; a loop with no way to end.
+5. The data update call, and the completion check after it.
+
+**Still open:** what invoking does to the Item (clear `optional`, or set `invokedAt`) so an invoked Item and an
+untouched one differ; and whether an API or an agent may invoke (Camunda's `activeElementsCollection`, which the BPMN
+Kit AI templates need). The questions of "Design decisions to resolve" below not answered here stay open.
+
+How others do it (read 2026-12-04): Camunda 8 (ad-hoc sub-processes; elements activated by an expression or a job
+worker, "all activated done" by default), Flowable (enabled activities, executed by API, completed by condition or by
+`completeAdhocSubProcess`), jBPM (`autoComplete`), CMMN (manual activation, repetition and required rules).
+
 ## 1. Objective
 
 Support BPMN Ad-Hoc Subprocess execution using the existing OWF Item architecture, without introducing additional runtime entities or separate mechanisms for tracking available Nodes.
