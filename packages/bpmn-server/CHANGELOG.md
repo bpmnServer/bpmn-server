@@ -9,6 +9,7 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Crash tests** (`test/crash.test.mjs`, `test/crash/child.mjs`): a server in its own process on a SQLite file, killed between steps, before and after an outbox delivery, and in the middle of a service's work, then started again; a mock external service (an HTTP courier) applies each key once. What each crash leaves, and how it is recovered, is in the messaging docs.
 - **An outbox entry carries the request it was made in** (3.9, `IOutboxEntry.correlation`: id and trace id): delivered under it, by a later pass too, so what its handler sends on has the same `traceparent` / `X-Correlation-Id`; its status row names it (`correlationId`).
 - **A service sends by the case's outbox** (3.9, `context.outbox.add(kind, data, key?)` in a step's context): kept in the case, saved with the step's state, delivered after the save by the host's handler for the kind (`registrations.addOutboxHandler`), at least once; a step that fails (`Node.failed`) sends nothing it added.
 - **`Outbox.statusOf(instanceId)`** (3.9): how an instance's entries went (`wf_outbox_status`), newest first; the Playground's record of a case.

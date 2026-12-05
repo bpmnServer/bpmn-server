@@ -48,6 +48,20 @@ What else uses the outbox: the Policies' **notifications** (told through the app
 own kind with `server.registrations.addOutboxHandler(kind, handler)`, and keeps entries with `addToOutbox(execution, entry)` in a
 step or `engine.appendOutbox(instanceId, entries)` outside one.
 
+**A service sends by the outbox too** (3.9): `context.outbox.add(kind, data, key?)` in its context, delivered by the handler
+registered for the kind ([delegates](../delegates.md)). Each entry keeps the request it was made in, and is delivered under it,
+by a later pass too: what its handler sends on carries the same `traceparent` and `X-Correlation-Id`.
+
+**When a server is killed** (no shutdown), what the case saved holds (`packages/bpmn-server/test/crash.test.mjs` kills one at
+each point):
+
+| Killed | What the next server finds | What happens |
+|---|---|---|
+| between steps | the case as it was saved | it goes on when the next step is done |
+| after a step was saved, before its entry was sent | the entry in the case, its status `sending` | sent by the pass once its lease (5 minutes) runs out |
+| after the entry was sent, before it was marked sent | the same | sent again, with the same key: the receiver applies it once |
+| in the middle of a step's work | the step `start` (saved before its work), the case's lock held by the dead server | the lock goes stale after `locks.staleAfter` (5 minutes); Administration's *Invoked again* runs the step's work again, then on |
+
 ## The inbox
 
 What comes in from outside (an interaction endpoint marked `deferred`, a queue's consumer, an application) can be **kept first**:
