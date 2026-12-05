@@ -20,6 +20,7 @@ import { modelFeatures } from '../modelFeatures.js';
 import { MODEL_FEATURES } from '../modelFeatureCatalog.js';
 import { listScenarioSets, listDecisionTestSets, loadScenarios, saveScenarios, withRuns, saveRuns, runScenarioInEngine } from '../testing/scenarios.js';
 import { modelDescription, modelElements, savedCoverage } from '../testing/modelCoverage.js';
+import { runSuite } from '../testing/suite.js';
 import { reachedIn } from '../testing/coverage.js';
 import { loadDecisionTests, runDecisionTestsInEngine } from '../testing/decisionTests.js';
 import { adminDisabled, afterWork, canDesign, isAdminGroups } from '../userAccess/roles.js';
@@ -392,60 +393,17 @@ export class Dashboards extends Common {
         // kept in the session, by model and decision, and shown on the dashboard; a model's are its scenarios' last runs too
         router.post('/design/tests', this.isDesigner, handler(async (req, res) => {
             const { model, decision, policy } = req.body ?? {};
-            const dir = folder();
-            const files = FS.existsSync(dir) ? FS.readdirSync(dir) : [];
             const runs = req.session.testRuns ??= { models: {}, decisions: {} };
             runs.policies ??= {};
-            const at = new Date().toISOString();
-            let passed = 0, failed = 0;
-            const note = (into, name, results) => {
-                const failures = results.filter(r => !r.ok).map(r => ({ name: r.name, why: r.error || failedChecks(r) }));
-                into[name] = { passed: results.length - failures.length, failed: failures.length, failures, at };
-                passed += results.length - failures.length;
-                failed += failures.length;
-            };
-
-            // a policy's tests (its .rules.feature), or every policy's with all the tests
-            if (policy || (!model && !decision)) {
-                const names = policy ? [String(policy)] : policySummaries(dir).filter(p => p.tests).map(p => p.name);
-                for (const name of names) note(runs.policies, name, await runPolicyTests(dir, name));
-            }
+            // the tests' runs, one module for this dashboard and the Testing page (testing/suite.ts)
+            const on = (name: string) => req.app.locals.addOnOn?.(name) !== false;
+            const { ran, passed, failed } = await runSuite(server, folder(), { model: model ? String(model) : undefined, decision: decision ? String(decision) : undefined,
+                policy: policy ? String(policy) : undefined }, req.user?.userName, req.session.suiteResults ??= {}, on);
+            Object.assign(runs.models, ran.models); Object.assign(runs.decisions, ran.decisions); Object.assign(runs.policies, ran.policies);
             if (policy) {
                 const results = runs.policies[String(policy)];
                 const message = results ? `${policy}: ${results.passed} passed, ${results.failed} failed.` : `${policy}: no tests to run.`;
                 return res.redirect('/dashboard/design?message=' + encodeURIComponent(message) + '#policies');
-            }
-            if (!decision) {
-                const names = model ? [String(model)] : (await listScenarioSets()).filter(s => s.count).map(s => s.model);
-                for (const name of names) {
-                    if (!files.includes(name + '.bpmn'))
-                        continue;
-                    const results = [], scenarios = await withRuns(server, name, await loadScenarios(name));
-                    const { listeners } = await modelElements(FS.readFileSync(path.join(dir, name + '.bpmn'), 'utf8'));
-                    for (const scenario of scenarios) {      // one after another: they may share state
-                        const result = await runScenarioInEngine(server, name, scenario, req.user?.userName);
-                        results.push(result);
-                        // this is the scenario's last run now, as in the Test tab: its instance replaces the one before
-                        for (const old of (scenario as any).runs ?? [])
-                            if (String(old.instanceId).startsWith('test-'))
-                                await server.engine.deleteInstances({ id: old.instanceId }).catch(() => { });
-                        (scenario as any).runs = result.instance ? [{
-                            instanceId: result.instance.id, at, how: 'dashboard', ok: result.ok, error: result.error, checks: result.checks, steps: result.steps,
-                            reached: [...reachedIn(result.instance.items, listeners)],
-                        }] : [];
-                    }
-                    await saveScenarios(name, scenarios, req.user?.userName);
-                    await saveRuns(server, name, scenarios);
-                    note(runs.models, name, results);
-                }
-            }
-            if (!model) {
-                const names = decision ? [String(decision)] : (await listDecisionTestSets()).filter(s => s.count).map(s => s.decision);
-                for (const name of names) {
-                    const file = files.find(f => DMN_FILE.test(f) && f.replace(DMN_FILE, '') === name);
-                    if (file)
-                        note(runs.decisions, name, await runDecisionTestsInEngine(server, file, await loadDecisionTests(name)));
-                }
             }
             const what = model || decision ? `${model || decision}: ` : 'All tests: ';
             const message = passed + failed === 0 ? `${what}no tests to run.` : `${what}${passed} passed, ${failed} failed.`;

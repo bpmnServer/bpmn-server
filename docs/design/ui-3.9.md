@@ -1,0 +1,32 @@
+# The 3.9 product UI: how it is built
+
+Status: **agreed 2026-12-04, being built** on branch `3.9`. The specification is the OWF Product User Interface
+Specification (three environments, seven primary pages); the prototype is bpmn-internal `prototypes/product/`.
+
+## How
+
+- **One shell beside today's pages**, at `/ui/` (bpmn-web `routes/ui.ts`, files in `packages/bpmn-web/ui/`): plain HTML,
+  CSS and ES modules, no framework, no build, as the prototypes are. The menu has the three environments; a place not
+  in the shell yet opens today's page (marked ↗). Today's pages stay as they are until their page here replaces them.
+- **A page in three steps**: (1) the page and a sample file, `ui/fixtures/<page>.json`, reviewed (`/ui/?fixture`);
+  (2) that shape becomes the server's answer, `GET /ui/data/<page>`, as the person signed in may read it (a thin layer
+  over what the API and the dashboards already do); (3) the page reads the server. The sample stays: browser tests and
+  screenshots use it, and a test checks the two have the same shape.
+- **OWF's own pages first** (design, testing, operations); the business users' (Tasks, Cases, Performance) later.
+
+## The Design Workbench: one tree, its views
+
+The application's artifacts as a tree (processes, policies, decisions, connectors, application integration: APIs,
+roles, pages), and views of them over the same tree: **Testing**, **Lifecycle**, **Documentation**, **Reviews**. The
+node chosen is the scope: what is shown, and what is run. The menu's *Testing* is the Workbench in its Testing view
+(`#workbench?view=testing`): no second page. The tree's counts are the view's (failed tests in Testing).
+
+**Testing** (built): every model's scenarios, decisions' tests and rules policies' tests (`testing/suite.ts`, which the
+Design dashboard's Run uses too), each under its artifact with its last result; Run (a node's or one test), Why (the
+failure, its case), the runs kept with the version and environment. Next: Lifecycle (from what exists: failing tests,
+problems, missing documentation), Documentation, Reviews (a store of its own).
+
+## Not yet
+
+The old-style policies (assignment, security, notification decision tables) are not in the tree; connectors and the
+application's APIs have no tests here yet; a run's evidence (screenshots, commit) is the version and environment only.

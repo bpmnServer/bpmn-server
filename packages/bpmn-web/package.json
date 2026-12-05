@@ -121,6 +121,7 @@
     "src/views",
     "src/userAccess/views",
     "public",
+    "ui",
     "emailTemplates",
     "settings",
     "README.md",

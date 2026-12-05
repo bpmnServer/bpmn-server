@@ -1,0 +1,76 @@
+// @features: ui-shell
+// The 3.9 shell (/ui/): its files, the person, and the Workbench's data (the tree, the tests) and runs, for designers.
+// The sample file (ui/fixtures/workbench.json) has the shape the server answers: the page reads either.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
+
+const UI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../packages/bpmn-web/ui');
+let web, designer, staff;
+
+test.before(async () => {
+  web = await startWebApp({ isolated: true });
+  designer = await web.login('designer');
+  staff = await web.login('staff');
+  // a model's scenarios: one that passes, one that fails
+  fs.writeFileSync(path.join(web.definitionsPath, 'leave-request.feature'), [
+    'Feature: leave-request',
+    '  Scenario: It starts and waits',
+    '    When @start process:leave-request at element:Requested as :i',
+    '    Then @check :i status is "running"',
+    '  Scenario: It is over at once',
+    '    When @start process:leave-request at element:Requested as :i',
+    '    Then @check :i status is "end"', ''].join('\n'));
+});
+test.after(async () => { await web?.stop(); exitIfAlone(); });
+
+test('its files, signed in; the person and what they may open', async () => {
+  const page = await designer.get('/ui/');
+  assert.equal(page.status, 200, why(page));
+  assert.match(page.text, /shell\.js/);
+  assert.equal((await designer.get('/ui/pages/workbench.js')).status, 200);
+  const me = JSON.parse((await designer.get('/ui/data/me')).text);
+  assert.equal(me.userName, 'designer');
+  assert.equal(me.may.design, true);
+  assert.equal(JSON.parse((await staff.get('/ui/data/me')).text).may.design, false);
+});
+
+test('the Workbench: designers only; the tree by kind, each test with its node and last result', async () => {
+  assert.equal((await staff.get('/ui/data/workbench')).status, 403);
+  const res = await designer.get('/ui/data/workbench');
+  assert.equal(res.status, 200, why(res));
+  const data = JSON.parse(res.text);
+  assert.deepEqual(data.tree.map(g => g.id), ['processes', 'policies', 'decisions', 'connectors', 'integration']);
+  const models = data.tree[0].kids;
+  assert.ok(models.length > 0 && models.every(m => m.id === `model:${m.name}` && m.href.startsWith('/model/edit/')));
+  assert.ok(data.tests.length > 0, 'the sample app has scenarios');
+  for (const t of data.tests) {
+    assert.ok(['passed', 'failed', 'not-run'].includes(t.result), t.id);
+    assert.ok(data.tree.some(g => g.kids.some(k => k.id === t.node)), `${t.id} is under a node of the tree`);
+  }
+});
+
+test('run a node\'s tests: the results and the run kept', async () => {
+  const before = JSON.parse((await designer.get('/ui/data/workbench')).text);
+  const node = before.tests.find(t => t.category === 'process').node;
+  const ran = await designer.request('POST', '/ui/data/workbench/run', { json: { node } });
+  assert.equal(ran.status, 200, why(ran));
+  const after = JSON.parse(ran.text);
+  const mine = after.tests.filter(t => t.node === node);
+  assert.equal(after.ran.passed + after.ran.failed, mine.length, 'each of its tests ran');
+  assert.ok(mine.every(t => t.result !== 'not-run' && t.at));
+  assert.equal(after.runs[0].scope, node.slice('model:'.length));
+  assert.equal((await staff.request('POST', '/ui/data/workbench/run', { json: { node } })).status, 403);
+});
+
+test('the sample file has the shape the server answers', async () => {
+  const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/workbench.json'), 'utf8'));
+  const live = JSON.parse((await designer.get('/ui/data/workbench')).text);
+  for (const key of ['app', 'tree', 'tests', 'runs']) assert.ok(key in sample && key in live, key);
+  const keys = o => Object.keys(o).filter(k => !['at', 'why', 'instanceId'].includes(k)).sort();
+  assert.deepEqual(keys(sample.tests[0]), keys(live.tests[0]));
+  assert.deepEqual(Object.keys(sample.tree[0].kids[0]).sort(), Object.keys(live.tree[0].kids[0]).sort());
+});

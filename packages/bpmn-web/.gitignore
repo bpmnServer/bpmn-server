@@ -10,6 +10,8 @@
 **/*.js
 # written by hand, not built: the matcher scripts/features.mjs shares
 !src/modelFeatures.js
+# the 3.9 shell: plain ES modules, written by hand, no build (ui/)
+!/ui/**/*.js
 /bin
 /dist
 .env

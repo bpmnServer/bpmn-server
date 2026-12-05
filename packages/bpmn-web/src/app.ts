@@ -36,6 +36,7 @@ import { Workflow } from './routes/workflow.js';
 import { Docs } from './routes/docs.js';
 import { Model } from './routes/model.js';
 import { Dashboards } from './routes/dashboards.js';
+import { Ui } from './routes/ui.js';
 import { embedRouter } from './routes/embed.js';
 import { API } from './routes/api.js';
 import { API2 } from './routes/api2.js';
@@ -436,6 +437,8 @@ export class WebApp {
 		// interaction endpoints (the endpoints add-on): a secret address that does one operation, no session (routes/endpoints.ts)
 		this.app.use('/e', endpointsRouter());
 		this.app.use('/dashboard', (new Dashboards(this)).config());
+		// the 3.9 product UI: one shell, its pages drawn from JSON (routes/ui.ts, packages/bpmn-web/ui)
+		this.app.use('/ui', (new Ui(this)).config());
 		// /user was a second copy of the workflow pages (routes/endUser.ts, gone in 3.7: the Fable Review, M2): its
 		// addresses go to the one set; a form posted there is sent on as it was (307)
 		this.app.use('/user', (req, res) => {
