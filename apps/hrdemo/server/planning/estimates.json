@@ -1,0 +1,14 @@
+{
+  "about": "Table 6, Estimate (the Estimating Module's): hours per process, step and skill; processId is the model's name, taskId the step's id",
+  "estimates": [
+    { "processId": "Scope Approval", "taskId": "ApproveScope", "skillId": "approval", "hours": 2 },
+    { "processId": "Scope Approval", "taskId": "PlanWork", "skillId": "planning", "hours": 8 },
+    { "processId": "Deliver Work Package", "taskId": "Design", "skillId": "engineering", "hours": 16 },
+    { "processId": "Deliver Work Package", "taskId": "Design", "skillId": "documentation", "hours": 4 },
+    { "processId": "Deliver Work Package", "taskId": "Build", "skillId": "frontend", "hours": 24 },
+    { "processId": "Deliver Work Package", "taskId": "Test", "skillId": "testing", "hours": 8 },
+    { "processId": "Deliver Work Package", "taskId": "Review", "skillId": "review", "hours": 4 },
+    { "processId": "Deliver Work Package", "taskId": "Rework", "skillId": "frontend", "hours": 8 },
+    { "processId": "Deliver Work Package", "taskId": "Accept", "skillId": "approval", "hours": 1 }
+  ]
+}

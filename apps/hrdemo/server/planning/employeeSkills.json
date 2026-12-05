@@ -1,0 +1,24 @@
+{
+  "about": "Table 4, Employee Skill (HR's): the skills each employee has; proficiency 1 (some) to 3 (expert)",
+  "employeeSkills": [
+    { "employeeId": "EMP-001", "skillId": "approval", "proficiency": 3 },
+    { "employeeId": "EMP-002", "skillId": "planning", "proficiency": 3 },
+    { "employeeId": "EMP-002", "skillId": "approval", "proficiency": 2 },
+    { "employeeId": "EMP-003", "skillId": "engineering", "proficiency": 3 },
+    { "employeeId": "EMP-003", "skillId": "review", "proficiency": 3 },
+    { "employeeId": "EMP-004", "skillId": "engineering", "proficiency": 2 },
+    { "employeeId": "EMP-004", "skillId": "testing", "proficiency": 2 },
+    { "employeeId": "EMP-005", "skillId": "planning", "proficiency": 2 },
+    { "employeeId": "EMP-007", "skillId": "frontend", "proficiency": 3 },
+    { "employeeId": "EMP-007", "skillId": "review", "proficiency": 2 },
+    { "employeeId": "EMP-008", "skillId": "approval", "proficiency": 2 },
+    { "employeeId": "EMP-009", "skillId": "analysis", "proficiency": 3 },
+    { "employeeId": "EMP-009", "skillId": "documentation", "proficiency": 2 },
+    { "employeeId": "EMP-010", "skillId": "data", "proficiency": 2 },
+    { "employeeId": "EMP-011", "skillId": "frontend", "proficiency": 2 },
+    { "employeeId": "EMP-011", "skillId": "documentation", "proficiency": 2 },
+    { "employeeId": "EMP-013", "skillId": "frontend", "proficiency": 2 },
+    { "employeeId": "EMP-013", "skillId": "data", "proficiency": 3 },
+    { "employeeId": "EMP-013", "skillId": "testing", "proficiency": 2 }
+  ]
+}

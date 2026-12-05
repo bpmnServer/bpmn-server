@@ -1,0 +1,14 @@
+{
+  "about": "Table 2, Skill (HR's): what a step's effort needs. design.md (C:/bp/or-tools)",
+  "skills": [
+    { "skillId": "engineering", "name": "Engineering" },
+    { "skillId": "frontend", "name": "Front-end development" },
+    { "skillId": "data", "name": "Data engineering" },
+    { "skillId": "testing", "name": "Testing" },
+    { "skillId": "review", "name": "Technical review" },
+    { "skillId": "analysis", "name": "Analysis" },
+    { "skillId": "documentation", "name": "Documentation" },
+    { "skillId": "approval", "name": "Approval" },
+    { "skillId": "planning", "name": "Planning" }
+  ]
+}

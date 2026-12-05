@@ -1,0 +1,14 @@
+{
+  "about": "Table 3a, Working Calendar (HR's), each employee's calendar (Employee.calendarId), and absences",
+  "calendars": [
+    { "calendarId": "standard", "name": "Standard 40h", "weekHours": { "mon": 8, "tue": 8, "wed": 8, "thu": 8, "fri": 8, "sat": 0, "sun": 0 },
+      "holidays": ["2026-12-25", "2026-12-26", "2027-01-01"] },
+    { "calendarId": "part-time", "name": "Part-time 24h", "weekHours": { "mon": 8, "tue": 8, "wed": 8, "thu": 0, "fri": 0, "sat": 0, "sun": 0 },
+      "holidays": ["2026-12-25", "2026-12-26", "2027-01-01"] }
+  ],
+  "employeeCalendars": { "EMP-011": "part-time", "*": "standard" },
+  "absences": [
+    { "employeeId": "EMP-007", "date": "2026-12-09", "hours": 8, "reason": "Leave" },
+    { "employeeId": "EMP-013", "date": "2026-12-10", "hours": 4, "reason": "Training" }
+  ]
+}
