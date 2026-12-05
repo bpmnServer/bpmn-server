@@ -11,8 +11,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const MODEL = 'Buy Used Car';
 
 const web = await startWebApp();
-// the labeled sample is the HR demo's (apps/hrdemo/workflow/processes)
-fs.copyFileSync(path.join(import.meta.dirname, '..', '..', '..', 'hrdemo', 'workflow', 'processes', MODEL + '.bpmn'), path.join(web.definitionsPath, MODEL + '.bpmn'));
+// the labeled sample: Buy Used Car with its labels, kept beside this script (the HR demo's until 3.9)
+fs.copyFileSync(path.join(import.meta.dirname, MODEL + '.labeled.bpmn'), path.join(web.definitionsPath, MODEL + '.bpmn'));
 // a scenario for the Test tab, so the editor's Label group previews its labels with its start data
 fs.writeFileSync(path.join(web.definitionsPath, MODEL + '.feature'), `Feature: ${MODEL}
 
