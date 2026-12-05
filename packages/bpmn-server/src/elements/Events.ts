@@ -47,13 +47,16 @@ class Event extends Node {
         if (!item.token.parentToken)
             return;
         item.token.log('BoundaryEvent(' + item.node.id + ').run: isCancelling .. parentToken: '+item.token.parentToken.id);
-        // the activity it interrupts is cancelled (so it does not run on), and when
+        // the activity it interrupts is cancelled (so it does not run on), and when. Only that activity: on a sub-process,
+        // its token's current item is what is inside it (a flow already taken, a step): that ran, or is cancelled as its
+        // token ends; the sub-process's own item is cancelled below. (A flow into an error end event was recorded cancelled.)
         const interrupted = item.token.parentToken.currentItem;
-        const wasWaiting = interrupted.status === ITEM_STATUS.wait;
-        interrupted.status = ITEM_STATUS.cancelled;
-        if (!interrupted.endedAt) interrupted.endedAt = new Date();
-        if (wasWaiting && interrupted.node === item.node.attachedTo)
-            await interrupted.node.interrupted(interrupted);
+        if (interrupted && interrupted.node === item.node.attachedTo) {
+            const wasWaiting = interrupted.status === ITEM_STATUS.wait;
+            interrupted.status = ITEM_STATUS.cancelled;
+            if (!interrupted.endedAt) interrupted.endedAt = new Date();
+            if (wasWaiting) await interrupted.node.interrupted(interrupted);
+        }
         /* fix bug #86
         */
         item.status = ITEM_STATUS.end;

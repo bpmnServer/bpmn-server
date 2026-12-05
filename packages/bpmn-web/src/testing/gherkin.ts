@@ -122,7 +122,9 @@ class Scenario {
         const has = (pattern: string) => sources.some(({ source }) => new RegExp(pattern).test(source));
         const quoted = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         for (const name of Object.keys(this.stubs.services))
-            if (!has(`(?:implementation|delegateExpression)="${quoted(name)}"`)) throw new Error(`@stub service:${name}: no task of ${model} calls it`);
+            // a task's service: its implementation or delegate expression, or (Camunda 8) its job type, which is the service's name
+            if (!has(`(?:implementation|delegateExpression)="${quoted(name)}"`) && !has(`<zeebe:taskDefinition\\b[^>]*\\btype="${quoted(name)}"`))
+                throw new Error(`@stub service:${name}: no task of ${model} calls it`);
         for (const name of Object.keys(this.stubs.timers))
             if (!has(`\\bid="${quoted(name)}"`)) throw new Error(`@stub timer:${name}: no such timer in ${model}`);
     }

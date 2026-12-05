@@ -130,7 +130,10 @@ async function callService(item: Item, serviceName: string): Promise<any> {
     }
 
     if (stub) {
+        // a stub's code runs in a context of its own: its answer copied into this one, as a real service's would be (FEEL's
+        // string() did not take an object made there: "not implemented: string(literal)")
         ret = await stub(item.input, item.data);
+        try { if (ret !== null && typeof ret === 'object') ret = structuredClone(ret); } catch { /* not cloneable: as it is */ }
     } else if (typeof method === 'function') {
         ret = await (method as Function).call(owner, item.input, context);
     } else {

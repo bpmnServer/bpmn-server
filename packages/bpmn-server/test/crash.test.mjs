@@ -16,6 +16,9 @@ import { fileURLToPath } from 'node:url';
 import { definitionsFolder } from './helpers.mjs';
 
 const CHILD = fileURLToPath(new URL('./crash/child.mjs', import.meta.url));
+// a dead server's lock goes stale after this (the child's locks.staleAfter): long enough that a restart under load is
+// quicker, so the lock is still held when the test looks; the recovery then waits it out
+process.env.CRASH_STALE_MS = '8000';
 const MODEL = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="D" targetNamespace="t">
   <bpmn:process id="Parcel" isExecutable="true">
@@ -74,6 +77,15 @@ const NESTED = `<?xml version="1.0" encoding="UTF-8"?>
     <bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="Prepare" /><bpmn:sequenceFlow id="f2" sourceRef="Prepare" targetRef="Ship" />
     <bpmn:sequenceFlow id="f3" sourceRef="Ship" targetRef="Confirm" /><bpmn:sequenceFlow id="f4" sourceRef="Confirm" targetRef="E" />
   </bpmn:process></bpmn:definitions>`;
+
+/** Recovered once the dead server's lock is stale (it stops being renewed): tried until then, 30 seconds at most. */
+async function recoverWhenFree(server, args) {
+  const until = Date.now() + 30000;
+  for (;;) {
+    try { return await server.call('recover', args); }
+    catch (error) { if (!/failed to lock instance/.test(error.message) || Date.now() > until) throw error; await new Promise(r => setTimeout(r, 300)); }
+  }
+}
 
 async function setUp() {
   const dir = definitionsFolder();
@@ -156,8 +168,7 @@ test('killed in the middle of the service\'s work: the step is left as it was sa
   assert.equal(courier.requests.length, 0);
   // the killed server held the case's lock: nothing touches the case until the lock goes stale (its holder stopped renewing it)
   await assert.rejects(server.call('recover', { id, elementId: 'Book' }), /failed to lock instance/);
-  await new Promise(r => setTimeout(r, 1700));
-  await server.call('recover', { id, elementId: 'Book' });
+  await recoverWhenFree(server, { id, elementId: 'Book' });
   const after = await server.call('get', { id });
   assert.deepEqual(after.items, ['S:end', 'Prepare:end', 'Book:end', 'Confirm:wait'], JSON.stringify(after.items));
   assert.deepEqual(courier.requests.map(r => r.key), [`book:${id}`]);
@@ -174,8 +185,7 @@ test('killed in the middle of a service inside a sub-process: recovered, the sub
   server = await open();
   const saved = await server.call('get', { id });
   assert.deepEqual(saved.items, ['S:end', 'Prepare:end', 'Ship:wait', 'SS:end', 'Book:start'], JSON.stringify(saved.items));
-  await new Promise(r => setTimeout(r, 1700));      // the dead server's lock goes stale
-  await server.call('recover', { id, elementId: 'Book' });
+  await recoverWhenFree(server, { id, elementId: 'Book' });      // once the dead server's lock goes stale
   const after = await server.call('get', { id });
   assert.deepEqual(after.items, ['S:end', 'Prepare:end', 'Ship:end', 'SS:end', 'Book:end', 'SE:end', 'Confirm:wait'], JSON.stringify(after.items));
   assert.deepEqual(courier.requests.map(r => r.key), [`book:${id}`]);
