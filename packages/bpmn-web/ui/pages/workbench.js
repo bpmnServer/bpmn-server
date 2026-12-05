@@ -75,7 +75,7 @@ function testing(node, filter) {
         <td>${chip(...RESULT[t.result])}</td><td class="muted small">${esc(ago(t.at))}</td>
         <td class="small" style="white-space:nowrap"><a href="#" data-act="runOne" data-id="${esc(t.id)}">Run</a>
           ${t.result === 'failed' ? ` · <a href="#" data-act="why" data-id="${esc(t.id)}">Why</a>` : ''}
-          ${t.instanceId ? ` · <a href="/instanceDetails?id=${encodeURIComponent(t.instanceId)}">Its case ↗</a>` : ''}</td></tr>`).join('')}</table>`}
+          ${t.instanceId ? ` · <a href="#frame?${new URLSearchParams({ to: '/instanceDetails?id=' + t.instanceId, title: 'Its case' })}">Its case</a>` : ''}</td></tr>`).join('')}</table>`}
     <p class="muted small" style="margin-top:12px">The tree sets what is shown and run. A model's scenarios keep their last run (its case); decisions' and policies' results are this session's.</p>`;
 }
 
@@ -129,7 +129,7 @@ export async function act(name, el) {
   if (name === 'why') {
     const t = data.tests.find(x => x.id === el.dataset.id);
     return drawer(`Why: ${t.name}`, `<p>${esc(t.why || 'No reason was recorded.')}</p><p class="muted small">${esc(t.artifact.name)} · ${esc(ago(t.at))}</p>
-      ${t.instanceId ? `<p><a class="btn" href="/instanceDetails?id=${encodeURIComponent(t.instanceId)}">Its case: the run, its rationale ↗</a></p>` : ''}
+      ${t.instanceId ? `<p><a class="btn" href="#frame?${new URLSearchParams({ to: '/instanceDetails?id=' + t.instanceId, title: 'Its case' })}">Its case: the run, its rationale</a></p>` : ''}
       <p><a class="btn" href="${esc(t.artifact.href)}">Open ${esc(t.artifact.name)} ↗</a></p>`);
   }
   if (name === 'history')

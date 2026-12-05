@@ -14,7 +14,8 @@ export async function render(el) {
 }
 
 const duration = s => s < 3600 ? `${Math.round(s / 60)} min` : s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`;
-const caseLink = id => id ? `<a href="/instanceDetails?id=${encodeURIComponent(id)}">${esc(String(id).slice(0, 8))} ↗</a>` : '';
+// a case opens in the shell (#frame), its menu kept: not by itself, where its way back is lost
+const caseLink = id => id ? `<a href="#frame?${new URLSearchParams({ to: '/instanceDetails?id=' + id, title: 'Case' })}">${esc(String(id).slice(0, 8))}</a>` : '';
 
 function draw() {
   const c = data.counts, o = data.outbox;

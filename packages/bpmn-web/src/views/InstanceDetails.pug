@@ -98,14 +98,33 @@ block content
     header.instance-page-header
       div
         //- person: a case an application handed a person to (routes/embed.ts): no way into this server's own pages
-        if testCase
-          a.instance-back(href=`/test-cases/${encodeURIComponent(testCase.model)}`)
+        //- framed (the shell, an application's layout): its menu is beside the case, no way back of its own
+        if testCase && !framed
+          a.instance-back(href=`/test-cases/${encodeURIComponent(testCase.model)}` data-back)
             i.fa.fa-arrow-left(aria-hidden="true")
-            | Back to test cases
-        else if !person
-          a.instance-back(href="/#instances")
+            span Back to test cases
+        else if !person && !framed
+          a.instance-back(href="/#instances" data-back)
             i.fa.fa-arrow-left(aria-hidden="true")
-            | Back to instances
+            span Back to instances
+          //- back where it came from (a task, Cases, a project): the page before, when it was one of this site's
+          script.
+            (() => {
+              const back = document.querySelector('[data-back]');
+              let from = null;
+              try { from = document.referrer && new URL(document.referrer).origin === location.origin ? new URL(document.referrer) : null; } catch { }
+              if (!back) return;
+              // no page of this site before it: where cases are listed (the shell's Cases, where the site has the shell)
+              if (!from || from.pathname === location.pathname || history.length < 2) {
+                fetch('/ui/data/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(me => {
+                  if (me?.shell) { back.href = '/ui/#cases'; back.querySelector('span').textContent = 'Back to cases'; }
+                }).catch(() => { });
+                return;
+              }
+              back.querySelector('span').textContent = 'Back';
+              back.title = 'Back to ' + from.pathname;
+              back.addEventListener('click', e => { e.preventDefault(); history.back(); });
+            })();
         h1 #{testCase ? 'Test case' : title}
         p.instance-subtitle #{instance.label && instance.label !== instance.name ? instance.label + ' · ' + instance.name : instance.name}
         unless person

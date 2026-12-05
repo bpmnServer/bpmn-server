@@ -78,7 +78,23 @@ export default function Layout({ children }) {
     navigate('/login');
   }
   // inside OWF's shell (/ui/, ui-shell.json): the shell has the menu and the tasks; the page alone
-  if (window.self !== window.top) return <main className="main-content framed-content">{children}</main>;
+  const framed = window.self !== window.top;
+  // opened by itself (a bookmark, the sign-in, an old link) where the server has the shell: the same page, inside it,
+  // so the menu, the new Tasks and the way back are the same everywhere
+  const [toShell, setToShell] = useState(false);
+  useEffect(() => {
+    if (framed || editor) return;
+    let gone = false;
+    fetch('/ui/data/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(me => {
+      if (gone || !me?.shell) return;
+      setToShell(true);
+      const here = '/hr' + location.pathname + location.search + location.hash;
+      window.location.replace('/ui/#frame?' + new URLSearchParams({ to: here }));
+    }).catch(() => { });
+    return () => { gone = true; };
+  }, []);
+  if (framed) return <main className="main-content framed-content">{children}</main>;
+  if (toShell) return <main className="main-content framed-content"><div className="page-body">Opening…</div></main>;
   return (
     <div className={`app-layout${menuOpen ? ' menu-open' : ''}${editor ? ' editor-layout' : ''}`}>
       {editor && (

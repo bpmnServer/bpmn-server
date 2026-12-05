@@ -23,4 +23,22 @@ block content
             if t.endedAt
               span.text-muted  · completed #{new Date(t.endedAt).toLocaleString()}
     unless embed
-      p: a(href='/dashboard') Back to My work
+      //- framed (the shell): its menu is beside the page; else back where it came from, when that was one of this site's pages
+      unless framed
+        p: a(href='/dashboard' data-back) Back to My work
+        script.
+          (() => {
+            const back = document.querySelector('[data-back]');
+            let from = null;
+            try { from = document.referrer && new URL(document.referrer).origin === location.origin ? new URL(document.referrer) : null; } catch { }
+            if (!back) return;
+            // no page of this site before it: the person's tasks (the shell's, where the site has the shell)
+            if (!from || from.pathname === location.pathname || history.length < 2) {
+              fetch('/ui/data/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(me => {
+                if (me?.shell) { back.href = '/ui/#frame?to=%2Fui%2Ftasks%2F'; back.textContent = 'Back to my tasks'; }
+              }).catch(() => { });
+              return;
+            }
+            back.textContent = 'Back';
+            back.addEventListener('click', e => { e.preventDefault(); history.back(); });
+          })();
