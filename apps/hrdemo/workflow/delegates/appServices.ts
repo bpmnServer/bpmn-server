@@ -1,4 +1,5 @@
 import { employees, departments } from '../../server/data.js';
+import { responsibleFor, pathOf } from '../../server/projectWork.js';
 
 // var seq = 0;
 class AppServices {
@@ -39,6 +40,19 @@ class AppServices {
             .filter(e => e.status === 'Active' && (!filter || e.departmentId === filter))
             .map(e => ({ userName: String(e.email).split('@')[0], name: `${e.firstName} ${e.lastName}`, jobTitle: e.jobTitle }))
             .filter(e => !search || e.name.toLowerCase().includes(search));
+    }
+    /**
+     * Project work (server/projectWork.js): who is responsible for a role on a project's part (set there, or inherited from
+     * a part above, or the project): { kind: person | team | group, name, assignee (a person's sign-in name), groups (a team's
+     * `team:<id>`, or the group), from, inherited }, or { kind: null } when no one is. The policy ProjectRole reads it to
+     * assign each step of a project's processes: $(appServices.responsibleFor(data.projectId, data.partId, role)).
+     */
+    responsibleFor(projectId, partId, role) {
+        return responsibleFor(projectId, partId || null, role) ?? { kind: null, assignee: null, groups: [] };
+    }
+    /** Where a project's work belongs, for its case's label and its tasks: Core Banking … › Build › Web front end. */
+    projectPath(projectId, partId) {
+        return pathOf(projectId, partId || null);
     }
     /** Hello.bpmn's Greet task: input { name }, the result stored as data.greeting. */
     async greet({ name }, context) {

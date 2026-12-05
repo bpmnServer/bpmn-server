@@ -42,6 +42,30 @@ The models (`workflow/processes/`) call the HR API through the connector `hr`, m
 pointed at this server at every start, with the key `HR_SERVICE_KEY`. Assign Employee's assignment shows on the HR
 pages.
 
+## Project work
+
+From the Project Work prototype (bpmn-internal `prototypes/project-work`), with the real server: a project's **breakdown**
+(its parts), the **resources** that do its work (people, teams, groups) and who is **responsible** for each role on each
+part. All of it is the HR application's (`server/projectWork.js`, in memory with the rest); the workflows ask it.
+
+- **On a project's page** (`/hr/projects/PRJ-001`), *Project work*: the breakdown on the left; for the part chosen, who is
+  responsible for each role (Business Owner, Project Manager, Delivery Team, Reviewer), *set here* or *inherited from* a
+  part above or the project; one set lower overrides it, and one may apply to its own part only (Go-live's Business
+  Owner). *Start work* starts a process on that part; the teams on the project, their lead, members and responsibilities.
+- **The processes:** *Scope Approval* (the Business Owner approves, the Project Manager plans) and *Deliver Work Package*
+  (the Delivery Team designs, builds and tests, in any order; the Reviewer reviews, a rework goes back to the team; the
+  Business Owner accepts). Each step names its role (`role`, an input parameter); the assignment policy **ProjectRole**
+  (`assignment/ProjectRole.dmn.xml`) asks the HR application who is responsible for it on the case's part
+  (`appServices.responsibleFor(projectId, partId, role)`): a person is the step's assignee; a team is offered it as the
+  workflow group `team:<id>`, which its members have (`server/userManager.js`); a group, the group; no one, any manager.
+  The prototype's ad hoc sub-process is a parallel split here: the ad hoc sub-process's completion is for a later release.
+- **Try:** as `sarah.chen`, Projects › Core Banking › *Web front end* › Start *Deliver Work Package*; as `lisa.wang` (the Web
+  Team's lead) Design, Build and Test are in her To do, offered to her team (`priya.sharma` too); then the Review is
+  `maria.garcia`'s, and the acceptance `sarah.chen`'s. The project's people (`james.morgan`, `maria.garcia`,
+  `lisa.wang`, `priya.sharma`) are made at start when missing, with the demo's password.
+- `GET /api/hr/projects/:id/work`, `/api/hr/projects/:id/responsible?part=&role=`, `/api/hr/teams`; tested by
+  `server/projectWork.test.mjs` and the two processes' `.feature` files.
+
 ## Analytics
 
 **Analytics** (`/hr/analytics`, under Workflow in the sidebar) is the HR application's own page about its workflows,

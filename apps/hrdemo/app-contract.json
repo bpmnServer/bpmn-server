@@ -84,6 +84,44 @@
       "async": true,
       "effect": "write",
       "description": "Sends a message to users and groups"
+    },
+    {
+      "kind": "function",
+      "name": "responsibleFor",
+      "params": [
+        {
+          "name": "projectId",
+          "type": "string"
+        },
+        {
+          "name": "partId",
+          "type": "string"
+        },
+        {
+          "name": "role",
+          "type": "string"
+        }
+      ],
+      "returns": "Responsible",
+      "effect": "read",
+      "description": "Who is responsible for a role on a project's part (set there or inherited): { kind: person | team | group, name, assignee, groups, from, inherited }; kind null when no one is"
+    },
+    {
+      "kind": "function",
+      "name": "projectPath",
+      "params": [
+        {
+          "name": "projectId",
+          "type": "string"
+        },
+        {
+          "name": "partId",
+          "type": "string"
+        }
+      ],
+      "returns": "string",
+      "effect": "read",
+      "description": "Where a project's work belongs: the project › its parts"
     }
   ],
   "types": {

@@ -1,0 +1,44 @@
+Feature: Deliver Work Package
+  A part of a project delivered: its Delivery Team designs, builds and tests it (any order), its Reviewer reviews it, its
+  Business Owner accepts it; who each is, the HR application says for that part (the policy ProjectRole): set there or
+  inherited from the parts above.
+
+  Scenario: The web front end: offered to the Web Team, reviewed by its own reviewer, accepted by the project's owner
+    When @start process:"Deliver Work Package" as :work
+      | projectId | "PRJ-001"       |
+      | partId    | "web-front-end" |
+    Then @check :work last element:Design candidateGroups is ["team:web"]
+      And @check :work last element:Build candidateGroups is ["team:web"]
+      And @check :work last element:Test candidateGroups is ["team:web"]
+    When @invoke element:Design in :work
+      And @invoke element:Build in :work
+      And @invoke element:Test in :work
+    Then @check :work last element:Review assignee is "maria.garcia"
+    When @invoke element:Review in :work
+      | passed | yes |
+    Then @check :work last element:Accept assignee is "sarah.chen"
+    When @invoke element:Accept in :work
+    Then @check :work status is "end"
+
+  Scenario: The core ledger inherits Build's team, and the project's reviewers (a group)
+    When @start process:"Deliver Work Package" as :work
+      | projectId | "PRJ-001"     |
+      | partId    | "core-ledger" |
+    Then @check :work last element:Build candidateGroups is ["team:core"]
+    When @invoke element:Design in :work
+      And @invoke element:Build in :work
+      And @invoke element:Test in :work
+    Then @check :work last element:Review candidateGroups is ["Manager"]
+
+  Scenario: Not passed: the team reworks it, then it is reviewed again
+    When @start process:"Deliver Work Package" as :work
+      | projectId | "PRJ-002"    |
+      | partId    | "dashboards" |
+    When @invoke element:Design in :work
+      And @invoke element:Build in :work
+      And @invoke element:Test in :work
+      And @invoke element:Review in :work
+        | passed | no |
+    Then @check :work last element:Rework candidateGroups is ["team:web"]
+    When @invoke element:Rework in :work
+    Then @check :work last element:Review status is "wait"

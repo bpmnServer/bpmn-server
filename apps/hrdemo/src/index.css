@@ -658,3 +658,19 @@ a:hover { color: var(--color-primary-dark); }
 .env-development { background: #dbeafe; color: #1e3a8a; }
 .env-test { background: #fef3c7; color: #78350f; }
 .env-production, .env-other { background: #e5e7eb; color: #1f2937; }
+
+/* Project work (components/ProjectWork.jsx) */
+.pw-body { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 20px; align-items: start; }
+.pw-tree { border-right: 1px solid var(--color-border, #e5e7eb); padding-right: 12px; }
+.pw-node { padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+.pw-node:hover { background: var(--color-bg-hover, #f3f4f6); }
+.pw-node.pw-chosen { background: #e8f0fb; color: #1d4ed8; font-weight: 600; }
+.pw-title { margin: 0 0 8px; font-size: 16px; }
+.pw-kind { color: var(--color-text-secondary, #6b7280); font-size: 12px; }
+.pw-none { color: var(--color-text-secondary, #6b7280); font-style: italic; }
+.pw-start { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.pw-process { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pw-what { color: var(--color-text-secondary, #6b7280); font-size: 13px; }
+.pw-said { margin: 4px 0 0; color: var(--color-success, #15803d); font-size: 14px; }
+.pw-teams { border-top: 1px solid var(--color-border, #e5e7eb); }
+@media (max-width: 900px) { .pw-body { grid-template-columns: 1fr; } .pw-tree { border-right: 0; } }

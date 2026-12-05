@@ -3,14 +3,18 @@
 // or sessions of its own. Without BPMN Server (npm run hr, npm run dev), the HR application uses it the same way.
 import express from 'express';
 import session from 'express-session';
-import { HrUsers, ROLES, DEMO_USERS, demoPassword } from './users.js';
+import { HrUsers, ROLES, DEMO_USERS, PROJECT_USERS, demoPassword } from './users.js';
+import { teamGroupsOf } from './projectWork.js';
+
+/** A person's workflow groups: their role's, and `team:<id>` for each project team they are in (server/projectWork.js). */
+export const groupsOf = user => [...new Set([...(user.userGroups ?? []), ...(user.employeeId ? teamGroupsOf(user.employeeId) : [])])];
 
 const ADMIN_GROUPS = ['ADMIN', 'SYSTEM'];
 const DESIGNER_GROUPS = [...ADMIN_GROUPS, 'DESIGNER'];
 
 /** The person, as bpmn-web's pages read them (bpmn-web's WebUser). */
 function webUser(user) {
-  const userGroups = [...user.userGroups];
+  const userGroups = groupsOf(user);
   return {
     ...user,
     userGroups,
@@ -60,6 +64,7 @@ export class HrUserManager {
   constructor({ users = new HrUsers() } = {}) {
     this.hr = users;
     this.hr.install();
+    if (process.env.HR_DEMO_ACCOUNTS !== 'false') this.hr.installProjectUsers();
   }
 
   /** The sessions (cookie hr.sid, in the HR database), and on each request the person signed in. */
@@ -92,12 +97,12 @@ export class HrUserManager {
    */
   apiUser(req) {
     const user = req.user;
-    return user ? { userName: user.userName, userGroups: user.userGroups, email: user.email } : null;
+    return user ? { userName: user.userName, userGroups: groupsOf(user), email: user.email } : null;
   }
 
   /** The HR application's people and their groups: an instance's "who may" names them (bpmn-web's IUserManager.listUsers). */
   listUsers() {
-    return this.hr.list().map(u => ({ userName: u.userName, userGroups: u.userGroups }));
+    return this.hr.list().map(u => ({ userName: u.userName, userGroups: groupsOf(u) }));
   }
 
   /** Signing in and out, the HR users' API, and the workflow pages' sign-in pages sent to the HR application's. */
@@ -138,7 +143,7 @@ export class HrUserManager {
         // it. The demo keeps its one-click buttons, for people who only click through; an application made by
         // `bpmn-server init --hrdemo` has HR_DEMO_SIGN_IN_AS=false in its .env, so it signs in as a deployed one does.
         signInAs: process.env.HR_DEMO_SIGN_IN_AS !== 'false',
-        accounts: DEMO_USERS.map(u => ({ userName: u.userName, name: u.name, role: u.role, userGroups: ROLES[u.role] })),
+        accounts: [...DEMO_USERS, ...PROJECT_USERS].map(u => ({ userName: u.userName, name: u.name, role: u.role, userGroups: groupsOf({ ...u, userGroups: ROLES[u.role] }) })),
       }));
 
     // the HR users, for HR Administrators

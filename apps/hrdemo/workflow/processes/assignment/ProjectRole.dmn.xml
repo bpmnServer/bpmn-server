@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="ProjectRole_definitions" name="Project role" namespace="http://bpmn-server/dmn">
+  <decision id="ProjectRole" name="Project role">
+    <decisionTable id="ProjectRole_table" hitPolicy="FIRST">
+      <input id="ProjectRole_kind" label="responsibleKind">
+        <inputExpression id="ProjectRole_kindExpression" typeRef="string">
+          <text>appServices.responsibleFor(projectId, partId, role).kind</text>
+        </inputExpression>
+      </input>
+      <input id="ProjectRole_who" label="responsible">
+        <inputExpression id="ProjectRole_whoExpression" typeRef="string">
+          <text>appServices.responsibleFor(projectId, partId, role)</text>
+        </inputExpression>
+      </input>
+      <output id="ProjectRole_assignee" label="Assignee" name="assignee" typeRef="string" />
+      <output id="ProjectRole_candidateGroups" label="Candidate groups" name="candidateGroups" typeRef="string" />
+      <rule id="ProjectRole_person">
+        <description>A person is responsible for the step's role on this part (or above it): theirs, and only theirs</description>
+        <inputEntry id="ProjectRole_person_kind"><text>"person"</text></inputEntry>
+        <inputEntry id="ProjectRole_person_who"><text>-</text></inputEntry>
+        <outputEntry id="ProjectRole_person_assignee"><text>responsible.assignee</text></outputEntry>
+        <outputEntry id="ProjectRole_person_groups"><text>[]</text></outputEntry>
+      </rule>
+      <rule id="ProjectRole_team">
+        <description>A team or a group is: offered to it (a team: its members, team:&lt;id&gt;; its lead allocates it)</description>
+        <inputEntry id="ProjectRole_team_kind"><text>"team","group"</text></inputEntry>
+        <inputEntry id="ProjectRole_team_who"><text>-</text></inputEntry>
+        <outputEntry id="ProjectRole_team_assignee"><text></text></outputEntry>
+        <outputEntry id="ProjectRole_team_groups"><text>responsible.groups</text></outputEntry>
+      </rule>
+      <rule id="ProjectRole_none">
+        <description>No one is responsible for it on this project: any manager takes it</description>
+        <inputEntry id="ProjectRole_none_kind"><text>-</text></inputEntry>
+        <inputEntry id="ProjectRole_none_who"><text>-</text></inputEntry>
+        <outputEntry id="ProjectRole_none_assignee"><text></text></outputEntry>
+        <outputEntry id="ProjectRole_none_groups"><text>"Manager"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="ProjectRole_diagram">
+      <dmndi:DMNShape id="ProjectRole_shape" dmnElementRef="ProjectRole">
+        <dc:Bounds height="80" width="180" x="160" y="100" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

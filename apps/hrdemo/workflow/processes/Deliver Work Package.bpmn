@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="DeliverWorkPackage_definitions" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="DeliverWorkPackage" name="Deliver Work Package" isExecutable="true">
+    <bpmn:startEvent id="Start" name="Work package started"><bpmn:extensionElements><camunda:formData><camunda:formField id="projectId" label="Project" type="string" defaultValue="PRJ-001" /><camunda:formField id="partId" label="Part of the project (empty: the whole project)" type="string" /><camunda:formField id="title" label="What it is" type="string" /></camunda:formData></bpmn:extensionElements><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:parallelGateway id="Split"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing><bpmn:outgoing>f3</bpmn:outgoing><bpmn:outgoing>f4</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:userTask id="Design" name="Design" owf:assignmentPolicy="ProjectRole"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="role">Delivery Team</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f5</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="Build" name="Build" owf:assignmentPolicy="ProjectRole"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="role">Delivery Team</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing></bpmn:userTask>
+    <bpmn:userTask id="Test" name="Test" owf:assignmentPolicy="ProjectRole"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="role">Delivery Team</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements><bpmn:incoming>f4</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing></bpmn:userTask>
+    <bpmn:parallelGateway id="Join"><bpmn:incoming>f5</bpmn:incoming><bpmn:incoming>f6</bpmn:incoming><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing></bpmn:parallelGateway>
+    <bpmn:userTask id="Review" name="Review" owf:assignmentPolicy="ProjectRole"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="role">Reviewer</camunda:inputParameter></camunda:inputOutput><camunda:formData><camunda:formField id="passed" label="Does it pass review?" type="enum"><camunda:value id="yes" name="Yes" /><camunda:value id="no" name="No" /></camunda:formField><camunda:formField id="comment" label="Comment" type="string" /></camunda:formData></bpmn:extensionElements><bpmn:incoming>f8</bpmn:incoming><bpmn:incoming>f12</bpmn:incoming><bpmn:outgoing>f9</bpmn:outgoing></bpmn:userTask>
+    <bpmn:exclusiveGateway id="Passed" name="Passed?" default="toRework"><bpmn:incoming>f9</bpmn:incoming><bpmn:outgoing>toAccept</bpmn:outgoing><bpmn:outgoing>toRework</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:userTask id="Accept" name="Accept the work" owf:assignmentPolicy="ProjectRole"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="role">Business Owner</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements><bpmn:incoming>toAccept</bpmn:incoming><bpmn:outgoing>f13</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="Delivered" name="Delivered"><bpmn:incoming>f13</bpmn:incoming></bpmn:endEvent>
+    <bpmn:userTask id="Rework" name="Rework" owf:assignmentPolicy="ProjectRole"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="role">Delivery Team</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements><bpmn:incoming>toRework</bpmn:incoming><bpmn:outgoing>f12</bpmn:outgoing></bpmn:userTask>
+    <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Split"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="Split" targetRef="Design"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f3" sourceRef="Split" targetRef="Build"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f4" sourceRef="Split" targetRef="Test"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="Design" targetRef="Join"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f6" sourceRef="Build" targetRef="Join"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f7" sourceRef="Test" targetRef="Join"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f8" sourceRef="Join" targetRef="Review"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f9" sourceRef="Review" targetRef="Passed"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="toAccept" name="Yes" sourceRef="Passed" targetRef="Accept"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">$(data.passed == "yes")</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="toRework" name="No" sourceRef="Passed" targetRef="Rework"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f12" sourceRef="Rework" targetRef="Review"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f13" sourceRef="Accept" targetRef="Delivered"></bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="DeliverWorkPackage_diagram">
+    <bpmndi:BPMNPlane id="DeliverWorkPackage_plane" bpmnElement="DeliverWorkPackage">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="142" y="202" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Split_di" bpmnElement="Split"><dc:Bounds x="305" y="195" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Design_di" bpmnElement="Design"><dc:Bounds x="445" y="60" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Build_di" bpmnElement="Build"><dc:Bounds x="445" y="180" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Test_di" bpmnElement="Test"><dc:Bounds x="445" y="300" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Join_di" bpmnElement="Join"><dc:Bounds x="645" y="195" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Review_di" bpmnElement="Review"><dc:Bounds x="785" y="180" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Passed_di" bpmnElement="Passed"><dc:Bounds x="985" y="195" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Accept_di" bpmnElement="Accept"><dc:Bounds x="1125" y="180" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Delivered_di" bpmnElement="Delivered"><dc:Bounds x="1332" y="202" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rework_di" bpmnElement="Rework"><dc:Bounds x="955" y="300" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="178" y="220" /><di:waypoint x="305" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="355" y="220" /><di:waypoint x="400" y="220" /><di:waypoint x="400" y="100" /><di:waypoint x="445" y="100" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="355" y="220" /><di:waypoint x="445" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="355" y="220" /><di:waypoint x="400" y="220" /><di:waypoint x="400" y="340" /><di:waypoint x="445" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="555" y="100" /><di:waypoint x="600" y="100" /><di:waypoint x="600" y="220" /><di:waypoint x="645" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="555" y="220" /><di:waypoint x="645" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="555" y="340" /><di:waypoint x="600" y="340" /><di:waypoint x="600" y="220" /><di:waypoint x="645" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="695" y="220" /><di:waypoint x="785" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="895" y="220" /><di:waypoint x="985" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toAccept_di" bpmnElement="toAccept"><di:waypoint x="1035" y="220" /><di:waypoint x="1125" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toRework_di" bpmnElement="toRework"><di:waypoint x="1035" y="220" /><di:waypoint x="995" y="220" /><di:waypoint x="995" y="340" /><di:waypoint x="955" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1065" y="340" /><di:waypoint x="925" y="340" /><di:waypoint x="925" y="220" /><di:waypoint x="785" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="1235" y="220" /><di:waypoint x="1332" y="220" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

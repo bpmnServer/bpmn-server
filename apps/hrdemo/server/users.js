@@ -26,6 +26,17 @@ export const DEMO_USERS = [
   { userName: 'david.kim', name: 'David Kim', email: 'david.kim@company.com', role: 'Employee', employeeId: 'EMP-004' },
 ];
 
+/**
+ * The people of the projects' work (server/projectWork.js), so each role and team has someone to sign in as: made when
+ * missing, at every start (a database made before they were added gets them too), with the demo's password.
+ */
+export const PROJECT_USERS = [
+  { userName: 'james.morgan', name: 'James Morgan', email: 'james.morgan@company.com', role: 'Manager', employeeId: 'EMP-002' },
+  { userName: 'maria.garcia', name: 'Maria Garcia', email: 'maria.garcia@company.com', role: 'Employee', employeeId: 'EMP-003' },
+  { userName: 'lisa.wang', name: 'Lisa Wang', email: 'lisa.wang@company.com', role: 'Employee', employeeId: 'EMP-007' },
+  { userName: 'priya.sharma', name: 'Priya Sharma', email: 'priya.sharma@company.com', role: 'Employee', employeeId: 'EMP-013' },
+];
+
 function hash(password) {
   const salt = crypto.randomBytes(16);
   return `scrypt:${salt.toString('base64')}:${crypto.scryptSync(password, salt, 32).toString('base64')}`;
@@ -61,6 +72,15 @@ export class HrUsers {
     for (const user of DEMO_USERS) this.add({ ...user, password });
     console.log(`HR: the demo's accounts (${DEMO_USERS.map(u => u.userName).join(', ')}), password ${password}`);
     return DEMO_USERS.map(u => u.userName);
+  }
+
+  /** The projects' people missing here: made, with the demo's password; what was made. */
+  installProjectUsers(password = demoPassword()) {
+    const made = [];
+    for (const user of PROJECT_USERS)
+      if (!this.get(user.userName) && !this.findByEmail(user.email)) { this.add({ ...user, password }); made.push(user.userName); }
+    if (made.length) console.log(`HR: the projects' accounts (${made.join(', ')}), password ${password}`);
+    return made;
   }
 
   count() {

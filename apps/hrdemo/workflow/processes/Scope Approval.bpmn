@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="ScopeApproval_definitions" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="ScopeApproval" name="Scope Approval" isExecutable="true">
+    <bpmn:startEvent id="Start" name="Scope proposed"><bpmn:extensionElements><camunda:formData><camunda:formField id="projectId" label="Project" type="string" defaultValue="PRJ-001" /><camunda:formField id="partId" label="Part of the project (empty: the whole project)" type="string" /><camunda:formField id="title" label="What it is" type="string" /></camunda:formData></bpmn:extensionElements><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:userTask id="ApproveScope" name="Approve the scope" owf:assignmentPolicy="ProjectRole"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="role">Business Owner</camunda:inputParameter></camunda:inputOutput><camunda:formData><camunda:formField id="approved" label="Approve the scope?" type="enum"><camunda:value id="yes" name="Yes" /><camunda:value id="no" name="No" /></camunda:formField><camunda:formField id="comment" label="Comment" type="string" /></camunda:formData></bpmn:extensionElements><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:userTask>
+    <bpmn:exclusiveGateway id="Approved" name="Approved?" default="toRejected"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>toPlan</bpmn:outgoing><bpmn:outgoing>toRejected</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:userTask id="PlanWork" name="Plan the work" owf:assignmentPolicy="ProjectRole"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="role">Project Manager</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements><bpmn:incoming>toPlan</bpmn:incoming><bpmn:outgoing>f5</bpmn:outgoing></bpmn:userTask>
+    <bpmn:endEvent id="Planned" name="Planned"><bpmn:incoming>f5</bpmn:incoming></bpmn:endEvent>
+    <bpmn:endEvent id="Rejected" name="Rejected"><bpmn:incoming>toRejected</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="ApproveScope"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f2" sourceRef="ApproveScope" targetRef="Approved"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="toPlan" name="Yes" sourceRef="Approved" targetRef="PlanWork"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">$(data.approved == "yes")</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="toRejected" name="No" sourceRef="Approved" targetRef="Rejected"></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f5" sourceRef="PlanWork" targetRef="Planned"></bpmn:sequenceFlow>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="ScopeApproval_diagram">
+    <bpmndi:BPMNPlane id="ScopeApproval_plane" bpmnElement="ScopeApproval">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="142" y="82" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ApproveScope_di" bpmnElement="ApproveScope"><dc:Bounds x="275" y="60" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Approved_di" bpmnElement="Approved"><dc:Bounds x="475" y="75" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="PlanWork_di" bpmnElement="PlanWork"><dc:Bounds x="615" y="60" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Planned_di" bpmnElement="Planned"><dc:Bounds x="822" y="82" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rejected_di" bpmnElement="Rejected"><dc:Bounds x="652" y="202" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="178" y="100" /><di:waypoint x="275" y="100" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="385" y="100" /><di:waypoint x="475" y="100" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toPlan_di" bpmnElement="toPlan"><di:waypoint x="525" y="100" /><di:waypoint x="615" y="100" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="toRejected_di" bpmnElement="toRejected"><di:waypoint x="525" y="100" /><di:waypoint x="588" y="100" /><di:waypoint x="588" y="220" /><di:waypoint x="652" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="725" y="100" /><di:waypoint x="822" y="100" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

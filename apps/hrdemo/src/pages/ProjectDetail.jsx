@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
 import Modal from '../components/Modal';
+import ProjectWork from '../components/ProjectWork';
 
 export default function ProjectDetail() {
   const { id } = useParams();
@@ -141,6 +142,7 @@ export default function ProjectDetail() {
             </div>
           </div>
         </div>
+        <ProjectWork projectId={id} />
       </div>
 
       {showModal && (

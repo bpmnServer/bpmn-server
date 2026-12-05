@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { employees, departments, clients, projects, assignments, reviews } from './data.js';
+import { projectWork, responsibleFor, teamList } from './projectWork.js';
 
 const openapi = JSON.parse(fs.readFileSync(new URL('./openapi.json', import.meta.url), 'utf8'));
 
@@ -180,6 +181,17 @@ export function hrRoutes(app) {
   app.get('/api/hr/projects', (req, res) => {
     res.json(projects.map(enrichProject));
   });
+  // Project work: a project's breakdown and who is responsible for what there (server/projectWork.js)
+  app.get('/api/hr/projects/:id/work', (req, res) => {
+    const work = projectWork(req.params.id);
+    if (!work) return res.status(404).json({ error: 'Not found' });
+    res.json(work);
+  });
+  app.get('/api/hr/projects/:id/responsible', (req, res) => {
+    const found = responsibleFor(req.params.id, req.query.part ? String(req.query.part) : null, String(req.query.role ?? ''));
+    res.json(found ?? { kind: null });
+  });
+  app.get('/api/hr/teams', (req, res) => res.json(teamList()));
   app.get('/api/hr/projects/:id', (req, res) => {
     const proj = projects.find(p => p.projectId === req.params.id);
     if (!proj) return res.status(404).json({ error: 'Not found' });
