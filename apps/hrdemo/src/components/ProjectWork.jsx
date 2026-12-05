@@ -30,11 +30,18 @@ export default function ProjectWork({ projectId }) {
   const [chosen, setChosen] = useState(null);
   const [said, setSaid] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loads, setLoads] = useState({});
 
   useEffect(() => {
     fetch(`/api/hr/projects/${projectId}/work`).then(r => r.ok ? r.json() : null).then(setWork);
-    fetch('/api/hr/teams').then(r => r.ok ? r.json() : []).then(setTeams);
-  }, [projectId]);
+    fetch('/api/hr/teams').then(r => r.ok ? r.json() : []).then(list => {
+      setTeams(list);
+      // each team's open work (GET /api/v3/workload): its count beside it; none when this person may not see it
+      for (const t of list)
+        fetch(`/api/v3/workload?group=${encodeURIComponent(`team:${t.teamId}`)}`).then(r => r.ok ? r.json() : null)
+          .then(w => w && setLoads(l => ({ ...l, [t.teamId]: w })));
+    });
+  }, [projectId, said]);
 
   if (!work) return null;
   const node = find(work.root, chosen) ?? work.root;
@@ -89,12 +96,13 @@ export default function ProjectWork({ projectId }) {
         <div className="card-body pw-teams">
           <div className="field-label">Teams on this project</div>
           <table className="data-table">
-            <thead><tr><th>Team</th><th>Lead</th><th>Members</th><th>Responsible for</th></tr></thead>
+            <thead><tr><th>Team</th><th>Lead</th><th>Members</th><th>Responsible for</th><th>Workload</th></tr></thead>
             <tbody>
               {teamsHere.map(t => (
                 <tr key={t.teamId}>
                   <td>{t.name}</td><td>{t.lead}</td><td>{t.members.map(m => m.name).join(', ')}</td>
                   <td>{t.responsibleFor.filter(r => r.projectId === projectId).map(r => `${r.role}: ${r.path}`).join('; ')}</td>
+                  <td>{loads[t.teamId] ? <a href={`/hr/workload?of=group:team:${t.teamId}`}>{loads[t.teamId].open} open, {loads[t.teamId].unclaimed} unclaimed{loads[t.teamId].bands.overdue ? `, ${loads[t.teamId].bands.overdue} overdue` : ''}</a> : '—'}</td>
                 </tr>
               ))}
             </tbody>

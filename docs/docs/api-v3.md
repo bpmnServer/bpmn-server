@@ -261,6 +261,27 @@ Body (JSON):
 | 404 | No such thing, or not this user's to see | [Error](#error) |
 | 409 | It is not waiting, or it is someone else's | [Error](#error) |
 
+## Workload
+
+### GET /workload
+
+A person's (`?user=`) or a team's or group's (`?group=team:web`) open work, as the tasks have it: no effort, which OWF
+does not know ([design](../design/workload.md)).
+
+| | |
+|---|---|
+| `open` | the open user tasks of that workload |
+| `claimed` | assigned (a person: to them; a team: to a member) |
+| `offered` / `unclaimed` | offered to them (to the person, or a group of theirs) / to the team, with no one assigned |
+| `bands` | `overdue`, `thisWeek` (due in the next 7 days), `later`, `noDate` |
+| `oldest` | the 10 waiting longest: id, name, processName, instanceId, held (claimed, offered), assignee, startedAt, dueDate, waitingDays |
+| `trend` | the last 8 weeks (each from its Monday): started, completed (a person: completed by them) |
+| `byMember` | a team's: each member (the users the user manager lists in that group): claimed, overdue |
+
+Counted over all of that person's or team's tasks, in the asker's tenant. Who may ask: the application says (its user
+manager's `mayViewWorkload(asker, { user | group })`, else its delegate's: true, false, or nothing), else themselves, a
+group they are in, and administrators; otherwise 403 `NOT_YOURS`. One of `user` and `group`: else 400 `BAD_WORKLOAD`.
+
 ## Instances
 
 ### GET /instances

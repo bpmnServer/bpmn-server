@@ -674,3 +674,22 @@ a:hover { color: var(--color-primary-dark); }
 .pw-said { margin: 4px 0 0; color: var(--color-success, #15803d); font-size: 14px; }
 .pw-teams { border-top: 1px solid var(--color-border, #e5e7eb); }
 @media (max-width: 900px) { .pw-body { grid-template-columns: 1fr; } .pw-tree { border-right: 0; } }
+
+/* Workload (pages/Workload.jsx) */
+.wl-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.wl-tile { background: #fff; border: 1px solid var(--color-border, #e5e7eb); border-radius: 10px; padding: 12px 14px; color: #4b5563; font-size: 13px; }
+.wl-n { font-size: 26px; font-weight: 700; color: #111827; }
+.wl-overdue .wl-n { color: #b91c1c; }
+.wl-thisWeek .wl-n { color: #b45309; }
+.wl-noDate .wl-n { color: #6b7280; }
+.wl-who { min-width: 220px; }
+.wl-none { color: #6b7280; }
+.wl-trend { display: flex; gap: 10px; align-items: flex-end; height: 140px; }
+.wl-week { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
+.wl-bars { flex: 1; width: 100%; display: flex; gap: 3px; align-items: flex-end; justify-content: center; }
+.wl-bar { width: 40%; min-height: 1px; border-radius: 3px 3px 0 0; }
+.wl-started { background: #2563eb; }
+.wl-completed { background: #16a34a; }
+.wl-wk { font-size: 11px; color: #6b7280; margin-top: 4px; }
+.wl-legend { font-size: 12px; color: #6b7280; margin: 8px 0 0; display: flex; gap: 6px; align-items: center; }
+.wl-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }

@@ -1,6 +1,6 @@
 # Workload: a person's or a team's open work
 
-**Status:** design, agreed 2026-12-05, not built; for 3.9. Related: [scheduling-performance.md](scheduling-performance.md)
+**Status:** agreed 2026-12-05; **first version built** (3.9): `GET /api/v3/workload` ([api-v3.md](../docs/api-v3.md)), and the HR demo's Workload page and its teams' counts on the Project work card. Related: [scheduling-performance.md](scheduling-performance.md)
 (§4 Performance), [work-rules.md](work-rules.md) (who works on a task and by when), the Project Work prototype (a team's
 lead allocates its work).
 
@@ -35,7 +35,9 @@ age answer "who is overloaded" for most people.
 ## Where it lives
 
 - **The engine:** a query over the tasks, as API v3 (`GET /api/v3/workload?user=` or `?group=`): the counts by band, the
-  oldest, the trend; only the tasks the asker may see (the security policy), as every task query.
+  oldest, the trend. Counted over all of that person's or team's tasks (case visibility would give a manager a partial
+  count); **who may ask** is the application's: its user manager's `mayViewWorkload` (the host's, there when the engine
+  runs apart), else its delegate's; by default themselves, a group they are in, administrators.
 - **The pages:** the shell's Tasks (the person's own, and a lead's view of their team), and the application's own pages.
   In the HR demo, the project's teams on the Project work card and a Resources view: each person and team, what they are
   responsible for (already there) and their workload beside it.

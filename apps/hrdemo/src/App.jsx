@@ -17,6 +17,7 @@ import Welcome from './pages/Welcome';
 import Account from './pages/Account';
 import Users from './pages/Users';
 import Analytics from './pages/Analytics';
+import Workload from './pages/Workload';
 import { mayOpenAnalytics } from './analytics';
 import { AuthProvider, RequireUser, useAuth, isHrAdmin, mayOpenWorkflow } from './auth';
 
@@ -65,6 +66,7 @@ export default function App() {
                 <Route path="/reviews" element={<Reviews />} />
                 <Route path="/reviews/:id" element={<ReviewDetail />} />
                 <Route path="/analytics" element={<AnalyticsOnly><Analytics /></AnalyticsOnly>} />
+                <Route path="/workload" element={<AnalyticsOnly><Workload /></AnalyticsOnly>} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/users" element={<AdminOnly><Users /></AdminOnly>} />
                 <Route path="/workflow/*" element={<WorkflowPage />} />

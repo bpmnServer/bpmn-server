@@ -224,6 +224,12 @@ interface IAppDelegate {
      * It is kept in wf_notifications either way; not called for a test run's instance, nor with NOTIFICATIONS=record.
      * A failure is kept with the notification and said in the Rationale; the process goes on.
      */
+    /**
+     * Whether `asker` may see a person's or a team's workload (bpmn-web's GET /api/v3/workload, docs/design/workload.md):
+     * true, false, or nothing to say (then: themselves, a group they are in, administrators). Optional; asked after the
+     * host's user manager's own mayViewWorkload (bpmn-web's IUserManager), which is the one asked when the engine runs apart.
+     */
+    mayViewWorkload?(asker: { userName: string; userGroups: string[]; tenantId?: string | null }, of: { user?: string; group?: string }): boolean | void | Promise<boolean | void>;
     notify?(notification: { id: string; instanceId: string; event: string; to: string[]; subject: string; message: string; channel?: string; [more: string]: any }): void | Promise<void>;
 
     /**

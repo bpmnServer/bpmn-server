@@ -24,6 +24,7 @@ import { ListColumnError } from '../../index.js';
 import { serverEnvironment } from '../../runtime/environment.js';
 import { levelsFor } from '../aiAccess.js';
 import { GuideOperations, GuideError } from './guide.js';
+import { WorkloadOperations, WorkloadError } from './workload.js';
 import { contractProblems } from '../../index.js';
 
 /*
@@ -105,7 +106,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
         catch (error) {
             if (error instanceof ModelError || error instanceof PolicyError)
                 return res.status(error.status).json({ error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) } });
-            if (error instanceof TokenError || error instanceof HandoffError || error instanceof InstanceError || error instanceof SettingsError || error instanceof UserError || error instanceof RuleError || error instanceof LabelFilterError || error instanceof ListColumnError || error instanceof GuideError)
+            if (error instanceof TokenError || error instanceof HandoffError || error instanceof InstanceError || error instanceof SettingsError || error instanceof UserError || error instanceof RuleError || error instanceof LabelFilterError || error instanceof ListColumnError || error instanceof GuideError || error instanceof WorkloadError)
                 return res.status(error.status).json({ error: { code: error.code, message: error.message } });
             // the task operations' errors, and the engine's, as v2 sorts them; in v3's shape
             const [code, body] = v2TaskError(error) as [number, any];
@@ -146,6 +147,13 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     }, 201));
     // a start form's field with a list or a lookup: its choices, for { text, data, startNodeId } (docs/design/form-lookups.md)
     router.post('/processes/:name/choices/:field', handler(async (req, user) => tasks.startChoices(user, req.params.name, req.params.field, req.body ?? {})));
+
+    // ---- workload: a person's or a team's open work (workload.ts, docs/design/workload.md): ?user= or ?group=
+    const workload = new WorkloadOperations(server);
+    router.get('/workload', handler(async (req, user) => workload.of(
+        { userName: user.userName, userGroups: user.userGroups ?? [], tenantId: user.tenantId ?? null },
+        { user: typeof req.query.user === 'string' ? req.query.user : undefined, group: typeof req.query.group === 'string' ? req.query.group : undefined },
+        await accessDirectory(req, server), { userManager: req.app?.get?.('userManager') })));
 
     // ---- tasks: the waiting tasks this user has a part in; one with its form; claim; complete. Each labeled (labels.ts).
 

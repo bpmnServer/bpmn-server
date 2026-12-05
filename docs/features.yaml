@@ -478,6 +478,13 @@ features:
     code: [packages/bpmn-web/src/addons/labels/Labels.ts, packages/bpmn-web/src/addons/labels/LabelTemplate.ts, packages/bpmn-web/modeler/src/addons/labels/LabelGroup.jsx, packages/bpmn-web/src/routes/labelFilter.ts, packages/bpmn-web/src/routes/api/labels.ts]
     examples: [apps/testSampleApp/processes/Buy Used Car.bpmn]
     tests: [packages/bpmn-server/test/labels.test.mjs, apps/testSampleApp/test/web/labels.test.mjs, apps/testSampleApp/test/ui/labels.test.mjs, apps/testSampleApp/test/web/api-v3-labels.test.mjs, packages/bpmn-server/test/instance-label-hook.test.mjs]
+  - id: workload
+    area: application
+    name: "Workload of a person or a team"
+    what: "GET /api/v3/workload?user= or ?group=: the open user tasks claimed and offered, by due band (overdue, this week, later, no date), the oldest waiting, started and completed a week at a time, a team's by member; counted in tasks (no effort). Who may ask: the application's user manager or delegate (mayViewWorkload), else themselves, a group they are in, administrators. The HR demo's Workload page and its teams' counts."
+    docs: [docs/docs/api-v3.md, docs/design/workload.md]
+    code: [packages/bpmn-web/src/routes/api/workload.ts, packages/bpmn-web/src/routes/api/v3.ts, apps/hrdemo/src/pages/Workload.jsx]
+    tests: [apps/testSampleApp/test/web/workload.test.mjs]
   - id: list-columns
     area: application
     name: "List columns, filters and sorting"

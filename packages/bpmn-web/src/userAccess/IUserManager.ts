@@ -35,6 +35,11 @@ export interface IUserManager {
      * case says (who started it, a task's assignee and candidates).
      */
     listUsers?(): Promise<{ userName: string; userGroups?: string[] }[]> | { userName: string; userGroups?: string[] }[];
+    /**
+     * Whether `asker` may see a person's or a team's workload (GET /api/v3/workload, docs/design/workload.md): true, false,
+     * or nothing to say (then the delegate's mayViewWorkload, then: themselves, a group they are in, administrators).
+     */
+    mayViewWorkload?(asker: { userName: string; userGroups: string[]; tenantId?: string | null }, of: { user?: string; group?: string }): boolean | void | Promise<boolean | void>;
 }
 
 /** A person signed in, as bpmn-web's pages read them (req.user). */
