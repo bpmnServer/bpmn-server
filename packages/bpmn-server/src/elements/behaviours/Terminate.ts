@@ -9,11 +9,10 @@ import { Item } from "../../engine/Item.js";
  */
 class TerminateBehaviour extends Behaviour {
     start(item: Item) { }
-    end(item: Item) {
-
-        item.token.execution.tokens.forEach(tok => {
-            tok.terminate();
-            });
+    async end(item: Item) {
+        // each terminated before the end event's end goes on (Node.end awaits its behaviours)
+        for (const tok of [...item.token.execution.tokens.values()])
+            await tok.terminate();
     }
     describe() {
         return [['','Terminates all active nodes']];

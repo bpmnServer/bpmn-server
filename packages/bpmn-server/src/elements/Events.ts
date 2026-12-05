@@ -49,8 +49,11 @@ class Event extends Node {
         item.token.log('BoundaryEvent(' + item.node.id + ').run: isCancelling .. parentToken: '+item.token.parentToken.id);
         // the activity it interrupts is cancelled (so it does not run on), and when
         const interrupted = item.token.parentToken.currentItem;
+        const wasWaiting = interrupted.status === ITEM_STATUS.wait;
         interrupted.status = ITEM_STATUS.cancelled;
         if (!interrupted.endedAt) interrupted.endedAt = new Date();
+        if (wasWaiting && interrupted.node === item.node.attachedTo)
+            await interrupted.node.interrupted(interrupted);
         /* fix bug #86
         */
         item.status = ITEM_STATUS.end;

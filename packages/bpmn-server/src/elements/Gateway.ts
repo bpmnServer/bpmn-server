@@ -213,11 +213,11 @@ class Gateway extends Node {
                 if (this.type == BPMN_TYPE.ExclusiveGateway) {
 
                     item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: cancel other pendingTokens.length=' + result.pendingTokens.length);
-                    result.pendingTokens.forEach(async t => {
+                    for (const t of [...result.pendingTokens]) {
                         item.token.log("..cancel ending token #" + t.id);
                         t.currentItem.status = ITEM_STATUS.end;
                         await t.terminate();
-                    });
+                    }
                     item.token.decision({
                         seq: item.seq, element: `gateway ${label(this)}`, action: 'continues',
                         why: ['joins its branches (exclusive): the first to arrive goes on',
@@ -309,13 +309,11 @@ class Gateway extends Node {
                 }
             }
             else { // there are still pending tokens need to be cancelled or ended
-                result.waitingTokens.forEach(async t => {
+                for (const t of [...result.waitingTokens]) {
                     item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: ..converging ending token ' + t.id);
-                    item.token.log("..converging ending token #" + t.id);
                     t.currentItem.status = ITEM_STATUS.end;
                     await t.end(true);
-                    //await t.terminate();
-               });
+                }
                return NODE_ACTION.continue;
         }
 
@@ -363,7 +361,7 @@ class EventBasedGateway extends Gateway {
         this.working = true;
         const self = this;
 
-        endingItem.token.execution.tokens.forEach(async function (token) {
+        for (const token of [...endingItem.token.execution.tokens.values()]) {
 
             if (token.status == TOKEN_STATUS.wait && token.currentItem.id != endingItem.id) {
                 if (token.originItem && token.originItem.node.id == self.id)
@@ -378,7 +376,7 @@ class EventBasedGateway extends Gateway {
                     await token.terminate();
                 }
             }
-        });
+        }
         this.working = false;
     }
 }

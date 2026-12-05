@@ -380,6 +380,8 @@ class Node extends Element {
         item.token.log('Node('+this.name+'|'+this.id+').run: item=' + item.id);
         return NODE_ACTION.end;
     }
+    /** Cut short by an interrupting boundary event (Event.terminate): what it started elsewhere is stopped (a call activity's case). */
+    async interrupted(item: Item) { }
     async cancelEBG(item) {
         const ebgItem=item.token.originItem;
         if (ebgItem && ebgItem.node.type===BPMN_TYPE.EventBasedGateway)
@@ -486,10 +488,12 @@ class Node extends Element {
         /**
          * Rule:    boundary events are canceled when owner task status is 'end'
          * */
-        this.behaviours.forEach(async function (b) { await b.end(item); });
+        // in order, each done before the next and before the flow goes on: an output parameter (IOBehaviour.exit) is
+        // in the data before the next step reads it (with an asynchronous script handler, the sandbox, it was not)
+        for (const b of [...this.behaviours.values()]) await b.end(item);
         await this.doEvent(item, EXECUTION_EVENT.node_end, ITEM_STATUS.end, {cancel});
         item.token.log('Node('+this.name+'|'+this.id+').end: setting item status to end itemId=' + item.id + ' itemStatus=' + item.status + ' cancel: '+cancel+' endedat '+item.endedAt);
-        this.behaviours.forEach(async function (b) { await b.exit(item); });
+        for (const b of [...this.behaviours.values()]) await b.exit(item);
         item.token.log('Node(' + this.name + '|' + this.id + ').end: finished');
 
         let result=await this.cancelBoundaryEvents(item);
