@@ -54,10 +54,6 @@ class AppServices {
     projectPath(projectId, partId) {
         return pathOf(projectId, partId || null);
     }
-    /** Hello.bpmn's Greet task: input { name }, the result stored as data.greeting. */
-    async greet({ name }, context) {
-        return `Hello ${name || 'there'}, from ${context.instance?.name ?? context.item?.token?.execution?.name}`;
-    }
     /**
      * Leave Application's Record the leave: HR's system keeps the approved leave and answers its id. Here it is the
      * log; put your HR system's call here. A request it refuses is the BPMN error RecordFailed, which the model catches.

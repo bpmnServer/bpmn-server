@@ -45,20 +45,6 @@
     },
     {
       "kind": "function",
-      "name": "greet",
-      "params": [
-        {
-          "name": "input",
-          "type": "object"
-        }
-      ],
-      "returns": "object",
-      "async": true,
-      "effect": "none",
-      "description": "A greeting for a name"
-    },
-    {
-      "kind": "function",
       "name": "recordLeave",
       "params": [
         {

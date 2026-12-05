@@ -42,6 +42,12 @@ The models (`workflow/processes/`) call the HR API through the connector `hr`, m
 pointed at this server at every start, with the key `HR_SERVICE_KEY`. Assign Employee's assignment shows on the HR
 pages.
 
+## Its models
+
+HR's own: Leave Application, Assign Employee, employee-onboarding, Scope Approval, Deliver Work Package; and the hr
+connector's samples (List Employees, Retrieve Employee, get Employee) and GitHub repository. The generic samples (Hello,
+Buy Used Car, Business Rules) are the sample application's (apps/testSampleApp), not here.
+
 ## HRDemo on a public server, with its developer
 
 As demo.omniworkflow.com runs it: `READ_ONLY=true` (visitors start cases and complete tasks; the models, the settings,
