@@ -9,6 +9,10 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **The Playground's evaluation** (`engine/Playground.ts`, 3.9): `evaluateInPlayground({ expression, language, kind, data |
+  instance, itemId })`: a JavaScript or FEEL expression, or a JavaScript script, on a copy of data given, a case's or one of
+  its items' (the scope chain); its value, what a script would change (not applied), the services it called (not called),
+  the names it could read. JavaScript in the sandbox (QuickJS, a time limit), whatever the server's script handler.
 - **Camunda 8's ad hoc sub-processes** (`elements/Tasks.ts`): one with a job of its own (`zeebe:taskDefinition`, an AI
   agent) runs the job first, its answer the item's output; the elements its answer activates (a Camunda job result's
   `activateElements`, each an id or `{ elementId, variables }`) run, then the job again, until it activates none or says

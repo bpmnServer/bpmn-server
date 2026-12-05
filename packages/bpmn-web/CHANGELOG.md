@@ -9,6 +9,9 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Dashboard › Playground** (`/dashboard/playground`, designers, 3.9): try an expression or a script on data given, or on a
+  case and one of its steps, without changing anything (bpmn-server's `evaluateInPlayground`); the case is read as its page
+  reads it. The case page links to it, for the case and each step. docs/scripting.md.
 - **Settings: the areas on the side of every page, All settings, and settings that are one thing** (`routes/integration.ts`):
   every Settings page lists the areas by group (this environment's each with its settings set of all, *4/12*) with a search;
   **All settings** (`/dashboard/settings/all`, `?q=`) shows every .env setting under its area, with filters (All, Set in .env,

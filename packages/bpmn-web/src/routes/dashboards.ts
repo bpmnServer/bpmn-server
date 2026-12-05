@@ -11,7 +11,7 @@ import FS from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, saveContractItemSyncTo, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, rulePolicyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting, outboxCounts, listOutbox, listInbox, retryOutbox, discardOutbox, retryInbox } from '../index.js';
+import { evaluateInPlayground, SecureUser, ROLE_PERMISSIONS, BPMNAPI, contractProblems, verifyModel, dateDiff, labelItems, roleNames, saveRoleNames, roleUses, renameRole, roleNameProblem, readAppContract, saveContractApi, saveContractRoles, saveContractModels, saveContractTests, saveContractItemSyncTo, modelNeeds, featureScenarios, APP_CONTRACT_FILE, policyNames, rulePolicyNames, SecurityPolicy, DEFAULT_SECURITY_POLICY, notificationPolicyNames, findNotifications, connectorsTesting, outboxCounts, listOutbox, listInbox, retryOutbox, discardOutbox, retryInbox } from '../index.js';
 import { Common } from './common.js';
 import { runProcess } from './runErrors.js';
 import { pageApi } from './api/pageClient.js';
@@ -902,6 +902,44 @@ export class Dashboards extends Common {
                 return back(res, 'Nothing restarts this process when it stops (Docker, pm2, systemd, or RESTART_ON_EXIT=true), so it was not stopped.');
             res.send(`<p>Restarting (${by} starts the server again). <a href="/dashboard/admin">Back to the dashboard</a> in a few seconds.</p>`);
             setTimeout(() => process.kill(process.pid, 'SIGTERM'), 500);
+        }));
+
+        // ---- the Playground (designers, 3.9): an expression or a script on a copy of some data, a case's or an
+        // item's; nothing applied (bpmn-server engine/Playground.ts). A case is read as its page reads it: only one
+        // the person may see fully, its data as the policy lets them read it.
+        const playgroundCase = async (req, id: string) => {
+            const page: any = await (await pageApi(req, server)).instancePage(id);
+            if (!page?.instance) throw Object.assign(new Error(`case ${id}: you may not read its data`), { status: 403 });
+            return page.instance;
+        };
+        router.get('/playground', this.isDesigner, handler(async (req, res) => {
+            const instanceId = typeof req.query.instance === 'string' ? req.query.instance : '';
+            let instance = null, error = null;
+            if (instanceId) {
+                try { instance = await playgroundCase(req, instanceId); }
+                catch (exc) { error = exc.message; }
+            }
+            const items = (instance?.items ?? []).filter(i => !/SequenceFlow$/.test(i.type))
+                .map(i => ({ id: i.id, label: `${i.name || i.elementId} · ${String(i.type).replace('bpmn:', '')} · ${i.status}${i.itemKey ? ' · ' + i.itemKey : ''}` }));
+            render(req, res, 'playground', {
+                title: 'Playground', instanceId, instance: instance && { id: instance.id, name: instance.name, status: instance.status, data: instance.data },
+                items, itemId: typeof req.query.item === 'string' ? req.query.item : '', error,
+                expression: typeof req.query.expression === 'string' ? req.query.expression : '',
+            });
+        }));
+        router.post('/playground', this.isDesigner, handler(async (req, res) => {
+            const { expression, language, kind, data, instanceId, itemId } = req.body ?? {};
+            if (typeof expression !== 'string' || !expression.trim())
+                return res.status(400).json({ ok: false, error: 'Write an expression or a script.' });
+            try {
+                const instance = instanceId ? await playgroundCase(req, String(instanceId)) : undefined;
+                const given = instance ? undefined : typeof data === 'string' ? (data.trim() ? JSON.parse(data) : {}) : data ?? {};
+                res.json(await evaluateInPlayground({ expression, language: language === 'feel' ? 'feel' : 'javascript', kind: kind === 'script' ? 'script' : 'expression',
+                    data: given, instance, itemId: itemId || undefined }));
+            }
+            catch (exc) {
+                res.status(exc?.status ?? 400).json({ ok: false, error: exc instanceof SyntaxError ? `The data is not JSON: ${exc.message}` : exc.message });
+            }
         }));
 
         // ---- the model catalog (designers) ------------------------------------------------------------------

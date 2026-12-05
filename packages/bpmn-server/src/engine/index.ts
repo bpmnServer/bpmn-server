@@ -8,6 +8,7 @@ export * from './Model.js';
 export * from './ScriptHandler.js';
 export * from './SandboxScriptHandler.js';
 export * from './DataHandler.js';
+export * from './Playground.js';
 export * from './TestStubs.js';
 export * from './DataPaths.js';
 export * from './Documentation.js';

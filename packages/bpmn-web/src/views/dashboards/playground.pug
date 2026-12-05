@@ -1,0 +1,63 @@
+extends layout
+
+block intro
+	p.dash-intro
+		| Try an expression or a script: on data you give, or on a case and one of its steps.
+		| It runs on a copy: the case is never changed, nothing is saved, a service it calls is not called.
+
+block dash
+	style.
+		.pg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+		.pg textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+		.pg .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+		.pg pre.pg-out { background: #16212c; color: #d6e4f0; border-radius: 8px; padding: 10px; white-space: pre-wrap; min-height: 70px; margin: 0; }
+		.pg table { width: 100%; } .pg td, .pg th { padding: 4px 6px; border-bottom: 1px solid #eef2f6; text-align: left; vertical-align: top; }
+		.pg code.pg-name { cursor: pointer; } .pg .pg-names { line-height: 1.9; }
+		@media (max-width: 900px) { .pg { grid-template-columns: 1fr; } }
+	.pg
+		section.dash-card
+			h2 Where
+			form#pg-where(method='get', action='/dashboard/playground')
+				.row
+					label
+						input(type='radio', name='where', value='data', checked=!instanceId)
+						|  Data I give
+					label
+						input(type='radio', name='where', value='case', checked=!!instanceId)
+						|  A case
+					input#pg-instance(name='instance', placeholder='Case id', value=instanceId, size=26)
+					button.btn.btn-default(type='submit') Read it
+			if error
+				p.dash-message= error
+			if instance
+				p.dash-muted #{instance.name} · #{instance.status} · #[a(href=`/instanceDetails?id=${instance.id}`) its page]
+				label(for='pg-item') Step (its scope's names, and those above it)
+				select#pg-item.form-control
+					option(value='') The case's data
+					each it in items
+						option(value=it.id, selected=it.id === itemId)= it.label
+				h3.dash-muted Its data (a copy)
+				pre.pg-out#pg-casedata= JSON.stringify(instance.data, null, 2)
+			else
+				label(for='pg-data') Data (JSON)
+				textarea#pg-data(rows=10)= '{\n  "employee": "Priya Shah",\n  "days": 8,\n  "eligible": true\n}'
+		section.dash-card
+			h2 Expression or script
+			.row
+				select#pg-language.form-control(style='width:auto', aria-label='Language')
+					option(value='javascript') JavaScript
+					option(value='feel') FEEL
+				select#pg-kind.form-control(style='width:auto', aria-label='Kind')
+					option(value='expression') An expression: its value
+					option(value='script') A script: what it would change
+			textarea#pg-expression(rows=5, placeholder="data.days > 5 ? 'HR' : 'manager'")= expression || "data.days > 5 ? 'HR' : 'manager'"
+			.row
+				button.btn.btn-primary#pg-run(type='button') Evaluate
+				span.dash-muted Ctrl+Enter
+			pre.pg-out#pg-out The result appears here.
+			#pg-changes
+			p.dash-muted.pg-names#pg-names
+			p.dash-muted
+				| FEEL: #[code days > 5 and eligible] · a script: #[code data.days = data.days + 1; data.note = 'checked']
+	input#pg-instance-id(type='hidden', value=instance ? instance.id : '')
+	script(src=asset('/javascripts/playground.js'))

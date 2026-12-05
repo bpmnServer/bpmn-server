@@ -663,6 +663,13 @@ features:
     docs: [docs/docs/testing.md, docs/docs/tutorial/tutorial-testing.md]
     code: [packages/bpmn-web/src/testing/gherkin.ts, packages/bpmn-web/src/testing/featureFiles.ts, packages/bpmn-web/src/testing/scenarios.ts, packages/bpmn-server/src/engine/TestStubs.ts]
     tests: [apps/testSampleApp/test/web/gherkin.test.mjs, apps/testSampleApp/test/web/gherkin-sandbox.test.mjs, apps/testSampleApp/test/web/feature-files.test.mjs]
+  - id: playground
+    area: pages
+    name: "Playground: try an expression or a script"
+    what: "Dashboard › Playground (designers): a JavaScript or FEEL expression, or a JavaScript script, on data given or on a case and one of its steps (its scope and those above it), as the case page reads it; the value, what a script would change (not applied), the services it called (not called), the names it could read. On a copy, in the sandbox; nothing saved. The case page links to it."
+    docs: [docs/docs/scripting.md]
+    code: [packages/bpmn-server/src/engine/Playground.ts, packages/bpmn-web/src/routes/dashboards.ts, packages/bpmn-web/src/views/dashboards/playground.pug, packages/bpmn-web/public/javascripts/playground.js]
+    tests: [packages/bpmn-server/test/playground.test.mjs, apps/testSampleApp/test/web/playground.test.mjs]
   - id: correlation-id
     area: api
     name: "Correlation id of a request"
