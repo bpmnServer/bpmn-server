@@ -4,6 +4,7 @@
   "account": "/hr/account",
   "signOut": "/logout",
   "classic": false,
+  "scope": { "label": "Project", "source": "/api/hr/scopes", "from": ["projectId", "partId"] },
   "sections": [
     { "title": "People", "pages": [
       { "label": "Dashboard", "to": "/hr/" },
@@ -13,10 +14,10 @@
     { "title": "Projects", "pages": [
       { "label": "Projects", "to": "/hr/projects" },
       { "label": "Clients", "to": "/hr/clients" },
-      { "label": "Assignments", "to": "/hr/assignments" },
-      { "label": "Workload", "to": "/hr/workload", "groups": ["Manager", "HR"] }
+      { "label": "Assignments", "to": "/hr/assignments" }
     ] },
-    { "title": "Insight", "pages": [
+    { "title": "Work", "pages": [
+      { "label": "Workload", "to": "/hr/workload", "groups": ["Manager", "HR"] },
       { "label": "Analytics", "to": "/hr/analytics", "groups": ["Manager", "HR"] }
     ] },
     { "title": "HR Administration", "pages": [

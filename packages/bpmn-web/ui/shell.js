@@ -17,12 +17,19 @@ const framed = (to, label, needs) => [`#frame?${new URLSearchParams({ to, title:
  */
 const nav = shell => {
   const classic = shell?.classic !== false;
-  return [
-    ...(shell?.sections ?? []).map(s => [s.title, s.pages.map(p => framed(p.to, p.label))]),
+  const owf = [
     ['Work', [framed('/ui/tasks/', 'Tasks'), ['#cases', 'Cases', 'cases'], ...(classic ? [framed('/dashboard/performance', 'Analytics')] : [])]],
     ['Design', [['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing', 'design'], ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing', 'design']]],
     ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], ...(classic ? [framed('/dashboard/settings', 'Settings')] : [])]],
   ];
+  // an application's section named as one of OWF's (Work, Design, Operations) adds its pages there, after OWF's
+  const own = [];
+  for (const s of shell?.sections ?? []) {
+    const pages = s.pages.map(p => framed(p.to, p.label));
+    const into = owf.find(([title]) => title.toLowerCase() === String(s.title).toLowerCase());
+    if (into) into[1].push(...pages); else own.push([s.title, pages]);
+  }
+  return [...own, ...owf];
 };
 const more = shell => shell?.classic === false ? [] : [framed('/dashboard/catalog', 'Model catalog', 'design'),
   framed('/dashboard/notifications', 'Notifications'), ['/?owf', "Today's Workbench"]];

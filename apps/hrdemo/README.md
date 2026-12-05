@@ -46,8 +46,10 @@ pages.
 
 http://localhost:3100/ui/ (after signing in): the HR pages and OWF's new ones in one menu, the HR pages without their
 own sidebar; only the new pages (`ui-shell.json`: `classic: false`). People (Dashboard, Employees, Reviews), Projects
-(Projects, Clients, Assignments, Workload), Insight (Analytics), then OWF's Work (the new Tasks, Cases), Design (the
+(Projects, Clients, Assignments), then Work (OWF's new Tasks and Cases, and HR's Workload and Analytics), Design (the
 Workbench, Testing: designers) and Operations (Administration: administrators). Edit `ui-shell.json` to change it.
+The Task List there is by project too (`scope`: from each case's `projectId` and `partId`, the tree from
+`/api/hr/scopes`): a *Project work* queue, a Project filter (the breakdown as a tree), a Project column, *By part*.
 
 ## Project work
 

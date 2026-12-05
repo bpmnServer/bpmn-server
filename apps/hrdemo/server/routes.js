@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { employees, departments, clients, projects, assignments, reviews } from './data.js';
-import { projectWork, responsibleFor, teamList } from './projectWork.js';
+import { projectWork, responsibleFor, teamList, scopes } from './projectWork.js';
 
 const openapi = JSON.parse(fs.readFileSync(new URL('./openapi.json', import.meta.url), 'utf8'));
 
@@ -192,6 +192,8 @@ export function hrRoutes(app) {
     res.json(found ?? { kind: null });
   });
   app.get('/api/hr/teams', (req, res) => res.json(teamList()));
+  // where work belongs, for OWF's Task List (ui-shell.json's scope)
+  app.get('/api/hr/scopes', (req, res) => res.json({ scopes: scopes() }));
   app.get('/api/hr/projects/:id', (req, res) => {
     const proj = projects.find(p => p.projectId === req.params.id);
     if (!proj) return res.status(404).json({ error: 'Not found' });

@@ -2,7 +2,7 @@
 // person is the task's assignee, a team or a group is offered it; team members have the team's workflow group.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { responsibleFor, projectWork, pathOf, teamGroupsOf, teamList } from './projectWork.js';
+import { responsibleFor, projectWork, pathOf, teamGroupsOf, teamList, scopes } from './projectWork.js';
 
 test('set on the part: it, not the one above', () => {
   const r = responsibleFor('PRJ-001', 'web-front-end', 'Delivery Team');
@@ -36,4 +36,14 @@ test('the breakdown, with who is responsible for each role on each part; a part\
   assert.equal(pathOf('PRJ-001', 'web-front-end'), 'Core Banking Platform Modernization › Build › Web front end');
   assert.deepEqual(teamGroupsOf('EMP-013'), ['team:web', 'team:data']);
   assert.ok(teamList().find(t => t.teamId === 'web').responsibleFor.some(r => r.role === 'Delivery Team'));
+});
+
+test("the scopes, for OWF's Task List: each project and its parts, a tree by id", () => {
+  const list = scopes();
+  const web = list.find(s => s.id === 'PRJ-001/web-front-end');
+  assert.equal(web.path, 'Core Banking Platform Modernization › Build › Web front end');
+  assert.equal(web.parentId, 'PRJ-001/build');
+  assert.equal(list.find(s => s.id === 'PRJ-001/build').parentId, 'PRJ-001/');
+  assert.equal(list.find(s => s.id === 'PRJ-001/').depth, 0);
+  assert.ok(list.some(s => s.id === 'PRJ-006/'), 'a project with no breakdown is a scope too');
 });

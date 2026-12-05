@@ -123,6 +123,26 @@ export function pathOf(projectId, partId) {
   return [project.name, ...chain.filter(Boolean).reverse().map(id => parts.find(p => p.projectId === projectId && p.partId === id).name)].join(' › ');
 }
 
+/**
+ * Where work belongs, for OWF's Task List (ui-shell.json's scope: from projectId and partId): every project and its parts,
+ * as a tree; each id `<projectId>/<partId>` (the project itself: `<projectId>/`), its path, depth and the one above it.
+ */
+export function scopes() {
+  const list = [];
+  for (const project of projects) {
+    list.push({ id: `${project.projectId}/`, path: project.name, depth: 0, parentId: null });
+    const walk = (parentId, depth) => {
+      for (const part of parts.filter(p => p.projectId === project.projectId && p.parentId === parentId)) {
+        list.push({ id: `${project.projectId}/${part.partId}`, path: pathOf(project.projectId, part.partId), depth,
+          parentId: `${project.projectId}/${parentId ?? ''}` });
+        walk(part.partId, depth + 1);
+      }
+    };
+    walk(null, 1);
+  }
+  return list;
+}
+
 /** The workflow groups an employee has by their teams: `team:<teamId>` for each team they are a member of. */
 export function teamGroupsOf(employeeId) {
   return teams.filter(t => t.memberIds.includes(employeeId)).map(t => `team:${t.teamId}`);

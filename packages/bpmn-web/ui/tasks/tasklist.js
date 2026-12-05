@@ -684,7 +684,7 @@ const BOARD = {
   },
   target: {
     name: 'Target',
-    lanes: xs => [...new Set(xs.map(t => t.target?.path ?? ''))].sort().map(p => ({ id: p, name: p || 'No target', test: t => (t.target?.path ?? '') === p })),
+    lanes: xs => [...new Set(xs.map(t => t.target?.path ?? ''))].sort().map(p => ({ id: p, name: p || `No ${(S.scoped?.label ?? 'target').toLowerCase()}`, test: t => (t.target?.path ?? '') === p })),
     drop: () => 'A task\'s target is its case\'s: start work on another node from the Project page.',
   },
   who: {
@@ -1985,8 +1985,8 @@ function mergeProjectWork() {
 }
 /** A view gets the Target column once, after its Case column, when there is project work (a view that drops it keeps it off). */
 function withTargetColumn(v) {
-  if (PW && v.id === 'default' && !v.filtersLeft) { if ((v.top || []).includes('filters')) { v.top = v.top.filter(x => x !== 'filters'); v.layout.unshift(['filters']); } v.filtersLeft = true; }
-  if (PW && !v.hasTarget) { if (!v.columns.includes('target')) v.columns.splice(Math.max(1, v.columns.indexOf('case') + 1), 0, 'target'); v.hasTarget = true; }
+  if ((PW || S.scoped) && v.id === 'default' && !v.filtersLeft) { if ((v.top || []).includes('filters')) { v.top = v.top.filter(x => x !== 'filters'); v.layout.unshift(['filters']); } v.filtersLeft = true; }
+  if ((PW || S.scoped) && !v.hasTarget) { if (!v.columns.includes('target')) v.columns.splice(Math.max(1, v.columns.indexOf('case') + 1), 0, 'target'); v.hasTarget = true; }
   return v;
 }
 /** Who the list is for: a person of the project (their groups); Dana Lee, the sample's own user, as she is. */
@@ -2011,6 +2011,31 @@ function pwSync() {
 // the Project page, in another tab, started work: it shows here when this page is looked at again
 addEventListener('storage', async e => { if (PW && e.key === 'owf-project-work-v1') { PWst = await PW.load(); mergeProjectWork(); render(); } });
 
+/**
+ * Where work belongs, on a server whose application says (ui-shell.json's scope: a project and its parts): its tree of
+ * scopes, read from the application with the person's session ({ id, path, depth, parentId }), each task's target from its
+ * scopeKey (its case's data). Then the Project queue, filter, column and grouping are this tree's.
+ */
+async function loadScope() {
+  const scope = S.data?.scope;
+  if (!scope || PW) return;
+  let tree = null;
+  try { const r = await fetch(scope.source, { credentials: 'same-origin', headers: { accept: 'application/json' } }); if (r.ok) tree = await r.json(); } catch { }
+  const scopes = Array.isArray(tree) ? tree : tree?.scopes;
+  if (!Array.isArray(scopes) || !scopes.length) return;
+  const byId = new Map(scopes.map(s => [s.id, s]));
+  const ancestry = id => { const ids = []; for (let s = byId.get(id); s; s = s.parentId ? byId.get(s.parentId) : null) ids.push(s.id); return ids; };
+  S.pwTargets = scopes.map(s => ({ id: s.id, path: s.path, depth: s.depth ?? 0 }));
+  applyScope(byId, ancestry);
+  S.scoped = { label: scope.label || 'Scope', byId, ancestry };
+  COLUMNS.target.name = S.scoped.label;
+  BOARD.target.name = S.scoped.label;
+  const q = QUEUES.find(x => x.key === 'project'); if (q) q.label = `${S.scoped.label} work`;
+}
+function applyScope(byId, ancestry) {
+  for (const t of S.data.tasks) if (t.scopeKey && byId.has(t.scopeKey)) t.target = { id: t.scopeKey, path: byId.get(t.scopeKey).path, ids: ancestry(t.scopeKey) };
+}
+
 // ---------- the server (OWF): what is done here sent to it, then its tasks read again ----------
 
 let seen = new Map();
@@ -2028,6 +2053,7 @@ async function send(path, body) {
 async function reload() {
   const d = await (await fetch(`${DATA}/tasklist.json`, { cache: 'no-store' })).json();
   Object.assign(S.data, { tasks: d.tasks, cases: d.cases, starts: d.starts, processes: d.processes, now: d.now });
+  if (S.scoped) applyScope(S.scoped.byId, S.scoped.ancestry);
   timelines.clear();
   snapshot();
   if (!S.data.tasks.some(t => t.id === S.sel)) S.sel = list()[0]?.id ?? null;
@@ -2152,6 +2178,7 @@ async function load() {
   S.data = await res.json();
   snapshot();
   await loadProjectWork();
+  await loadScope();
   S.collab = new Collaboration(S.data.collaboration, S.data.directory, stamp);
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORE)); } catch { }

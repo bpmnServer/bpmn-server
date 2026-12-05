@@ -96,8 +96,12 @@ export class Ui extends Common {
                 .map((s: any) => ({ title: String(s.title ?? ''), pages: (Array.isArray(s.pages) ? s.pages : []).filter(shown).map((p: any) => ({ label: p.label, to: p.to })) }))
                 .filter((s: any) => s.pages.length);
             const path_ = (v: any) => typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : null;
+            // where work belongs (a project and its part): the application's tree of scopes (`source`, read by the page with
+            // the person's session), and the case data fields that place a task in it (`from`: their values, joined by /)
+            const scope = config.scope && path_(config.scope.source) && Array.isArray(config.scope.from) && config.scope.from.every((f: any) => typeof f === 'string')
+                ? { label: typeof config.scope.label === 'string' ? config.scope.label : 'Scope', source: path_(config.scope.source), from: config.scope.from } : null;
             return { brand: typeof config.brand === 'string' ? config.brand : null, home: path_(config.home), account: path_(config.account), signOut: path_(config.signOut),
-                classic: config.classic !== false, sections };
+                classic: config.classic !== false, sections, ...(scope ? { scope } : {}) };
         };
         router.get('/data/me', (req: any, res) => res.json({
             userName: req.user?.userName, groups: req.user?.userGroups ?? [], may: may(req), version: VERSION,
@@ -302,15 +306,23 @@ export class Ui extends Common {
             const waiting: any[] = await api.waiting(200);
             const completed: any[] = await api.completed(50).catch(() => []);
             const tasks = [], cases: Record<string, any> = {}, processes: Record<string, any> = {};
+            // the application's scope (ui-shell.json): each task's key in it, from its case's data
+            const scope = shellOf(req)?.scope ?? null;
+            const scopeKeyOf = (data: any) => {
+                if (!scope || !data) return null;
+                const values = scope.from.map((f: string) => data[f] == null ? '' : String(data[f]));
+                return values[0] ? values.join('/') : null;
+            };
             for (const t of waiting) {
                 const page = await api.taskPage(t.id).catch(() => null);
                 if (page?.instance && !cases[t.instanceId]) cases[t.instanceId] = caseOf(page.instance);
+                const scopeKey = scopeKeyOf(page?.instance?.data);
                 processes[t.processName] ??= { doc: { about: '', elements: {} } };
                 tasks.push({ id: t.id, instanceId: t.instanceId, processName: t.processName, elementId: t.elementId, name: t.name || t.elementId, status: 'wait',
                     ownLabel: t.name || t.elementId, caseLabel: `${t.processName} · ${String(t.instanceId).slice(0, 8)}`,
                     assignee: t.assignee ?? null, candidateGroups: t.candidateGroups ?? [], candidateUsers: t.candidateUsers ?? [],
                     startedAt: t.startedAt, dueDate: t.dueDate ?? null, priority: t.priority ?? 'Normal',
-                    instructions: page?.instructions ?? '', form: { fields: (page?.fields ?? []).map(asField) } });
+                    instructions: page?.instructions ?? '', form: { fields: (page?.fields ?? []).map(asField) }, ...(scopeKey ? { scopeKey } : {}) });
             }
             for (const t of completed) {
                 processes[t.processName] ??= { doc: { about: '', elements: {} } };
@@ -333,6 +345,7 @@ export class Ui extends Common {
                 views: (sample.views ?? []).filter((v: any) => v.id === 'default'),
                 directory: { people, groups: [...new Set(people.flatMap(p => p.groups))], teams: [] },
                 collaboration: { relations: [], comments: [], attachments: [] }, sharedViews: [], watches: {}, starts,
+                ...(scope ? { scope: { label: scope.label, source: scope.source } } : {}),
             });
         }));
         const answer = (fn) => handler(async (req: any, res) => {
