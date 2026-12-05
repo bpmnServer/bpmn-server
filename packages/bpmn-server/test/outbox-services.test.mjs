@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { OUTBOX_STATUS } from '../dist/index.js';
+import { OUTBOX_STATUS, runWithCorrelation, correlationFrom, currentCorrelation } from '../dist/index.js';
 import { makeServer, definitionsFolder } from './helpers.mjs';
 
 const MODEL = `<?xml version="1.0" encoding="UTF-8"?>
@@ -61,5 +61,30 @@ test('a service that fails sends nothing it added: its step is `error`, the outb
   assert.deepEqual(instance.outbox ?? [], [], 'not kept');
   await server.outbox.pass();
   assert.equal(sent.length, 0, 'never sent');
+  await server.shutdown();
+});
+
+test('what a service sends carries the request it was made in: delivered later by the pass, under the same trace', async () => {
+  const { server } = await setUp(async (input, context) => { context.outbox.add('courier.notify', { parcel: context.data.parcel }); return {}; });
+  let refuse = true;
+  const seen = [];
+  server.registrations.addOutboxHandler('courier.notify', async () => {
+    seen.push(currentCorrelation()?.id ?? null);
+    if (refuse) throw new Error('the courier is down');
+  });
+  const request = correlationFrom({ 'x-correlation-id': 'req-42' });
+  const { id } = await runWithCorrelation(request, () => server.engine.start('Ship', { parcel: 'P-3' }));
+  const [instance] = [await server.dataStore.findInstance({ id }, 'full')];
+  assert.equal(instance.outbox[0].correlation.id, 'req-42', 'kept with the entry');
+  let [status] = await server.dataStore.db.find('bpmn_test', OUTBOX_STATUS, { instanceId: id });
+  assert.equal(status.status, 'failed');
+  assert.equal(status.correlationId, 'req-42', 'its status names the request');
+  // later, by the pass: no request of its own, the entry's
+  refuse = false;
+  await server.dataStore.db.update('bpmn_test', OUTBOX_STATUS, { key: status.key }, { $set: { nextAt: new Date(0).toISOString() } });
+  await server.outbox.pass();
+  [status] = await server.dataStore.db.find('bpmn_test', OUTBOX_STATUS, { instanceId: id });
+  assert.equal(status.status, 'sent');
+  assert.deepEqual(seen, ['req-42', 'req-42'], 'both attempts under the request it was made in');
   await server.shutdown();
 });

@@ -12,6 +12,7 @@
  */
 import crypto from 'node:crypto';
 import type { IOutboxEntry } from '../interfaces/DataObjects.js';
+import { currentCorrelation, runWithCorrelation } from '../common/correlation.js';
 
 /** How an entry went, by its key: sending (held for its lease), sent, failed (tried again at nextAt), dead (given up), superseded. */
 export type OutboxStatus = 'sending' | 'sent' | 'failed' | 'dead' | 'superseded';
@@ -25,6 +26,8 @@ export interface IOutboxStatus {
     lastError?: string | null;
     sentAt?: string;
     updatedAt: string;
+    /** the request the entry was made in (its correlation id): to find it in the logs */
+    correlationId?: string;
 }
 export const OUTBOX_STATUS = 'wf_outbox_status';
 
@@ -48,7 +51,9 @@ export const LEASE_MS = 5 * 60_000;
 
 /** An entry as kept in an instance's outbox: its key (made unless given: unique), kind, data, when, the item that made it. */
 export function outboxEntry(e: { kind: string; data: any; key?: string; itemId?: string }): IOutboxEntry {
-    return { key: e.key ?? `${e.kind}:${crypto.randomUUID()}`, kind: e.kind, data: e.data ?? {}, at: new Date().toISOString(), ...(e.itemId ? { itemId: e.itemId } : {}) };
+    const correlation = currentCorrelation();
+    return { key: e.key ?? `${e.kind}:${crypto.randomUUID()}`, kind: e.kind, data: e.data ?? {}, at: new Date().toISOString(), ...(e.itemId ? { itemId: e.itemId } : {}),
+        ...(correlation ? { correlation: { id: correlation.id, traceId: correlation.traceId } } : {}) };
 }
 
 /**
@@ -121,7 +126,8 @@ export class Outbox {
         if (known && Date.parse(known.nextAt) > now.getTime()) return 'held';
         // the claim: written when nothing is, or taken over from the status it was seen in (another delivery took it: held)
         const attempts = (known?.attempts ?? 0) + 1;
-        const claim: IOutboxStatus = { key: entry.key, instanceId, kind: entry.kind, status: 'sending', attempts, nextAt: new Date(now.getTime() + LEASE_MS).toISOString(), updatedAt: now.toISOString() };
+        const claim: IOutboxStatus = { key: entry.key, instanceId, kind: entry.kind, status: 'sending', attempts, nextAt: new Date(now.getTime() + LEASE_MS).toISOString(), updatedAt: now.toISOString(),
+            ...(entry.correlation ? { correlationId: entry.correlation.id } : {}) };
         if (!known) {
             try { await store.insert(db, OUTBOX_STATUS, [claim]); }
             catch { return 'held'; }
@@ -129,7 +135,11 @@ export class Outbox {
         else if (!(await store.update(db, OUTBOX_STATUS, { key: entry.key, status: known.status, nextAt: known.nextAt }, { $set: claim }))) return 'held';
         const keep = (set: Partial<IOutboxStatus>) => store.update(db, OUTBOX_STATUS, { key: entry.key }, { $set: { ...set, updatedAt: new Date().toISOString() } });
         try {
-            const result = await handler(entry, { server: this.server, instanceId, attempts });
+            // under the request it was made in (a later pass has none of its own): what the handler sends on carries its trace
+            const call = () => handler(entry, { server: this.server, instanceId, attempts });
+            const result = entry.correlation && !currentCorrelation()
+                ? await runWithCorrelation({ id: entry.correlation.id, traceId: entry.correlation.traceId, spanId: crypto.randomBytes(8).toString('hex'), from: 'header' }, call)
+                : await call();
             const status: OutboxStatus = result === 'superseded' ? 'superseded' : 'sent';
             await keep({ status, sentAt: new Date().toISOString(), lastError: null });
             this.counters[status === 'sent' ? 'delivered' : 'superseded']++;

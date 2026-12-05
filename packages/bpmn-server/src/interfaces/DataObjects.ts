@@ -71,6 +71,12 @@ interface IOutboxEntry {
     /** when it was made */
     at: string;
     itemId?: string;
+    /**
+     * the request it was made in (3.9): its correlation id and trace id, so its delivery, now or by a later pass, carries the
+     * same trace on (`traceparent`, `X-Correlation-Id`) and the receiver's logs find the request that caused it. For finding,
+     * never for deduplication (`key` is that)
+     */
+    correlation?: { id: string; traceId: string };
 }
 
 /** An instance's own settings, given to engine.start (options.flags) and saved with it; unset, the data store's apply. */
