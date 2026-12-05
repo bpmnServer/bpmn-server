@@ -105,3 +105,12 @@ test('Administration: administrators only; the running system, and its acts', as
   const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/admin.json'), 'utf8'));
   assert.deepEqual(Object.keys(sample).filter(k => k !== 'about').sort(), Object.keys(data).sort(), 'the sample has the shape');
 });
+
+test('today\'s pages framed in the shell: served without their menu bar', async () => {
+  assert.equal((await designer.get('/ui/pages/frame.js')).status, 200);
+  const alone = await designer.get('/dashboard/settings');
+  assert.match(alone.text, /class="navbar/, 'by itself: its menu bar');
+  const framed = await designer.get('/dashboard/settings', { headers: { 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-origin' } });
+  assert.equal(framed.status, 200, why(framed));
+  assert.doesNotMatch(framed.text, /class="navbar/, 'framed by this site: none');
+});

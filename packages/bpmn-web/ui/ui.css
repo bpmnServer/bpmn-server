@@ -84,3 +84,5 @@ button.chip { border: 0; cursor: pointer; }
 .toast[hidden] { display: none; }
 .btn[disabled] { opacity: .6; cursor: default; }
 .panel .tabs { display: flex; align-items: center; }
+iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); border: 0; background: #fff; }
+.head.slim { padding: 6px 20px; } .head.slim .btn { padding: 2px 10px; font-size: 12px; }

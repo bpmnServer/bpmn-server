@@ -4,14 +4,19 @@
 import { esc, load, fixtureMode } from './lib.js';
 import * as workbench from './pages/workbench.js';
 import * as admin from './pages/admin.js';
+import * as frame from './pages/frame.js';
 
-const PAGES = { workbench, admin };
+const PAGES = { workbench, admin, frame };
+/** A place still on today's page: shown framed in the shell (pages/frame.js). */
+const within = (to, base) => base === '/' || base === '/dashboard' ? to === base : to === base || to.startsWith(base + '/');
+const framed = (to, label, needs) => [`#frame?${new URLSearchParams({ to, title: label })}`, label, 'frame', p => within((p.to ?? '').split(/[?#]/)[0], to.split(/[?#]/)[0]), needs];
 const NAV = [
-  ['Design', [['#workbench', 'Design Workbench', 'workbench', v => v !== 'testing'], ['#workbench?view=testing', 'Testing', 'workbench', v => v === 'testing']]],
-  ['Work', [['/dashboard', 'Tasks'], ['/#instances', 'Cases'], ['/dashboard/performance', 'Performance']]],
-  ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], ['/dashboard/settings', 'Settings']]],
+  ['Design', [['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing'], ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing']]],
+  ['Work', [framed('/dashboard', 'Tasks'), framed('/?owf#instances', 'Cases'), framed('/dashboard/performance', 'Performance')]],
+  ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], framed('/dashboard/settings', 'Settings')]],
 ];
-const MORE = [['/dashboard/playground', 'Playground', 'design'], ['/dashboard/catalog', 'Model catalog', 'design'], ['/dashboard/notifications', 'Notifications'], ['/', 'Today\'s Workbench']];
+const MORE = [framed('/dashboard/playground', 'Playground', 'design'), framed('/dashboard/catalog', 'Model catalog', 'design'),
+  framed('/dashboard/notifications', 'Notifications'), ['/?owf', "Today's Workbench"]];
 
 const app = document.getElementById('app');
 let me = { may: {} };
@@ -30,10 +35,10 @@ async function render() {
   const { name, params } = route();
   const page = PAGES[name];
   const link = ([href, label, pageName, active, needs]) => needs && !me.may?.[needs] ? '' :
-    `<a href="${href}" class="${pageName === name && (!active || active(params.view)) ? 'on' : ''}">${esc(label)}${href.startsWith('#') ? '' : ' <span class="ext">↗</span>'}</a>`;
+    `<a href="${href}" class="${pageName === name && (!active || active(params)) ? 'on' : ''}">${esc(label)}${href.startsWith('#') ? '' : ' <span class="ext">↗</span>'}</a>`;
   app.innerHTML = `<div class="shell"><nav class="nav"><div class="brand">OWF<span>${esc(me.version ?? '')}${fixtureMode ? ' · sample data' : ''}</span></div>
       ${NAV.map(([env, items]) => `<h4>${env}</h4>${items.map(link).join('')}`).join('')}
-      <div class="aside">${MORE.map(([href, label, needs]) => link([href, label, null, null, needs])).join('')}
+      <div class="aside">${MORE.map(link).join('')}
         <div class="who">${esc(me.userName ?? '')}${me.environment ? ` · ${esc(me.environment)}` : ''}</div></div></nav>
     <div class="main" id="main"><div class="body muted">Loading…</div></div></div>`;
   try { await page.render(document.getElementById('main'), params); }

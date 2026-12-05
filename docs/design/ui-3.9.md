@@ -44,6 +44,14 @@ status, the steps that failed (run again), those left started (invoke again), th
 discard), the instance locks (release), the users and connectors; logs, the console and restarting stay on today's page.
 `GET /ui/data/admin`, `POST /ui/data/admin/action`, `fixtures/admin.json`.
 
+## Today's pages in the shell
+
+**Settings** and the places not rebuilt yet (Tasks, Cases, Performance, the Playground, the model catalog, notifications)
+open **framed in the shell** (`#frame?to=/dashboard/settings`, `pages/frame.js`): a page of this server framed by it draws
+no menu bar of its own (userAccess/pages.ts), so the shell's menu stays; where it goes inside is kept in the address,
+and *Open by itself* leaves the shell. Only this server's paths are framed. A place is rebuilt in the shell when it
+needs to be; until then it is today's page.
+
 ## Not yet
 
 The old-style policies (assignment, security, notification decision tables) are not in the tree; connectors and the
