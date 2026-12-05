@@ -70,3 +70,20 @@ test('on a case and its step: read as its page reads it; the case is not changed
   assert.ok(missing.status >= 400, 'no such case');
   assert.match((await designer.get(`/instanceDetails?id=${run.id}`)).text, new RegExp(`/dashboard/playground\\?instance=${run.id}`));
 });
+
+test("a case's record: its save points (each step's data), its outbox and its inbox; designers only", async () => {
+  const run = await web.bpmnServer.engine.start(MODEL, { days: 3 }, 'Requested', 'designer', { flags: { savePoints: true } });
+  const step = (await web.bpmnServer.dataStore.findInstance({ id: run.id }, 'full')).items.find(i => i.status === 'wait');
+  await web.bpmnServer.engine.invoke({ id: run.id, 'items.id': step.id }, { days: 4 }, 'designer').catch(() => null);
+  const res = await designer.get(`/dashboard/playground/case/${run.id}/record`);
+  assert.equal(res.status, 200, why(res));
+  const r = JSON.parse(res.text);
+  assert.equal(r.savePointsOn, true);
+  assert.ok(r.savePoints.length >= 1, 'save points kept: ' + res.text.slice(0, 300));
+  assert.ok(r.savePoints.every(p => p.label && p.data && typeof p.data === 'object'), 'each with its step and its data');
+  assert.ok(r.savePoints.some(p => p.data.days === 3), 'the data as it was then');
+  assert.ok(Array.isArray(r.outbox.pending) && Array.isArray(r.outbox.sent));
+  assert.ok(Array.isArray(r.inbox));
+  assert.equal((await staff.get(`/dashboard/playground/case/${run.id}/record`)).status, 403);
+  assert.ok((await designer.get('/dashboard/playground/case/no-such-case/record')).status >= 400);
+});

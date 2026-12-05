@@ -37,6 +37,7 @@ test('the Playground box completes this, data (the working copy, nested), instan
     await page.waitForSelector('#js-canvas .djs-element[data-element-id="Submit"]');
     await page.click('#js-tab-playground');
     await page.selectOption('.pg-where', '');
+    await page.click('.pg-view:has-text("JSON")');
     await page.fill('.pg-data', JSON.stringify({ days: 8, employee: { name: 'Priya', grade: 3 } }));
 
     const box = page.locator('.pg-expression .cm-content');
@@ -74,6 +75,26 @@ test('the Playground box completes this, data (the working copy, nested), instan
     await page.keyboard.press('Escape');
     await page.keyboard.press('Control+Enter');
     await page.waitForFunction(() => /= 16/.test(document.querySelector('.pg-out').textContent));
+
+    // the copy as a table: a tree, a click on a name inserts its path
+    await page.click('.pg-view:has-text("Table")');
+    const rows = () => page.locator('table.pg-tree tbody tr').allInnerTexts();
+    got = (await rows()).join('|');
+    assert.match(got, /employee/);
+    assert.match(got, /grade\s+3\s+number/, 'its children under it: ' + got);
+    await box.click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete');
+    await page.click('table.pg-tree code.pg-name:text-is("grade")');
+    assert.equal((await box.innerText()).trim(), 'data.employee.grade');
+    await page.click('table.pg-tree tr:has(code:text-is("employee")) .pg-tree-arrow');
+    got = (await rows()).join('|');
+    assert.equal((await rows()).length, 2, 'closed: its children not listed: ' + got);
+    // a run's changes shown in it
+    await box.click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Delete');
+    await page.keyboard.type('data.days = 9');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+Enter');
+    await page.waitForSelector('table.pg-tree tr.pg-tree-changed');
+    assert.match(await page.locator('table.pg-tree tr.pg-tree-changed').innerText(), /days\s+9/);
     assert.deepEqual(errors, []);
     await context.close();
 });

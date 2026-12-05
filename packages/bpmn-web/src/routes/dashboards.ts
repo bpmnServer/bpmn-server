@@ -900,6 +900,25 @@ export class Dashboards extends Common {
             }
             catch (exc) { res.status(exc?.status ?? 404).json({ error: exc.message }); }
         }));
+        // a case's record, for the Playground (3.9): its save points (the data at each step, when they are kept), what it has
+        // sent (its outbox: pending, and how each went) and what came in for it (the inbox). Read as its page reads it: the
+        // data of each save point as the policy lets this person read it.
+        router.get('/playground/case/:id/record', this.isDesigner, handler(async (req, res) => {
+            try {
+                const instance: any = await playgroundCase(req, req.params.id);
+                const items = new Map((instance.items ?? []).map((i: any) => [i.id, i]));
+                const savePoints = Object.values(instance.savePoints ?? {}).map((p: any) => {
+                    const at: any = items.get(p.id);
+                    return { id: p.id, seq: at?.seq ?? null, label: at ? `${at.seq ?? ''} ${at.name || at.elementId} · ${String(at.type).replace('bpmn:', '')}`.trim() : p.id, data: p.data ?? {} };
+                }).sort((a: any, b: any) => (a.seq ?? 0) - (b.seq ?? 0));
+                const savePointsOn = (instance.flags?.savePoints ?? server.dataStore?.enableSavePoints) === true;
+                const sent = await (server as any).outbox?.statusOf?.(instance.id) ?? [];
+                let inbox = [];
+                try { inbox = await listInbox(server, { instanceId: instance.id, limit: 100 }); } catch { /* no inbox kept: none */ }
+                res.json({ id: instance.id, savePoints, savePointsOn, outbox: { pending: instance.outbox ?? [], sent }, inbox });
+            }
+            catch (exc) { res.status(exc?.status ?? 404).json({ error: exc.message }); }
+        }));
         router.post('/playground', this.isDesigner, handler(async (req, res) => {
             const { expression, language, kind, data, instanceId, itemId } = req.body ?? {};
             if (typeof expression !== 'string' || !expression.trim())

@@ -223,7 +223,12 @@ export class InstanceOperations {
             return { instance: null, access, summaryOnly: { ...summary(labeled), tasks: mine } };
         }
         if (access.see !== 'full') throw notFound();
-        if (!access.data.all) instance.data = this.access.data(instance, access);
+        if (!access.data.all) {
+            instance.data = this.access.data(instance, access);
+            // a save point keeps a copy of the data as it was: read as the case's is (it was shown whole)
+            for (const point of Object.values(instance.savePoints ?? {}) as any[])
+                if (point?.data != null) point.data = this.access.data({ name: instance.name, data: point.data }, access);
+        }
         return { instance, access };
     }
 

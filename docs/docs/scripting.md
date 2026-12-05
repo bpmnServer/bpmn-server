@@ -309,6 +309,13 @@ JavaScript script, and shows what it gives, without changing anything:
   **Back to its data** starts again. The case is never changed.
 - **One box for both**: an expression (`data.days > 5`, FEEL `days > 5`) or statements (`if (data.days > 10) data.approver = "HR";`);
   there is no kind to choose.
+- **The working copy as a table**: each name, its value and its type, an object's or a list's names under it (▸ opens,
+  ▾ closes); a click on a name puts its path in the box (`data.employee.grade`); what a run changed is marked. *JSON*
+  shows it as text, to edit it.
+- **A case's record** (under its data, for a case): its **save points** (the data at each step, when the case keeps
+  them: the data store's `enableSavePoints`, or the case's `flags.savePoints`; *Use its data* makes one the working
+  copy), its **outbox** (what it has to send, and how each went) and its **inbox** (what came in for it), each as a
+  table. Read as its page reads it: a save point's data as the security policy lets you read the case's.
 - **What you can use**, as a model's script has it: `this`, the step chosen (`this.data`, `this.assignee`,
   `this.candidateGroups`, `this.candidateUsers`, `this.dueDate`, `this.priority`, `this.status`, `this.input`, `this.output`,
   `this.itemKey`, `this.elementId`…; with no step chosen, the case), `data` (the working copy, as the step reads it:

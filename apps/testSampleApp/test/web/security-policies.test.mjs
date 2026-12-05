@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startWebApp, why, WebClient, API_KEY, exitIfAlone } from '../support/webApp.mjs';
+import { SecureUser } from 'bpmn-server';
+import { InstanceOperations } from '../../../../packages/bpmn-web/dist/routes/api/instances.js';
 
 const POLICY = `<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="d" name="default" namespace="t">
@@ -207,4 +209,21 @@ test('a policy that cannot be read does not let a manager complete her own appro
     const done = await v3('POST', `/tasks/${own.id}/complete`, mona, { data: { approved: true } });
     assert.equal(done.status, 403, why(done));
   });
+});
+
+test("the instance page: a save point's copy of the data is read as the case's is (it was shown whole)", async () => {
+  web.bpmnServer.dataStore.enableSavePoints = true;
+  try {
+    const id = await askLeave(sam);
+    const ops = new InstanceOperations(web.bpmnServer);
+    const asSam = await ops.page(new SecureUser({ userName: 'sam', userGroups: ['staff'] }), id);
+    const points = Object.values(asSam.instance.savePoints ?? {});
+    assert.ok(points.length > 0, 'save points kept');
+    assert.equal(asSam.instance.data.note, undefined, 'not entered on a form');
+    assert.ok(points.every(p => p.data?.note === undefined), 'nor in a save point: ' + JSON.stringify(points.map(p => p.data)));
+    assert.ok(points.some(p => p.data?.days === 10), 'what the forms entered, as it was');
+    const asMona = await ops.page(new SecureUser({ userName: 'mona', userGroups: ['manager', 'staff'] }), id);
+    assert.ok(Object.values(asMona.instance.savePoints).some(p => p.data?.note === 'not from a form'), 'all of it, for whoever may read all of it');
+  }
+  finally { web.bpmnServer.dataStore.enableSavePoints = false; }
 });

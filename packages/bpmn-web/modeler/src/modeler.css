@@ -1558,3 +1558,16 @@ dialog.connector-wizard::backdrop { background: rgba(20, 24, 31, 0.45); }
 /* the Playground's box: CodeMirror, completing (PlaygroundEditor.js) */
 .playground-panel .pg-expression .cm-editor { min-height: 7.5em; max-height: 320px; }
 .playground-panel .pg-expression .cm-scroller { font-size: 13px; }
+
+/* the Playground's working copy as a table with a tree, and a case's record (DataTree.js) */
+.playground-panel .pg-view[aria-pressed="true"], .playground-panel .pg-record-tabs button[aria-pressed="true"] { background: #e8f0fb; border-color: #1f62c8; color: #1f62c8; }
+.playground-panel .pg-tree-host { max-height: 360px; overflow: auto; border: 1px solid #e3e8ee; border-radius: 4px; }
+.playground-panel table.pg-tree { width: 100%; font-size: 12px; }
+.playground-panel table.pg-tree th { position: sticky; top: 0; background: #f6f8fa; font-weight: 600; color: #4a5866; }
+.playground-panel table.pg-tree td { vertical-align: top; }
+.playground-panel .pg-tree-arrow { display: inline-block; width: 14px; cursor: pointer; color: #6b7785; user-select: none; }
+.playground-panel .pg-tree-value { font-family: ui-monospace, Consolas, monospace; word-break: break-word; }
+.playground-panel .pg-tree-changed { background: #fff7e0; }
+.playground-panel .pg-record { margin-top: 6px; }
+.playground-panel .pg-record summary { cursor: pointer; font-weight: 600; color: #4a5866; }
+.playground-panel .pg-record-pane { max-height: 320px; overflow: auto; margin-top: 4px; }

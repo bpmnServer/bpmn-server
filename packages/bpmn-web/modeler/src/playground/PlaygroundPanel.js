@@ -7,6 +7,7 @@
 // server (POST /dashboard/playground), JavaScript in its sandbox; a service it calls is not called.
 import { is, getBusinessObject } from 'bpmn-js/lib/util/ModelUtil';
 import { createPlaygroundEditor } from './PlaygroundEditor.js';
+import { drawDataTree, pathText } from './DataTree.js';
 
 function el(tag, attributes = {}, ...children) {
     const element = document.createElement(tag);
@@ -67,6 +68,13 @@ export default class PlaygroundPanel {
         const step = el('select', { class: 'pg-step', 'aria-label': 'Step', hidden: true });
         const data = el('textarea', { class: 'pg-data', rows: 10, spellcheck: 'false', 'aria-label': 'Data (JSON): a working copy' }, '{\n  \n}');
         const back = el('button', { type: 'button', class: 'pg-back', hidden: true, onclick: () => this._back() }, 'Back to its data');
+        // the copy as a table (a tree: an object's or a list's names under it) or as JSON (to edit)
+        const tree = el('div', { class: 'pg-tree-host' });
+        const asTable = el('button', { type: 'button', class: 'pg-view', 'aria-pressed': 'true', onclick: () => this._view('table') }, 'Table');
+        const asJson = el('button', { type: 'button', class: 'pg-view', 'aria-pressed': 'false', onclick: () => this._view('json') }, 'JSON');
+        data.addEventListener('input', () => { this._changed = new Set(); });
+        // the case's record: save points, outbox, inbox
+        const record = el('details', { class: 'pg-record', hidden: true });
         const language = el('select', { 'aria-label': 'Language' }, el('option', { value: 'javascript' }, 'JavaScript'), el('option', { value: 'feel' }, 'FEEL'));
         const box = el('div', { class: 'pg-expression bpmn-server-code-editor' });
         // completing this, data (the copy's names now, at any depth), instance, log(), the services: Ctrl+Space
@@ -82,10 +90,10 @@ export default class PlaygroundPanel {
         const out = el('pre', { class: 'pg-out' }, 'Its value, and what it changes, appear here. The case is not changed: it runs on the copy on the left.');
         const changes = el('div', { class: 'pg-changes' });
         const names = el('p', { class: 'pg-names' });
-        Object.assign(this, { $older: older, $newer: newer, $at: histAt, $where: where, $step: step, $data: data, $back: back, $language: language, $expression: expression, $use: use, $out: out, $changes: changes, $names: names });
+        Object.assign(this, { $tree: tree, $asTable: asTable, $asJson: asJson, $record: record, $older: older, $newer: newer, $at: histAt, $where: where, $step: step, $data: data, $back: back, $language: language, $expression: expression, $use: use, $out: out, $changes: changes, $names: names });
         this._root.replaceChildren(el('div', { class: 'playground-panel' },
             el('div', { class: 'pg-col' }, el('label', {}, 'Where'), where, step,
-                el('div', { class: 'pg-row' }, el('label', { class: 'pg-data-label' }, 'Its data: a working copy'), back), data),
+                el('div', { class: 'pg-row' }, el('label', { class: 'pg-data-label' }, 'Its data: a working copy'), asTable, asJson, back), tree, data, record),
             el('div', { class: 'pg-col' },
                 el('div', { class: 'pg-row' }, language, use),
                 box,
@@ -101,6 +109,62 @@ export default class PlaygroundPanel {
                         .map(([n, title]) => el('code', { class: 'pg-name', title, onclick: () => this._insertText(n) }, n))))));
         this._showSelected();
         this._showAt();
+        this._view(localStorage.getItem('owf.playground.view') === 'json' ? 'json' : 'table');
+    }
+
+    // ---- the working copy: as a table (a tree) or as JSON
+    _setData(text) {
+        this.$data.value = text;
+        if (this._viewing === 'table') this._drawData();
+    }
+    _view(which) {
+        if (which === 'table' && this._parse() === undefined) which = 'json';     // not JSON (being typed): edit it first
+        this._viewing = which;
+        try { localStorage.setItem('owf.playground.view', which); } catch { }
+        this.$asTable.setAttribute('aria-pressed', String(which === 'table'));
+        this.$asJson.setAttribute('aria-pressed', String(which === 'json'));
+        this.$data.hidden = which !== 'json';
+        this.$tree.hidden = which !== 'table';
+        if (which === 'table') this._drawData();
+    }
+    _parse() {
+        try { return JSON.parse(this.$data.value || '{}'); } catch { return undefined; }
+    }
+    _drawData() {
+        const value = this._parse();
+        if (value === undefined) { this.$tree.replaceChildren(el('p', { class: 'pg-muted' }, 'Not JSON: see it as JSON to correct it.')); return; }
+        this._open ??= new Set();
+        drawDataTree(this.$tree, value, { open: this._open, changed: this._changed ?? new Set(),
+            onPick: path => this.$expression.insert(pathText(path, { feel: this.$language.value === 'feel' })) });
+    }
+
+    // ---- a case's record: its save points (the data at each step), its outbox (what it sent), its inbox (what came in)
+    async _loadRecord(id) {
+        const box = this.$record;
+        box.hidden = true;
+        if (!id) return;
+        const r = await json('/dashboard/playground/case/' + encodeURIComponent(id) + '/record');
+        if (!r || r.error) return;
+        const pane = el('div', { class: 'pg-record-pane' });
+        const tabs = el('div', { class: 'pg-row pg-record-tabs' });
+        const showTree = (value, extra) => { const host = el('div'); drawDataTree(host, value, { open: new Set() }); pane.replaceChildren(...(extra ? [extra] : []), host); };
+        const views = {
+            [`Save points (${r.savePoints.length})`]: () => {
+                if (!r.savePoints.length) { pane.replaceChildren(el('p', { class: 'pg-muted' }, r.savePointsOn ? 'None kept yet.' : 'This case keeps none: save points are on with the data store\'s enableSavePoints, or the case\'s flags.savePoints.')); return; }
+                const pick = el('select', { 'aria-label': 'Save point' }, ...r.savePoints.map((p, i) => el('option', { value: String(i) }, p.label)));
+                const use = el('button', { type: 'button', title: 'Its data as the working copy', onclick: () => { this._start ??= this.$data.value; this._setData(show(r.savePoints[Number(pick.value)].data)); this.$back.hidden = false; } }, 'Use its data');
+                const draw = () => showTree(r.savePoints[Number(pick.value)].data, el('div', { class: 'pg-row' }, pick, use));
+                pick.addEventListener('change', draw);
+                draw();
+            },
+            [`Outbox (${r.outbox.pending.length} pending, ${r.outbox.sent.length} sent)`]: () => showTree({ pending: r.outbox.pending, sent: r.outbox.sent }),
+            [`Inbox (${r.inbox.length})`]: () => showTree(r.inbox),
+        };
+        for (const [title, draw] of Object.entries(views))
+            tabs.append(el('button', { type: 'button', onclick: () => { for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.textContent === title)); draw(); } }, title));
+        box.replaceChildren(el('summary', {}, 'Its record: save points, outbox, inbox'), tabs, pane);
+        box.hidden = false;
+        tabs.firstChild.click();
     }
 
     _showSelected() {
@@ -133,25 +197,27 @@ export default class PlaygroundPanel {
     async _whereChanged() {
         this._loaded = true;
         let id = this.$where.value;
-        this._caseId = null; this._start = null; this.$step.hidden = true; this.$back.hidden = true;
+        this._caseId = null; this._start = null; this.$step.hidden = true; this.$back.hidden = true; this._changed = new Set();
+        this._loadRecord(null);
         if (id.startsWith('scenario:')) {
             const sc = this._scenarios?.[Number(id.slice(9))];
             id = sc?.runs?.[0]?.instanceId ?? '';
             if (!id) {      // not run yet: its start data
-                this.$data.value = show(sc?.start?.data ?? {});
+                this._setData(show(sc?.start?.data ?? {}));
                 return;
             }
         }
-        if (!id) { this.$data.value = '{\n  \n}'; return; }
+        if (!id) { this._setData('{\n  \n}'); return; }
         const c = await json('/dashboard/playground/case/' + encodeURIComponent(id));
         if (!c) { this.$out.textContent = 'The case can not be read.'; return; }
         this._caseId = id;
         this.$step.replaceChildren(el('option', { value: '' }, "The case's data"), ...c.items.map(i => el('option', { value: i.id }, i.label)));
         this.$step.hidden = false;
-        this.$data.value = show(c.data);
+        this._setData(show(c.data));
+        this._loadRecord(id);
     }
     _back() {
-        if (this._start != null) this.$data.value = this._start;
+        if (this._start != null) this._setData(this._start);
         this._start = null;
         this.$back.hidden = true;
         this.$changes.replaceChildren();
@@ -180,7 +246,8 @@ export default class PlaygroundPanel {
             if (r.changes.length) {
                 this.$changes.replaceChildren(el('table', {}, el('tr', {}, el('th', {}, 'Name'), el('th', {}, 'Was'), el('th', {}, 'Is now, on the copy')),
                     ...r.changes.map(c => el('tr', {}, el('td', {}, el('code', {}, c.name)), el('td', {}, el('code', {}, show(c.before))), el('td', {}, el('code', {}, show(c.after)))))));
-                if (r.data) { this.$data.value = show(r.data); this.$back.hidden = false; }
+                this._changed = new Set(r.changes.map(c => String(c.name)));
+                if (r.data) { this._setData(show(r.data)); this.$back.hidden = false; }
             }
             this._names = r.names;
             this.$names.replaceChildren(...(r.names.length ? ['Names here: ', ...r.names.map(n => el('code', { class: 'pg-name', title: 'Insert', onclick: () => this._insert(n) }, n))] : []));

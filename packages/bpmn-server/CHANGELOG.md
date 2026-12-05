@@ -9,6 +9,7 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **`Outbox.statusOf(instanceId)`** (3.9): how an instance's entries went (`wf_outbox_status`), newest first; the Playground's record of a case.
 - **The Playground's `this`** (3.9): the step chosen as a model's script has it: its fields (`assignee`, `candidateGroups`, `candidateUsers`, `dueDate`, `priority`, `itemKey`, `input`, `output`, `vars`…) and `this.data`, the working copy itself (a change to it is a change to `data`); with no step, the case.
 - **The Playground's evaluation** (`engine/Playground.ts`, 3.9): `evaluateInPlayground({ expression, language, kind, data |
   instance, itemId })`: a JavaScript or FEEL expression, or a JavaScript script, on a copy of data given, a case's or one of

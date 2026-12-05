@@ -93,6 +93,14 @@ export class Outbox {
         return this.indexed;
     }
 
+    /** How an instance's entries went (wf_outbox_status), newest first: the Playground's record of a case (3.9). */
+    async statusOf(instanceId: string): Promise<IOutboxStatus[]> {
+        const { store, db } = this.where;
+        if (typeof store?.find !== 'function') return [];
+        const found = await store.find(db, OUTBOX_STATUS, { instanceId }, null, { updatedAt: -1 }, 200);
+        return (found ?? []).slice(0, 200).map(({ _id, ...entry }: any) => entry);
+    }
+
     /** Delivers an instance's entries, one after the other. */
     async deliverAll(instanceId: string, entries: IOutboxEntry[]): Promise<void> {
         for (const entry of entries) await this.deliver(instanceId, entry);

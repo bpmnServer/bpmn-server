@@ -153,9 +153,11 @@ export class InboxProcessor {
 }
 
 /** Entries for the Messages page and the API: newest first. */
-export async function listInbox(server: any, query: { status?: string; limit?: number } = {}): Promise<InboxEntry[]> {
+export async function listInbox(server: any, query: { status?: string; limit?: number; instanceId?: string } = {}): Promise<InboxEntry[]> {
     const { store, database } = storeOf(server);
-    const found = await store.find(database, INBOX_COLLECTION, query.status ? { status: query.status } : {}, null, { receivedAt: -1 }, query.limit ?? 100);
+    // a case's (the Playground's record of it): what came in for it
+    const filter = { ...(query.status ? { status: query.status } : {}), ...(query.instanceId ? { instanceId: query.instanceId } : {}) };
+    const found = await store.find(database, INBOX_COLLECTION, filter, null, { receivedAt: -1 }, query.limit ?? 100);
     return (found ?? []).slice(0, query.limit ?? 100).map(({ _id, ...e }: any) => e);
 }
 
