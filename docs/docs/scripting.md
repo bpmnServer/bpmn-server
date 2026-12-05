@@ -298,7 +298,9 @@ JavaScript script, and shows what it gives, without changing anything:
 
 - **What**: select a flow with a condition, or a script task, on the diagram, and *Use* its condition or script; or
   write one.
-- **Where**: data you give (JSON), or one of this model's recent cases (a test run's too): its data, or one of its steps' (that step's scope, and for a name it does
+- **Where**: one of this model's **test scenarios** (the Test tab's; the first is chosen): its last run's case, as it
+  ran, and its steps; a scenario not run yet, its start data. Or one of this model's recent cases, or data you give
+  (JSON). A case: its data, or one of its steps' (that step's scope, and for a name it does
   not have, the scopes above it, as the step reads them). A case is read as its page reads it: only one you may see
   fully, its data as the security policy lets you read it. The case page opens the same, on its own page (`/dashboard/playground`), for the case and for each step.
 - **An expression**: its value. FEEL by choosing it, or by a leading `=`; its names by themselves (`days > 5`).

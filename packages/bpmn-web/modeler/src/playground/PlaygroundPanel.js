@@ -1,6 +1,6 @@
-// The Playground tab (3.9): an expression or a script of this model tried on data, without changing anything. On data
-// typed here, or on one of this model's recent cases (a test run's too) and one of its steps (its scope and those above
-// it). The element selected on the diagram gives its expression: a flow's condition, a script task's script (Use the
+// The Playground tab (3.9): an expression or a script of this model tried on data, without changing anything. On one of
+// this model's test scenarios (the Test tab's: its last run's case as it ran, and its steps; one not run yet, its start
+// data), on one of its recent cases and one of its steps (its scope and those above it), or on data typed here. The element selected on the diagram gives its expression: a flow's condition, a script task's script (Use the
 // selected element's). Evaluated by the server, on a copy, JavaScript in its sandbox (POST /dashboard/playground);
 // a service it calls is not called. The value, what a script would change, the names it could read.
 import { is, getBusinessObject } from 'bpmn-js/lib/util/ModelUtil';
@@ -55,7 +55,7 @@ export default class PlaygroundPanel {
 
     _build() {
         this._built = true;
-        const where = el('select', { class: 'pg-where', 'aria-label': 'Where', onchange: () => this._whereChanged() },
+        const where = el('select', { class: 'pg-where', 'aria-label': 'Where', onchange: () => { this._chosen = true; this._whereChanged(); } },
             el('option', { value: '' }, 'Data I give'));
         const step = el('select', { class: 'pg-step', 'aria-label': 'Step', hidden: true, onchange: () => this._stepChanged() });
         const data = el('textarea', { class: 'pg-data', rows: 8, spellcheck: 'false', 'aria-label': 'Data (JSON)' }, '{\n  \n}');
@@ -90,18 +90,35 @@ export default class PlaygroundPanel {
     }
 
     async _loadCases() {
-        try {
-            const res = await fetch('/dashboard/playground/cases?model=' + encodeURIComponent(this._config.processName), { credentials: 'same-origin', headers: { accept: 'application/json' } });
-            if (!res.ok) return;
-            const { cases } = await res.json();
-            const keep = this.$where.value;
-            this.$where.replaceChildren(el('option', { value: '' }, 'Data I give'),
-                ...cases.map(c => el('option', { value: c.id }, `A case: ${c.label || c.id.slice(0, 8)} · ${c.status}${c.test ? ' · test run' : ''}`)));
-            if (cases.some(c => c.id === keep)) this.$where.value = keep;
-        } catch { /* no cases: data only */ }
+        const json = url => fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } }).then(r => r.ok ? r.json() : null).catch(() => null);
+        const name = encodeURIComponent(this._config.processName);
+        const [tests, recent] = await Promise.all([json('/model/scenarios/' + name), json('/dashboard/playground/cases?model=' + name)]);
+        this._scenarios = tests?.scenarios ?? [];
+        const cases = (recent?.cases ?? []).filter(c => !c.test);
+        const keep = this.$where.value;
+        this.$where.replaceChildren(
+            ...(this._scenarios.length ? [el('optgroup', { label: 'Its test scenarios' }, ...this._scenarios.map((sc, i) =>
+                el('option', { value: 'scenario:' + i }, `${sc.name}${sc.runs?.[0]?.instanceId ? ` · as it ran${sc.runs[0].ok === false ? ' (failed)' : ''}` : ' · its start data'}`)))] : []),
+            ...(cases.length ? [el('optgroup', { label: 'Its cases' }, ...cases.map(c => el('option', { value: c.id }, `${c.label || c.id.slice(0, 8)} · ${c.status}`)))] : []),
+            el('option', { value: '' }, 'Data I give'));
+        // a test scenario first: the data a test of this model has
+        this.$where.value = this._chosen && [...this.$where.options].some(o => o.value === keep) ? keep : this._scenarios.length ? 'scenario:0' : '';
+        if (this.$where.value !== keep) this._whereChanged();
     }
+    /** Where: a test scenario's (its last run's case as it ran, or its start data), a case's, or data typed here. */
     async _whereChanged() {
-        const id = this.$where.value;
+        let id = this.$where.value;
+        if (id.startsWith('scenario:')) {
+            const sc = this._scenarios?.[Number(id.slice(9))];
+            const ran = sc?.runs?.[0]?.instanceId;
+            if (!ran) {      // not run yet: its start data, to change at will
+                this._caseId = null; this.$step.hidden = true; this.$data.readOnly = false;
+                this.$data.value = JSON.stringify(sc?.start?.data ?? {}, null, 2);
+                return;
+            }
+            id = ran;
+        }
+        this._caseId = id || null;
         this.$step.hidden = !id;
         this.$data.readOnly = !!id;
         if (!id) { this.$data.value = '{\n  \n}'; return; }
@@ -116,7 +133,7 @@ export default class PlaygroundPanel {
 
     async run() {
         const body = { expression: this.$expression.value, language: this.$language.value, kind: this.$kind.value };
-        if (this.$where.value) { body.instanceId = this.$where.value; body.itemId = this.$step.value || undefined; }
+        if (this._caseId) { body.instanceId = this._caseId; body.itemId = this.$step.value || undefined; }
         else body.data = this.$data.value;
         this.$out.textContent = '…';
         this.$changes.replaceChildren();
