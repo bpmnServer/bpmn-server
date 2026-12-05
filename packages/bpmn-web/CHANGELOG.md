@@ -49,6 +49,10 @@ and here
   the policies' marks in time order under its day, who had it and how long it waited and was worked on, a click saying
   its step, following the page's filter; the browser keeps the choice.
 ### Fixed
+- **The Task List's Project tab on a server** (`ui/tasks/tasklist.js`): with the application's tree of scopes (ui-shell.json's
+  `scope`, HRDemo's projects and their parts) the tab, the Project dropdown and a task's breadcrumb failed: they read the
+  Project Work prototype's store, which a server has not. They read the application's tree; a part's breadcrumb is top
+  first; the prototype's store is not asked for (it was a 404). `#target=<projectId>/<partId>` opens the list on a part.
 - **A task offered to one group or user saved as text** (`"legal"`) was named by its letters on the case's timeline
   (`l, e, g, a, l`); it is the name (`routes/caseTimeline.ts`).
 - **Every .env setting is under This environment** on the Settings page (`routes/integration.ts`, `arrangeAreas`): a

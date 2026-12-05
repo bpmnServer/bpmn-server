@@ -313,13 +313,21 @@ function queueButtons(group, bar) {
  * are on it and below it in the queue and filters as they are, overdue ones said; a part picked narrows the list to it and
  * the parts below (or it alone). It is a filter: the view keeps it.
  */
+/**
+ * A part's place in the breakdown: the Project Work prototype's store, or, on a server, the application's tree of scopes
+ * (ui-shell.json's scope). Both: the Project tab and dropdown failed on a server, which has no prototype store.
+ */
+const partParent = id => PW ? (PW.node(PWst, id)?.parent ?? null) : (S.scoped?.byId.get(id)?.parentId ?? null);
+/** The parts above it, not itself. */
+const partAncestors = id => PW ? PW.ancestry(PWst, id).slice(0, -1).map(a => a.id) : (S.scoped?.ancestry(id) ?? []).slice(0, -1);
+const partName = id => PW ? (PW.node(PWst, id)?.name ?? id) : (S.scoped?.byId.get(id)?.path?.split(' › ').at(-1) ?? id);
 /** The project's breakdown as a tree, with its counts: the Project tab's, and the Project dropdown's. */
 function projectTree() {
   const f = fullFilter(S.cur.filter);
   const queue = QUEUES.find(q => q.key === f.queue);
   const base = S.data.tasks.filter(t => t.target && queue.test(t) && matchesFilter(t, { ...effectiveFilter(S.cur.filter), target: '' }));
   const count = id => base.filter(t => t.target.ids.includes(id));
-  const kids = id => S.pwTargets.filter(x => (PW?.node(PWst, x.id)?.parent ?? null) === id);
+  const kids = id => S.pwTargets.filter(x => partParent(x.id) === id);
   const q = (S.projFind || '').trim().toLowerCase();
   const row = x => {
     const n = count(x.id), late = n.filter(isOverdue).length, name = x.path.split(' › ').at(-1);
@@ -330,7 +338,7 @@ function projectTree() {
         ${late ? `<span class="late" title="${late} overdue">${late} late</span>` : ''}<span class="count ${n.length ? '' : 'zero'}">${n.length}</span>
       </div>`;
   };
-  const visible = x => !q ? !PW.ancestry(PWst, x.id).slice(0, -1).some(a => S.projShut?.has(a.id)) : x.path.toLowerCase().includes(q);
+  const visible = x => !q ? !partAncestors(x.id).some(id => S.projShut?.has(id)) : x.path.toLowerCase().includes(q);
   return `<input type="search" id="proj-find" data-act="proj-find" value="${esc(S.projFind || '')}" placeholder="Find a part" aria-label="Find a part of the project">
             <div class="pnode ${f.target ? '' : 'on'}"><button type="button" class="pname" data-act="target-pick" data-id="">All projects</button><span class="count">${base.length}</span></div>
             <div class="ptree">${S.pwTargets.filter(visible).map(row).join('') || '<p class="muted small">No part has that name.</p>'}</div>
@@ -345,7 +353,7 @@ function projectPicker() {
   const queue = QUEUES.find(q => q.key === f.queue);
   const base = S.data.tasks.filter(t => t.target && queue.test(t) && matchesFilter(t, { ...effectiveFilter(S.cur.filter), target: '' }));
   const count = id => base.filter(t => t.target.ids.includes(id));
-  const kids = id => S.pwTargets.filter(x => (PW?.node(PWst, x.id)?.parent ?? null) === id);
+  const kids = id => S.pwTargets.filter(x => partParent(x.id) === id);
   const q = (S.projFind || '').trim().toLowerCase();
   const row = x => {
     const n = count(x.id), late = n.filter(isOverdue).length, name = x.path.split(' › ').at(-1);
@@ -357,7 +365,7 @@ function projectPicker() {
       </div>`;
   };
   // the tree, a closed part's branch left out; a search: the parts whose path has it, flat
-  const visible = x => !q ? !PW.ancestry(PWst, x.id).slice(0, -1).some(a => S.projShut?.has(a.id)) : x.path.toLowerCase().includes(q);
+  const visible = x => !q ? !partAncestors(x.id).some(id => S.projShut?.has(id)) : x.path.toLowerCase().includes(q);
   return `
     <div class="field project-field">Project
       <div class="collab">
@@ -765,7 +773,7 @@ function renderTask() {
   const head = `
     <button type="button" class="btn back" data-act="back">‹ Back to the list</button>
     <div class="task-crumbs"><span class="muted small">${esc(t.processName)} · ${esc(t.instanceId)}</span>${nav}</div>
-    ${t.target && PW ? `<div class="project-crumbs" title="The part of the project this work is on: each, its tasks"><span class="label">Project</span> ${t.target.ids.map((id, i) => `${i ? '<span class="sep">›</span>' : ''}<button type="button" class="link" data-act="target-pick" data-id="${esc(id)}">${esc(PW.node(PWst, id)?.name ?? id)}</button>`).join('')}</div>` : ''}
+    ${t.target && (PW || S.scoped) ? `<div class="project-crumbs" title="The part of the project this work is on: each, its tasks"><span class="label">Project</span> ${t.target.ids.map((id, i) => `${i ? '<span class="sep">›</span>' : ''}<button type="button" class="link" data-act="target-pick" data-id="${esc(id)}">${esc(partName(id))}</button>`).join('')}</div>` : ''}
     <div class="title-row"><h3 class="task-title">${esc(t.ownLabel || t.name)}</h3>${collabIcon(tRef, 'task')}</div>
     <div class="case-label">${esc(t.caseLabel)}</div>
     ${sharePanel(tRef, 'task')}
@@ -1965,6 +1973,8 @@ app.addEventListener('input', e => {
 
 let PW = null, PWst = null;
 async function loadProjectWork() {
+  // a server whose application gives the tree (ui-shell.json's scope) has no prototype store: not asked for (a 404)
+  if (S.data?.scope && !window.PWStore) { PW = null; return; }
   // the store: the published site's own (window.PWStore), else the Project Work prototype's, beside this one
   try { PW = window.PWStore ?? await import('../project-work/store.js'); PWst = await PW.load(); } catch { PW = null; return; }
   S.me0 ??= S.data.user;
@@ -2024,7 +2034,7 @@ async function loadScope() {
   const scopes = Array.isArray(tree) ? tree : tree?.scopes;
   if (!Array.isArray(scopes) || !scopes.length) return;
   const byId = new Map(scopes.map(s => [s.id, s]));
-  const ancestry = id => { const ids = []; for (let s = byId.get(id); s; s = s.parentId ? byId.get(s.parentId) : null) ids.push(s.id); return ids; };
+  const ancestry = id => { const ids = []; for (let s = byId.get(id); s; s = s.parentId ? byId.get(s.parentId) : null) ids.unshift(s.id); return ids; };
   S.pwTargets = scopes.map(s => ({ id: s.id, path: s.path, depth: s.depth ?? 0 }));
   applyScope(byId, ancestry);
   S.scoped = { label: scope.label || 'Scope', byId, ancestry };

@@ -24,6 +24,10 @@ function Tree({ node, chosen, onChoose, depth = 0 }) {
 const find = (node, partId) => node.partId === partId ? node : node.parts.map(p => find(p, partId)).find(Boolean);
 const whereFrom = (work, partId) => partId ? find(work.root, partId)?.name ?? partId : 'the project';
 
+/** The shell's Task List on a part (none: the whole project), its Project work queue: #target=<projectId>/<partId>. */
+export const tasksLink = (projectId, partId) =>
+  '/ui/#frame?' + new URLSearchParams({ to: `/ui/tasks/#target=${projectId}/${partId ?? ''}`, title: 'Tasks' });
+
 export default function ProjectWork({ projectId }) {
   const [work, setWork] = useState(null);
   const [teams, setTeams] = useState([]);
@@ -68,6 +72,8 @@ export default function ProjectWork({ projectId }) {
         <div className="pw-tree" aria-label="The project's breakdown"><Tree node={work.root} chosen={chosen} onChoose={setChosen} /></div>
         <div className="pw-detail">
           <h3 className="pw-title">{node.name}</h3>
+          {/* its tasks: OWF's Task List, in the shell, on this part and the parts below (ui-shell.json's scope: <projectId>/<partId>) */}
+          <p className="pw-tasks"><a href={tasksLink(projectId, chosen)} target="_top">Open tasks on {node.name} →</a></p>
           <table className="data-table pw-roles">
             <thead><tr><th>Role</th><th>Responsible</th><th>Where it is set</th></tr></thead>
             <tbody>
