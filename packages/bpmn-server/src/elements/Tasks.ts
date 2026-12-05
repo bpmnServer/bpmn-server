@@ -696,6 +696,10 @@ class CallActivity extends Node {
         // item's user), in the caller's tenant: it has a user, and its instance is isolated as the caller's is
         const userName = token.execution.userName ?? token.execution.getItems()[0]?.userName ?? null;
 
+        // its boundary events (a timer, a message, an escalation on the call): as any task's (Node.start); they were never
+        // started, and did nothing
+        await this.startBoundaryEvents(item, token);
+
         const response = await context.engine.start(modelName, item.input, null, userName,
             { parentItemId: item.id, calledBy: item.id, ...(instance.tenantId != null ? { tenantId: instance.tenantId } : {}), ...(instance.flags?.stubbed ? { flags: { stubbed: instance.flags.stubbed } } : {}) });
 
@@ -710,6 +714,26 @@ class CallActivity extends Node {
         }
         else
             return NODE_ACTION.wait;
+    }
+
+    /**
+     * Cancelled (an interrupting boundary event on it, its scope cancelled, the case cancelled): the case it called is
+     * cancelled too (engine.cancel: `terminated`), as BPMN has it; it ran on, and its end then invoked a call activity
+     * that was no longer waiting.
+     */
+    async end(item: Item, cancel: Boolean = false) {
+        if (cancel == true && item.status === ITEM_STATUS.wait && !item['ending'])
+            await this.interrupted(item);
+        return super.end(item, cancel);
+    }
+    /** Its case cut short: the case it called is cancelled (Event.terminate calls it for an interrupting boundary event). */
+    async interrupted(item: Item) {
+        const server = item.token.execution.server;
+        const called = await server.dataStore.findInstances({ parentItemId: item.id, status: EXECUTION_STATUS.running }, 'summary');
+        for (const instance of called ?? []) {
+            item.token.log('..call activity cancelled: cancelling the case it called ' + instance.id);
+            await server.engine.cancel({ id: instance.id }, item.token.execution.userName);
+        }
     }
 }
 

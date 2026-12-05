@@ -116,11 +116,10 @@ class Execution extends ServerComponent implements IExecution {
      * 
      * causes the execution to stop from running any further
      * */
-    terminate() {
-        this.tokens.forEach(t => {
-            t.terminate();
-        });
-
+    async terminate() {
+        // each token terminated before it returns (they were started and not waited for)
+        for (const t of [...this.tokens.values()])
+            await t.terminate();
     }
     /**
      * 

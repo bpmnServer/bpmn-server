@@ -72,7 +72,7 @@ interface IToken {
      *  is called by Gateways to cancel current token
      *
      * */
-    terminate(): void;
+    terminate(): Promise<void>;
     signal(data: any): Promise<any>;
     getFullPath(fullPath?: any): Item[];
     end(): Promise<void>;
@@ -133,7 +133,7 @@ interface IExecution extends IServerComponent {
      * causes the execution to stop from running any further
      * */
     stop(): void;
-    terminate(): void;
+    terminate(): Promise<void>;
     execute(startNodeId?: any, inputData?: {}): Promise<void>;
     /**
      *

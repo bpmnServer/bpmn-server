@@ -74,11 +74,11 @@ features:
   - id: call-activity
     area: modeling
     name: "Call activity"
-    what: "Starts another model as a child instance and waits for it."
+    what: "Starts another model as a child instance and waits for it; its boundary events (timer, message…) as a task's; cancelled, it cancels the case it called."
     xml: ["bpmn:callActivity"]
     docs: [docs/docs/examples/callProcess.md]
     code: [packages/bpmn-server/src/elements/Tasks.ts]
-    tests: [apps/testSampleApp/processes/CallTask.engine.feature]
+    tests: [apps/testSampleApp/processes/CallTask.engine.feature, packages/bpmn-server/test/call-activity-boundary.test.mjs]
   - id: manual-task
     area: modeling
     name: "Manual task, plain task"
@@ -293,7 +293,7 @@ features:
     xml: ["camunda:inputOutput"]
     docs: [docs/docs/data.md]
     code: [packages/bpmn-server/src/elements/behaviours/IOBehaviour.ts]
-    tests: [apps/testSampleApp/processes/test-service-input.engine.feature, packages/bpmn-server/test/element-paths.test.mjs]
+    tests: [apps/testSampleApp/processes/test-service-input.engine.feature, packages/bpmn-server/test/element-paths.test.mjs, packages/bpmn-server/test/engine-ordering.test.mjs]
   - id: listeners
     area: modeling
     name: "Scripts on events (listeners)"
