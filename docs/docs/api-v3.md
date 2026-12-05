@@ -69,6 +69,7 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [POST /tokens](#post-tokens) | A token for one of the application's users (the service key) |
 | [DELETE /tokens](#delete-tokens) | Revoke every token of a user (the service key) |
 | [GET /application](#get-application) | The application's contract (app-contract.json): the functions (appServices) an expression may call, with their types; its roles, APIs and pages; and its problems |
+| [GET /workload](#get-workload) | A person's or a team's open work: open tasks claimed and offered, by due band (overdue, this week, later, no date), the oldest waiting, started and completed a week at a time (8 weeks); a team's by member. No effort. Who may ask: the application (its user manager's, else its delegate's mayViewWorkload), else themselves, a group they are in, administrators |
 | [GET /performance/processes](#get-performanceprocesses) | How long each model's cases take: started, finished, stopped, running, the duration (median, 90th percentile, milliseconds), finished per period. For the service key, administrators, designers, the groups PERFORMANCE_GROUPS names |
 | [GET /performance/steps](#get-performancesteps) | How long each step takes: done; a user task's waiting and working; total; open now and the oldest; on time; escalated (milliseconds) |
 | [GET /performance/people](#get-performancepeople) | Each person's (tasks theirs at the end, their working time, theirs open) and each group's (tasks offered to it, how long they waited, offered now). Only with PERFORMANCE_BY_PERSON on |
@@ -260,27 +261,6 @@ Body (JSON):
 | 403 | Not this user's to do | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
 | 409 | It is not waiting, or it is someone else's | [Error](#error) |
-
-## Workload
-
-### GET /workload
-
-A person's (`?user=`) or a team's or group's (`?group=team:web`) open work, as the tasks have it: no effort, which OWF
-does not know ([design](../design/workload.md)).
-
-| | |
-|---|---|
-| `open` | the open user tasks of that workload |
-| `claimed` | assigned (a person: to them; a team: to a member) |
-| `offered` / `unclaimed` | offered to them (to the person, or a group of theirs) / to the team, with no one assigned |
-| `bands` | `overdue`, `thisWeek` (due in the next 7 days), `later`, `noDate` |
-| `oldest` | the 10 waiting longest: id, name, processName, instanceId, held (claimed, offered), assignee, startedAt, dueDate, waitingDays |
-| `trend` | the last 8 weeks (each from its Monday): started, completed (a person: completed by them) |
-| `byMember` | a team's: each member (the users the user manager lists in that group): claimed, overdue |
-
-Counted over all of that person's or team's tasks, in the asker's tenant. Who may ask: the application says (its user
-manager's `mayViewWorkload(asker, { user | group })`, else its delegate's: true, false, or nothing), else themselves, a
-group they are in, and administrators; otherwise 403 `NOT_YOURS`. One of `user` and `group`: else 400 `BAD_WORKLOAD`.
 
 ## Instances
 
@@ -1032,6 +1012,22 @@ The application's contract (app-contract.json): the functions (appServices) an e
 | 200 | The contract | { name, expressions, types, roles, apis, pages, problems } |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### GET /workload
+
+A person's or a team's open work: open tasks claimed and offered, by due band (overdue, this week, later, no date), the oldest waiting, started and completed a week at a time (8 weeks); a team's by member. No effort. Who may ask: the application (its user manager's, else its delegate's mayViewWorkload), else themselves, a group they are in, administrators.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `user` | query | string |  | A person (or group=) |
+| `group` | query | string |  | A team or group: team:web (or user=) |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The workload | object |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
 
 ### GET /performance/processes
 

@@ -116,6 +116,13 @@ function scenarioLines(model: string, scenario, tags: string[]): string[] {
     return lines;
 }
 
+/** A scenario's start data, from its first @start step's table, when it can be read (each value JSON); else null. */
+function startDataOf(ast): { data: Record<string, any> } | null {
+    const step = ast.steps?.find(s => /^@start process:/.test(String(s.text).trim()));
+    if (!step) return null;
+    try { return { data: rowsOf(step) }; } catch { return null; }
+}
+
 /** A scenario in the form the Test tab edits; throws when it is not that. */
 function readScenario(ast) {
     if (ast.examples?.length) throw new Error('an outline');
@@ -252,7 +259,10 @@ export function readFeature(text: string, { decision = false, name = '' } = {}):
             list.push({ ...item, ...(tags.includes('@generated') ? { generated: true } : {}), ...(others.length ? { tags: others } : {}), ...shared });
         }
         catch {
-            list.push({ name: child.scenario.name, source, ...(tags.length ? { tags } : {}), ...shared, ...(background ? { background } : {}) });
+            // kept as written; its start data read all the same, where its @start has a plain table (the Playground's
+            // scenario data): not written back from here, the source is
+            const start = decision ? null : startDataOf(child.scenario);
+            list.push({ name: child.scenario.name, source, ...(start ? { start } : {}), ...(tags.length ? { tags } : {}), ...shared, ...(background ? { background } : {}) });
         }
     });
     return list;

@@ -904,6 +904,12 @@
       "minimum": 1,
       "x-restart": true,
       "default": 256
+    },
+    "UI_SHELL": {
+      "description": "The application's place in the new shell (/ui/): a JSON file of its brand, home, sections of pages and whether today's pages are offered (`classic`). Unset, `ui-shell.json` in the application's folder; none there, the shell is OWF's alone",
+      "x-where": "env",
+      "x-group": "server",
+      "type": "string"
     }
   }
 }

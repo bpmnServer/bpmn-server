@@ -1,12 +1,12 @@
 // The Playground's box (3.9): CodeMirror, as the properties panel's code fields, completing what a model's script has
 // there (playgroundNames): `this` (the step), data, instance, input, output, log(), the services; and, after `data.`,
 // `this.data.` or `instance.data.`, the names the working copy has now, at any depth, with their values, and those the
-// model names (form fields, outputs). FEEL: the data's names bare. Ctrl+Space asks for them.
+// model names (form fields, outputs). FEEL: the data's names bare. Ctrl+Space asks for them; Tab or Enter picks one.
 import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { EditorView, keymap, placeholder as placeholderText } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { syntaxHighlighting, defaultHighlightStyle, bracketMatching } from '@codemirror/language';
-import { autocompletion, closeBrackets, completionKeymap } from '@codemirror/autocomplete';
+import { autocompletion, closeBrackets, completionKeymap, acceptCompletion, completionStatus } from '@codemirror/autocomplete';
 import { javascript } from '@codemirror/lang-javascript';
 
 /** The step's fields, as the engine's item has them (this.x). */
@@ -101,7 +101,9 @@ export function createPlaygroundEditor({ parent, placeholder, label, source, key
                 Prec.highest(keymap.of([
                     { key: 'Mod-Enter', run: () => { keys.run(); return true; } },
                     { key: 'Alt-ArrowUp', run: () => { keys.older(); return true; } },
-                    { key: 'Alt-ArrowDown', run: () => { keys.newer(); return true; } }
+                    { key: 'Alt-ArrowDown', run: () => { keys.newer(); return true; } },
+                    // Tab picks the completion shown (as Enter does); with none shown, Tab indents
+                    { key: 'Tab', run: view => completionStatus(view.state) === 'active' ? acceptCompletion(view) : false }
                 ])),
                 history(),
                 keymap.of([indentWithTab, ...completionKeymap, ...defaultKeymap, ...historyKeymap]),

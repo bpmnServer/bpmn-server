@@ -1571,3 +1571,5 @@ dialog.connector-wizard::backdrop { background: rgba(20, 24, 31, 0.45); }
 .playground-panel .pg-record { margin-top: 6px; }
 .playground-panel .pg-record summary { cursor: pointer; font-weight: 600; color: #4a5866; }
 .playground-panel .pg-record-pane { max-height: 320px; overflow: auto; margin-top: 4px; }
+.playground-panel .pg-follow { margin-top: 8px; }
+.playground-panel .pg-follow-changed td { background: #fff7e0; }

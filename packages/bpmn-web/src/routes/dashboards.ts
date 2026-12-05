@@ -913,9 +913,10 @@ export class Dashboards extends Common {
             try {
                 const instance: any = await playgroundCase(req, req.params.id);
                 const items = new Map((instance.items ?? []).map((i: any) => [i.id, i]));
-                const savePoints = Object.values(instance.savePoints ?? {}).map((p: any) => {
-                    const at: any = items.get(p.id);
-                    return { id: p.id, seq: at?.seq ?? null, label: at ? `${at.seq ?? ''} ${at.name || at.elementId} · ${String(at.type).replace('bpmn:', '')}`.trim() : p.id, data: p.data ?? {} };
+                const savePoints = Object.values(instance.savePoints ?? {}).map((p: any, i) => {
+                    // its step, from the case's items, else the save point's own copy of them
+                    const at: any = items.get(p.id) ?? (p.items ?? []).find((x: any) => x.id === p.id);
+                    return { id: p.id, seq: at?.seq ?? null, label: at ? `${at.seq ?? ''} ${at.name || at.elementId} · ${String(at.type).replace('bpmn:', '')}`.trim() : `Save point ${i + 1}`, data: p.data ?? {} };
                 }).sort((a: any, b: any) => (a.seq ?? 0) - (b.seq ?? 0));
                 const savePointsOn = (instance.flags?.savePoints ?? server.dataStore?.enableSavePoints) === true;
                 const sent = await (server as any).outbox?.statusOf?.(instance.id) ?? [];

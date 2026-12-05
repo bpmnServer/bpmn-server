@@ -317,8 +317,8 @@ JavaScript script, and shows what it gives, without changing anything:
   groups and users), when it started, ended and is due, its error if it failed. A click on a name puts `this.<path>`
   in the box. A flow selected: whether this case took it (at which step); an element that has not run says so.
 - **A case's record** (under its data, for a case): its **save points** (the data at each step, when the case keeps
-  them: the data store's `enableSavePoints`, or the case's `flags.savePoints`; *Use its data* makes one the working
-  copy), its **outbox** (what it has to send, and how each went) and its **inbox** (what came in for it), each as a
+  them: `SAVE_POINTS=true`, or the case's `flags.savePoints`; *Use its data* makes one the working copy; a click on a
+  name follows that field through every save point, step by step, where it changed marked), its **outbox** (what it has to send, and how each went) and its **inbox** (what came in for it), each as a
   table. Read as its page reads it: a save point's data as the security policy lets you read the case's.
 - **What you can use**, as a model's script has it: `this`, the step chosen (`this.data`, `this.assignee`,
   `this.candidateGroups`, `this.candidateUsers`, `this.dueDate`, `this.priority`, `this.status`, `this.input`, `this.output`,

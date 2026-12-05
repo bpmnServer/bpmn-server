@@ -101,7 +101,7 @@ export default class PlaygroundPanel {
                 el('div', { class: 'pg-row' }, language, use),
                 box,
                 el('div', { class: 'pg-row' }, el('button', { type: 'button', class: 'primary', onclick: () => this.run() }, 'Run'), older, newer, histAt,
-                    el('span', { class: 'pg-muted' }, 'Ctrl+Enter · Ctrl+Space completes · on the copy, in the sandbox; a service is not called · log(), alert() and console.log() show under the result')),
+                    el('span', { class: 'pg-muted' }, 'Ctrl+Enter · Ctrl+Space completes, Tab picks · on the copy, in the sandbox; a service is not called · log(), alert() and console.log() show under the result')),
                 out, changes, names,
                 // what a model's script has, as it has it: this is the step (item only for older scripts)
                 el('p', { class: 'pg-names pg-can' }, 'You can use: ',
@@ -193,7 +193,28 @@ export default class PlaygroundPanel {
                 if (!r.savePoints.length) { pane.replaceChildren(el('p', { class: 'pg-muted' }, r.savePointsOn ? 'None kept yet.' : 'This case keeps none: save points are on with the data store\'s enableSavePoints, or the case\'s flags.savePoints.')); return; }
                 const pick = el('select', { 'aria-label': 'Save point' }, ...r.savePoints.map((p, i) => el('option', { value: String(i) }, p.label)));
                 const use = el('button', { type: 'button', title: 'Its data as the working copy', onclick: () => { this._start ??= this.$data.value; this._setData(show(r.savePoints[Number(pick.value)].data)); this.$back.hidden = false; } }, 'Use its data');
-                const draw = () => showTree(r.savePoints[Number(pick.value)].data, el('div', { class: 'pg-row' }, pick, use));
+                // a field followed through the save points: its value at each step, where it changed marked
+                const follow = el('div', { class: 'pg-follow' });
+                const valueAt = (data, path) => path.reduce((v, k) => (v === null || typeof v !== 'object' ? undefined : v[k]), data);
+                const followField = path => {
+                    const name = pathText(path).replace(/^data\.?/, '') || '(the data)';
+                    let before;
+                    const rows = r.savePoints.map((p, i) => {
+                        const value = valueAt(p.data, path), text = value === undefined ? '—' : JSON.stringify(value);
+                        const changed = i > 0 && JSON.stringify(value) !== JSON.stringify(before);
+                        before = value;
+                        return el('tr', { class: changed ? 'pg-follow-changed' : '' }, el('td', {}, p.label), el('td', {}, el('code', {}, text)), el('td', {}, changed ? 'changed here' : i === 0 ? 'first' : ''));
+                    });
+                    follow.replaceChildren(el('div', { class: 'pg-row' }, el('b', {}, `${name}, step by step`),
+                            el('button', { type: 'button', onclick: () => this.$expression.insert(pathText(path)) }, 'Insert its path'),
+                            el('button', { type: 'button', onclick: () => follow.replaceChildren() }, 'Close')),
+                        el('table', { class: 'pg-tree' }, el('tr', {}, el('th', {}, 'Save point (step)'), el('th', {}, 'Value'), el('th', {}, '')), ...rows));
+                };
+                const draw = () => {
+                    const host = el('div');
+                    drawDataTree(host, r.savePoints[Number(pick.value)].data, { open: new Set(), onPick: followField });
+                    pane.replaceChildren(el('div', { class: 'pg-row' }, pick, use, el('span', { class: 'pg-muted' }, 'A name: follow it through the steps')), host, follow);
+                };
                 pick.addEventListener('change', draw);
                 draw();
             },
