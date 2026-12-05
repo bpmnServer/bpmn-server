@@ -1553,3 +1553,4 @@ dialog.connector-wizard::backdrop { background: rgba(20, 24, 31, 0.45); }
 .playground-panel .pg-muted, .playground-panel .pg-names { color: #6b7785; font-size: 12px; }
 .playground-panel .pg-name { cursor: pointer; margin-right: 4px; }
 .playground-panel table { border-collapse: collapse; } .playground-panel td, .playground-panel th { padding: 3px 8px; border-bottom: 1px solid #eef2f6; text-align: left; }
+.playground-panel .pg-hist { min-width: 28px; }

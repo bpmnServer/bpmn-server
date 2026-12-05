@@ -66,22 +66,29 @@ export default class PlaygroundPanel {
         const back = el('button', { type: 'button', class: 'pg-back', hidden: true, onclick: () => this._back() }, 'Back to its data');
         const language = el('select', { 'aria-label': 'Language' }, el('option', { value: 'javascript' }, 'JavaScript'), el('option', { value: 'feel' }, 'FEEL'));
         const expression = el('textarea', { class: 'pg-expression', rows: 5, spellcheck: 'false', placeholder: "data.days > 5 ? 'HR' : 'manager'      or      if (data.days > 10) data.approver = 'HR';      log('days', data.days)",
-            onkeydown: e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.run(); } } });
+            onkeydown: e => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.run(); }
+                else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); this._step(e.key === 'ArrowUp' ? -1 : 1); }
+            } });
+        const older = el('button', { type: 'button', class: 'pg-hist', title: 'What you ran before (Alt+↑)', onclick: () => this._step(-1) }, '‹');
+        const newer = el('button', { type: 'button', class: 'pg-hist', title: 'What you ran after (Alt+↓)', onclick: () => this._step(1) }, '›');
+        const histAt = el('span', { class: 'pg-muted pg-hist-at' });
         const use = el('button', { type: 'button', class: 'pg-use', hidden: true, onclick: () => this._useSelected() });
         const out = el('pre', { class: 'pg-out' }, 'Its value, and what it changes, appear here. The case is not changed: it runs on the copy on the left.');
         const changes = el('div', { class: 'pg-changes' });
         const names = el('p', { class: 'pg-names' });
-        Object.assign(this, { $where: where, $step: step, $data: data, $back: back, $language: language, $expression: expression, $use: use, $out: out, $changes: changes, $names: names });
+        Object.assign(this, { $older: older, $newer: newer, $at: histAt, $where: where, $step: step, $data: data, $back: back, $language: language, $expression: expression, $use: use, $out: out, $changes: changes, $names: names });
         this._root.replaceChildren(el('div', { class: 'playground-panel' },
             el('div', { class: 'pg-col' }, el('label', {}, 'Where'), where, step,
                 el('div', { class: 'pg-row' }, el('label', { class: 'pg-data-label' }, 'Its data: a working copy'), back), data),
             el('div', { class: 'pg-col' },
                 el('div', { class: 'pg-row' }, language, use),
                 expression,
-                el('div', { class: 'pg-row' }, el('button', { type: 'button', class: 'primary', onclick: () => this.run() }, 'Run'),
+                el('div', { class: 'pg-row' }, el('button', { type: 'button', class: 'primary', onclick: () => this.run() }, 'Run'), older, newer, histAt,
                     el('span', { class: 'pg-muted' }, 'Ctrl+Enter · on the copy, in the sandbox; a service is not called · log(), alert() and console.log() show under the result')),
                 out, changes, names)));
         this._showSelected();
+        this._showAt();
     }
 
     _showSelected() {
@@ -139,6 +146,7 @@ export default class PlaygroundPanel {
     }
 
     async run() {
+        this._remember();
         this._start ??= this.$data.value;
         const body = { expression: this.$expression.value, language: this.$language.value, data: this.$data.value };
         if (this._caseId) { body.instanceId = this._caseId; body.itemId = this.$step.value || undefined; }
@@ -165,6 +173,36 @@ export default class PlaygroundPanel {
             this.$names.replaceChildren(...(r.names.length ? ['Names here: ', ...r.names.map(n => el('code', { class: 'pg-name', title: 'Insert', onclick: () => this._insert(n) }, n))] : []));
         } catch (error) { this.$out.textContent = 'Error: ' + error.message; }
     }
+    // ---- the history: what was run, newest last, kept by the browser for this model (the last 50); ‹ › step through it
+    get _historyKey() { return 'owf.playground.history.' + this._config.processName; }
+    _history() { try { return JSON.parse(localStorage.getItem(this._historyKey)) ?? []; } catch { return []; } }
+    _remember() {
+        const entry = { expression: this.$expression.value, language: this.$language.value };
+        if (!entry.expression.trim()) return;
+        const list = this._history().filter(h => h.expression !== entry.expression || h.language !== entry.language);
+        list.push(entry);
+        try { localStorage.setItem(this._historyKey, JSON.stringify(list.slice(-50))); } catch { }
+        this._pos = null;
+        this._showAt();
+    }
+    _step(dir) {
+        const list = this._history();
+        if (!list.length) return;
+        // from what is in the box (not run yet): the newest is one back
+        const at = this._pos ?? list.length;
+        const to = Math.min(list.length - 1, Math.max(0, at + dir));
+        if (to === at && this._pos != null) return;
+        this._pos = to;
+        this.$expression.value = list[to].expression; this.$language.value = list[to].language;
+        this._showAt();
+    }
+    _showAt() {
+        const n = this._history().length;
+        this.$at.textContent = n ? (this._pos != null ? `${this._pos + 1} of ${n}` : `${n} before`) : '';
+        this.$older.disabled = !n || this._pos === 0;
+        this.$newer.disabled = this._pos == null || this._pos >= n - 1;
+    }
+
     _insert(name) {
         const box = this.$expression, text = this.$language.value === 'feel' ? name : 'data.' + name;
         const at = box.selectionStart ?? box.value.length;

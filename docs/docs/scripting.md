@@ -309,6 +309,8 @@ JavaScript script, and shows what it gives, without changing anything:
   **Back to its data** starts again. The case is never changed.
 - **One box for both**: an expression (`data.days > 5`, FEEL `days > 5`) or statements (`if (data.days > 10) data.approver = "HR";`);
   there is no kind to choose.
+- **History**: ‹ › beside Run (or Alt+↑ Alt+↓ in the box) go back and forward through what you ran, the last 50 for
+  this model, kept by your browser.
 - **Feedback**: `console.log(...)`, or `log(...)`, `alert(...)`, `debug(...)` (the same, shorter: nothing waits for a click),
   shown under the result in order.
 - It runs on a copy, in the sandbox (QuickJS: no Node.js, no file system or network, half a second at most), whatever
