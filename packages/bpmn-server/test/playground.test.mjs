@@ -95,3 +95,15 @@ test('a case and one of its items: the item\'s scope and the ones above it; the 
   assert.equal((await evaluateInPlayground({ expression: '1', instance, itemId: 'nope' })).ok, false);
   await server.shutdown();
 });
+
+test('statements asked as an expression run as a script, and say so (if, several statements)', async () => {
+  const no = await evaluateInPlayground({ expression: 'if (5+3 > 22 )\ndata.testing="OK";', data: { a: 1 } });
+  assert.equal(no.ok, true, no.error);
+  assert.equal(no.kind, 'script');
+  assert.equal(no.asScript, true);
+  assert.deepEqual(no.changes, [], 'its condition does not hold: nothing would change');
+  const yes = await evaluateInPlayground({ expression: 'if (5+3 < 22 )\ndata.testing="OK";', data: { a: 1 } });
+  assert.deepEqual(yes.changes, [{ name: 'testing', before: undefined, after: 'OK' }]);
+  const expr = await evaluateInPlayground({ expression: 'data.a + 1', data: { a: 1 } });
+  assert.equal(expr.kind, 'expression'); assert.equal(expr.asScript, undefined); assert.equal(expr.value, 2);
+});

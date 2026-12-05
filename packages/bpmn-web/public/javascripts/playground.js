@@ -28,8 +28,9 @@
             if (!r.ok) { out.textContent = 'Error: ' + (r.error || 'it could not be evaluated'); return; }
             var lines = [];
             if (r.kind === 'expression' || r.value !== undefined) lines.push('= ' + show(r.value));
+            if (r.asScript) lines.push('Run as a script: it is not one expression (if, several statements).');
             if (r.kind === 'script') lines.push(r.changes.length ? 'It would change ' + r.changes.length + ' (not applied).' : 'It would change nothing.');
-            lines.push('', r.ms + ' ms · ' + (r.language === 'feel' ? 'FEEL' : 'JavaScript') + ' · on ' + r.place + ' · nothing changed');
+            lines.push('', r.ms + ' ms · ' + (r.language === 'feel' ? 'FEEL' : 'JavaScript') + ' · on ' + r.place + ' · ' + (r.place === 'data' ? 'your data is not changed' : 'the case is not changed') + ' (a copy was used)');
             if (r.servicesNotCalled.length) lines.push('Not called (the Playground calls no service): ' + r.servicesNotCalled.join(', '));
             out.textContent = lines.join('\n');
             if (r.changes.length)

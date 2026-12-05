@@ -31,6 +31,15 @@ export interface IPlaygroundRequest {
     timeLimit?: number;
 }
 
+/** Whether JavaScript text is one expression (compiled, not run). */
+function isExpression(text: string): boolean {
+    try { new Function(`return (${scriptOf(text)});`); return true; } catch { return false; }
+}
+/** Whether JavaScript text is statements (compiled, not run). */
+function isScript(text: string): boolean {
+    try { new Function(text); return true; } catch { return false; }
+}
+
 export interface IPlaygroundResult {
     ok: boolean;
     /** the expression's value; a script's returned value, if any */
@@ -38,6 +47,8 @@ export interface IPlaygroundResult {
     error?: string;
     language: 'javascript' | 'feel';
     kind: 'expression' | 'script';
+    /** run as a script though an expression was asked: it is not one expression (if, several statements) */
+    asScript?: boolean;
     /** what a script would change in the data: not applied */
     changes: { name: string; before: any; after: any }[];
     /** services the JavaScript called: not called here */
@@ -59,8 +70,10 @@ export async function evaluateInPlayground(request: IPlaygroundRequest): Promise
     const text = String(request.expression ?? '');
     const feel = request.language === 'feel' ? (feelExpression(text, 'feel') ?? text.trim()) : feelExpression(text, undefined);
     const language = feel !== null ? 'feel' : 'javascript';
-    const kind = request.kind === 'script' ? 'script' : 'expression';
-    const result: IPlaygroundResult = { ok: false, language, kind, changes: [], servicesNotCalled: [], names: [], place: 'data', ms: 0 };
+    // JavaScript that is not one expression (if, several statements) is a script, whatever was asked: it is compiled,
+    // never run, to tell
+    const kind = request.kind === 'script' || (feel === null && !isExpression(text) && isScript(text)) ? 'script' : 'expression';
+    const result: IPlaygroundResult = { ok: false, language, kind, ...(kind === 'script' && request.kind !== 'script' ? { asScript: true } : {}), changes: [], servicesNotCalled: [], names: [], place: 'data', ms: 0 };
     const done = () => { result.ms = Math.round((performance.now() - started) * 100) / 100; return result; };
 
     // the place: a copy of its data, and the names read there
