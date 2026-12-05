@@ -56,9 +56,11 @@ As the person, through API v3's operations. Not yet the server's: views saved (l
 ## Cases
 
 **Built** (`#cases`): the filters across the top, as the Tasklist's (the status as chips; a search, the process, when it
-started, my cases, test runs, the order; kept in the address), the cases the person may see on the left (a page at a
-time; the status, the process and mine asked of the server, the rest the page's), the one chosen on the right: its 3.8 page (`/instanceDetails`),
-framed, with its diagram, timeline and rationale, data, tasks and actions. `GET /ui/data/cases`, `fixtures/cases.json`.
+started, my cases, test runs; kept in the address), the cases the person may see as a list as the Tasklist's: its
+columns chosen (case, process, status, started, ended, took, id), sorted by a heading, resized by its edge, folded to a
+rail while a case is read (auto-hide); only the list scrolls (a page at a time; the status, the process and mine asked
+of the server, the rest the page's), the one chosen on the right: its 3.8 page (`/instanceDetails`),
+framed at its whole height (the page scrolls, not the frame), with its diagram, timeline and rationale, data, tasks and actions. `GET /ui/data/cases`, `fixtures/cases.json`.
 The case page now draws no menu bar when this server frames it, as the others.
 
 ## Today's pages in the shell

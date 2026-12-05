@@ -94,3 +94,26 @@ iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); bo
 .case-filters label.grow { flex: 1; min-width: 200px; }
 .case-filters label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); padding-bottom: 6px; }
 .case-filters input:not([type=checkbox]), .case-filters select { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 13px; color: var(--ink); background: #fff; }
+/* Cases' list and case, as the Tasklist's: only the list scrolls; its edge resizes it; auto-hide folds it to a rail */
+.cases-split { display: grid; grid-template-columns: var(--list, 420px) 6px minmax(0, 1fr); gap: 0; align-items: start; position: relative; }
+.cases-split.list-hidden { grid-template-columns: 34px minmax(0, 1fr); }
+.cases-split.list-hidden .case-list, .cases-split.list-hidden .list-resizer { display: none; }
+.cases-split.list-peek .case-list { position: absolute; left: 0; top: 0; z-index: 5; width: var(--list, 420px); box-shadow: 4px 0 18px rgba(20, 30, 40, .18); }
+.cases-split.list-peek { grid-template-columns: 34px minmax(0, 1fr); }
+.cases-split.list-peek .list-resizer { display: none; }
+.case-list { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+.case-list .list-head { position: sticky; top: 0; background: var(--soft); border-bottom: 1px solid var(--line); padding: 8px 10px; display: flex; align-items: center; gap: 6px; z-index: 2; }
+.case-list .list-tools { margin-left: auto; display: flex; gap: 4px; }
+.case-list .btn.small { padding: 2px 8px; font-size: 12px; } .case-list .btn.on { border-color: var(--blue); color: var(--blue); }
+.case-list .menu { position: absolute; right: 10px; top: 40px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; box-shadow: 0 6px 18px rgba(20, 30, 40, .14); z-index: 3; }
+.case-list .menu label { display: block; padding: 3px 0; font-size: 13px; }
+.case-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.case-table th { position: sticky; top: 42px; background: #fff; z-index: 1; padding: 0; }
+.case-table th .sort { border: 0; background: none; width: 100%; text-align: left; padding: 6px 8px; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
+.case-table th .sort.on { color: var(--ink); }
+.case-table td { padding: 7px 8px; border-bottom: 1px solid #eef2f6; vertical-align: top; }
+.case-table tbody tr { cursor: pointer; } .case-table tbody tr:hover { background: var(--soft); } .case-table tbody tr.on { background: #e3edf7; }
+.list-resizer { align-self: stretch; cursor: col-resize; background: transparent; min-height: 200px; }
+.list-resizer:hover { background: #dce4ec; }
+.list-rail { position: sticky; top: 8px; height: calc(100vh - 16px); writing-mode: vertical-rl; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); cursor: pointer; font-weight: 600; color: var(--ink); display: flex; gap: 8px; align-items: center; justify-content: flex-start; padding: 10px 0; }
+.case-detail { min-height: 400px; } .case-detail iframe.case-page { display: block; width: 100%; height: 800px; border: 0; }
