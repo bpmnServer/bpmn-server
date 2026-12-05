@@ -349,6 +349,10 @@ class Node extends Element {
         }
         item.status = ITEM_STATUS.error;
         item.statusDetails = { ...(item.statusDetails ?? {}), error: message, ...(code ? { code } : {}) };
+        // what it added to the outbox (context.outbox.add) is not sent: its work did not happen (saved below, it would be)
+        const outbox = item.token.execution.instance?.outbox;
+        if (Array.isArray(outbox) && outbox.some(e => e.itemId === item.id))
+            item.token.execution.instance.outbox = outbox.filter(e => e.itemId !== item.id);
         item.log(`exception: ${message}; the item's status is error, it can be retried`);
         try {
             await item.token.execution.save();

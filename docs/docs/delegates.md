@@ -28,3 +28,16 @@ context doesn't have it reads from the execution, as the execution was what code
 deprecated, removed in 4.0; reach the execution through `context.item.token.execution`. See
 `docs/design/context-object.md`.
 
+**A service sends by the case's outbox** (3.9): in a step's context, `context.outbox.add(kind, data, key?)` keeps what it
+sends in the case, saved with the step's state in the same write, and delivered after that save by the handler the host
+registers for the kind (`server.registrations.addOutboxHandler(kind, handler)`). Delivery is at least once: give a key
+that stays the same if the step is retried (`book:${context.instance.id}`), and have the receiver deduplicate on it. A
+step that fails sends nothing it added. See [messaging](add-ons/messaging.md).
+
+```js
+async book(input, context) {
+    context.outbox.add('courier.book', { parcel: context.data.parcel }, `book:${context.instance.id}`);
+    return { booking: 'requested' };
+}
+```
+

@@ -9,6 +9,7 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **A service sends by the case's outbox** (3.9, `context.outbox.add(kind, data, key?)` in a step's context): kept in the case, saved with the step's state, delivered after the save by the host's handler for the kind (`registrations.addOutboxHandler`), at least once; a step that fails (`Node.failed`) sends nothing it added.
 - **`Outbox.statusOf(instanceId)`** (3.9): how an instance's entries went (`wf_outbox_status`), newest first; the Playground's record of a case.
 - **The Playground's `this`** (3.9): the step chosen as a model's script has it: its fields (`assignee`, `candidateGroups`, `candidateUsers`, `dueDate`, `priority`, `itemKey`, `input`, `output`, `vars`…) and `this.data`, the working copy itself (a change to it is a change to `data`); with no step, the case.
 - **The Playground's evaluation** (`engine/Playground.ts`, 3.9): `evaluateInPlayground({ expression, language, kind, data |

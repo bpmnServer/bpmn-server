@@ -14,6 +14,7 @@
  * (`context.tokens`, `context.save()`), as the execution was what code was handed before; that is deprecated.
  */
 import type { ISecureUser } from '../interfaces/User.js';
+import { addToOutbox } from './Outbox.js';
 
 export type ContextKind = 'item' | 'element' | 'dmn' | 'query' | 'form';
 
@@ -65,6 +66,13 @@ export interface IContext {
     action?: string;
     /** the application's functions */
     appServices?: any;
+    /**
+     * kind item (3.9): what this step sends, by the case's outbox: `outbox.add(kind, data, key?)` keeps it in the case, saved
+     * with the step's state in the same write, and delivered after the save by the handler registered for its kind
+     * (registrations.addOutboxHandler), at least once (its key is what a receiver deduplicates on; give your own to be
+     * stable across retries). A step that fails sends nothing it added. Answers the entry.
+     */
+    outbox?: { add(kind: string, data?: any, key?: string): { key: string; kind: string } };
     [more: string]: any;
 }
 
@@ -114,6 +122,13 @@ function servicesOf(execution) {
 export function itemContext(item, extra: Partial<IContext> & { what?: string } = {}): IContext {
     const execution = item?.token?.execution;
     const { what, ...rest } = extra;
+    const outbox = execution?.instance ? {
+        add(kind: string, data: any = {}, key?: string) {
+            if (typeof kind !== 'string' || !kind) throw new Error('outbox.add: a kind is needed (the handler registered for it delivers it)');
+            const { key: given, kind: k } = addToOutbox(execution, { kind, data, key, itemId: item?.id });
+            return { key: given, kind: k };
+        },
+    } : undefined;
     return makeContext({
         source: { kind: 'item', elementId: item?.elementId ?? item?.element?.id, ...(what ? { what } : {}) },
         user: userOf(execution),
@@ -123,6 +138,7 @@ export function itemContext(item, extra: Partial<IContext> & { what?: string } =
         data: item?.data ?? execution?.instance?.data,
         input: item?.input,
         appServices: servicesOf(execution),
+        ...(outbox ? { outbox } : {}),
         ...rest,
     }, execution);
 }
