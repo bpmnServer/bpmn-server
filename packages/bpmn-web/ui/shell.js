@@ -12,7 +12,7 @@ const within = (to, base) => base === '/' || base === '/dashboard' ? to === base
 const framed = (to, label, needs) => [`#frame?${new URLSearchParams({ to, title: label })}`, label, 'frame', p => within((p.to ?? '').split(/[?#]/)[0], to.split(/[?#]/)[0]), needs];
 const NAV = [
   ['Design', [['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing'], ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing']]],
-  ['Work', [framed('/dashboard', 'Tasks'), framed('/?owf#instances', 'Cases'), framed('/dashboard/performance', 'Performance')]],
+  ['Work', [framed('/ui/tasks/', 'Tasks'), framed('/?owf#instances', 'Cases'), framed('/dashboard/performance', 'Performance')]],
   ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], framed('/dashboard/settings', 'Settings')]],
 ];
 const MORE = [framed('/dashboard/playground', 'Playground', 'design'), framed('/dashboard/catalog', 'Model catalog', 'design'),

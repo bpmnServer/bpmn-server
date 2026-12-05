@@ -1,0 +1,65 @@
+// @features: ui-shell
+// The 3.9 Tasklist (/ui/tasks/, from the Tasklist prototype): the person's tasks in the sample's shape, with their form,
+// instructions and case; what is done there (claim, complete, start) done on the server, as the person.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
+
+const UI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../packages/bpmn-web/ui');
+const MODEL = 'leave-request';
+let web, staff;
+
+test.before(async () => {
+  web = await startWebApp({ isolated: true });
+  staff = await web.login('staff');
+});
+test.after(async () => { await web?.stop(); exitIfAlone(); });
+
+const data = async () => JSON.parse((await staff.get('/ui/tasks/data/tasklist.json')).text);
+const post = (to, json) => staff.request('POST', '/ui/tasks/data/' + to, { json });
+
+test('its page, and the sample beside it', async () => {
+  const page = await staff.get('/ui/tasks/');
+  assert.equal(page.status, 200, why(page));
+  assert.match(page.text, /tasklist\.js/);
+  assert.equal((await staff.get('/ui/tasks/fixtures/tasklist.json')).status, 200);
+});
+
+test('the data has the sample\'s shape; Start lists what the person may start', async () => {
+  const live = await data();
+  const sample = JSON.parse(fs.readFileSync(path.join(UI, 'tasks/fixtures/tasklist.json'), 'utf8'));
+  for (const key of Object.keys(sample).filter(k => k !== 'about')) assert.ok(key in live, key);
+  assert.equal(live.user.userName, 'staff');
+  assert.ok(live.starts.some(s => s.processName === MODEL && s.owf));
+});
+
+test('start, then its first task: its form; claimed and completed on the server', async () => {
+  const started = await post('start', { processName: MODEL, startNodeId: 'Requested' });
+  assert.equal(started.status, 200, why(started));
+  const instanceId = JSON.parse(started.text).instance?.id;
+  assert.ok(instanceId, 'the case started');
+  let task = (await data()).tasks.find(t => t.instanceId === instanceId && t.status === 'wait');
+  assert.ok(task, 'its first task is the person\'s to do');
+  assert.ok(Array.isArray(task.form.fields), 'with its form');
+  assert.ok((await data()).cases[instanceId], 'and its case');
+
+  const claimed = await post(`tasks/${task.id}/assign`, { assignee: 'staff' });
+  assert.equal(claimed.status, 200, why(claimed));
+  assert.equal((await data()).tasks.find(t => t.id === task.id).assignee, 'staff');
+
+  const values = Object.fromEntries(task.form.fields.map(f => [f.id, f.values?.[0]?.id ?? (f.type === 'long' ? 2 : 'x')]));
+  const done = await post(`tasks/${task.id}/complete`, { data: values });
+  assert.equal(done.status, 200, why(done));
+  const after = (await data()).tasks.find(t => t.id === task.id);
+  assert.ok(!after || after.status === 'end', 'no longer waiting');
+  const instance = await web.bpmnServer.dataStore.findInstance({ id: instanceId }, 'full');
+  assert.equal(instance.items.find(i => i.id === task.id).status, 'end', 'completed on the server');
+});
+
+test('refused: a task that is not there, a process that is not', async () => {
+  assert.ok((await post('tasks/no-such-task/complete', { data: {} })).status >= 400);
+  assert.ok((await post('start', { processName: 'no-such-process' })).status >= 400);
+});

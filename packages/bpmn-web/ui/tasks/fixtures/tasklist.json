@@ -1,0 +1,722 @@
+{
+ "about": "Sample data for the Tasklist prototype. Tasks are shaped as OWF API v3 answers them (GET /api/v3/tasks, /tasks/:id). A case's trail lists, in order, the diagram elements and flows it went through, standing in for the instance's items and logs. collaboration is the Collaboration component's store, outside the engine: relationships (share, follow, bookmark), comments and attachments, each held against an entity reference { type, id }: a task or an instance now, an activity or a target later. directory: the people and groups to share with and mention.",
+ "now": "2026-12-03T15:00:00Z",
+ "user": {
+  "userName": "dana", "name": "Dana Lee",
+  "userGroups": [
+   "HR",
+   "Manager" ] },
+ "processes": {
+  "Leave Application": { "doc": {
+    "about": "An employee asks for leave; a manager decides; HR's system records it; the employee is told.",
+    "elements": {
+     "StartEvent_1": { "name": "Leave wanted", "type": "startEvent", "doc": "Whoever starts it is kept as data.requester: the Request task is theirs." },
+     "MergeRequest": { "name": "MergeRequest", "type": "exclusiveGateway", "doc": "Joins the two ways to Request: the start, and information required." },
+     "Approve": { "name": "Approve", "type": "userTask", "doc": "Assigned by the policy LeaveApproval (policies/LeaveApproval.dmn.xml): over 10 days to HR, else to the Manager group. The outcome decides the path; the comment goes to the employee." },
+     "ReminderTimer": { "name": "Every 2 days", "type": "boundaryEvent", "doc": "While Approve waits: every 2 days, 3 times at most. It does not stop the task." },
+     "Remind": { "name": "Remind the managers", "type": "serviceTask", "doc": "Calls the application's notifyUsers service: the Manager group." },
+     "Record": { "name": "Record the leave", "type": "serviceTask", "doc": "Calls the application's recordLeave service: HR's system keeps the approved leave, and answers its id. A refusal is the BPMN error RecordFailed." },
+     "FixRecord": { "name": "Fix the record", "type": "userTask", "doc": "In the HR lane: someone in HR looks at why the record failed, then the process tries again." },
+     "Tell": { "name": "Tell the employee", "type": "serviceTask", "doc": "Calls the application's notifyUsers service: the requester, with the outcome and the manager's comment." },
+     "Request": { "name": "Request", "type": "userTask", "doc": "The employee's request: what kind of leave, when, and why. Its form checks the dates when it is completed (the validate listener): the end not before the start; it counts the days asked for (data.days). It comes back here when the manager needs more information." },
+     "Decision": { "name": "Decision", "type": "exclusiveGateway", "doc": "The Approve outcome decides the path: Approved goes to Record, Rejected to Tell, Information required back to Request." },
+     "RecordFailed": { "name": "Record failed", "type": "boundaryEvent", "doc": "The BPMN error RecordFailed: HR's system refused the record. The case goes to Fix the record." },
+     "Done": { "name": "Done", "type": "endEvent", "doc": "The case ends once the employee is told." } } },
+   "labels": [
+    { "name": "Requester", "path": "data.requester", "field": "Employee" },
+    { "name": "Leave type", "path": "data.LeaveType", "field": "Leave type" },
+    { "name": "Days", "path": "data.days", "field": "Days" },
+    { "name": "Department", "path": "data.Department", "field": "Department" } ] },
+  "Buy Used Car": { "doc": {
+    "about": "A demo model: buy a used car, clean and repair it at the same time, then test drive it. It shows user tasks and conditional flows on gateways.",
+    "elements": {
+     "StartEvent_158yep3": { "name": "Start Event", "type": "startEvent", "doc": "Buy a Used Car, Starting the process" },
+     "task_Buy": { "name": "Buy", "type": "userTask", "doc": "Buy the car; its model is kept as data.carModel and names the later tasks." },
+     "gateway_1": { "name": "", "type": "inclusiveGateway", "doc": "Splits the work: Clean and Repair, each when its condition holds." },
+     "task_clean": { "name": "Clean", "type": "userTask", "doc": "Clean the car inside and out." },
+     "task_repair": { "name": "Repair", "type": "userTask", "doc": "Repair what the purchase found." },
+     "gateway_2": { "name": "", "type": "inclusiveGateway", "doc": "Waits for Clean and Repair, whichever were started." },
+     "task_Drive": { "name": "Drive", "type": "userTask", "doc": "Test drive the car and note anything still wrong." } } },
+   "labels": [
+    { "name": "Car model", "path": "data.carModel", "field": "Car" } ] },
+  "Hello": { "doc": {
+    "about": "The smallest model: one task that greets you. It has no diagram in this sample.",
+    "elements": {
+     "Read": { "name": "Read the greeting", "type": "userTask", "doc": "Read the greeting, then complete the task." } } },
+   "labels": [] } },
+ "tasks": [
+  { "id": "t1",
+   "instanceId": "LA-1042",
+   "processName": "Leave Application",
+   "elementId": "Approve", "name": "Approve",
+   "status": "wait",
+   "ownLabel": "Approve 12 days of Vacation",
+   "caseLabel": "Leave by Sam Ortiz",
+   "assignee": null,
+   "candidateGroups": [
+    "HR" ],
+   "startedAt": "2026-11-30T09:00:00Z",
+   "dueDate": "2026-12-02T17:00:00Z",
+   "priority": "High",
+   "instructions": "Sam Ortiz asks for 12 days of Vacation, 15 to 26 March. That is over 10 days, so the policy LeaveApproval sent it to HR, not to a manager. Choose an outcome; your comment goes to Sam.",
+   "form": {
+    "fields": [
+     { "id": "approval",
+      "label": "Approval Outcome", "type": "enum",
+      "values": [
+       { "id": "A", "name": "Approve" },
+       { "id": "Reject", "name": "Reject" },
+       { "id": "InformationRequired", "name": "Information Required" } ],
+      "validation": [
+       { "name": "required" } ] },
+     { "id": "comment",
+      "label": "Comment", "type": "string" } ] },
+   "confirmation": {
+    "A": "Approved. The leave is being recorded in the HR system, and Sam Ortiz is told.",
+    "Reject": "Rejected. Sam Ortiz is told, with your comment.",
+    "InformationRequired": "Sent back to Sam Ortiz for more information." },
+   "race": true },
+  { "id": "t2",
+   "instanceId": "LA-1047",
+   "processName": "Leave Application",
+   "elementId": "Approve", "name": "Approve",
+   "status": "wait",
+   "ownLabel": "Approve 3 days of Study",
+   "caseLabel": "Leave by Priya Shah",
+   "assignee": "dana",
+   "candidateGroups": [
+    "Manager" ],
+   "startedAt": "2026-12-02T10:00:00Z",
+   "dueDate": "2026-12-05T17:00:00Z",
+   "priority": "Normal",
+   "instructions": "Priya Shah asks for 3 days of Study leave, 8 to 10 December, for an exam. Choose an outcome; your comment goes to Priya.",
+   "form": {
+    "fields": [
+     { "id": "approval",
+      "label": "Approval Outcome", "type": "enum",
+      "values": [
+       { "id": "A", "name": "Approve" },
+       { "id": "Reject", "name": "Reject" },
+       { "id": "InformationRequired", "name": "Information Required" } ],
+      "validation": [
+       { "name": "required" } ] },
+     { "id": "comment",
+      "label": "Comment", "type": "string" } ] },
+   "confirmation": {
+    "A": "Approved. The leave is being recorded in the HR system, and Priya Shah is told.",
+    "Reject": "Rejected. Priya Shah is told, with your comment.",
+    "InformationRequired": "Sent back to Priya Shah for more information." } },
+  { "id": "t3",
+   "instanceId": "LA-1039",
+   "processName": "Leave Application",
+   "elementId": "FixRecord", "name": "Fix the record",
+   "status": "wait",
+   "ownLabel": "Fix the leave record",
+   "caseLabel": "Leave by Lee Chen",
+   "assignee": "dana",
+   "candidateGroups": [
+    "HR" ],
+   "startedAt": "2026-12-03T10:00:00Z",
+   "dueDate": "2026-12-03T17:00:00Z",
+   "priority": "High",
+   "instructions": "The HR system refused the record: the end date, 2 January, falls in next year's leave calendar, which is not open yet. Correct the record in the HR system, then say what you fixed; it is sent again.",
+   "primaryView": { "type": "iframe", "title": "Issue OWF-184: leave calendar rejects next-year dates", "src": "fixtures/primary-views/git-issue.html", "caption": "A Git issue is the primary work surface for this repair task." },
+   "form": {
+    "fields": [
+     { "id": "fix",
+      "label": "What you fixed", "type": "string",
+      "validation": [
+       { "name": "required" } ] } ] },
+   "confirmation": "Sent to the HR system again. When it is accepted, Lee Chen is told." },
+  { "id": "t4",
+   "instanceId": "CAR-208",
+   "processName": "Buy Used Car",
+   "elementId": "task_Drive", "name": "Drive",
+   "status": "wait",
+   "ownLabel": "Test drive the Civic",
+   "caseLabel": "Buy the Civic",
+   "assignee": null,
+   "candidateGroups": [
+    "Manager" ],
+   "startedAt": "2026-12-01T12:00:00Z",
+   "dueDate": null,
+   "priority": "Low",
+   "instructions": "The Civic is cleaned and repaired. Drive it and note anything still wrong.",
+   "primaryViews": [
+     { "type": "iframe", "title": "2019 Honda Civic", "src": "fixtures/primary-views/car.html", "caption": "Vehicle photos and inspection details are shown here." },
+     { "type": "image", "title": "Photo", "src": "fixtures/primary-views/honda civic.png", "alt": "The 2019 Honda Civic, a black sedan, at intake", "caption": "The photo taken at intake." }
+   ],
+   "form": {
+    "fields": [
+     { "id": "notes",
+      "label": "Notes", "type": "string" } ] },
+   "confirmation": "Driven. The Civic is ready for sale." },
+  { "id": "t5",
+   "instanceId": "CAR-211",
+   "processName": "Buy Used Car",
+   "elementId": "task_clean", "name": "Clean",
+   "status": "wait",
+   "ownLabel": "Clean the Corolla",
+   "caseLabel": "Buy the Corolla",
+   "assignee": null,
+   "candidateGroups": [
+    "Manager" ],
+   "startedAt": "2026-12-03T09:00:00Z",
+   "dueDate": "2026-12-06T17:00:00Z",
+   "priority": "Normal",
+   "instructions": "Clean the Corolla inside and out.",
+   "primaryViews": [
+     { "type": "iframe", "title": "Kingston Auto Service", "src": "https://maps.google.com/maps?q=245%20Kingston%20Road%2C%20Toronto&output=embed", "caption": "Google Maps view of the service location." },
+     { "type": "iframe", "title": "Cleaning location", "src": "fixtures/primary-views/location.html", "caption": "The bay where the Corolla is cleaned." }
+   ],
+   "form": {
+    "fields": [
+     { "id": "notes",
+      "label": "Notes", "type": "string" } ] },
+   "confirmation": "Cleaned. It goes to Repair next." },
+  { "id": "t6",
+   "instanceId": "HE-77",
+   "processName": "Hello",
+   "elementId": "Read", "name": "Read the greeting",
+   "status": "wait",
+   "ownLabel": "Read the greeting",
+   "caseLabel": "Hello",
+   "assignee": "dana",
+   "candidateGroups": [],
+   "startedAt": "2026-12-01T08:00:00Z",
+   "dueDate": null,
+   "priority": "Low",
+   "instructions": "Hello from OWF. This task has no form: complete it once you have read this.",
+   "primaryView": { "type": "iframe", "title": "Review notes.md", "src": "fixtures/primary-views/markdown.html", "caption": "A Markdown file can be reviewed before completing the task." },
+   "form": {
+    "fields": [] },
+   "confirmation": "Done. The process has ended." },
+  { "id": "c1",
+   "instanceId": "LA-1031",
+   "processName": "Leave Application",
+   "elementId": "Approve", "name": "Approve",
+   "status": "end",
+   "ownLabel": "Approve 2 days of Vacation",
+   "caseLabel": "Leave by Jo Park",
+   "assignee": "dana",
+   "candidateGroups": [
+    "Manager" ],
+   "startedAt": "2026-11-30T11:00:00Z",
+   "endedAt": "2026-12-02T16:00:00Z",
+   "completedBy": "dana",
+   "dueDate": null,
+   "priority": "Normal",
+   "instructions": "Jo Park asks for 2 days of Vacation, 11 and 12 December. Choose an outcome; your comment goes to Jo.",
+   "form": {
+    "fields": [
+     { "id": "approval",
+      "label": "Approval Outcome", "type": "enum",
+      "values": [
+       { "id": "A", "name": "Approve" },
+       { "id": "Reject", "name": "Reject" },
+       { "id": "InformationRequired", "name": "Information Required" } ],
+      "validation": [
+       { "name": "required" } ] },
+     { "id": "comment",
+      "label": "Comment", "type": "string" } ] },
+   "data": {
+    "approval": "A",
+    "comment": "Enjoy the break." } },
+  { "id": "t7",
+   "instanceId": "LA-1050",
+   "processName": "Leave Application",
+   "elementId": "Approve", "name": "Approve",
+   "status": "wait",
+   "ownLabel": "Approve 15 days of Parental",
+   "caseLabel": "Leave by Chris Novak",
+   "assignee": "john",
+   "candidateGroups": [
+    "Manager" ],
+   "startedAt": "2026-12-02T08:00:00Z",
+   "dueDate": "2026-12-04T17:00:00Z",
+   "priority": "High",
+   "instructions": "Chris Novak asks for 15 days of Parental leave, 5 to 23 January. Choose an outcome; your comment goes to Chris.",
+   "form": {
+    "fields": [
+     { "id": "approval",
+      "label": "Approval Outcome", "type": "enum",
+      "values": [
+       { "id": "A", "name": "Approve" },
+       { "id": "Reject", "name": "Reject" },
+       { "id": "InformationRequired", "name": "Information Required" } ],
+      "validation": [
+       { "name": "required" } ] },
+     { "id": "comment",
+      "label": "Comment", "type": "string" } ] },
+   "confirmation": {
+    "A": "Approved.",
+    "Reject": "Rejected.",
+    "InformationRequired": "Sent back to Chris Novak." } },
+  { "id": "c2",
+   "instanceId": "LA-1044",
+   "processName": "Leave Application",
+   "elementId": "Approve", "name": "Approve",
+   "status": "end",
+   "ownLabel": "Approve 1 day of Vacation",
+   "caseLabel": "Leave by Alex Kim",
+   "assignee": "morgan",
+   "candidateGroups": [
+    "Manager" ],
+   "startedAt": "2026-12-02T09:00:00Z",
+   "endedAt": "2026-12-03T12:00:00Z",
+   "completedBy": "morgan",
+   "dueDate": null,
+   "priority": "Low",
+   "instructions": "Alex Kim asks for 1 day of Vacation, 19 December. Choose an outcome; your comment goes to Alex.",
+   "form": {
+    "fields": [
+     { "id": "approval",
+      "label": "Approval Outcome", "type": "enum",
+      "values": [
+       { "id": "A", "name": "Approve" },
+       { "id": "Reject", "name": "Reject" },
+       { "id": "InformationRequired", "name": "Information Required" } ],
+      "validation": [
+       { "name": "required" } ] },
+     { "id": "comment",
+      "label": "Comment", "type": "string" } ] },
+   "data": {
+    "approval": "A",
+    "comment": "Fine." } } ],
+ "cases": {
+  "LA-1042": {
+   "status": "running",
+   "startedAt": "2026-11-30T09:00:00Z",
+   "data": [
+    [
+     "Employee",
+     "Sam Ortiz" ],
+    [
+     "Department",
+     "Sales" ],
+    [
+     "Leave type",
+     "Vacation" ],
+    [
+     "Dates",
+     "15 to 26 March" ],
+    [
+     "Days",
+     "12" ],
+    [
+     "Covered by",
+     "Ana Ruiz" ] ],
+   "trail": [
+    { "id": "StartEvent_1", "at": "2026-11-30T09:00:00Z", "by": "Sam Ortiz", "text": "Started", "state": "done" },
+    { "id": "toRequest" },
+    { "id": "MergeRequest" },
+    { "id": "toRequestTask" },
+    { "id": "Request", "at": "2026-11-30T09:00:00Z", "by": "Sam Ortiz", "text": "Request completed", "state": "done" },
+    { "id": "toApprove" },
+    { "id": "Approve", "at": "2026-11-30T09:00:00Z", "by": "the policy LeaveApproval", "text": "Approve assigned to group HR", "state": "wait" },
+    { "id": "ReminderTimer", "at": "2026-12-02T09:00:00Z", "by": "the timer, every 2 days", "text": "Reminder timer fired", "state": "done" },
+    { "id": "toRemind" },
+    { "id": "Remind", "at": "2026-12-02T09:00:00Z", "by": "the notification policy", "text": "Reminder sent to group HR", "state": "done" },
+    { "id": "toReminded" },
+    { "id": "Reminded" } ] },
+  "LA-1047": {
+   "status": "running",
+   "startedAt": "2026-12-02T10:00:00Z",
+   "data": [
+    [
+     "Employee",
+     "Priya Shah" ],
+    [
+     "Department",
+     "Finance" ],
+    [
+     "Leave type",
+     "Study" ],
+    [
+     "Dates",
+     "8 to 10 December" ],
+    [
+     "Days",
+     "3" ] ],
+   "trail": [
+    { "id": "StartEvent_1", "at": "2026-12-02T10:00:00Z", "by": "Priya Shah", "text": "Started", "state": "done" },
+    { "id": "toRequest" },
+    { "id": "MergeRequest" },
+    { "id": "toRequestTask" },
+    { "id": "Request", "at": "2026-12-02T10:00:00Z", "by": "Priya Shah", "text": "Request completed", "state": "done" },
+    { "id": "toApprove" },
+    { "id": "Approve", "at": "2026-12-02T10:00:00Z", "by": "the policy LeaveApproval", "text": "Approve assigned to group Manager", "state": "wait" },
+    { "at": "2026-12-02T19:00:00Z", "by": "Dana Lee", "text": "Claimed" } ] },
+  "LA-1039": {
+   "status": "running",
+   "startedAt": "2026-11-29T10:00:00Z",
+   "data": [
+    [
+     "Employee",
+     "Lee Chen" ],
+    [
+     "Department",
+     "Support" ],
+    [
+     "Leave type",
+     "Vacation" ],
+    [
+     "Dates",
+     "29 December to 2 January" ],
+    [
+     "Days",
+     "5" ],
+    [
+     "HR system",
+     "Refused: the 2027 calendar is not open" ] ],
+   "trail": [
+    { "id": "StartEvent_1", "at": "2026-11-29T10:00:00Z", "by": "Lee Chen", "text": "Started", "state": "done" },
+    { "id": "toRequest" },
+    { "id": "MergeRequest" },
+    { "id": "toRequestTask" },
+    { "id": "Request", "at": "2026-11-29T10:00:00Z", "by": "Lee Chen", "text": "Request completed", "state": "done" },
+    { "id": "toApprove" },
+    { "id": "Approve", "at": "2026-12-03T09:00:00Z", "by": "Morgan Diaz", "text": "Approve completed: Approved", "state": "done" },
+    { "id": "toDecision" },
+    { "id": "Decision" },
+    { "id": "approved" },
+    { "id": "MergeRecord" },
+    { "id": "toRecordTask" },
+    { "id": "Record", "at": "2026-12-03T10:00:00Z", "by": "the HR system", "text": "Record in HR refused", "state": "done" },
+    { "id": "RecordFailed", "at": "2026-12-03T10:00:00Z", "by": "the HR system", "text": "Error: the 2027 calendar is not open", "state": "done" },
+    { "id": "toFix" },
+    { "id": "FixRecord", "at": "2026-12-03T10:00:00Z", "by": "the policy LeaveApproval", "text": "Fix the record assigned to group HR", "state": "wait" },
+    { "at": "2026-12-03T11:00:00Z", "by": "Dana Lee", "text": "Claimed" } ] },
+  "CAR-208": {
+   "status": "running",
+   "startedAt": "2026-11-29T12:00:00Z",
+   "data": [
+    [
+     "Car",
+     "Civic, 2019" ],
+    [
+     "Bought for",
+     "$14,200" ],
+    [
+     "Repairs",
+     "Brakes, tyres" ] ],
+   "trail": [
+    { "id": "StartEvent_158yep3", "at": "2026-11-29T12:00:00Z", "by": "Alex Kim", "text": "Started", "state": "done" },
+    { "id": "flow_start_buy" },
+    { "id": "task_Buy", "at": "2026-11-29T12:00:00Z", "by": "Alex Kim", "text": "Buy completed", "state": "done" },
+    { "id": "flow_buy_gw" },
+    { "id": "gateway_1" },
+    { "id": "flow_gw1_clean" },
+    { "id": "flow_gw1_repair" },
+    { "id": "task_clean", "at": "2026-11-30T12:00:00Z", "by": "Jordan Wu", "text": "Clean completed", "state": "done" },
+    { "id": "task_repair", "at": "2026-12-01T12:00:00Z", "by": "Jordan Wu", "text": "Repair completed", "state": "done" },
+    { "id": "flow_clean_gw2" },
+    { "id": "flow_repair_gw2" },
+    { "id": "gateway_2" },
+    { "id": "flow_gw2_drive" },
+    { "id": "task_Drive", "at": "2026-12-01T12:00:00Z", "by": "", "text": "Test drive waiting for group Manager", "state": "wait" } ] },
+  "CAR-211": {
+   "status": "running",
+   "startedAt": "2026-12-03T09:00:00Z",
+   "data": [
+    [
+     "Car",
+     "Corolla, 2017" ],
+    [
+     "Bought for",
+     "$9,800" ] ],
+   "trail": [
+    { "id": "StartEvent_158yep3", "at": "2026-12-03T09:00:00Z", "by": "Alex Kim", "text": "Started", "state": "done" },
+    { "id": "flow_start_buy" },
+    { "id": "task_Buy", "at": "2026-12-03T09:00:00Z", "by": "Alex Kim", "text": "Buy completed", "state": "done" },
+    { "id": "flow_buy_gw" },
+    { "id": "gateway_1" },
+    { "id": "flow_gw1_clean" },
+    { "id": "flow_gw1_repair" },
+    { "id": "task_clean", "at": "2026-12-03T09:00:00Z", "by": "", "text": "Clean waiting for group Manager", "state": "wait" },
+    { "id": "task_repair", "at": "2026-12-03T09:00:00Z", "by": "", "text": "Repair waiting for group Mechanic", "state": "wait" } ] },
+  "HE-77": {
+   "status": "running",
+   "startedAt": "2026-12-01T08:00:00Z",
+   "data": [
+    [
+     "Greeting",
+     "Hello from OWF" ] ],
+   "trail": [
+    { "at": "2026-12-01T08:00:00Z", "by": "Dana Lee", "text": "Started" },
+    { "id": "Read", "at": "2026-12-01T08:00:00Z", "by": "", "text": "Read the greeting waiting for you", "state": "wait" } ] },
+  "LA-1031": {
+   "status": "ended",
+   "startedAt": "2026-11-30T11:00:00Z",
+   "data": [
+    [
+     "Employee",
+     "Jo Park" ],
+    [
+     "Leave type",
+     "Vacation" ],
+    [
+     "Dates",
+     "11 and 12 December" ],
+    [
+     "Days",
+     "2" ] ],
+   "trail": [
+    { "id": "StartEvent_1", "at": "2026-11-30T11:00:00Z", "by": "Jo Park", "text": "Started", "state": "done" },
+    { "id": "toRequest" },
+    { "id": "MergeRequest" },
+    { "id": "toRequestTask" },
+    { "id": "Request", "at": "2026-11-30T11:00:00Z", "by": "Jo Park", "text": "Request completed", "state": "done" },
+    { "id": "toApprove" },
+    { "id": "Approve", "at": "2026-12-02T16:00:00Z", "by": "Dana Lee", "text": "Approve completed: Approved", "state": "done" },
+    { "id": "toDecision" },
+    { "id": "Decision" },
+    { "id": "approved" },
+    { "id": "MergeRecord" },
+    { "id": "toRecordTask" },
+    { "id": "Record", "at": "2026-12-02T16:01:00Z", "by": "the HR system", "text": "Recorded in HR", "state": "done" },
+    { "id": "toTell" },
+    { "id": "MergeTell" },
+    { "id": "toTellTask" },
+    { "id": "Tell", "at": "2026-12-02T16:01:00Z", "by": "the notification policy", "text": "Jo Park told", "state": "done" },
+    { "id": "toDone" },
+    { "id": "Done", "at": "2026-12-02T16:01:00Z", "by": "", "text": "Ended", "state": "done" } ] },
+  "LA-1050": {
+   "status": "running",
+   "startedAt": "2026-12-02T08:00:00Z",
+   "data": [
+    [
+     "Employee",
+     "Chris Novak" ],
+    [
+     "Department",
+     "Engineering" ],
+    [
+     "Leave type",
+     "Parental" ],
+    [
+     "Dates",
+     "5 to 23 January" ],
+    [
+     "Days",
+     "15" ] ],
+   "trail": [
+    { "id": "StartEvent_1", "at": "2026-12-02T08:00:00Z", "by": "Chris Novak", "text": "Started", "state": "done" },
+    { "id": "toRequest" },
+    { "id": "MergeRequest" },
+    { "id": "toRequestTask" },
+    { "id": "Request", "at": "2026-12-02T08:00:00Z", "by": "Chris Novak", "text": "Request completed", "state": "done" },
+    { "id": "toApprove" },
+    { "id": "Approve", "at": "2026-12-02T08:00:00Z", "by": "the policy LeaveApproval", "text": "Approve assigned to John Smith", "state": "wait" } ] },
+  "LA-1044": {
+   "status": "running",
+   "startedAt": "2026-12-02T09:00:00Z",
+   "data": [
+    [
+     "Employee",
+     "Alex Kim" ],
+    [
+     "Department",
+     "Sales" ],
+    [
+     "Leave type",
+     "Vacation" ],
+    [
+     "Dates",
+     "19 December" ],
+    [
+     "Days",
+     "1" ] ],
+   "trail": [
+    { "id": "StartEvent_1", "at": "2026-12-02T09:00:00Z", "by": "Alex Kim", "text": "Started", "state": "done" },
+    { "id": "toRequest" },
+    { "id": "MergeRequest" },
+    { "id": "toRequestTask" },
+    { "id": "Request", "at": "2026-12-02T09:00:00Z", "by": "Alex Kim", "text": "Request completed", "state": "done" },
+    { "id": "toApprove" },
+    { "id": "Approve", "at": "2026-12-02T09:00:00Z", "by": "the policy LeaveApproval", "text": "Approve assigned to group Manager", "state": "wait", "waited": true },
+    { "id": "Approve", "at": "2026-12-03T12:00:00Z", "by": "Morgan Diaz", "text": "Approve completed: Approve", "state": "done" },
+    { "id": "toDecision" },
+    { "id": "Decision" },
+    { "id": "approved" },
+    { "id": "MergeRecord" },
+    { "id": "toRecordTask" },
+    { "id": "Record", "at": "2026-12-03T12:00:00Z", "by": "", "text": "Being recorded in HR", "state": "wait" } ] } },
+ "views": [
+  { "id": "default", "name": "Default",
+   "filter": {
+    "queue": "open",
+    "processName": "",
+    "overdue": false },
+   "sort": "started",
+   "columns": [
+    "task",
+    "case",
+    "due" ],
+   "layout": [
+    [
+     "tasks" ],
+    [
+     "task" ],
+    [
+     "case" ] ],
+   "top": [
+    "filters" ] },
+  { "id": "ralph", "name": "Ralph's Custom",
+   "filter": {
+    "queue": "open",
+    "processName": "Leave Application",
+    "overdue": false },
+   "sort": "due",
+   "columns": [
+    "task",
+    "employee",
+    "days",
+    "due",
+    "assignee" ],
+   "layout": [
+    [
+     "filters" ],
+    [
+     "tasks" ],
+    [
+     "task",
+     "case" ] ],
+   "autohide": [
+    "filters" ] },
+  { "id": "friday", "name": "Friday Tasks",
+   "filter": {
+    "queue": "mine",
+    "processName": "",
+    "overdue": false },
+   "sort": "priority",
+   "columns": [
+    "task",
+    "process",
+    "priority",
+    "due" ],
+   "layout": [
+    [
+     "tasks" ],
+    [
+     "task" ] ] } ],
+ "directory": {
+  "people": [
+   { "id": "dana", "name": "Dana Lee", "groups": [
+     "HR",
+     "Manager" ] },
+   { "id": "john", "name": "John Smith", "groups": [
+     "Manager" ] },
+   { "id": "mary", "name": "Mary Jones", "groups": [
+     "Legal Team" ] },
+   { "id": "morgan", "name": "Morgan Diaz", "groups": [
+     "Manager" ] },
+   { "id": "alex", "name": "Alex Kim", "groups": [
+     "Manager" ] },
+   { "id": "jordan", "name": "Jordan Wu", "groups": [
+     "Mechanic" ] },
+   { "id": "sam", "name": "Sam Ortiz", "groups": [] },
+   { "id": "priya", "name": "Priya Shah", "groups": [] },
+   { "id": "lee", "name": "Lee Chen", "groups": [] },
+   { "id": "chris", "name": "Chris Novak", "groups": [] } ], "groups": [
+   "HR",
+   "Manager",
+   "Legal Team",
+   "Mechanic" ],
+  "teams": [
+   { "id": "leave-team", "name": "Leave Team", "members": [
+     "dana",
+     "john",
+     "morgan" ] },
+   { "id": "fleet-team", "name": "Fleet Team", "members": [
+     "alex",
+     "jordan" ] },
+   { "id": "contracts", "name": "Contracts Desk", "members": [
+     "mary",
+     "john" ] } ] },
+ "collaboration": {
+  "relations": [
+   {
+    "entity": { "type": "task", "id": "t7" }, "kind": "share", "who": "dana", "level": "discuss", "by": "john", "at": "2026-12-03T09:30:00Z" },
+   {
+    "entity": { "type": "task", "id": "t7" }, "kind": "share", "who": "group:Legal Team", "level": "discuss", "by": "john", "at": "2026-12-03T09:30:00Z" },
+   {
+    "entity": { "type": "task", "id": "t7" }, "kind": "share", "who": "mary", "level": "view", "by": "john", "at": "2026-12-03T09:31:00Z" },
+   {
+    "entity": { "type": "task", "id": "t7" }, "kind": "follow", "who": "john", "at": "2026-12-03T09:30:00Z" },
+   {
+    "entity": { "type": "task", "id": "t7" }, "kind": "follow", "who": "mary", "at": "2026-12-03T09:40:00Z" },
+   {
+    "entity": { "type": "task", "id": "t7" }, "kind": "follow", "who": "morgan", "at": "2026-12-03T10:00:00Z" },
+   {
+    "entity": { "type": "instance", "id": "LA-1042" }, "kind": "follow", "who": "dana", "at": "2026-12-01T10:00:00Z" },
+   {
+    "entity": { "type": "instance", "id": "LA-1042" }, "kind": "follow", "who": "morgan", "at": "2026-12-01T14:00:00Z" },
+   {
+    "entity": { "type": "task", "id": "t4" }, "kind": "bookmark", "who": "dana", "at": "2026-12-02T09:00:00Z" },
+   {
+    "entity": { "type": "instance", "id": "LA-1039" }, "kind": "bookmark", "who": "dana", "at": "2026-12-03T11:00:00Z" },
+   {
+    "entity": { "type": "view", "id": "john-leave" }, "kind": "share", "who": "team:leave-team", "level": "view", "by": "john", "at": "2026-12-02T16:00:00Z" } ],
+  "comments": [
+   {
+    "entity": { "type": "instance", "id": "LA-1042" }, "by": "morgan", "at": "2026-12-01T14:00:00Z", "text": "Sales is short in March; check Ana can cover the whole period.", "mentions": [] },
+   {
+    "entity": { "type": "instance", "id": "LA-1039" }, "by": "morgan", "at": "2026-12-03T09:00:00Z", "text": "Approved. HR: the calendar for next year opens on Monday.", "mentions": [] },
+   {
+    "entity": { "type": "task", "id": "t7" }, "by": "john", "at": "2026-12-03T09:32:00Z", "text": "@dana can you check this against the parental leave rules before I approve? It runs over the January close.", "mentions": [
+     "dana" ] },
+   {
+    "entity": { "type": "task", "id": "t7" }, "by": "mary", "at": "2026-12-03T10:05:00Z", "text": "Legal view: 15 days is within the statutory minimum, no issue from our side.", "mentions": [] } ],
+  "attachments": [
+   {
+    "entity": { "type": "instance", "id": "LA-1042" }, "kind": "file", "name": "travel-booking.pdf", "size": 225280, "by": "sam", "at": "2026-11-30T09:00:00Z" },
+   {
+    "entity": { "type": "instance", "id": "LA-1047" }, "kind": "file", "name": "exam-registration.pdf", "size": 98304, "by": "priya", "at": "2026-12-02T10:00:00Z" },
+   {
+    "entity": { "type": "instance", "id": "CAR-208" }, "kind": "file", "name": "repair-invoice.pdf", "size": 143360, "by": "jordan", "at": "2026-12-01T12:00:00Z" },
+   {
+    "entity": { "type": "task", "id": "t7" }, "kind": "file", "name": "birth-certificate.pdf", "size": 184320, "by": "chris", "at": "2026-12-02T08:00:00Z" },
+   {
+    "entity": { "type": "task", "id": "t7" }, "kind": "link", "name": "Parental leave policy", "url": "https://example.com/policies/parental-leave", "by": "john", "at": "2026-12-03T09:31:00Z" } ] },
+ "sharedViews": [
+  { "id": "john-leave",
+   "owner": "john", "name": "Leave Team: due soon",
+   "filter": {
+    "queue": "open",
+    "processName": "Leave Application" },
+   "sort": "due",
+   "order": "asc",
+   "columns": [
+    "task",
+    "employee",
+    "days",
+    "due",
+    "assignee" ],
+   "layout": [
+    [
+     "tasks" ],
+    [
+     "task" ],
+    [
+     "case" ] ],
+   "top": [
+    "filters" ] } ],
+ "watches": {
+  "default": {
+   "since": "2026-12-02T12:00:00Z",
+   "notify": "daily",
+   "seen": [
+    "t1",
+    "t3",
+    "t4",
+    "t6",
+    "c2" ] } },
+ "starts": [
+  {"id":"StartEvent_1","processName":"Leave Application","name":"Leave wanted","kind":"none","groups":[],"prefix":"LA","about":"Ask for leave: you fill in the request; your manager decides (over 10 days, HR).","first":{"elementId":"Request","name":"Request","ownLabel":"Request leave","priority":"Normal","instructions":"Say which leave, how many days and why. Over 10 days goes to HR, not to your manager.","form":{"fields":[{"id":"leaveType","label":"Leave type","type":"enum","values":[{"id":"Vacation","name":"Vacation"},{"id":"Study","name":"Study"},{"id":"Sick","name":"Sick"}],"validation":[{"name":"required"}]},{"id":"days","label":"Days","type":"string","validation":[{"name":"required"}]},{"id":"reason","label":"Reason","type":"string"}]},"confirmation":"Sent: your manager (or HR) decides."}},
+  {"id":"StartEvent_158yep3","processName":"Buy Used Car","name":"Buy a used car","kind":"none","groups":["Manager"],"prefix":"CAR","about":"A car for the fleet: choose it, then it is cleaned, repaired and driven.","first":{"elementId":"task_Buy","name":"Buy","ownLabel":"Choose the car to buy","priority":"Normal","instructions":"Pick the car and note its price and condition. Cleaning, repairs and the test drive follow.","form":{"fields":[{"id":"notes","label":"The car, its price and condition","type":"string","validation":[{"name":"required"}]}]},"confirmation":"Bought: it goes to cleaning."}},
+  {"id":"StartHello","processName":"Hello","name":"Say hello","kind":"none","groups":[],"prefix":"HE","about":"The smallest process: one task to read.","first":{"elementId":"Read","name":"Read the greeting","ownLabel":"Read the greeting","priority":"Low","instructions":"Hello from OWF. This task has no form: complete it once you have read this.","form":{"fields":[]},"confirmation":"Done. The process has ended."}},
+  {"id":"LeaveFromHR","processName":"Leave Application","name":"Leave asked in the HR system","kind":"message","about":"Your application starts it when someone asks for leave there: their Request is skipped."},
+  {"id":"WeeklyFleet","processName":"Buy Used Car","name":"Weekly fleet review","kind":"timer","when":"every Monday at 08:00","about":"Starts by itself: a review of the cars waiting to be sold."}
+ ]
+}

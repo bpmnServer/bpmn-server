@@ -44,6 +44,15 @@ status, the steps that failed (run again), those left started (invoke again), th
 discard), the instance locks (release), the users and connectors; logs, the console and restarting stay on today's page.
 `GET /ui/data/admin`, `POST /ui/data/admin/action`, `fixtures/admin.json`.
 
+## Tasks
+
+**Built** from the Tasklist prototype (`ui/tasks/`, framed in the shell as Tasks): its page as it is, reading
+`/ui/tasks/data/tasklist.json` (the person's waiting and completed tasks, each with its form, instructions and case, in
+the sample's shape; `fixtures/tasklist.json` with `?fixture`), and sending what is done there to the server
+(`serverSync`): completed with its form, claimed, released, assigned, a process started; then reading the tasks again.
+As the person, through API v3's operations. Not yet the server's: views saved (localStorage), the collaboration
+(sharing, comments, attachments), a case's labels and instructions per process.
+
 ## Today's pages in the shell
 
 **Settings** and the places not rebuilt yet (Tasks, Cases, Performance, the Playground, the model catalog, notifications)

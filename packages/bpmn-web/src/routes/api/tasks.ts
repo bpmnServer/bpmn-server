@@ -46,7 +46,7 @@ export function asTask(item) {
 }
 
 /** A form field as the model has it (camunda:formField), as plain JSON: its options and validation too. */
-function asField(field) {
+export function asField(field) {
     const children = field.$children ?? [];
     const values = field.values ?? children.filter(c => c.$type === 'camunda:value');
     const validation = field.validation?.constraints ?? children.filter(c => c.$type === 'camunda:validation').flatMap(v => v.$children ?? []);

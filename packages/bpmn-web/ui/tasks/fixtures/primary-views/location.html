@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cleaning location</title>
+  <style>
+    :root { font: 15px/1.45 system-ui, sans-serif; color: #20344a; background: #f7fafc; }
+    body { margin: 0; padding: 18px; } .map { min-height: 250px; border: 1px solid #cbd6e0; border-radius: 12px; overflow: hidden; position: relative; background: #d8ead8; }
+    .road { position: absolute; background: #fff; box-shadow: 0 0 0 2px #c2d1db; transform: rotate(-15deg); width: 120%; height: 44px; top: 42%; left: -10%; }
+    .road.two { transform: rotate(62deg); width: 110%; top: 8%; left: -4%; height: 30px; }
+    .block { position: absolute; background: #c2d9c1; border: 1px solid #a9c3a8; border-radius: 4px; width: 100px; height: 55px; }
+    .b1 { top: 18px; left: 28px; } .b2 { bottom: 22px; right: 34px; } .b3 { top: 24px; right: 110px; }
+    .pin { position: absolute; left: 51%; top: 42%; width: 24px; height: 24px; border-radius: 50% 50% 50% 0; background: #c2410c; transform: rotate(-45deg); box-shadow: 0 2px 5px #789; }
+    .pin:after { content: ''; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #fff; top: 8px; left: 8px; }
+    .copy { padding: 12px 2px 0; } h1 { margin: 0 0 3px; font-size: 19px; } p { margin: 0; color: #5a6f82; }
+  </style>
+</head>
+<body><div class="map" role="img" aria-label="Map showing the cleaning location"><div class="block b1"></div><div class="block b2"></div><div class="block b3"></div><div class="road"></div><div class="road two"></div><div class="pin"></div></div><div class="copy"><h1>Kingston Auto Service</h1><p>245 Kingston Road, Toronto - Bay 3 - Access code 1842</p></div></body>
+</html>

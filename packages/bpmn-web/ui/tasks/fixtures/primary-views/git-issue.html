@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Issue OWF-184</title>
+  <style>
+    :root { font: 14px/1.5 system-ui, sans-serif; color: #172b4d; background: #fff; }
+    body { margin: 0; padding: 20px; } .repo { color: #5e6c84; font-size: 13px; } h1 { margin: 8px 0; font-size: 22px; font-weight: 600; } p { color: #42526e; }
+    .open { display: inline-block; background: #216e4e; color: #fff; border-radius: 14px; padding: 4px 12px; font-weight: 600; font-size: 12px; }
+    .label { display: inline-block; background: #deebff; color: #0747a6; border-radius: 12px; padding: 3px 9px; margin: 4px 4px 0 0; font-size: 12px; }
+    .box { border: 1px solid #dfe1e6; border-radius: 8px; padding: 14px; margin-top: 16px; background: #fafbfc; } code { background: #ebecf0; padding: 2px 4px; border-radius: 3px; }
+  </style>
+</head>
+<body><div class="repo">owf / hr-demo - Issue #184</div><h1>Leave calendar rejects next-year dates</h1><span class="open">Open</span> <span class="label">bug</span> <span class="label">leave</span><div class="box"><p>The record service rejects <code>2027-01-02</code> because the next-year leave calendar has not been opened.</p><p><strong>Expected:</strong> return a clear validation error and keep the case in Fix the record.</p><p><strong>Acceptance:</strong> the corrected record is accepted and the case continues to Tell the employee.</p></div></body>
+</html>

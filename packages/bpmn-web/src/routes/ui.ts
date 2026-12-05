@@ -10,6 +10,11 @@
  *                                   the outbox, the users and connectors (administrators)
  *   POST /ui/data/admin/action      retry a failed item, recover a hung one, release a lock (or all), retry or discard an
  *                                   outbox entry; the page again
+ *   GET  /ui/tasks/data/tasklist.json   the Tasklist's data (ui/tasks, from the Tasklist prototype): the person's tasks,
+ *                                   waiting and completed, each with its form, instructions and case; its sample file is
+ *                                   ui/tasks/fixtures/tasklist.json (?fixture)
+ *   POST /ui/tasks/data/tasks/:id/complete | /assign, /ui/tasks/data/start   what is done there, as the person
+ *   GET  /ui/tasks/data/diagrams/:process.svg   a process's diagram, as its guide shows it
  */
 import express from 'express';
 import FS from 'node:fs';
@@ -22,6 +27,8 @@ import { policySummaries } from './policyView.js';
 import { adminDisabled, canDesign, isAdminGroups } from '../userAccess/roles.js';
 import { ownUsers } from '../userAccess/UserManager.js';
 import { outboxCounts, listOutbox, retryOutbox, discardOutbox, SecureUser } from '../index.js';
+import { pageApi } from './api/pageClient.js';
+import { asField } from './api/tasks.js';
 
 const handler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const __dirname = import.meta.dirname;
@@ -222,6 +229,73 @@ export class Ui extends Common {
             }
             catch (error) { return res.status(400).json({ error: error.message }); }
             res.json({ ...(await admin()), done });
+        }));
+
+        // ---- Tasks (the Tasklist prototype, ui/tasks): the person's work, as API v3's operations give it to them
+        const sample = (() => { try { return JSON.parse(FS.readFileSync(path.join(__dirname, '../../ui/tasks/fixtures/tasklist.json'), 'utf8')); } catch { return {}; } })();
+        const label = (key: string) => key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, c => c.toUpperCase());
+        const shown = (v: any) => v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+        /** A case as the Tasklist shows it: its data as label and value, its steps as a trail. */
+        const caseOf = (instance: any) => ({
+            status: instance.status, startedAt: instance.startedAt,
+            data: Object.entries(instance.data ?? {}).filter(([k, v]) => !k.startsWith('_') && (v == null || typeof v !== 'object')).slice(0, 20).map(([k, v]) => [label(k), shown(v)]),
+            trail: (instance.items ?? []).filter((i: any) => !/SequenceFlow$/.test(i.type)).map((i: any) => ({
+                id: i.elementId, at: i.endedAt ?? i.startedAt, by: i.userName ?? i.assignee ?? '',
+                text: `${i.name || i.elementId} ${i.status === 'end' ? 'done' : i.status === 'wait' ? 'waiting' : i.status}`,
+                state: i.status === 'end' ? 'done' : i.status === 'wait' ? 'wait' : undefined })),
+        });
+        router.get('/tasks/data/tasklist.json', handler(async (req: any, res) => {
+            const api: any = await pageApi(req, server);
+            const waiting: any[] = await api.waiting(200);
+            const completed: any[] = await api.completed(50).catch(() => []);
+            const tasks = [], cases: Record<string, any> = {}, processes: Record<string, any> = {};
+            for (const t of waiting) {
+                const page = await api.taskPage(t.id).catch(() => null);
+                if (page?.instance && !cases[t.instanceId]) cases[t.instanceId] = caseOf(page.instance);
+                processes[t.processName] ??= { doc: { about: '', elements: {} } };
+                tasks.push({ id: t.id, instanceId: t.instanceId, processName: t.processName, elementId: t.elementId, name: t.name || t.elementId, status: 'wait',
+                    ownLabel: t.name || t.elementId, caseLabel: `${t.processName} · ${String(t.instanceId).slice(0, 8)}`,
+                    assignee: t.assignee ?? null, candidateGroups: t.candidateGroups ?? [], candidateUsers: t.candidateUsers ?? [],
+                    startedAt: t.startedAt, dueDate: t.dueDate ?? null, priority: t.priority ?? 'Normal',
+                    instructions: page?.instructions ?? '', form: { fields: (page?.fields ?? []).map(asField) } });
+            }
+            for (const t of completed) {
+                processes[t.processName] ??= { doc: { about: '', elements: {} } };
+                cases[t.instanceId] ??= { status: 'end', startedAt: t.startedAt, data: [], trail: [] };
+                tasks.push({ id: t.id, instanceId: t.instanceId, processName: t.processName, elementId: t.elementId, name: t.name || t.elementId, status: 'end',
+                    ownLabel: t.name || t.elementId, caseLabel: `${t.processName} · ${String(t.instanceId).slice(0, 8)}`, assignee: t.assignee ?? t.completedBy ?? null,
+                    candidateGroups: t.candidateGroups ?? [], startedAt: t.startedAt, endedAt: t.endedAt, completedBy: t.completedBy ?? req.user.userName,
+                    priority: t.priority ?? 'Normal', form: { fields: [] } });
+            }
+            const own = ownUsers(this.webApp.userManager);
+            const people = own ? (await own.listUsers()).map((u: any) => ({ id: u.userName, name: u.name || u.userName, groups: u.userGroups ?? [] }))
+                : [{ id: req.user.userName, name: req.user.userName, groups: req.user.userGroups ?? [] }];
+            const starts = ((await api.startable().catch(() => [])) as any[]).map(s => ({ id: s.startNodeId, processName: s.processName, name: s.name || s.processName,
+                kind: 'none', groups: [], prefix: '', about: '', owf: true }));
+            res.json({
+                about: 'The Tasklist\'s data from this server (routes/ui.ts): the shape of ui/tasks/fixtures/tasklist.json',
+                now: new Date().toISOString(),
+                user: { userName: req.user.userName, name: req.user.name || req.user.userName, userGroups: req.user.userGroups ?? [] },
+                processes, tasks, cases,
+                views: (sample.views ?? []).filter((v: any) => v.id === 'default'),
+                directory: { people, groups: [...new Set(people.flatMap(p => p.groups))], teams: [] },
+                collaboration: { relations: [], comments: [], attachments: [] }, sharedViews: [], watches: {}, starts,
+            });
+        }));
+        const answer = (fn) => handler(async (req: any, res) => {
+            try { res.json(await fn(await pageApi(req, server), req) ?? {}); }
+            catch (error) { res.status(error?.status ?? 400).json({ error: error?.message ?? String(error) }); }
+        });
+        router.post('/tasks/data/tasks/:id/complete', answer((api, req) => api.complete(req.params.id, req.body?.data ?? {})));
+        router.post('/tasks/data/tasks/:id/assign', answer((api, req) => {
+            const { assignee, candidateGroups } = req.body ?? {};
+            return api.assign(req.params.id, { assignee: assignee ?? null, ...(Array.isArray(candidateGroups) ? { candidateGroups } : {}) }, {});
+        }));
+        router.post('/tasks/data/start', answer((api, req) => api.start(String(req.body?.processName ?? ''), { startNodeId: req.body?.startNodeId || undefined, data: req.body?.data ?? {} })));
+        router.get('/tasks/data/diagrams/:file', handler(async (req: any, res) => {
+            const svg = await (await pageApi(req, server) as any).guideDiagram(String(req.params.file).replace(/\.svg$/, '')).catch(() => null);
+            if (!svg) return res.status(404).send('');
+            res.type('image/svg+xml').send(svg);
         }));
 
         // the shell's files: plain HTML, CSS and ES modules, no build (packages/bpmn-web/ui)

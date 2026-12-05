@@ -5,8 +5,8 @@ import { esc } from '../lib.js';
 
 export const title = 'Page';
 
-/** Only this server's pages: a path, never another site's address (//host, or /\host, which browsers read as one). */
-const safe = to => typeof to === 'string' && to.startsWith('/') && !/^\/[/\\]/.test(to) && !/^\/ui(\/|$)/.test(to) ? to : '/dashboard';
+/** Only this server's pages: a path, never another site's address (//host, or /\host, which browsers read as one); not the shell itself. */
+const safe = to => typeof to === 'string' && to.startsWith('/') && !/^\/[/\\]/.test(to) && !/^\/ui\/?([?#]|$)/.test(to) ? to : '/dashboard';
 export { safe };
 
 export async function render(el, params) {
