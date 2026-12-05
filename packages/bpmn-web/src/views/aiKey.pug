@@ -75,7 +75,7 @@ block content
               th
               th OWF page
               th Address
-            each p in [['todo', 'My to-do', 'What is assigned to me, what I can pick up, what I did', '/dashboard'], ['start', 'Start a process', 'What I may start', '/owf/start/<process>'], ['task', 'Task', 'One task, with its form', '/owf/task/<id>'], ['case', 'Case', 'One case: where it is, its history, its diagram', '/owf/instance/<id>'], ['notifications', 'Notifications', 'What I have been told', '/dashboard/notifications'], ['performance', 'Performance', 'How long work takes, by process (managers)', '/dashboard/performance']]
+            each p in [['todo', 'My to-do', 'What is assigned to me, what I can pick up, what I did', '/dashboard'], ['start', 'Start a process', 'What I may start', '/owf/start/<process>'], ['task', 'Task', 'One task, with its form', '/owf/task/<id>'], ['case', 'Case', 'One case: where it is, its history, its diagram', '/owf/instance/<id>'], ['notifications', 'Notifications', 'What I have been told', '/dashboard/notifications'], ['performance', 'Analytics', 'How long work takes, by process (managers)', '/dashboard/performance']]
               tr
                 td: input.owf-page(type='checkbox', value=p[0], data-line=`${p[1]} (${p[3]})`, checked=['todo', 'task', 'case'].includes(p[0]))
                 td

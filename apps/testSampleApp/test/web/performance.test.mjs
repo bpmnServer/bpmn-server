@@ -35,7 +35,7 @@ test('Performance: the cases of each model and their steps, a range and a model 
     const nums = [...row.matchAll(/<td class="num">(\d+)<\/td>/g)].map(m => Number(m[1]));
     assert.ok(nums[1] >= 1 && nums[3] >= 1, `finished and running: ${nums.join(', ')}`);
     assert.match(page.text, /<tr data-step="Approve">/);
-    assert.match(page.text, /href="\/dashboard\/performance"[^>]*>Performance</, 'in the Dashboard menu');
+    assert.match(page.text, /href="\/dashboard\/performance"[^>]*>Analytics</, 'in the Dashboard menu: Analytics (the page is still /dashboard/performance)');
 
     const one = await designer.get('/dashboard/performance?range=7&model=Policy%20Leave');
     assert.equal(one.status, 200, why(one));

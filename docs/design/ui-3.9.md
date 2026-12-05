@@ -12,7 +12,7 @@ Specification (three environments, seven primary pages); the prototype is bpmn-i
   (2) that shape becomes the server's answer, `GET /ui/data/<page>`, as the person signed in may read it (a thin layer
   over what the API and the dashboards already do); (3) the page reads the server. The sample stays: browser tests and
   screenshots use it, and a test checks the two have the same shape.
-- **OWF's own pages first** (design, testing, operations); the business users' (Tasks, Cases, Performance) later.
+- **OWF's own pages first** (design, testing, operations); the business users' (Tasks, Cases, Analytics) later. *Performance* is called **Analytics** (2026-12-04).
 
 ## The Design Workbench: one tree, its views
 
@@ -62,7 +62,7 @@ The case page now draws no menu bar when this server frames it, as the others.
 
 ## Today's pages in the shell
 
-**Settings** and the places not rebuilt yet (Tasks, Cases, Performance, the Playground, the model catalog, notifications)
+**Settings** and the places not rebuilt yet (Analytics, the Playground, the model catalog, notifications)
 open **framed in the shell** (`#frame?to=/dashboard/settings`, `pages/frame.js`): a page of this server framed by it draws
 no menu bar of its own (userAccess/pages.ts), so the shell's menu stays; where it goes inside is kept in the address,
 and *Open by itself* leaves the shell. Only this server's paths are framed. A place is rebuilt in the shell when it

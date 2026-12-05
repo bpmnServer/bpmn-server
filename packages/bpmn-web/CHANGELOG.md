@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Changed
+- **Performance is called Analytics** (the menus, the page, the shell): how long work takes, by process. Its address
+  (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
+
 ### Added
 - **The 3.9 shell, `/ui/`, and its Design Workbench's Lifecycle and Testing views** (`routes/ui.ts`, `ui/`; docs/design/ui-3.9.md): plain
   pages drawn from JSON (`GET /ui/data/me`, `/ui/data/workbench`, `POST /ui/data/workbench/run`; each page's sample file,

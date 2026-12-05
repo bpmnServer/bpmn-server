@@ -257,13 +257,13 @@ export class Dashboards extends Common {
             if (type) report.steps = report.steps.filter(s => s.type === type);
             return { query: { range, model, tests, type }, report, types };
         };
-        const mayMeasure = (req, res, next) => { const r = roles(req); return r.isAdmin || r.isDesigner || measures(req.user) ? next() : res.status(403).send('Performance is for those who design or run the processes (and the groups PERFORMANCE_GROUPS names)'); };
+        const mayMeasure = (req, res, next) => { const r = roles(req); return r.isAdmin || r.isDesigner || measures(req.user) ? next() : res.status(403).send('Analytics is for those who design or run the processes (and the groups PERFORMANCE_GROUPS names)'); };
         router.get('/performance', mayMeasure, handler(async (req, res) => {
             const { query, report, types } = await performanceOf(req);
             let modelNames: string[] = [];
             try { modelNames = (await server.definitions.getList?.()) ?? []; } catch { /* the names of the report's cases, then */ }
             modelNames = [...new Set([...modelNames.map((m: any) => typeof m === 'string' ? m : m?.name).filter(Boolean), ...report.models.map(m => m.model)])].sort();
-            render(req, res, 'performance', { title: 'Performance', query, report, modelNames, types });
+            render(req, res, 'performance', { title: 'Analytics', query, report, modelNames, types });
         }));
         router.get('/performance/data', mayMeasure, handler(async (req, res) => res.json((await performanceOf(req)).report)));
         // the Messaging add-on's page (docs/design/communication-interaction.md): the outbox and the inbox, what is waiting and what failed,
