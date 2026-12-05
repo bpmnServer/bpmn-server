@@ -1554,3 +1554,7 @@ dialog.connector-wizard::backdrop { background: rgba(20, 24, 31, 0.45); }
 .playground-panel .pg-name { cursor: pointer; margin-right: 4px; }
 .playground-panel table { border-collapse: collapse; } .playground-panel td, .playground-panel th { padding: 3px 8px; border-bottom: 1px solid #eef2f6; text-align: left; }
 .playground-panel .pg-hist { min-width: 28px; }
+
+/* the Playground's box: CodeMirror, completing (PlaygroundEditor.js) */
+.playground-panel .pg-expression .cm-editor { min-height: 7.5em; max-height: 320px; }
+.playground-panel .pg-expression .cm-scroller { font-size: 13px; }

@@ -93,8 +93,12 @@ export async function evaluateInPlayground(request: IPlaygroundRequest): Promise
     result.place = !instance ? 'data' : item ? `item ${item.elementId}${item.name ? ` '${item.name}'` : ''} of case ${instance.id}${path ? ` (scope ${path})` : ''}` : `case ${instance.id}`;
     const names = plain(DataHandler.visible(base, path)) ?? {};
     result.names = Object.keys(names);
+    // the step as a model's script has it, `this` (`item` kept for older scripts): its fields, its data (the working copy)
     const itemSeen = item ? { id: item.id, elementId: item.elementId, name: item.name, type: item.type, status: item.status,
-        assignee: item.assignee ?? null, input: plain(item.input) ?? {}, output: plain(item.output) ?? {} } : null;
+        assignee: item.assignee ?? null, candidateGroups: item.candidateGroups ?? [], candidateUsers: item.candidateUsers ?? [],
+        dueDate: item.dueDate ?? null, followUpDate: item.followUpDate ?? null, priority: item.priority ?? null,
+        startedAt: item.startedAt ?? null, endedAt: item.endedAt ?? null, userName: item.userName ?? null, itemKey: item.itemKey ?? null,
+        vars: plain(item.vars) ?? {}, input: plain(item.input) ?? {}, output: plain(item.output) ?? {}, data: names } : null;
     const instanceSeen = instance ? { id: instance.id, name: instance.name, status: instance.status, data: base } : null;
 
     try {
@@ -112,7 +116,8 @@ export async function evaluateInPlayground(request: IPlaygroundRequest): Promise
                 { data: names, item: itemSeen, instance: instanceSeen, input: itemSeen?.input ?? {}, output: itemSeen?.output ?? {} },
                 body, { name: 'playground', timeLimit: request.timeLimit ?? 500, self: 'item ?? instance', returned: '{ data }',
                     // feedback: what it says, shown in order (alert and debug are log here: nothing waits for a click)
-                    prelude: 'var log = console.log, alert = console.log, debug = console.log;', log: line => { if (result.logs.length < 200) result.logs.push(String(line).slice(0, 2000)); } });
+                    // `this.data` is `data` (one working copy, as in the engine), this.input and this.output the same
+                    prelude: 'var log = console.log, alert = console.log, debug = console.log; if (item) { item.data = data; item.input = input; item.output = output; }', log: line => { if (result.logs.length < 200) result.logs.push(String(line).slice(0, 2000)); } });
             result.value = plain(value);
             result.servicesNotCalled = [...new Set(calls)];
             const after = back?.data ?? {};

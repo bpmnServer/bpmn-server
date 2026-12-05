@@ -309,6 +309,14 @@ JavaScript script, and shows what it gives, without changing anything:
   **Back to its data** starts again. The case is never changed.
 - **One box for both**: an expression (`data.days > 5`, FEEL `days > 5`) or statements (`if (data.days > 10) data.approver = "HR";`);
   there is no kind to choose.
+- **What you can use**, as a model's script has it: `this`, the step chosen (`this.data`, `this.assignee`,
+  `this.candidateGroups`, `this.candidateUsers`, `this.dueDate`, `this.priority`, `this.status`, `this.input`, `this.output`,
+  `this.itemKey`, `this.elementId`…; with no step chosen, the case), `data` (the working copy, as the step reads it:
+  `this.data` is the same), `instance` (the case: `id`, `name`, `status`, `data`), `input`, `output`, and `log()`.
+  `item` is kept for older scripts. FEEL reads the data's names bare, and `this`, `instance` the same.
+- **Completion**: the box completes as you type (Ctrl+Space asks): the names above, `this.`'s fields, and after `data.`
+  (or `this.data.`, `instance.data.`) the working copy's names now, at any depth, with their values, and those the model
+  names (form fields, outputs); `appServices.` the application's services. In FEEL, the data's names.
 - **History**: ‹ › beside Run (or Alt+↑ Alt+↓ in the box) go back and forward through what you ran, the last 50 for
   this model, kept by your browser.
 - **Feedback**: `console.log(...)`, or `log(...)`, `alert(...)`, `debug(...)` (the same, shorter: nothing waits for a click),

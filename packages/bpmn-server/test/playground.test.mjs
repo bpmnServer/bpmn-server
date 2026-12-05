@@ -137,3 +137,22 @@ test('feedback: console.log, log, alert and debug, in order', async () => {
   assert.deepEqual(r.logs, ['days 8', 'over 5', '{"a":1}', 'done']);
   assert.deepEqual(r.changes, [{ name: 'approver', before: undefined, after: 'HR' }]);
 });
+
+test('this is the step, as a model\'s script has it: its fields, this.data the working copy', async () => {
+  const dir = definitionsFolder();
+  fs.writeFileSync(path.join(dir, 'Each.bpmn'), MODEL);
+  const { server } = await makeServer({ dir });
+  const run = await server.engine.start('Each', { salutation: 'Hello', people: ['A'] });
+  const instance = await server.dataStore.findInstance({ id: run.id }, 'full');
+  const ask = instance.items.find(i => i.elementId === 'Ask' && i.status === 'wait');
+  const read = await evaluateInPlayground({ expression: '[this.name || this.elementId, this.status, this.data.salutation, typeof this.itemKey]', instance, itemId: ask.id });
+  assert.equal(read.ok, true, read.error);
+  assert.deepEqual(read.value, ['Ask', 'wait', 'Hello', 'string']);
+  const write = await evaluateInPlayground({ expression: 'this.data.seen = this.elementId; log(this.candidateGroups.length)', instance, itemId: ask.id });
+  assert.equal(write.ok, true, write.error);
+  assert.deepEqual(write.changes.map(c => [c.name, c.after]), [['seen', 'Ask']], 'this.data is data');
+  assert.deepEqual(write.logs, ['0']);
+  const noStep = await evaluateInPlayground({ expression: 'this.id', instance });
+  assert.equal(noStep.value, run.id, 'with no step, this is the case');
+  await server.shutdown();
+});

@@ -6,6 +6,7 @@
 // case is never changed. The element selected on the diagram gives its condition or script (Use ...). Evaluated by the
 // server (POST /dashboard/playground), JavaScript in its sandbox; a service it calls is not called.
 import { is, getBusinessObject } from 'bpmn-js/lib/util/ModelUtil';
+import { createPlaygroundEditor } from './PlaygroundEditor.js';
 
 function el(tag, attributes = {}, ...children) {
     const element = document.createElement(tag);
@@ -40,8 +41,10 @@ export function expressionOf(element) {
 }
 
 export default class PlaygroundPanel {
-    constructor(config, eventBus) {
+    constructor(config, eventBus, injector) {
         this._config = config || {};
+        // the model's names (form fields, outputs) and the services, for completion: the properties panel's
+        this._scriptContext = injector.get('scriptContext', false);
         this._root = document.querySelector(this._config.container);
         this._built = false;
         this._selected = null;
@@ -65,11 +68,13 @@ export default class PlaygroundPanel {
         const data = el('textarea', { class: 'pg-data', rows: 10, spellcheck: 'false', 'aria-label': 'Data (JSON): a working copy' }, '{\n  \n}');
         const back = el('button', { type: 'button', class: 'pg-back', hidden: true, onclick: () => this._back() }, 'Back to its data');
         const language = el('select', { 'aria-label': 'Language' }, el('option', { value: 'javascript' }, 'JavaScript'), el('option', { value: 'feel' }, 'FEEL'));
-        const expression = el('textarea', { class: 'pg-expression', rows: 5, spellcheck: 'false', placeholder: "data.days > 5 ? 'HR' : 'manager'      or      if (data.days > 10) data.approver = 'HR';      log('days', data.days)",
-            onkeydown: e => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.run(); }
-                else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); this._step(e.key === 'ArrowUp' ? -1 : 1); }
-            } });
+        const box = el('div', { class: 'pg-expression bpmn-server-code-editor' });
+        // completing this, data (the copy's names now, at any depth), instance, log(), the services: Ctrl+Space
+        const expression = createPlaygroundEditor({ parent: box, label: 'Expression or script',
+            placeholder: "data.days > 5 ? 'HR' : 'manager'      or      if (data.days > 10) data.approver = 'HR';      log('days', data.days)",
+            source: () => this._completionSource(),
+            keys: { run: () => this.run(), older: () => this._step(-1), newer: () => this._step(1) } });
+        language.addEventListener('change', () => expression.setLanguage(language.value === 'feel'));
         const older = el('button', { type: 'button', class: 'pg-hist', title: 'What you ran before (Alt+↑)', onclick: () => this._step(-1) }, '‹');
         const newer = el('button', { type: 'button', class: 'pg-hist', title: 'What you ran after (Alt+↓)', onclick: () => this._step(1) }, '›');
         const histAt = el('span', { class: 'pg-muted pg-hist-at' });
@@ -83,10 +88,17 @@ export default class PlaygroundPanel {
                 el('div', { class: 'pg-row' }, el('label', { class: 'pg-data-label' }, 'Its data: a working copy'), back), data),
             el('div', { class: 'pg-col' },
                 el('div', { class: 'pg-row' }, language, use),
-                expression,
+                box,
                 el('div', { class: 'pg-row' }, el('button', { type: 'button', class: 'primary', onclick: () => this.run() }, 'Run'), older, newer, histAt,
-                    el('span', { class: 'pg-muted' }, 'Ctrl+Enter · on the copy, in the sandbox; a service is not called · log(), alert() and console.log() show under the result')),
-                out, changes, names)));
+                    el('span', { class: 'pg-muted' }, 'Ctrl+Enter · Ctrl+Space completes · on the copy, in the sandbox; a service is not called · log(), alert() and console.log() show under the result')),
+                out, changes, names,
+                // what a model's script has, as it has it: this is the step (item only for older scripts)
+                el('p', { class: 'pg-names pg-can' }, 'You can use: ',
+                    ...[['this', 'the step chosen: this.data, this.assignee, this.candidateGroups, this.dueDate, this.input, this.output, this.itemKey… (with no step, the case)'],
+                        ['data', 'the data: the working copy, as the step reads it'], ['instance', 'the case: instance.id, instance.name, instance.status, instance.data'],
+                        ['input', "the step's input"], ['output', "the step's output"], ['log()', 'a line under Output; alert(), debug() and console.log() the same'],
+                        ['appServices', 'the services: not called here, they give undefined']]
+                        .map(([n, title]) => el('code', { class: 'pg-name', title, onclick: () => this._insertText(n) }, n))))));
         this._showSelected();
         this._showAt();
     }
@@ -98,7 +110,7 @@ export default class PlaygroundPanel {
     }
     _useSelected() {
         const s = this._selected; if (!s) return;
-        this.$expression.value = s.expression; this.$language.value = s.language;
+        this.$expression.value = s.expression; this._setLanguage(s.language);
         this.$expression.focus();
     }
 
@@ -170,6 +182,7 @@ export default class PlaygroundPanel {
                     ...r.changes.map(c => el('tr', {}, el('td', {}, el('code', {}, c.name)), el('td', {}, el('code', {}, show(c.before))), el('td', {}, el('code', {}, show(c.after)))))));
                 if (r.data) { this.$data.value = show(r.data); this.$back.hidden = false; }
             }
+            this._names = r.names;
             this.$names.replaceChildren(...(r.names.length ? ['Names here: ', ...r.names.map(n => el('code', { class: 'pg-name', title: 'Insert', onclick: () => this._insert(n) }, n))] : []));
         } catch (error) { this.$out.textContent = 'Error: ' + error.message; }
     }
@@ -193,7 +206,7 @@ export default class PlaygroundPanel {
         const to = Math.min(list.length - 1, Math.max(0, at + dir));
         if (to === at && this._pos != null) return;
         this._pos = to;
-        this.$expression.value = list[to].expression; this.$language.value = list[to].language;
+        this.$expression.value = list[to].expression; this._setLanguage(list[to].language);
         this._showAt();
     }
     _showAt() {
@@ -203,11 +216,19 @@ export default class PlaygroundPanel {
         this.$newer.disabled = this._pos == null || this._pos >= n - 1;
     }
 
-    _insert(name) {
-        const box = this.$expression, text = this.$language.value === 'feel' ? name : 'data.' + name;
-        const at = box.selectionStart ?? box.value.length;
-        box.value = box.value.slice(0, at) + text + box.value.slice(box.selectionEnd ?? at);
-        box.focus();
+    _setLanguage(language) {
+        this.$language.value = language;
+        this.$expression.setLanguage(language === 'feel');
     }
+    /** What completion knows now: the working copy (as typed), the model's names, the services. */
+    _completionSource() {
+        let data = {};
+        try { data = JSON.parse(this.$data.value || '{}') ?? {}; } catch { /* being typed: its names when it reads again */ }
+        const modelFields = [...new Set([...(this._scriptContext?.dataFields?.() ?? []), ...(this._names ?? [])])];
+        return { data, modelFields, services: this._scriptContext?.services ?? [], feel: this.$language.value === 'feel' };
+    }
+    /** Puts text in the box where the cursor is. */
+    _insertText(text) { this.$expression.insert(text); }
+    _insert(name) { this.$expression.insert(this.$language.value === 'feel' ? name : 'data.' + name); }
 }
-PlaygroundPanel.$inject = ['config.playground', 'eventBus'];
+PlaygroundPanel.$inject = ['config.playground', 'eventBus', 'injector'];

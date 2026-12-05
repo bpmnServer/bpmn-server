@@ -54,6 +54,8 @@ block dash
 			#pg-changes
 			p.dash-muted.pg-names#pg-names
 			p.dash-muted
+				| You can use: #[code this] (the step chosen: this.data, this.assignee, this.candidateGroups, this.dueDate, this.input, this.itemKey…; with no step, the case), #[code data] (the working copy), #[code instance], #[code input], #[code output], #[code log()] (#[code alert()], #[code debug()], #[code console.log()] the same); #[code appServices] is not called here.
+			p.dash-muted
 				| FEEL: #[code days > 5 and eligible] · a script: #[code data.days = data.days + 1; data.note = 'checked']
 	input#pg-instance-id(type='hidden', value=instance ? instance.id : '')
 	script(src=asset('/javascripts/playground.js'))
