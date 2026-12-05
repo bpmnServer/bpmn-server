@@ -267,6 +267,11 @@ class Node extends Element {
             return ret;
         }
         else if (ret ==NODE_ACTION.end) {
+            // cancelled within its own start (an interrupting boundary event fired while a sub-process's steps all ran at
+            // once, an error caught there): its end was done then (Node.end, cancel); it stays cancelled, its end
+            // listeners not run a second time. (It was recorded `end`, the known gap of 2026-12-04.)
+            if (item.status === ITEM_STATUS.cancelled)
+                return ret;
             await this.doEvent(item, EXECUTION_EVENT.node_end, ITEM_STATUS.end);
 
             // once: a join's item was ended already, by the token that went on from it
