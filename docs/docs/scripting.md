@@ -312,6 +312,10 @@ JavaScript script, and shows what it gives, without changing anything:
 - **The working copy as a table**: each name, its value and its type, an object's or a list's names under it (▸ opens,
   ▾ closes); a click on a name puts its path in the box (`data.employee.grade`); what a run changed is marked. *JSON*
   shows it as text, to edit it.
+- **A debugger's focus** (a case chosen): select an element on the diagram and its last step in the case is the one
+  the box runs on, shown under *This step* as a table: its status, input, output, who has it (assignee, candidate
+  groups and users), when it started, ended and is due, its error if it failed. A click on a name puts `this.<path>`
+  in the box. A flow selected: whether this case took it (at which step); an element that has not run says so.
 - **A case's record** (under its data, for a case): its **save points** (the data at each step, when the case keeps
   them: the data store's `enableSavePoints`, or the case's `flags.savePoints`; *Use its data* makes one the working
   copy), its **outbox** (what it has to send, and how each went) and its **inbox** (what came in for it), each as a

@@ -894,9 +894,15 @@ export class Dashboards extends Common {
         router.get('/playground/case/:id', this.isDesigner, handler(async (req, res) => {
             try {
                 const instance = await playgroundCase(req, req.params.id);
+                // each step as the debugger shows it (its status, input, output, who has it, when), and the flows taken
+                const detail = (i: any) => ({ seq: i.seq ?? null, status: i.status, input: i.input ?? null, output: i.output ?? null,
+                    ...(i.vars && Object.keys(i.vars).length ? { vars: i.vars } : {}), assignee: i.assignee ?? null, candidateGroups: i.candidateGroups ?? null,
+                    candidateUsers: i.candidateUsers ?? null, dueDate: i.dueDate ?? null, userName: i.userName ?? null, itemKey: i.itemKey ?? null,
+                    startedAt: i.startedAt ?? null, endedAt: i.endedAt ?? null, ...(i.status === 'error' && i.statusDetails ? { statusDetails: i.statusDetails } : {}) });
                 res.json({ id: instance.id, name: instance.name, status: instance.status, data: instance.data ?? {},
                     items: (instance.items ?? []).filter(i => !/SequenceFlow$/.test(i.type))
-                        .map(i => ({ id: i.id, label: `${i.name || i.elementId} · ${String(i.type).replace('bpmn:', '')} · ${i.status}${i.itemKey ? ' · ' + i.itemKey : ''}`, elementId: i.elementId })) });
+                        .map(i => ({ id: i.id, label: `${i.name || i.elementId} · ${String(i.type).replace('bpmn:', '')} · ${i.status}${i.itemKey ? ' · ' + i.itemKey : ''}`, elementId: i.elementId, detail: detail(i) })),
+                    flows: (instance.items ?? []).filter(i => /SequenceFlow$/.test(i.type)).map(i => ({ elementId: i.elementId, seq: i.seq ?? null, status: i.status })) });
             }
             catch (exc) { res.status(exc?.status ?? 404).json({ error: exc.message }); }
         }));

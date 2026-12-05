@@ -55,6 +55,7 @@ export default class PlaygroundPanel {
         eventBus.on('selection.changed', ({ newSelection }) => {
             this._selected = expressionOf(newSelection?.[0]);
             this._showSelected();
+            this._focus(newSelection?.[0]);
         });
     }
 
@@ -65,7 +66,9 @@ export default class PlaygroundPanel {
         this._built = true;
         const where = el('select', { class: 'pg-where', 'aria-label': 'Where', onchange: () => { this._chosen = true; this._whereChanged(); } },
             el('option', { value: '' }, 'Data I give'));
-        const step = el('select', { class: 'pg-step', 'aria-label': 'Step', hidden: true });
+        const step = el('select', { class: 'pg-step', 'aria-label': 'Step', hidden: true, onchange: () => { this._flowFocus = null; this._drawStep(); } });
+        // the step chosen (or the element selected on the diagram): its status, input, output, who has it, when
+        const stepView = el('details', { class: 'pg-step-view', hidden: true, open: true });
         const data = el('textarea', { class: 'pg-data', rows: 10, spellcheck: 'false', 'aria-label': 'Data (JSON): a working copy' }, '{\n  \n}');
         const back = el('button', { type: 'button', class: 'pg-back', hidden: true, onclick: () => this._back() }, 'Back to its data');
         // the copy as a table (a tree: an object's or a list's names under it) or as JSON (to edit)
@@ -90,9 +93,9 @@ export default class PlaygroundPanel {
         const out = el('pre', { class: 'pg-out' }, 'Its value, and what it changes, appear here. The case is not changed: it runs on the copy on the left.');
         const changes = el('div', { class: 'pg-changes' });
         const names = el('p', { class: 'pg-names' });
-        Object.assign(this, { $tree: tree, $asTable: asTable, $asJson: asJson, $record: record, $older: older, $newer: newer, $at: histAt, $where: where, $step: step, $data: data, $back: back, $language: language, $expression: expression, $use: use, $out: out, $changes: changes, $names: names });
+        Object.assign(this, { $stepView: stepView, $tree: tree, $asTable: asTable, $asJson: asJson, $record: record, $older: older, $newer: newer, $at: histAt, $where: where, $step: step, $data: data, $back: back, $language: language, $expression: expression, $use: use, $out: out, $changes: changes, $names: names });
         this._root.replaceChildren(el('div', { class: 'playground-panel' },
-            el('div', { class: 'pg-col' }, el('label', {}, 'Where'), where, step,
+            el('div', { class: 'pg-col' }, el('label', {}, 'Where'), where, step, stepView,
                 el('div', { class: 'pg-row' }, el('label', { class: 'pg-data-label' }, 'Its data: a working copy'), asTable, asJson, back), tree, data, record),
             el('div', { class: 'pg-col' },
                 el('div', { class: 'pg-row' }, language, use),
@@ -136,6 +139,43 @@ export default class PlaygroundPanel {
         this._open ??= new Set();
         drawDataTree(this.$tree, value, { open: this._open, changed: this._changed ?? new Set(),
             onPick: path => this.$expression.insert(pathText(path, { feel: this.$language.value === 'feel' })) });
+    }
+
+    // ---- the focus: the element selected on the diagram, in the case chosen: its last step (a flow: whether it was taken)
+    _focus(element) {
+        if (!element || !this._case || !this.$step) return;
+        const id = element.id;
+        if (element.type === 'bpmn:SequenceFlow') {
+            this._flowFocus = { id, name: element.businessObject?.name || id, taken: (this._case.flows ?? []).filter(f => f.elementId === id) };
+            this._drawStep();
+            return;
+        }
+        this._flowFocus = null;
+        const steps = this._case.items.filter(i => i.elementId === id);
+        if (!steps.length) { this._flowFocus = { id, name: element.businessObject?.name || id, none: true }; this._drawStep(); return; }
+        const last = steps.reduce((a, b) => ((b.detail?.seq ?? 0) >= (a.detail?.seq ?? 0) ? b : a));
+        this.$step.value = last.id;
+        this._drawStep();
+    }
+    _drawStep() {
+        const view = this.$stepView;
+        if (!view) return;
+        const f = this._flowFocus;
+        if (f) {
+            const said = f.none ? `${f.name} has not run in this case.`
+                : f.taken.length ? `The flow ${f.name} was taken${f.taken.length > 1 ? ` ${f.taken.length} times` : ''} (step ${f.taken.map(t => t.seq).join(', ')}).`
+                : `The flow ${f.name} was not taken in this case.`;
+            view.replaceChildren(el('summary', {}, 'Focus'), el('p', { class: 'pg-muted' }, said));
+            view.hidden = false;
+            return;
+        }
+        const chosen = this._case?.items.find(i => i.id === this.$step.value);
+        if (!chosen) { view.hidden = true; return; }
+        const host = el('div', { class: 'pg-tree-host' });
+        drawDataTree(host, chosen.detail ?? {}, { open: new Set(), depth: 1,
+            onPick: path => this.$expression.insert('this.' + pathText(path).replace(/^data\.?/, '')) });
+        view.replaceChildren(el('summary', {}, `This step: ${chosen.label}`), host);
+        view.hidden = false;
     }
 
     // ---- a case's record: its save points (the data at each step), its outbox (what it sent), its inbox (what came in)
@@ -197,7 +237,7 @@ export default class PlaygroundPanel {
     async _whereChanged() {
         this._loaded = true;
         let id = this.$where.value;
-        this._caseId = null; this._start = null; this.$step.hidden = true; this.$back.hidden = true; this._changed = new Set();
+        this._caseId = null; this._case = null; this._start = null; if (this.$stepView) this.$stepView.hidden = true; this.$step.hidden = true; this.$back.hidden = true; this._changed = new Set();
         this._loadRecord(null);
         if (id.startsWith('scenario:')) {
             const sc = this._scenarios?.[Number(id.slice(9))];
@@ -211,10 +251,13 @@ export default class PlaygroundPanel {
         const c = await json('/dashboard/playground/case/' + encodeURIComponent(id));
         if (!c) { this.$out.textContent = 'The case can not be read.'; return; }
         this._caseId = id;
+        this._case = c;
+        this._flowFocus = null;
         this.$step.replaceChildren(el('option', { value: '' }, "The case's data"), ...c.items.map(i => el('option', { value: i.id }, i.label)));
         this.$step.hidden = false;
         this._setData(show(c.data));
         this._loadRecord(id);
+        this._drawStep();
     }
     _back() {
         if (this._start != null) this._setData(this._start);

@@ -98,3 +98,54 @@ test('the Playground box completes this, data (the working copy, nested), instan
     assert.deepEqual(errors, []);
     await context.close();
 });
+
+test('the Playground as a debugger: a case, the element selected on the diagram: its last step (status, input, output); a flow: taken or not; its record', async () => {
+  fs.copyFileSync(path.join(FIXTURES, 'leave-request.bpmn'), path.join(web.definitionsPath, 'Playground Focus.bpmn'));
+  await web.bpmnServer.engine.install({ rebuild: true });
+  const run = await web.bpmnServer.engine.start('Playground Focus', { days: 2 }, 'Requested', 'admin');
+  await web.bpmnServer.engine.invoke({ id: run.id, 'items.elementId': 'Submit' }, { days: 12 }, 'admin');
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.route('**/*', route => route.request().url().startsWith(web.base) ? route.continue() : route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(web.base + '/login');
+  await page.fill('#userName', 'admin');
+  await page.fill('#password', PASSWORD);
+  await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+  await page.goto(`${web.base}/model/edit/Playground Focus`);
+  await page.waitForSelector('#js-canvas .djs-element[data-element-id="Submit"]');
+  await page.click('#js-tab-playground');
+  await page.waitForSelector(`.pg-where option[value="${run.id}"]`, { state: 'attached' });
+  await page.selectOption('.pg-where', run.id);
+  await page.waitForSelector('.pg-step:not([hidden])');
+  const select = id => page.evaluate(id => {
+    const registry = window.bpmnModeler.get('elementRegistry');
+    window.bpmnModeler.get('selection').select(registry.get(id));
+  }, id);
+
+  await select('Submit');
+  await page.waitForSelector('.pg-step-view:not([hidden]) table.pg-tree');
+  const view = page.locator('.pg-step-view');
+  assert.match(await view.locator('summary').innerText(), /This step: Submit/);
+  const text = await view.innerText();
+  assert.match(text, /status\s+"end"/, text);
+  assert.match(text, /input/);
+  assert.equal(await page.locator('.pg-step').inputValue() !== '', true, 'its step chosen for the run');
+
+  // the fixture's diagram draws no flows: a flow focused as its selection would focus it
+  const focusFlow = id => page.evaluate(id => window.bpmnModeler.get('playgroundPanel')._focus({ id, type: 'bpmn:SequenceFlow', businessObject: { name: id } }), id);
+  await focusFlow('ToApprove');
+  await page.waitForFunction(() => /ToApprove was taken \(step \d+\)/.test(document.querySelector('.pg-step-view').textContent));
+  await focusFlow('ToAutoApprove');
+  await page.waitForFunction(() => /was not taken/.test(document.querySelector('.pg-step-view').textContent));
+  await select('AutoApproved');
+  await page.waitForFunction(() => /has not run in this case/.test(document.querySelector('.pg-step-view').textContent));
+
+  // its record: save points (none kept here, and it says why), outbox, inbox
+  await page.click('.pg-record summary');
+  assert.match(await page.locator('.pg-record').innerText(), /Save points \(0\)[\s\S]*Outbox[\s\S]*Inbox/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
