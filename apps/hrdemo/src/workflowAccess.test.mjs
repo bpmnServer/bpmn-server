@@ -26,5 +26,8 @@ test('My Work and Notifications are everyone\'s; Administration the administrato
   assert.equal(mayOpenWorkflow('/workflow/dashboard/admin', admin), true);
   assert.equal(mayOpenWorkflow('/workflow/dashboard/design', employee), false);
   assert.equal(mayOpenWorkflow('/workflow/dashboard/design', designer), true);
+  // the Playground (3.9), as Design
+  assert.equal(mayOpenWorkflow('/workflow/dashboard/playground', employee), false);
+  assert.equal(mayOpenWorkflow('/workflow/dashboard/playground?instance=1', designer), true);
   assert.equal(mayOpenWorkflow('/workflow', employee), false);
 });
