@@ -6,6 +6,10 @@
  *   GET  /ui/data/me                the person and what they may open
  *   GET  /ui/data/workbench         the application's artifacts (the tree) and their tests, with each one's last result
  *   POST /ui/data/workbench/run     run the tests of a node of the tree (`node`) or one test (`test`); the workbench again
+ *   GET  /ui/data/admin             the running system: the server, the cases by status, what failed or hangs, the locks,
+ *                                   the outbox, the users and connectors (administrators)
+ *   POST /ui/data/admin/action      retry a failed item, recover a hung one, release a lock (or all), retry or discard an
+ *                                   outbox entry; the page again
  */
 import express from 'express';
 import FS from 'node:fs';
@@ -16,6 +20,8 @@ import { modelDescription } from '../testing/modelCoverage.js';
 import { listSuite, runSuite, type SuiteTest, type Which } from '../testing/suite.js';
 import { policySummaries } from './policyView.js';
 import { adminDisabled, canDesign, isAdminGroups } from '../userAccess/roles.js';
+import { ownUsers } from '../userAccess/UserManager.js';
+import { outboxCounts, listOutbox, retryOutbox, discardOutbox, SecureUser } from '../index.js';
 
 const handler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const __dirname = import.meta.dirname;
@@ -171,6 +177,51 @@ export class Ui extends Common {
                 environment: process.env.APP_ENV_LABEL || process.env.APP_ENV || '' });
             req.session.uiRuns.splice(20);
             res.json({ ...(await workbench(req)), ran: { scope, passed, failed } });
+        }));
+
+        // ---- Administration: the running system (what the Administration dashboard shows, as JSON)
+        const admins = (req, res, next) => may(req).administer ? next() : res.status(403).json({ error: 'For administrators' });
+        const admin = async () => {
+            const counts: Record<string, number> = {};
+            for (const status of ['running', 'end', 'terminated', 'error'])
+                counts[status] = await server.dataStore.countInstances({ status });
+            counts.waiting = await server.dataStore.countInstances({ 'items.status': 'wait' });
+            const item = (i: any) => ({ id: i.id, instanceId: i.instanceId, process: i.processName ?? '', element: i.name || i.elementId,
+                startedAt: i.startedAt ?? null, error: (i.statusDetails as any)?.error ?? null });
+            const failed = (await server.dataStore.findItems({ 'items.status': 'error' })).slice(0, 50).map(item);
+            const hung = (await server.dataStore.findItems({ 'items.status': 'start' })).slice(0, 50).map(item);
+            const locks = (await server.dataStore.locker.list()).map((l: any) => ({ id: l.id, time: l.time, server: l.server ?? null }));
+            const outbox = { counts: await outboxCounts(server), problems: (await listOutbox(server, { limit: 100 }))
+                .filter((e: any) => ['failed', 'dead'].includes(e.status)).slice(0, 30)
+                .map((e: any) => ({ key: e.key, kind: e.kind, status: e.status, instanceId: e.instanceId ?? null, attempts: e.attempts ?? 0, error: e.error ?? e.lastError ?? null, at: e.at ?? e.updatedAt ?? null })) };
+            const own = ownUsers(this.webApp.userManager);
+            const users = own ? (await own.listUsers()).map((u: any) => ({ userName: u.userName, email: u.email ?? '', groups: u.userGroups ?? [] })) : null;
+            const connectors = (await server.connectors?.list().catch(() => []) ?? []).map((c: any) => ({ id: c.id, name: c.name, enabled: c.enabled !== false }));
+            return {
+                server: { bpmnWeb: VERSION, node: process.version, uptimeSeconds: Math.round(process.uptime()), models: folder(),
+                    serverId: process.env.SERVER_ID || '', environment: process.env.APP_ENV_LABEL || process.env.APP_ENV || '' },
+                counts, failed, hung, locks, outbox, users, connectors,
+            };
+        };
+        router.get('/data/admin', admins, handler(async (req, res) => res.json(await admin())));
+        router.post('/data/admin/action', admins, handler(async (req, res) => {
+            const { act, id, instanceId } = req.body ?? {};
+            const user = new SecureUser({ userName: req.user.userName, userGroups: req.user.userGroups, tenantId: req.user.tenantId });
+            let done: string;
+            try {
+                if (act === 'retry') { await server.engine.retry({ 'items.id': String(id) }, user); done = 'Run again'; }
+                else if (act === 'recover') {
+                    await server.engine.releaseLocks(instanceId ? String(instanceId) : undefined).catch(() => { });
+                    await server.engine.invoke({ 'items.id': String(id) }, {}, req.user?.userName, { recover: true });
+                    done = 'Invoked again';
+                }
+                else if (act === 'release') { await server.engine.releaseLocks(id ? String(id) : undefined); done = id ? 'Lock released' : 'All locks released'; }
+                else if (act === 'outboxRetry') done = (await retryOutbox(server, String(id))) ? 'It will be sent again on the next pass' : 'Nothing to retry';
+                else if (act === 'outboxDiscard') done = (await discardOutbox(server, String(id), `Discarded by ${req.user?.userName ?? 'an administrator'}`)) ? 'Discarded' : 'Nothing to discard';
+                else return res.status(400).json({ error: `No such action: ${act}` });
+            }
+            catch (error) { return res.status(400).json({ error: error.message }); }
+            res.json({ ...(await admin()), done });
         }));
 
         // the shell's files: plain HTML, CSS and ES modules, no build (packages/bpmn-web/ui)

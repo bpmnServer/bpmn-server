@@ -3,12 +3,13 @@
 // pages, which stay as they are until their page here replaces them.
 import { esc, load, fixtureMode } from './lib.js';
 import * as workbench from './pages/workbench.js';
+import * as admin from './pages/admin.js';
 
-const PAGES = { workbench };
+const PAGES = { workbench, admin };
 const NAV = [
   ['Design', [['#workbench', 'Design Workbench', 'workbench', v => v !== 'testing'], ['#workbench?view=testing', 'Testing', 'workbench', v => v === 'testing']]],
-  ['Work', [['/dashboard', 'Tasks'], ['/instances', 'Cases'], ['/dashboard/performance', 'Performance']]],
-  ['Operations', [['/dashboard/admin', 'Administration', null, null, 'administer'], ['/dashboard/settings', 'Settings']]],
+  ['Work', [['/dashboard', 'Tasks'], ['/#instances', 'Cases'], ['/dashboard/performance', 'Performance']]],
+  ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], ['/dashboard/settings', 'Settings']]],
 ];
 const MORE = [['/dashboard/playground', 'Playground', 'design'], ['/dashboard/catalog', 'Model catalog', 'design'], ['/dashboard/notifications', 'Notifications'], ['/', 'Today\'s Workbench']];
 

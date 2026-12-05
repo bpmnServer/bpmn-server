@@ -88,3 +88,20 @@ test('the sample file has the shape the server answers', async () => {
   assert.deepEqual(keys(sample.tests[0]), keys(live.tests[0]));
   assert.deepEqual(Object.keys(sample.tree[0].kids[0]).sort(), Object.keys(live.tree[0].kids[0]).sort());
 });
+
+test('Administration: administrators only; the running system, and its acts', async () => {
+  const admin = await web.login('admin');
+  assert.equal((await designer.get('/ui/data/admin')).status, 403);
+  const res = await admin.get('/ui/data/admin');
+  assert.equal(res.status, 200, why(res));
+  const data = JSON.parse(res.text);
+  for (const key of ['server', 'counts', 'failed', 'hung', 'locks', 'outbox', 'users', 'connectors']) assert.ok(key in data, key);
+  assert.ok(typeof data.counts.running === 'number' && Array.isArray(data.failed) && Array.isArray(data.outbox.problems));
+  const released = await admin.request('POST', '/ui/data/admin/action', { json: { act: 'release' } });
+  assert.equal(released.status, 200, why(released));
+  assert.equal(JSON.parse(released.text).done, 'All locks released');
+  assert.equal((await admin.request('POST', '/ui/data/admin/action', { json: { act: 'nothing' } })).status, 400);
+  assert.equal((await designer.request('POST', '/ui/data/admin/action', { json: { act: 'release' } })).status, 403);
+  const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/admin.json'), 'utf8'));
+  assert.deepEqual(Object.keys(sample).filter(k => k !== 'about').sort(), Object.keys(data).sort(), 'the sample has the shape');
+});

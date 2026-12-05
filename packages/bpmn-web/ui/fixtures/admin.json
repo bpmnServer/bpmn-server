@@ -1,0 +1,12 @@
+{
+  "about": "Sample data for Administration (ui/pages/admin.js), the shape GET /ui/data/admin answers: open /ui/?fixture#admin",
+  "server": { "bpmnWeb": "3.9.0", "node": "v22.14.0", "uptimeSeconds": 518400, "models": "workflow/processes", "serverId": "", "environment": "Development" },
+  "counts": { "running": 14, "end": 120, "terminated": 3, "error": 1, "waiting": 11 },
+  "failed": [ { "id": "i-31", "instanceId": "c1031aaaa-0000", "process": "Leave Application", "element": "Record", "startedAt": "2026-12-01T11:20:00Z", "error": "The HR system answered 401 Unauthorized" } ],
+  "hung": [],
+  "locks": [],
+  "outbox": { "counts": { "pending": 0, "sent": 230, "failed": 1, "dead": 0 },
+    "problems": [ { "key": "k-1", "kind": "itemSync", "status": "failed", "instanceId": "c1031aaaa-0000", "attempts": 2, "error": "HTTP 401", "at": "2026-12-03T08:02:00Z" } ] },
+  "users": [ { "userName": "admin", "email": "admin@example.com", "groups": ["ADMIN"] }, { "userName": "mary.jones", "email": "mary@example.com", "groups": ["Manager", "DESIGNER"] } ],
+  "connectors": [ { "id": "hr", "name": "HR system", "enabled": true } ]
+}

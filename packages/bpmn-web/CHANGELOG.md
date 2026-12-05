@@ -12,7 +12,7 @@ and here
 - **The 3.9 shell, `/ui/`, and its Design Workbench's Lifecycle and Testing views** (`routes/ui.ts`, `ui/`; docs/design/ui-3.9.md): plain
   pages drawn from JSON (`GET /ui/data/me`, `/ui/data/workbench`, `POST /ui/data/workbench/run`; each page's sample file,
   `/ui/?fixture`). The Workbench: the artifacts as a tree; Lifecycle each artifact's steps from its check, its tests and its description (a matrix or a board); Testing every test under its artifact with its last result, run
-  by node or one at a time. `testing/suite.ts`: the tests listed and run in one place; the Design dashboard's Run uses it.
+  by node or one at a time. `testing/suite.ts`: the tests listed and run in one place; the Design dashboard's Run uses it. **Administration** (`#admin`, `GET /ui/data/admin`, `POST /ui/data/admin/action`): the cases by status, failed steps run again, hung ones invoked again, the outbox's failures sent again or discarded, locks released, users and connectors.
 - **Dashboard › Playground** (`/dashboard/playground`, designers, 3.9): try an expression or a script on data given, or on a
   case and one of its steps, without changing anything (bpmn-server's `evaluateInPlayground`); the case is read as its page
   reads it. The case page links to it, for the case and each step. docs/scripting.md.

@@ -37,6 +37,13 @@ version history, diffs and annotations; OWF would read and write those, its tree
 documentation as markdown beside it so a reviewer reads it. Open when it is taken up: a scope of files (MDE's are
 folders), the application folder as the MDE root, `work/reviews/` (the service) or `work/current/reviews/` (the method).
 
+## Administration
+
+**Built** (`#admin`, administrators): is the running system well, and what to do when not. The server, the cases by
+status, the steps that failed (run again), those left started (invoke again), the outbox's failures (send again,
+discard), the instance locks (release), the users and connectors; logs, the console and restarting stay on today's page.
+`GET /ui/data/admin`, `POST /ui/data/admin/action`, `fixtures/admin.json`.
+
 ## Not yet
 
 The old-style policies (assignment, security, notification decision tables) are not in the tree; connectors and the
