@@ -1,0 +1,56 @@
+/* the case timeline (timeline.js): its own file, so every page that draws it has it (the instance page, the shell, the Tasklist) */
+/* the case's timeline (timeline.js) */
+.timeline-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+.timeline-range { margin-right: auto; color: #444; }
+.timeline-canvas { overflow-x: auto; }
+.timeline-svg { display: block; font-size: 12px; }
+.timeline-svg .tl-row { fill: #fff; }
+.timeline-svg .tl-row-odd { fill: #f7f8fa; }
+.timeline-svg .tl-weekend { fill: #eef0f4; }
+.timeline-svg .tl-grid { stroke: #e2e5ea; }
+.timeline-svg .tl-tick { fill: #666; font-size: 11px; }
+.timeline-svg .tl-tick-day { fill: #222; font-weight: 600; }
+.timeline-svg .tl-lane { fill: #222; }
+.timeline-svg .tl-total { fill: #555; font-size: 11px; }
+.timeline-svg .tl-bar, .timeline-svg .tl-instant { cursor: pointer; }
+.timeline-svg .tl-waiting { fill: #d4d9e1; }
+.timeline-svg .tl-working { fill: #2f6fb3; }
+.timeline-svg .tl-step { fill: #8a96a8; }
+.timeline-svg .tl-instant { fill: #8a96a8; }
+.timeline-svg .tl-open { opacity: 0.75; }
+.timeline-svg .tl-who { fill: #333; font-size: 11px; pointer-events: none; }
+.timeline-svg .tl-who-on { fill: #fff; }
+.timeline-svg .tl-mark { font-size: 14px; cursor: default; }
+.timeline-svg .tl-mark-failed, .timeline-svg .tl-mark-denied, .timeline-svg .tl-mark-not-decided { fill: #b3261e; }
+.timeline-svg .tl-mark-line { stroke: #c9ced6; stroke-dasharray: 2 3; }
+.timeline-svg .tl-marks-label { fill: #666; font-size: 11px; }
+.timeline-svg .tl-now { stroke: #d33; stroke-width: 1.5; }
+.timeline-svg .tl-now-label { fill: #d33; font-size: 11px; }
+.timeline-svg { cursor: crosshair; }
+.timeline-svg .tl-zoom-band { fill: rgba(47, 111, 179, 0.15); stroke: #2f6fb3; stroke-dasharray: 3 2; pointer-events: none; }
+.timeline-legend { color: #555; font-size: 12px; margin: 6px 0; }
+.timeline-legend .tl-key { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.timeline-legend .tl-waiting { background: #d4d9e1; }
+.timeline-legend .tl-working { background: #2f6fb3; }
+.timeline-legend .tl-step { background: #8a96a8; }
+.timeline-detail-title { font-weight: 600; margin-top: 6px; }
+.timeline-said td { padding: 1px 12px 1px 0; }
+.timeline-said td:first-child { color: #555; white-space: nowrap; }
+
+/* the timeline down the page (Vertical): each step and mark in time order, under its day */
+.timeline-orientation { margin-right: 6px; }
+.timeline-vertical .timeline-by, .timeline-vertical .timeline-head > .btn:not(.timeline-orientation .btn), .timeline-vertical .timeline-legend { display: none; }
+.timeline-list { list-style: none; margin: 8px 0 0; padding: 0 0 0 4px; }
+.timeline-day { font-weight: 600; font-size: 12px; color: #60778b; text-transform: uppercase; letter-spacing: .4px; margin: 10px 0 4px; }
+.timeline-entry { display: grid; grid-template-columns: 48px 18px minmax(0, 1fr); align-items: start; gap: 6px; position: relative; padding: 3px 0; }
+.timeline-entry::before { content: ''; position: absolute; left: 62px; top: 0; bottom: 0; width: 2px; background: #dce4ec; }
+.timeline-time { color: #637588; font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 3px; }
+.timeline-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; position: relative; z-index: 1; border: 2px solid #fff; }
+.timeline-dot.tl-working { background: #2e7d32; }
+.timeline-dot.tl-step { background: #8597a8; }
+.timeline-open .timeline-dot { background: #b45309; }
+.timeline-glyph { text-align: center; position: relative; z-index: 1; background: #fff; }
+.timeline-text { text-align: left; border: 0; background: transparent; padding: 2px 6px; border-radius: 6px; font: inherit; color: inherit; }
+button.timeline-text { cursor: pointer; }
+button.timeline-text:hover, button.timeline-text:focus-visible { background: #f0f3f6; }
+.timeline-now .timeline-time { color: #b45309; font-weight: 600; }

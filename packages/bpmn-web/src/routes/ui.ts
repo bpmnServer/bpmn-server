@@ -31,6 +31,8 @@ import { ownUsers } from '../userAccess/UserManager.js';
 import { outboxCounts, listOutbox, retryOutbox, discardOutbox, SecureUser } from '../index.js';
 import { pageApi } from './api/pageClient.js';
 import { asField } from './api/tasks.js';
+import { caseTimeline } from './caseTimeline.js';
+import { notificationsOf } from '../index.js';
 
 const handler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const __dirname = import.meta.dirname;
@@ -249,6 +251,16 @@ export class Ui extends Common {
                     label: c.label ?? c.caseLabel ?? null, test: !!c.test })),
                 next: page.next ?? null, status: status ?? 'all', processes,
             });
+        }));
+
+        // a case's timeline, the data the case page draws (routes/caseTimeline.ts), for any page that draws the same one
+        // (/modeler/timeline.js: Fit, zoom, across or down); read as the case page reads the case
+        router.get('/data/cases/:id/timeline', handler(async (req: any, res) => {
+            const page: any = await (await pageApi(req, server) as any).instancePage(req.params.id).catch(error => ({ error }));
+            if (!page?.instance) return res.status(page?.error?.status ?? 404).json({ error: page?.error?.message ?? 'Not found' });
+            const instance = page.instance;
+            const notifications = await notificationsOf(server, instance.id).catch(() => []);
+            res.json(caseTimeline({ instance, items: instance.items ?? [], logs: instance.logs ?? [], notifications }));
         }));
 
         // ---- Tasks (the Tasklist prototype, ui/tasks): the person's work, as API v3's operations give it to them

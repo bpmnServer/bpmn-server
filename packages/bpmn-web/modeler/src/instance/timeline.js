@@ -3,6 +3,8 @@
 // (timers, reminders, escalations, denials) on the axis; a now line while it runs. Fit, zoom in and out; a bar's click
 // says its step.
 
+import './timeline.css';
+
 const NS = 'http://www.w3.org/2000/svg';
 const LABEL = 190, RIGHT = 70, ROW = 26, AXIS = 34, MARKS = 30, PAD = 6;
 const DAY = 86400000, HOUR = 3600000;

@@ -83,3 +83,13 @@ test('Cases\' filters on the server: the process, mine; the processes to choose 
   const mine = JSON.parse((await staff.get('/ui/data/cases?mine=1')).text);
   assert.ok(mine.cases.length > 0, 'the case whose task staff claimed above');
 });
+
+test('a case\'s timeline: the data the case page draws, for any page (the Tasklist\'s Case tab)', async () => {
+  const { cases } = JSON.parse((await staff.get('/ui/data/cases?process=' + MODEL)).text);
+  const res = await staff.get(`/ui/data/cases/${cases[0].id}/timeline`);
+  assert.equal(res.status, 200, why(res));
+  const data = JSON.parse(res.text);
+  assert.ok(data.start && Array.isArray(data.lanes) && data.lanes.length > 0, 'its lanes');
+  assert.ok((await staff.get('/ui/data/cases/no-such-case/timeline')).status >= 400);
+  assert.equal((await staff.get('/modeler/timeline.js')).status, 200, 'the timeline any page draws');
+});

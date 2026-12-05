@@ -1059,7 +1059,8 @@ function renderCaseTab(t) {
     </section>
     <div class="case-cols ${across ? 'across' : ''}">
       <section aria-label="Timeline">
-        <div class="timeline-head">
+        ${FIXTURE ? '' : `<div class="label">Timeline</div><div id="caseTimeline" class="case-timeline" data-instance="${esc(t.instanceId)}"><p class="muted small">Reading the timeline…</p></div>`}
+        ${!FIXTURE ? '' : `<div class="timeline-head">
           <div class="label">Timeline</div>
           <div class="seg" role="group" aria-label="Timeline orientation">
             <button type="button" data-act="timeline-way" data-id="down" aria-pressed="${!across}" class="${across ? '' : 'on'}">Vertical</button>
@@ -1072,7 +1073,7 @@ function renderCaseTab(t) {
               <b>${esc(e.text)}</b><span class="muted small">${esc(e.by || '')}${e.by ? ' · ' : ''}${ago(e.at)}</span>
             </button>
           </li>`).join('')}
-        </ol>
+        </ol>`}
       </section>
       <section aria-label="Documentation" class="doc">
         <div class="label">${picked ? `About: ${esc(picked.name)}` : `About ${esc(t.processName)}`}</div>
@@ -1095,6 +1096,32 @@ async function loadSvg(name) {
 }
 
 /** The trail so far, on the diagram: done in green, waiting in amber, the replay's step outlined; the step being read about in blue. */
+/**
+ * The Case tab's timeline in OWF: the one the case page draws (/modeler/timeline.js: Fit, zoom, drag across to zoom,
+ * across or down), from the server's data for the case (GET ../data/cases/:id/timeline). Drawn once a case, the same
+ * element put back after each render, so its zoom stays. The sample (?fixture) keeps its own list.
+ */
+const timelines = new Map();
+function placeCaseTimeline() {
+  const box = document.getElementById('caseTimeline');
+  if (!box || !window.OWF?.drawTimeline) return;
+  const id = box.dataset.instance, kept = timelines.get(id);
+  if (kept?.node) { box.replaceChildren(kept.node); return; }
+  if (kept?.reading) return;
+  timelines.set(id, { reading: true });
+  fetch(`../data/cases/${encodeURIComponent(id)}/timeline`, { credentials: 'same-origin' })
+    .then(res => res.ok ? res.json() : Promise.reject(new Error(res.statusText)))
+    .then(data => {
+      const node = document.createElement('div');
+      window.OWF.drawTimeline(node, data);
+      if (!node.childNodes.length) node.innerHTML = '<p class="muted small">Nothing on its timeline yet.</p>';
+      timelines.set(id, { node });
+      const now = document.getElementById('caseTimeline');
+      if (now?.dataset.instance === id) now.replaceChildren(node);
+    })
+    .catch(error => { timelines.delete(id); const now = document.getElementById('caseTimeline'); if (now) now.innerHTML = `<p class="muted small">The timeline could not be read: ${esc(error.message)}</p>`; });
+}
+
 function paintDiagram() {
   const box = document.getElementById('diagram'), t = task();
   if (!box || !t) return;
@@ -1382,6 +1409,7 @@ function render() {
     if (el) { el.focus(); if (caret != null && el.setSelectionRange) try { el.setSelectionRange(caret, caret); } catch { } }
   }
   paintDiagram();
+  placeCaseTimeline();
   renderGuide();
 }
 
@@ -2000,6 +2028,7 @@ async function send(path, body) {
 async function reload() {
   const d = await (await fetch(`${DATA}/tasklist.json`, { cache: 'no-store' })).json();
   Object.assign(S.data, { tasks: d.tasks, cases: d.cases, starts: d.starts, processes: d.processes, now: d.now });
+  timelines.clear();
   snapshot();
   if (!S.data.tasks.some(t => t.id === S.sel)) S.sel = list()[0]?.id ?? null;
 }
