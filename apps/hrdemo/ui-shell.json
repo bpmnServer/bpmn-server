@@ -18,6 +18,7 @@
     ] },
     { "title": "Work", "pages": [
       { "label": "Workload", "to": "/hr/workload", "groups": ["Manager", "HR"] },
+      { "label": "Resource Planning", "to": "/hr/planning", "groups": ["Manager", "HR"] },
       { "label": "Analytics", "to": "/hr/analytics", "groups": ["Manager", "HR"] }
     ] },
     { "title": "HR Administration", "pages": [

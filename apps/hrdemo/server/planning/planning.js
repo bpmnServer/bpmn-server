@@ -6,11 +6,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { employees } from '../data.js';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+// the seed tables are this folder's (in git, as they start); the working ones the demo reads and writes are data/planning
+// (beside the HR users, not in git), copied from the seeds the first time; PLANNING_DATA names another folder (a test's)
+const SEEDS = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const HERE = process.env.PLANNING_DATA || path.resolve(SEEDS, '..', '..', 'data', 'planning');
+function ensure(folder) {
+  if (folder !== HERE || fs.existsSync(path.join(folder, 'assignments.json'))) return;
+  fs.mkdirSync(folder, { recursive: true });
+  for (const f of fs.readdirSync(SEEDS).filter(f => f.endsWith('.json')))
+    if (!fs.existsSync(path.join(folder, f))) fs.copyFileSync(path.join(SEEDS, f), path.join(folder, f));
+}
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 /** A table: its file read each time (an edit shows at once). */
 export function table(name, folder = HERE) {
+  ensure(folder);
   return JSON.parse(fs.readFileSync(path.join(folder, `${name}.json`), 'utf8'));
 }
 /** Table 8 written (approving a plan): the whole list, replacing the file's. */

@@ -42,6 +42,24 @@ The models (`workflow/processes/`) call the HR API through the connector `hr`, m
 pointed at this server at every start, with the key `HR_SERVICE_KEY`. Assign Employee's assignment shows on the HR
 pages.
 
+## Resource Planning (OR-Tools)
+
+`/hr/planning` (under Work; Managers and HR), from `C:/bp/or-tools/design.md`: who does how many hours of the open work,
+on which days. The work is the workflows' open steps (their case's project and part) with their **estimates**; the people
+are HR's, with their **skills** and **working calendars** (holidays, part-time, absences). *Generate Plan* asks the
+OR-Tools service (Minimum Cost Flow) for a plan: the hours by person and day, what could not be placed, the solver's
+status; nothing is kept until *Approve and Apply*, which writes the assignments; a replan moves the unlocked ones and
+keeps the locked; a plan made before the assignments changed is refused (plan again). A step's BPMN assignee is not
+changed by it: allocation is not permission.
+
+- The tables are JSON (a prototype): the seeds in `server/planning/` (skills, employee skills, calendars and absences,
+  estimates, assignments), the working copy in `data/planning/` (made from the seeds the first time; `PLANNING_DATA` names
+  another folder). Edit the estimates or calendars there and plan again.
+- The solver: `PLANNING_URL` (default `http://127.0.0.1:8095`), the Python service in `C:/bp/or-tools/solver`
+  (`.venv/Scripts/python solver/service.py`). Not running: a simple built-in planner stands in, and the page says so.
+- Tested: `server/planning/*.test.mjs` (the planner, with the built-in solver); the solver's own acceptance tests in
+  `C:/bp/or-tools/solver/test_solve.py`.
+
 ## Its models
 
 HR's own: Leave Application, Assign Employee, employee-onboarding, Scope Approval, Deliver Work Package; and the hr

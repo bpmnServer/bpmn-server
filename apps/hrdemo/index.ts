@@ -10,12 +10,15 @@ import { AppDelegate } from './workflow/delegates/appDelegate.js';
 import { hrRoutes, hrConnector } from './server/routes.js';
 import { hrPages } from './server/pages.js';
 import { HrUserManager } from './server/userManager.js';
+import { planningRoutes } from './server/planning/routes.js';
 
 const serve = (process.env.SERVE || 'both').toLowerCase();
 
 // who signs in: the HR application's users and sessions (its own database), for its pages and the workflow pages alike
 const userManager = new HrUserManager();
 
+// the workflow server, once started: resource planning reads its open steps
+let owf = null;
 const webApp = await start({
     config: config(),
     appDelegate: AppDelegate,
@@ -24,6 +27,7 @@ const webApp = await start({
     // the HR application, in this process: mounted before bpmn-web's routes
     routes: app => {
         hrRoutes(app);
+        planningRoutes(app, () => owf);
         if (serve !== 'api') hrPages(app);
     },
     // the REST APIs: /api, /api2 (bpmn-client)
@@ -33,4 +37,5 @@ const webApp = await start({
     setupOnly: process.argv.includes('--setup'),
     console: process.argv.includes('--cli'),
 });
+owf = webApp.bpmnServer;
 await hrConnector(webApp.bpmnServer);
