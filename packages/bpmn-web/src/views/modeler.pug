@@ -45,6 +45,7 @@ html(lang="en")
                 button#js-tab-test.dock-tab(type="button" role="tab" aria-selected="false" aria-controls="js-test") Test
               if modelHistory
                 button#js-tab-history.dock-tab(type="button" role="tab" aria-selected="false" aria-controls="js-history") History
+              button#js-tab-playground.dock-tab(type="button" role="tab" aria-selected="false" aria-controls="js-playground" title="Try an expression or a script of this model, on data or one of its cases: nothing is changed") Playground
               span#js-problems-status.problems-status(role="status")
               .dock-actions
                 button#js-lint-rules-open(type="button" title="The modeling rules (bpmnlint) checked for every designer") Rules
@@ -58,6 +59,7 @@ html(lang="en")
                 #js-test.dock-test(role="tabpanel" aria-label="Test")
               if modelHistory
                 #js-history.dock-history(role="tabpanel" aria-label="History")
+              #js-playground.dock-playground(role="tabpanel" aria-label="Playground")
         #js-panel-resizer.modeler-resizer(title="Drag to resize the properties panel")
           button#js-panel-toggle(type="button" title="Show or hide the properties panel" aria-label="Show or hide the properties panel")
         #js-properties-panel.modeler-panel

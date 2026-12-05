@@ -885,6 +885,21 @@ export class Dashboards extends Common {
                 expression: typeof req.query.expression === 'string' ? req.query.expression : '',
             });
         }));
+        // the Modeler's Playground tab: this model's recent cases (test runs too, they are the designer's), and a case's steps
+        router.get('/playground/cases', this.isDesigner, handler(async (req, res) => {
+            const model = typeof req.query.model === 'string' ? req.query.model : '';
+            const page: any = await (await pageApi(req, server) as any).instances(20, undefined, model ? { name: model } : undefined);
+            res.json({ cases: (page.instances ?? []).map((c: any) => ({ id: c.id, label: c.label ?? null, status: c.status, startedAt: c.startedAt, test: !!c.test })) });
+        }));
+        router.get('/playground/case/:id', this.isDesigner, handler(async (req, res) => {
+            try {
+                const instance = await playgroundCase(req, req.params.id);
+                res.json({ id: instance.id, name: instance.name, status: instance.status, data: instance.data ?? {},
+                    items: (instance.items ?? []).filter(i => !/SequenceFlow$/.test(i.type))
+                        .map(i => ({ id: i.id, label: `${i.name || i.elementId} · ${String(i.type).replace('bpmn:', '')} · ${i.status}${i.itemKey ? ' · ' + i.itemKey : ''}`, elementId: i.elementId })) });
+            }
+            catch (exc) { res.status(exc?.status ?? 404).json({ error: exc.message }); }
+        }));
         router.post('/playground', this.isDesigner, handler(async (req, res) => {
             const { expression, language, kind, data, instanceId, itemId } = req.body ?? {};
             if (typeof expression !== 'string' || !expression.trim())

@@ -293,12 +293,14 @@ const configuration = webConfiguration({
 
 # Trying an expression: the Playground
 
-**Dashboard › Playground** (designers; `/dashboard/playground`) evaluates a JavaScript or FEEL expression, or runs a
+The **Modeler's Playground tab** (beside Problems, Report, Test and History; designers) evaluates a JavaScript or FEEL expression, or runs a
 JavaScript script, and shows what it gives, without changing anything:
 
-- **Where**: data you give (JSON), or a case: its data, or one of its steps' (that step's scope, and for a name it does
+- **What**: select a flow with a condition, or a script task, on the diagram, and *Use* its condition or script; or
+  write one.
+- **Where**: data you give (JSON), or one of this model's recent cases (a test run's too): its data, or one of its steps' (that step's scope, and for a name it does
   not have, the scopes above it, as the step reads them). A case is read as its page reads it: only one you may see
-  fully, its data as the security policy lets you read it. The case page links to it, for the case and for each step.
+  fully, its data as the security policy lets you read it. The case page opens the same, on its own page (`/dashboard/playground`), for the case and for each step.
 - **An expression**: its value. FEEL by choosing it, or by a leading `=`; its names by themselves (`days > 5`).
 - **A script**: what it would change in the data, each name with its value now and what it would be. Not applied.
 - It runs on a copy, in the sandbox (QuickJS: no Node.js, no file system or network, half a second at most), whatever

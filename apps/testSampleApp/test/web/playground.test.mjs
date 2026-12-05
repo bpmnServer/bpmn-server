@@ -17,13 +17,17 @@ test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 const evaluate = (client, body) => client.request('POST', '/dashboard/playground', { json: body });
 
-test('designers only; it is in the menu', async () => {
+test('designers only; a tab of the Modeler, not in the menu', async () => {
   assert.equal((await staff.get('/dashboard/playground')).status, 403);
   assert.equal((await evaluate(staff, { expression: '1' })).status, 403);
   const page = await designer.get('/dashboard/playground');
   assert.equal(page.status, 200, why(page));
   assert.match(page.text, /id="pg-run"/);
-  assert.match(page.text, /href="\/dashboard\/playground"/, 'the menu links it');
+  assert.doesNotMatch(page.text, /href="\/dashboard\/playground"/, 'not in the menu: in the Modeler');
+  const editor = await designer.get('/model/edit/' + MODEL);
+  assert.equal(editor.status, 200, why(editor));
+  assert.match(editor.text, /id="js-tab-playground"/, "the Modeler's Playground tab");
+  assert.match(editor.text, /id="js-playground"/);
 });
 
 test('on data given: JavaScript, FEEL, a script\'s changes; a bad request says why', async () => {
@@ -55,6 +59,13 @@ test('on a case and its step: read as its page reads it; the case is not changed
   assert.match(r.place, /^item /);
   assert.equal((await web.bpmnServer.dataStore.findInstance({ id: run.id }, 'full')).data.days, 2, 'not applied');
 
+  // the Modeler's tab: the model's cases, a case's steps
+  const cases = JSON.parse((await designer.get('/dashboard/playground/cases?model=' + MODEL)).text).cases;
+  assert.ok(cases.some(c => c.id === run.id), 'its case listed');
+  const one = JSON.parse((await designer.get('/dashboard/playground/case/' + run.id)).text);
+  assert.equal(one.data.days, 2);
+  assert.ok(one.items.some(i => i.id === step.id), 'its steps');
+  assert.equal((await staff.get('/dashboard/playground/cases?model=' + MODEL)).status, 403);
   const missing = await evaluate(designer, { expression: '1', instanceId: 'no-such-case' });
   assert.ok(missing.status >= 400, 'no such case');
   assert.match((await designer.get(`/instanceDetails?id=${run.id}`)).text, new RegExp(`/dashboard/playground\\?instance=${run.id}`));

@@ -16,7 +16,7 @@ const NAV = [
   ['Work', [framed('/ui/tasks/', 'Tasks'), ['#cases', 'Cases', 'cases'], framed('/dashboard/performance', 'Analytics')]],
   ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], framed('/dashboard/settings', 'Settings')]],
 ];
-const MORE = [framed('/dashboard/playground', 'Playground', 'design'), framed('/dashboard/catalog', 'Model catalog', 'design'),
+const MORE = [framed('/dashboard/catalog', 'Model catalog', 'design'),
   framed('/dashboard/notifications', 'Notifications'), ['/?owf', "Today's Workbench"]];
 
 const app = document.getElementById('app');

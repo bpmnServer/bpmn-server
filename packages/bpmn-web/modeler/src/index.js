@@ -31,6 +31,7 @@ import DecisionsModule from './decisions/index.js';
 import ConnectorsModule from './connectors/index.js';
 import LintRulesModule from './lint/index.js';
 import HistoryModule from './history/index.js';
+import PlaygroundModule from './playground/index.js';
 
 const page = document.getElementById('modeler-page');
 const { processName } = page.dataset;
@@ -64,10 +65,13 @@ const modeler = new BpmnModeler({
         ConnectorsModule,
         LintRulesModule,
         HistoryModule,
+        PlaygroundModule,
         { __init__: ['elementBehaviour'], elementBehaviour: ['type', ElementBehaviour] }
     ],
     report: { container: '#js-report', processName, addOnsOff: options.addOns ? (options.manifests ?? []).filter(m => !options.addOns.includes(m.name)) : [] },
     history: { container: '#js-history', processName },
+    // the Playground tab: an expression of this model tried on data or one of its cases, nothing changed (3.9)
+    playground: { container: '#js-playground', processName },
     // what the selected element does, above the properties panel
     elementBehaviour: { parent: '#js-properties-panel' },
     scriptContext: { servicesUrl: '/model/services' },
@@ -193,7 +197,7 @@ const MIN_DOCK = 80;
 const maxDock = () => Math.max(MIN_DOCK, Math.floor(page.clientHeight * 0.7));
 
 // History only when the server keeps it (MODEL_HISTORY)
-const DOCK_TABS = ['problems', 'report', 'test', 'history'].filter(name => document.getElementById(`js-tab-${name}`));
+const DOCK_TABS = ['problems', 'report', 'test', 'history', 'playground'].filter(name => document.getElementById(`js-tab-${name}`));
 
 // Full window: the dock over the whole page, until asked back (Esc); not remembered, the editor opens on its diagram
 let dockFull = false;
@@ -216,7 +220,7 @@ function applyDockState() {
     for (const name of DOCK_TABS)
         document.getElementById(`js-tab-${name}`).setAttribute('aria-selected', String(name === tab));
     document.getElementById('js-dock-toggle').setAttribute('aria-expanded', String(!panelState.dockCollapsed));
-    for (const [name, view] of [['report', modeler.get('report')], ['test', modeler.get('testPanel', false)], ['history', modeler.get('historyPanel', false)]]) {
+    for (const [name, view] of [['report', modeler.get('report')], ['test', modeler.get('testPanel', false)], ['history', modeler.get('historyPanel', false)], ['playground', modeler.get('playgroundPanel', false)]]) {
         if (!view) continue;
         if (tab === name && !panelState.dockCollapsed)
             view.show();
@@ -235,6 +239,7 @@ document.getElementById('js-tab-problems').addEventListener('click', () => showT
 document.getElementById('js-tab-report').addEventListener('click', () => showTab('report'));
 document.getElementById('js-tab-test')?.addEventListener('click', () => showTab('test'));
 document.getElementById('js-tab-history')?.addEventListener('click', () => showTab('history'));
+document.getElementById('js-tab-playground')?.addEventListener('click', () => showTab('playground'));
 document.getElementById('js-dock-full').addEventListener('click', () => setDockFull(!dockFull));
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && dockFull) setDockFull(false); });
 document.getElementById('js-dock-toggle').addEventListener('click', () => {
