@@ -494,24 +494,33 @@ class AdHocSubProcess extends Node {
         await this.childProcess.start(token.execution, token);
         await this.startBoundaryEvents(item, token);
 
-        if (this.jobType) {
-            if (await this.runJob(item))
-                item.status = ITEM_STATUS.start;     // done at once: it goes on as a task would
-        }
-        else {
-            let nodes = this.getAdHocNodes();
-            const collection = this.adHoc.activeElementsCollection;
-            if (collection) {
-                const ids = await token.execution.scriptHandler.evaluateCondition(item, collection, undefined, 'activeElementsCollection');
-                const wanted = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
-                nodes = this.childProcess.childrenNodes.filter(n => wanted.has(n.id));
-                token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `activates ${nodes.map(n => n.id).join(', ') || 'nothing'}`,
-                    why: ['activeElementsCollection', [collection], `result: ${JSON.stringify(ids)}`] });
+        // while it starts, its activities that end do not signal this item (adHocTokenEnded): when they complete it
+        // within this start, this start goes on, once (as SubProcess.start). It did both: an agent whose tools ran at
+        // once went on twice, the second time from the flow it had already taken.
+        item['starting'] = true;
+        try {
+            if (this.jobType) {
+                if (await this.runJob(item))
+                    item.status = ITEM_STATUS.start;     // done at once: it goes on as a task would
             }
-            if (nodes.length)
-                await this.activate(item, nodes.map(node => ({ node })));
-            else
-                item.status = ITEM_STATUS.start;
+            else {
+                let nodes = this.getAdHocNodes();
+                const collection = this.adHoc.activeElementsCollection;
+                if (collection) {
+                    const ids = await token.execution.scriptHandler.evaluateCondition(item, collection, undefined, 'activeElementsCollection');
+                    const wanted = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
+                    nodes = this.childProcess.childrenNodes.filter(n => wanted.has(n.id));
+                    token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `activates ${nodes.map(n => n.id).join(', ') || 'nothing'}`,
+                        why: ['activeElementsCollection', [collection], `result: ${JSON.stringify(ids)}`] });
+                }
+                if (nodes.length)
+                    await this.activate(item, nodes.map(node => ({ node })));
+                else
+                    item.status = ITEM_STATUS.start;
+            }
+        }
+        finally {
+            delete item['starting'];
         }
 
         if (item.status == ITEM_STATUS.wait)
@@ -581,7 +590,7 @@ class AdHocSubProcess extends Node {
         if (this.jobType && active.length == 0 && ended.currentNode.type != BPMN_TYPE.EndEvent) {
             if (!(await this.runJob(item)))
                 return;
-            await item.token.signal(null);
+            await this.completed(item);
             return;
         }
         let done = active.length == 0 || ended.currentNode.type == BPMN_TYPE.EndEvent;
@@ -597,6 +606,14 @@ class AdHocSubProcess extends Node {
             return;
         for (const t of active)
             await t.terminate();
+        await this.completed(item);
+    }
+    /** Done: it goes on, by its start when that is still running (start returns continue), else by a signal. */
+    async completed(item: Item) {
+        if (item['starting']) {
+            item.status = ITEM_STATUS.start;
+            return;
+        }
         await item.token.signal(null);
     }
     async end(item,cancel) {

@@ -54,6 +54,60 @@ test("a @stub names a Camunda 8 job type; its answer is the engine's own value (
   await s.shutdown();
 });
 
+// An AI agent (an ad hoc sub-process with a job of its own) whose tools all finish at once: it completes within its
+// own start, and goes on once (it went on twice, the second time from the flow it had already taken:
+// "this.currentNode.getOutbounds is not a function").
+const AGENT = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="D2" targetNamespace="t">
+  <bpmn:process id="KitAgent" isExecutable="true">
+    <bpmn:startEvent id="S" />
+    <bpmn:adHocSubProcess id="Agent"><bpmn:extensionElements><zeebe:taskDefinition type="agent-worker" />
+        <zeebe:ioMapping><zeebe:output source="=agent" target="agent" /></zeebe:ioMapping>
+        <zeebe:adHoc outputCollection="toolCallResults" outputElement="=toolCallResult" /></bpmn:extensionElements>
+      <bpmn:serviceTask id="ToolA"><bpmn:extensionElements><zeebe:taskDefinition type="tool-a" />
+        <zeebe:ioMapping><zeebe:output source="=a" target="toolCallResult" /></zeebe:ioMapping></bpmn:extensionElements></bpmn:serviceTask>
+      <bpmn:serviceTask id="ToolB"><bpmn:extensionElements><zeebe:taskDefinition type="tool-b" />
+        <zeebe:ioMapping><zeebe:output source="=b" target="toolCallResult" /></zeebe:ioMapping></bpmn:extensionElements></bpmn:serviceTask>
+    </bpmn:adHocSubProcess>
+    <bpmn:exclusiveGateway id="Resolved" default="toPerson" />
+    <bpmn:endEvent id="Answered" /><bpmn:userTask id="Person" />
+    <bpmn:sequenceFlow id="a1" sourceRef="S" targetRef="Agent" /><bpmn:sequenceFlow id="a2" sourceRef="Agent" targetRef="Resolved" />
+    <bpmn:sequenceFlow id="toAnswered" sourceRef="Resolved" targetRef="Answered"><bpmn:conditionExpression>=agent.resolved</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="toPerson" sourceRef="Resolved" targetRef="Person" />
+  </bpmn:process></bpmn:definitions>`;
+
+test('an AI agent whose tools finish at once completes and goes on once', async () => {
+  const dir = definitionsFolder();
+  fs.writeFileSync(path.join(dir, 'KitAgent.bpmn'), AGENT);
+  const s = (await makeServer({ dir })).server;
+  const report = await runFeature(s, `Feature: KitAgent
+  Scenario: two tools, then an answer
+    Given @stub service:agent-worker with
+      """javascript
+      return (data.toolCallResults || []).length ? { agent: { resolved: true } } : { agent: {}, activateElements: ['ToolA', 'ToolB'] };
+      """
+      And @stub service:tool-a with
+      """javascript
+      return { a: 'found' };
+      """
+      And @stub service:tool-b with
+      """javascript
+      return { b: 'looked up' };
+      """
+    When @start process:"KitAgent" as :o
+    Then @check :o passed element:ToolA
+      And @check :o passed element:ToolB
+      And @check :o passed element:Answered
+      And @check :o passed element:Person 0 times
+`, 'KitAgent.feature');
+  assert.ok(steps(report).every(x => x === 'passed'), steps(report).join('\n'));
+  const [id] = report[0].elements[0].instances;
+  const instance = await s.dataStore.findInstance({ id }, 'full');
+  assert.equal(instance.status, 'end');
+  assert.deepEqual(instance.data.toolCallResults, ['found', 'looked up']);
+  await s.shutdown();
+});
+
 test('the flow into an error end event that cuts its sub-process short ran: end, not cancelled', async () => {
   const s = await server();
   const report = await runFeature(s, feature(500), 'KitOrder.feature');
