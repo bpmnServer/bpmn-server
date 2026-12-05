@@ -44,9 +44,27 @@ export function refusedWhenReadOnly(method: string, path: string): boolean {
     return REFUSED.some(re => re.test(path));
 }
 
-/** Express middleware: with READ_ONLY=true, a refused request answers 403 READ_ONLY (JSON for the APIs and scripts). */
+/**
+ * READ_ONLY_EXCEPT_GROUP (3.9): the group whose members may change it all the same: a public demo's own developers, signed
+ * in with an account no page lists. Its members, signed in to the pages, are not read-only; everyone else is, and so is
+ * any token (this guard is before the APIs know who holds one).
+ */
+export function exemptFromReadOnly(user: any): boolean {
+    const group = (process.env.READ_ONLY_EXCEPT_GROUP ?? '').trim();
+    return !!group && Array.isArray(user?.userGroups) && user.userGroups.includes(group);
+}
+
+/**
+ * Express middleware: with READ_ONLY=true, a refused request answers 403 READ_ONLY (JSON for the APIs and scripts). Before
+ * the sessions, it can't tell who asks: with READ_ONLY_EXCEPT_GROUP it leaves the decision to readOnlyAfterSignIn, placed
+ * just after them (app.ts), which knows.
+ */
 export function readOnlyGuard(req, res, next) {
-    if (!isReadOnly() || !refusedWhenReadOnly(req.method, req.path)) return next();
+    if ((process.env.READ_ONLY_EXCEPT_GROUP ?? '').trim() && !req.user) return next();
+    return readOnlyAfterSignIn(req, res, next);
+}
+export function readOnlyAfterSignIn(req, res, next) {
+    if (!isReadOnly() || !refusedWhenReadOnly(req.method, req.path) || exemptFromReadOnly(req.user)) return next();
     const api = /^\/(admin\/)?api(2)?(\/|$)/.test(req.path);
     if (api || req.is?.('application/json') || req.get?.('x-requested-with') || !req.accepts?.('html'))
         return res.status(403).json({ error: { code: 'READ_ONLY', message: READ_ONLY_MESSAGE }, errors: READ_ONLY_MESSAGE });

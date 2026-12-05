@@ -27,7 +27,7 @@ export default function Welcome() {
       <header className="welcome-head">
         <div className="login-brand">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          HR System
+          HRDemo
         </div>
         {user
           ? <Link className="btn btn-primary" to="/">Open, as {user.name}</Link>

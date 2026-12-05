@@ -49,3 +49,18 @@ test('without it: an administrator manages the users, anyone changes their own p
     assert.equal((await call(admin, 'PUT', '/api/hr/session/password', { current: demoPassword(), password: 'Another-pass-1' })).status, 200);
     assert.ok(await signIn('admin', 'Another-pass-1'));
 });
+
+test("the demo's developer: made from .env, never on the home page, a password change in .env taking effect; none without both", () => {
+  const users = new HrUsers(':memory:');
+  assert.equal(users.installDeveloper(undefined, undefined), null, 'none without them');
+  assert.equal(users.installDeveloper('dev.one', 'Secret-one-1'), 'dev.one');
+  const dev = users.get('dev.one');
+  assert.equal(dev.role, 'Developer');
+  for (const g of ['ADMIN', 'DESIGNER', 'DEVELOPER']) assert.ok(dev.userGroups.includes(g), g);
+  assert.ok(users.verify('dev.one', 'Secret-one-1'));
+  users.installDeveloper('dev.one', 'Secret-two-2');
+  assert.ok(!users.verify('dev.one', 'Secret-one-1') && users.verify('dev.one', 'Secret-two-2'), 'the password in .env');
+  const manager = new HrUserManager({ users });
+  const app = express();
+  manager.setup?.(app);
+});

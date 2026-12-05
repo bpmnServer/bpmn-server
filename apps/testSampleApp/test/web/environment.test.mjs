@@ -130,3 +130,27 @@ test('which requests READ_ONLY refuses: changes to the processes and the setup, 
     for (const r of refused) assert.equal(refusedWhenReadOnly(...r.split(' ')), true, r);
     for (const r of allowed) assert.equal(refusedWhenReadOnly(...r.split(' ')), false, r);
 });
+
+test("read-only with READ_ONLY_EXCEPT_GROUP: that group's members change the processes (Save on, a model saved); everyone else stays read-only", async () => {
+    setEnv({ READ_ONLY: 'true', READ_ONLY_EXCEPT_GROUP: 'DESIGNER' });
+    try {
+        // the designer (group DESIGNER) may: Save is on, /me says it is not read-only for them, and a save goes through
+        const editor = (await designer.get(`/model/edit/${MODEL}`)).text;
+        assert.doesNotMatch(editor, /<button[^>]*id="js-save"[^>]*disabled>/);
+        const source = fs.readFileSync(path.join(web.definitionsPath, MODEL + '.bpmn'), 'utf8');
+        await designer.get('/dashboard');
+        let res = await designer.request('POST', `/model/edit/${MODEL}`, { form: { source } });
+        assert.notEqual(res.status, 403, 'signed in, of the group: ' + why(res));
+        // a token is not exempt (the guard is before the API knows its holder): read-only, and /me says so
+        assert.equal((await v3('GET', '/me')).body.environment.readOnly, true);
+        assert.equal((await v3('PUT', `/models/${MODEL}`, { source })).status, 403);
+        // anyone else: refused, as before
+        await admin.get('/dashboard');
+        res = await admin.request('POST', '/dashboard/admin/roles', { form: { name: 'Visitor' } });
+        assert.equal(res.status, 403, 'an administrator not in the group: ' + why(res));
+        await staff.get('/dashboard');
+        res = await staff.request('POST', '/account/password', { form: { password: 'Another-pass-1', confirmPassword: 'Another-pass-1' } });
+        assert.equal(res.status, 403);
+    }
+    finally { setEnv({ READ_ONLY: undefined, READ_ONLY_EXCEPT_GROUP: undefined }); }
+});

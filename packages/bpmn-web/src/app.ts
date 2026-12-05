@@ -45,7 +45,7 @@ import { answerMessage } from './routes/common.js';
 import { errorDetailsHandler } from './routes/middleware/errorDetails.js';
 import { processRunErrorHandler } from './routes/runErrors.js';
 import { gracefulShutdown } from './runtime/shutdown.js';
-import { readOnlyGuard } from './runtime/readOnly.js';
+import { readOnlyGuard, readOnlyAfterSignIn } from './runtime/readOnly.js';
 import { testRunsGuard } from './runtime/testRuns.js';
 import { serviceNamesAtStart } from './runtime/serviceNames.js';
 
@@ -90,6 +90,8 @@ export class WebApp {
 		connectMongoose();
 		this.userManager.init(this.app);
 		pageSessions(this.app);
+		// READ_ONLY again, now that who is signed in is known: its exempt group (READ_ONLY_EXCEPT_GROUP) may change it
+		this.app.use(readOnlyAfterSignIn);
 		const wflogger = application.logger ?? new Logger({ toConsole: true });
 		// the services' names, read from the delegate's source as the server starts (runtime/serviceNames.ts)
 		application.configuration.serviceNames ??= serviceNamesAtStart(application.configuration);

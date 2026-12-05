@@ -21,7 +21,7 @@ import { InstanceOperations, InstanceError, DEFAULT_LIMIT as INSTANCES_LIMIT } f
 import { invokeDecision } from '../decisions.js';
 import { labelFilterQuery, labeledTasks, labeledInstances, LabelFilterError, listViewOf } from './labels.js';
 import { ListColumnError } from '../../index.js';
-import { serverEnvironment } from '../../runtime/environment.js';
+import { serverEnvironment, environmentFor } from '../../runtime/environment.js';
 import { levelsFor } from '../aiAccess.js';
 import { GuideOperations, GuideError } from './guide.js';
 import { WorkloadOperations, WorkloadError } from './workload.js';
@@ -133,7 +133,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
         may: { start: true, design: canDesign(user), administer: isAdminGroups(user.userGroups),
             aiLink: req.app?.locals?.addOnOn?.('ai') !== false && levelsFor(user).length > 0 },
         // the server's environment, for an application's own layout to show (runtime/environment.ts)
-        environment: serverEnvironment(),
+        environment: environmentFor(req.user),      // exempt from READ_ONLY: a person signed in to the pages (a token is not)
     })));
 
     // ---- processes: what this user may start, and starting one as them

@@ -127,7 +127,7 @@ export default function Workflow() {
       const path = shownPath(at);
       navigate(PREFIX + (path === '/' ? '' : path), { replace: true });
     }
-    if (doc.title) document.title = `${doc.title} · HR System`;
+    if (doc.title) document.title = `${doc.title} · HRDemo`;
     // a task may have been completed, or a process started: the task panel reads them again
     window.dispatchEvent(new Event('workflow-changed'));
   }

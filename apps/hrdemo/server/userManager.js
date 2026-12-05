@@ -65,6 +65,7 @@ export class HrUserManager {
     this.hr = users;
     this.hr.install();
     if (process.env.HR_DEMO_ACCOUNTS !== 'false') this.hr.installProjectUsers();
+    this.hr.installDeveloper();
   }
 
   /** The sessions (cookie hr.sid, in the HR database), and on each request the person signed in. */

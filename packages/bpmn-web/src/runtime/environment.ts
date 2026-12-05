@@ -30,6 +30,14 @@ const TITLES: Record<EnvironmentName, string | null> = { development: 'Developme
 
 export const isReadOnly = () => (process.env.READ_ONLY ?? '').trim().toLowerCase() === 'true';
 
+/** The environment as this person has it: read-only unless their group is exempt (READ_ONLY_EXCEPT_GROUP, runtime/readOnly.ts). */
+export function environmentFor(user: any) {
+    const env = serverEnvironment();
+    const group = (process.env.READ_ONLY_EXCEPT_GROUP ?? '').trim();
+    const exempt = env.readOnly && !!group && Array.isArray(user?.userGroups) && user.userGroups.includes(group);
+    return exempt ? { ...env, readOnly: false, restrictions: [...env.restrictions, 'Read-only for others'], shown: true } : env;
+}
+
 export function serverEnvironment(env: NodeJS.ProcessEnv = process.env): ServerEnvironment {
     const raw = (env.APP_ENV ?? '').trim().toLowerCase();
     const name = (NAMES as string[]).includes(raw) ? raw as EnvironmentName : null;

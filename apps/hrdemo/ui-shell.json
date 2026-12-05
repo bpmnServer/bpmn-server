@@ -1,5 +1,5 @@
 {
-  "brand": "HR System",
+  "brand": "HRDemo",
   "home": "/hr/",
   "account": "/hr/account",
   "signOut": "/logout",

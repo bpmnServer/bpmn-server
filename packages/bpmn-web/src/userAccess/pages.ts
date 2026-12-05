@@ -2,7 +2,7 @@ import flash from 'express-flash';
 import { mayMeasure } from '../routes/performance.js';
 import lusca from 'lusca';
 import { adminDisabled, canDesign, isAdminGroups, signupDisabled } from './roles.js';
-import { serverEnvironment } from '../runtime/environment.js';
+import { serverEnvironment, environmentFor } from '../runtime/environment.js';
 
 /*
  * What bpmn-web's pages need on every request, whichever user manager signs people in (IUserManager): messages
@@ -65,7 +65,7 @@ export function pageLocals(app) {
 		res.locals.canMeasure = res.locals.canAdminister || mayMeasure(req.user);
 		res.locals.currentPath = req.path;
 		// the environment's band (views/includes/environment.pug): APP_ENV, APP_ENV_LABEL, READ_ONLY
-		res.locals.environment = serverEnvironment();
+		res.locals.environment = environmentFor(req.user);
 		// a page shown inside a page of this site (the application's own layout, `framed`): without its menu bar, as the
 		// application's layout has the places. Browsers say so on HTTPS and localhost (Sec-Fetch-Dest, Sec-Fetch-Site);
 		// a page opened by itself, or framed by another site, keeps its menu (the Fable Review, M7)

@@ -910,6 +910,12 @@
       "x-where": "env",
       "x-group": "server",
       "type": "string"
+    },
+    "READ_ONLY_EXCEPT_GROUP": {
+      "description": "With READ_ONLY=true: the group whose members may change the processes and the setup all the same (a public demo's developers, with an account no page lists). Unset: no one",
+      "x-where": "env",
+      "x-group": "access",
+      "type": "string"
     }
   }
 }

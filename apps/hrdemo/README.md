@@ -42,6 +42,14 @@ The models (`workflow/processes/`) call the HR API through the connector `hr`, m
 pointed at this server at every start, with the key `HR_SERVICE_KEY`. Assign Employee's assignment shows on the HR
 pages.
 
+## HRDemo on a public server, with its developer
+
+As demo.omniworkflow.com runs it: `READ_ONLY=true` (visitors start cases and complete tasks; the models, the settings,
+the users stay as they are) and `READ_ONLY_EXCEPT_GROUP=DEVELOPER` with `HR_DEVELOPER_USER` and `HR_DEVELOPER_PASSWORD` in
+`.env`: an account made at start (its password brought in line with `.env` each time), never on the home page, that
+administers and designs, and may change the models, the settings and the dashboards like a developer of the application.
+Keep its name and password in the server's `.env` only.
+
 ## The new design (OWF's 3.9 shell)
 
 http://localhost:3100/ui/ (after signing in): the HR pages and OWF's new ones in one menu, the HR pages without their

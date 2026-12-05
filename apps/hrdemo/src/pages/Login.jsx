@@ -27,7 +27,7 @@ export default function Login() {
       <form className="card login-card" onSubmit={submit}>
         <div className="login-brand">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          HR System
+          HRDemo
         </div>
         <p className="login-intro">Sign in to the HR system and its workflows.</p>
         {error && <div className="login-error">{error}</div>}

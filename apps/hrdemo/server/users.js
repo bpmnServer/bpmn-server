@@ -15,6 +15,9 @@ export const ROLES = {
   'HR Administrator': ['Employee', 'HR', 'ADMIN'],
   'Manager': ['Employee', 'Manager'],
   'Employee': ['Employee'],
+  // the demo's own developer (HR_DEVELOPER_USER): administers and designs; DEVELOPER may change a read-only server
+  // (READ_ONLY_EXCEPT_GROUP=DEVELOPER)
+  'Developer': ['Employee', 'HR', 'ADMIN', 'DESIGNER', 'DEVELOPER'],
 };
 
 /** The demo's accounts, made on the first start, all with the password HR_DEMO_PASSWORD (default demo1234). */
@@ -72,6 +75,17 @@ export class HrUsers {
     for (const user of DEMO_USERS) this.add({ ...user, password });
     console.log(`HR: the demo's accounts (${DEMO_USERS.map(u => u.userName).join(', ')}), password ${password}`);
     return DEMO_USERS.map(u => u.userName);
+  }
+
+  /**
+   * The demo's developer (HR_DEVELOPER_USER, HR_DEVELOPER_PASSWORD in .env; never published, never on the home page): made
+   * when missing, its role and password brought in line at each start (a new password in .env takes effect). None without both.
+   */
+  installDeveloper(userName = process.env.HR_DEVELOPER_USER, password = process.env.HR_DEVELOPER_PASSWORD) {
+    if (!userName || !password) return null;
+    if (this.get(userName)) this.update(userName, { role: 'Developer', password });
+    else this.add({ userName, name: 'Developer', role: 'Developer', password });
+    return userName;
   }
 
   /** The projects' people missing here: made, with the demo's password; what was made. */

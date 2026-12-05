@@ -46,6 +46,11 @@ Tests run only in development and test. Production runs none, so its database ho
 - open every page they may open: the models in the editor, decision tables, policies, tests, the Settings page;
 - run the tests and check models.
 
+**Its own developers** may change it all the same: `READ_ONLY_EXCEPT_GROUP=DEVELOPER` (3.9) exempts the members of that
+group, signed in to the pages: their editors' Save is on, and the band says *Read-only for others*. Give that group only to
+an account no page lists (the HR demo makes one from `HR_DEVELOPER_USER` and `HR_DEVELOPER_PASSWORD` in its `.env`). A
+token is never exempt.
+
 **Refused**, with a 403 that says the server is read-only (`READ_ONLY` for the APIs):
 
 - saving, adding, importing, renaming and deleting models, and importing from the catalog;
