@@ -29,7 +29,13 @@ failure, its case), the runs kept with the version and environment.
 from what exists: a model's check (its problems: Design; those about services, connectors and scripts: Develop), its
 tests, its description; a policy's problems and tests; a decision's tests. A matrix (artifacts by step) or a board
 (not started, in progress, needs attention, done); a step's evidence and where to work on it. Review is "not started"
-until Reviews has its store. Next: Documentation, Reviews (a store of its own).
+until Reviews is built.
+
+**Reviews: held (decided 2026-12-04).** Not a store of OWF's own: the MDE Workbench (mde/tools) has review sessions
+(`work/reviews/<id>.json`: a scope, a baseline and a target git commit, each file's status and note), git as the
+version history, diffs and annotations; OWF would read and write those, its tree choosing the scope, and a model's
+documentation as markdown beside it so a reviewer reads it. Open when it is taken up: a scope of files (MDE's are
+folders), the application folder as the MDE root, `work/reviews/` (the service) or `work/current/reviews/` (the method).
 
 ## Not yet
 
