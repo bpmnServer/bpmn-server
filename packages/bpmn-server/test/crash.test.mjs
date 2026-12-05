@@ -63,9 +63,22 @@ async function serverProcess(db, dir, courier) {
   return { call, kill: async () => { child.kill('SIGKILL'); await gone; }, gone, stop: async () => { await call('exit'); await gone; } };
 }
 
+// the same, Book inside a sub-process (F02 of the engine-semantics review: a crash between a child's work and its parent going on)
+const NESTED = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="D" targetNamespace="t">
+  <bpmn:process id="NestedParcel" isExecutable="true">
+    <bpmn:startEvent id="S" /><bpmn:userTask id="Prepare" />
+    <bpmn:subProcess id="Ship"><bpmn:startEvent id="SS" /><bpmn:serviceTask id="Book" camunda:delegateExpression="book" /><bpmn:endEvent id="SE" />
+      <bpmn:sequenceFlow id="s1" sourceRef="SS" targetRef="Book" /><bpmn:sequenceFlow id="s2" sourceRef="Book" targetRef="SE" /></bpmn:subProcess>
+    <bpmn:userTask id="Confirm" /><bpmn:endEvent id="E" />
+    <bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="Prepare" /><bpmn:sequenceFlow id="f2" sourceRef="Prepare" targetRef="Ship" />
+    <bpmn:sequenceFlow id="f3" sourceRef="Ship" targetRef="Confirm" /><bpmn:sequenceFlow id="f4" sourceRef="Confirm" targetRef="E" />
+  </bpmn:process></bpmn:definitions>`;
+
 async function setUp() {
   const dir = definitionsFolder();
   fs.writeFileSync(path.join(dir, 'Parcel.bpmn'), MODEL);
+  fs.writeFileSync(path.join(dir, 'NestedParcel.bpmn'), NESTED);
   const db = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-crash-')), 'cases.db');
   const courier = await mockCourier();
   return { dir, db, courier, open: () => serverProcess(db, dir, courier) };
@@ -148,6 +161,26 @@ test('killed in the middle of the service\'s work: the step is left as it was sa
   const after = await server.call('get', { id });
   assert.deepEqual(after.items, ['S:end', 'Prepare:end', 'Book:end', 'Confirm:wait'], JSON.stringify(after.items));
   assert.deepEqual(courier.requests.map(r => r.key), [`book:${id}`]);
+  await server.stop();
+  await courier.close();
+});
+
+test('killed in the middle of a service inside a sub-process: recovered, the sub-process ends once and the case goes on once', async () => {
+  const { courier, open } = await setUp();
+  let server = await open();
+  const { id } = await server.call('start', { name: 'NestedParcel', data: { parcel: 'P-5' } });
+  await server.call('crashAt', { point: 'in-service' });
+  assert.notEqual((await server.call('invoke', { id, elementId: 'Prepare' })).died, undefined, 'killed');
+  server = await open();
+  const saved = await server.call('get', { id });
+  assert.deepEqual(saved.items, ['S:end', 'Prepare:end', 'Ship:wait', 'SS:end', 'Book:start'], JSON.stringify(saved.items));
+  await new Promise(r => setTimeout(r, 1700));      // the dead server's lock goes stale
+  await server.call('recover', { id, elementId: 'Book' });
+  const after = await server.call('get', { id });
+  assert.deepEqual(after.items, ['S:end', 'Prepare:end', 'Ship:end', 'SS:end', 'Book:end', 'SE:end', 'Confirm:wait'], JSON.stringify(after.items));
+  assert.deepEqual(courier.requests.map(r => r.key), [`book:${id}`]);
+  await server.call('invoke', { id, elementId: 'Confirm' });
+  assert.equal((await server.call('get', { id })).status, 'end');
   await server.stop();
   await courier.close();
 });
