@@ -21,7 +21,8 @@ export interface IPlaygroundRequest {
     language?: 'javascript' | 'feel';
     /** 'expression' (its value) or 'script' (statements: what they change); FEEL has expressions only */
     kind?: 'expression' | 'script';
-    /** the data, when there is no case */
+    /** the data: with no case, all of it; with a case, a working copy of its data to use in place of the stored one
+     *  (what earlier scripts changed there), the case giving the place (its step's scope) */
     data?: Record<string, any>;
     /** a case (an instance as the data store reads it): its data, or one of its items' */
     instance?: any;
@@ -51,6 +52,10 @@ export interface IPlaygroundResult {
     asScript?: boolean;
     /** what a script would change in the data: not applied */
     changes: { name: string; before: any; after: any }[];
+    /** when it changed something: the data (all of it, the case's) with its changes, for a working copy to go on from; not saved */
+    data?: Record<string, any>;
+    /** what it said, in order: console.log(...), or log(...), alert(...), debug(...) (the same, shorter) */
+    logs: string[];
     /** services the JavaScript called: not called here */
     servicesNotCalled: string[];
     /** the names the expression could read */
@@ -73,12 +78,12 @@ export async function evaluateInPlayground(request: IPlaygroundRequest): Promise
     // JavaScript that is not one expression (if, several statements) is a script, whatever was asked: it is compiled,
     // never run, to tell
     const kind = request.kind === 'script' || (feel === null && !isExpression(text) && isScript(text)) ? 'script' : 'expression';
-    const result: IPlaygroundResult = { ok: false, language, kind, ...(kind === 'script' && request.kind !== 'script' ? { asScript: true } : {}), changes: [], servicesNotCalled: [], names: [], place: 'data', ms: 0 };
+    const result: IPlaygroundResult = { ok: false, language, kind, ...(kind === 'script' && request.kind !== 'script' ? { asScript: true } : {}), changes: [], logs: [], servicesNotCalled: [], names: [], place: 'data', ms: 0 };
     const done = () => { result.ms = Math.round((performance.now() - started) * 100) / 100; return result; };
 
     // the place: a copy of its data, and the names read there
     const instance = request.instance;
-    const base = plain(instance ? instance.data ?? {} : request.data ?? {}) ?? {};
+    const base = plain(request.data ?? (instance ? instance.data : null) ?? {}) ?? {};
     let path = '', item: any = null;
     if (instance && request.itemId) {
         item = (instance.items ?? []).find(i => i.id === request.itemId);
@@ -105,13 +110,22 @@ export async function evaluateInPlayground(request: IPlaygroundRequest): Promise
             const before = plain(names);
             const { result: value, back, calls } = await runSandboxed(
                 { data: names, item: itemSeen, instance: instanceSeen, input: itemSeen?.input ?? {}, output: itemSeen?.output ?? {} },
-                body, { name: 'playground', timeLimit: request.timeLimit ?? 500, self: 'item ?? instance', returned: '{ data }' });
+                body, { name: 'playground', timeLimit: request.timeLimit ?? 500, self: 'item ?? instance', returned: '{ data }',
+                    // feedback: what it says, shown in order (alert and debug are log here: nothing waits for a click)
+                    prelude: 'var log = console.log, alert = console.log, debug = console.log;', log: line => { if (result.logs.length < 200) result.logs.push(String(line).slice(0, 2000)); } });
             result.value = plain(value);
             result.servicesNotCalled = [...new Set(calls)];
             const after = back?.data ?? {};
             for (const name of new Set([...Object.keys(before), ...Object.keys(after)]))
                 if (!same(before[name], after[name]))
                     result.changes.push({ name, before: before[name], after: after[name] });
+            if (result.changes.length) {
+                // the data with the changes (an expression may change it too: data.x = 1), at the scope they were made in (the step's, or the top)
+                const out = plain(base) ?? {};
+                const scope = path ? DataHandler.getAndCreateData(out, path) : out;
+                for (const c of result.changes) { if (c.after === undefined) delete scope[c.name]; else scope[c.name] = c.after; }
+                result.data = out;
+            }
         }
         result.ok = true;
     }

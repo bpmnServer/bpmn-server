@@ -303,8 +303,14 @@ JavaScript script, and shows what it gives, without changing anything:
   (JSON). A case: its data, or one of its steps' (that step's scope, and for a name it does
   not have, the scopes above it, as the step reads them). A case is read as its page reads it: only one you may see
   fully, its data as the security policy lets you read it. The case page opens the same, on its own page (`/dashboard/playground`), for the case and for each step.
-- **An expression**: its value. FEEL by choosing it, or by a leading `=`; its names by themselves (`days > 5`).
-- **A script**: what it would change in the data, each name with its value now and what it would be. Not applied.
+- **Its data is a working copy**, on the left: the scenario's, the case's, or what you type. What you write runs on
+  it, in the place chosen (the case, one of its steps): its **value**, if it has one, and its **impact**, what it changes
+  (each name, what it was, what it is now); the copy then shows the changes, so the next try goes on from there.
+  **Back to its data** starts again. The case is never changed.
+- **One box for both**: an expression (`data.days > 5`, FEEL `days > 5`) or statements (`if (data.days > 10) data.approver = "HR";`);
+  there is no kind to choose.
+- **Feedback**: `console.log(...)`, or `log(...)`, `alert(...)`, `debug(...)` (the same, shorter: nothing waits for a click),
+  shown under the result in order.
 - It runs on a copy, in the sandbox (QuickJS: no Node.js, no file system or network, half a second at most), whatever
   the server's own script handler is. A service it calls (`appServices.x`) is not called: it gets `undefined`, and the
   answer lists it. Nothing is saved.

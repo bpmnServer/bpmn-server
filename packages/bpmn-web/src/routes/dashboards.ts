@@ -906,9 +906,10 @@ export class Dashboards extends Common {
                 return res.status(400).json({ ok: false, error: 'Write an expression or a script.' });
             try {
                 const instance = instanceId ? await playgroundCase(req, String(instanceId)) : undefined;
-                const given = instance ? undefined : typeof data === 'string' ? (data.trim() ? JSON.parse(data) : {}) : data ?? {};
+                // the data: with no case, all of it; with a case, a working copy of its data (what earlier scripts changed), its case the place
+                const given = typeof data === 'string' ? (data.trim() ? JSON.parse(data) : undefined) : data ?? undefined;
                 res.json(await evaluateInPlayground({ expression, language: language === 'feel' ? 'feel' : 'javascript', kind: kind === 'script' ? 'script' : 'expression',
-                    data: given, instance, itemId: itemId || undefined }));
+                    data: given ?? (instance ? undefined : {}), instance, itemId: itemId || undefined }));
             }
             catch (exc) {
                 res.status(exc?.status ?? 400).json({ ok: false, error: exc instanceof SyntaxError ? `The data is not JSON: ${exc.message}` : exc.message });

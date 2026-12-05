@@ -36,23 +36,19 @@ block dash
 					option(value='') The case's data
 					each it in items
 						option(value=it.id, selected=it.id === itemId)= it.label
-				h3.dash-muted Its data (a copy)
-				pre.pg-out#pg-casedata= JSON.stringify(instance.data, null, 2)
-			else
-				label(for='pg-data') Data (JSON)
-				textarea#pg-data(rows=10)= '{\n  "employee": "Priya Shah",\n  "days": 8,\n  "eligible": true\n}'
+			.row
+				label(for='pg-data') Its data: a working copy
+				button.btn.btn-default.btn-xs#pg-back(type='button', hidden) Back to its data
+			textarea#pg-data(rows=12)= instance ? JSON.stringify(instance.data, null, 2) : '{\n  "employee": "Priya Shah",\n  "days": 8,\n  "eligible": true\n}'
 		section.dash-card
-			h2 Expression or script
+			h2 JavaScript or FEEL
 			.row
 				select#pg-language.form-control(style='width:auto', aria-label='Language')
 					option(value='javascript') JavaScript
 					option(value='feel') FEEL
-				select#pg-kind.form-control(style='width:auto', aria-label='Kind')
-					option(value='expression') An expression: its value
-					option(value='script') A script: what it would change
-			textarea#pg-expression(rows=5, placeholder="data.days > 5 ? 'HR' : 'manager'")= expression || "data.days > 5 ? 'HR' : 'manager'"
+			textarea#pg-expression(rows=5, placeholder="data.days > 5 ? 'HR' : 'manager'      or      if (data.days > 10) data.approver = 'HR';")= expression || "data.days > 5 ? 'HR' : 'manager'"
 			.row
-				button.btn.btn-primary#pg-run(type='button') Evaluate
+				button.btn.btn-primary#pg-run(type='button') Run
 				span.dash-muted Ctrl+Enter
 			pre.pg-out#pg-out The result appears here.
 			#pg-changes

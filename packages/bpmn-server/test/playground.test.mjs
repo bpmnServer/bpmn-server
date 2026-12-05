@@ -107,3 +107,33 @@ test('statements asked as an expression run as a script, and say so (if, several
   const expr = await evaluateInPlayground({ expression: 'data.a + 1', data: { a: 1 } });
   assert.equal(expr.kind, 'expression'); assert.equal(expr.asScript, undefined); assert.equal(expr.value, 2);
 });
+
+test('no kind to choose: the value and the impact either way; the data after, to go on from', async () => {
+  const assign = await evaluateInPlayground({ expression: 'data.days = 9', data: { days: 8 } });
+  assert.equal(assign.value, 9, 'its value');
+  assert.deepEqual(assign.changes, [{ name: 'days', before: 8, after: 9 }], 'and its impact');
+  assert.deepEqual(assign.data, { days: 9 }, 'the data after');
+  const read = await evaluateInPlayground({ expression: 'data.days > 5', data: { days: 8 } });
+  assert.equal(read.value, true); assert.deepEqual(read.changes, []); assert.equal(read.data, undefined, 'nothing changed: no data back');
+});
+
+test('a case with a working copy: the copy\'s data, the case\'s place; the case not changed', async () => {
+  const dir = definitionsFolder();
+  fs.writeFileSync(path.join(dir, 'Each.bpmn'), MODEL);
+  const { server } = await makeServer({ dir });
+  const run = await server.engine.start('Each', { salutation: 'Hello', people: ['A'] });
+  const instance = await server.dataStore.findInstance({ id: run.id }, 'full');
+  const copy = { ...instance.data, salutation: 'Hi' };     // what an earlier try changed
+  const r = await evaluateInPlayground({ expression: 'data.salutation += "!"', instance, data: copy });
+  assert.deepEqual(r.changes, [{ name: 'salutation', before: 'Hi', after: 'Hi!' }]);
+  assert.equal(r.data.salutation, 'Hi!');
+  assert.equal((await server.dataStore.findInstance({ id: run.id }, 'full')).data.salutation, 'Hello', 'the case is not changed');
+  await server.shutdown();
+});
+
+test('feedback: console.log, log, alert and debug, in order', async () => {
+  const r = await evaluateInPlayground({ expression: 'log("days", data.days); if (data.days > 5) { alert("over 5"); data.approver = "HR"; } console.log({ a: 1 }); debug("done")', data: { days: 8 } });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(r.logs, ['days 8', 'over 5', '{"a":1}', 'done']);
+  assert.deepEqual(r.changes, [{ name: 'approver', before: undefined, after: 'HR' }]);
+});

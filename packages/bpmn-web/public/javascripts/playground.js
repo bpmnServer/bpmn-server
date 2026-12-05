@@ -1,6 +1,6 @@
-// The Playground page (/dashboard/playground): sends the expression, the language, the kind and where (data given,
-// or a case and one of its steps) to POST /dashboard/playground; shows the value, what a script would change (not
-// applied), the services not called and the names it could read. Nothing is saved.
+// The Playground page (/dashboard/playground): sends what is written, its language, the working copy of the data and
+// where (a case and one of its steps) to POST /dashboard/playground; shows its value, what it changes (the copy then
+// showing it), the services not called and the names it could read. The case is never changed.
 (function () {
     var $ = function (id) { return document.getElementById(id); };
     var out = $('pg-out'), changes = $('pg-changes'), names = $('pg-names');
@@ -9,15 +9,15 @@
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function show(value) { return value === undefined ? 'undefined' : JSON.stringify(value, null, 2); }
 
+    // the data on the left is a working copy: what runs changes it, never the case; Back to its data starts again
+    var start = null;
     function run() {
-        var body = {
-            expression: $('pg-expression').value, language: $('pg-language').value, kind: $('pg-kind').value,
-        };
+        if (start === null) start = $('pg-data').value;
+        var body = { expression: $('pg-expression').value, language: $('pg-language').value, data: $('pg-data').value };
         if (instanceId) {
             body.instanceId = instanceId;
             body.itemId = $('pg-item') ? $('pg-item').value : '';
         }
-        else body.data = $('pg-data').value;
         out.textContent = '…';
         changes.innerHTML = '';
         fetch('/dashboard/playground', {
@@ -25,21 +25,25 @@
             headers: { 'content-type': 'application/json', accept: 'application/json' },
             body: JSON.stringify(body),
         }).then(function (res) { return res.json(); }).then(function (r) {
-            if (!r.ok) { out.textContent = 'Error: ' + (r.error || 'it could not be evaluated'); return; }
+            if (!r.ok) { out.textContent = 'Error: ' + (r.error || 'it could not be run'); return; }
             var lines = [];
-            if (r.kind === 'expression' || r.value !== undefined) lines.push('= ' + show(r.value));
-            if (r.asScript) lines.push('Run as a script: it is not one expression (if, several statements).');
-            if (r.kind === 'script') lines.push(r.changes.length ? 'It would change ' + r.changes.length + ' (not applied).' : 'It would change nothing.');
-            lines.push('', r.ms + ' ms · ' + (r.language === 'feel' ? 'FEEL' : 'JavaScript') + ' · on ' + r.place + ' · ' + (r.place === 'data' ? 'your data is not changed' : 'the case is not changed') + ' (a copy was used)');
+            if (r.value !== undefined) lines.push('= ' + show(r.value));
+            lines.push(r.changes.length ? 'It changes ' + r.changes.length + ': the copy on the left shows them.' : 'It changes nothing.');
+            lines.push('', r.ms + ' ms · ' + (r.language === 'feel' ? 'FEEL' : 'JavaScript') + ' · on ' + r.place + ' · ' + (instanceId ? 'the case is not changed' : 'nothing is saved'));
             if (r.servicesNotCalled.length) lines.push('Not called (the Playground calls no service): ' + r.servicesNotCalled.join(', '));
+            // what it said: console.log, log, alert, debug, in order
+            if (r.logs && r.logs.length) { lines.push('', 'Output:'); r.logs.forEach(function (line) { lines.push('  ' + line); }); }
             out.textContent = lines.join('\n');
-            if (r.changes.length)
-                changes.innerHTML = '<table><tr><th>Name</th><th>Now</th><th>Would be</th></tr>' + r.changes.map(function (c) {
+            if (r.changes.length) {
+                changes.innerHTML = '<table><tr><th>Name</th><th>Was</th><th>Is now, on the copy</th></tr>' + r.changes.map(function (c) {
                     return '<tr><td><code>' + esc(c.name) + '</code></td><td><code>' + esc(show(c.before)) + '</code></td><td><code>' + esc(show(c.after)) + '</code></td></tr>';
                 }).join('') + '</table>';
+                if (r.data) { $('pg-data').value = show(r.data); $('pg-back').hidden = false; }
+            }
             names.innerHTML = r.names.length ? 'Names here: ' + r.names.map(function (n) { return '<code class="pg-name" title="Insert">' + esc(n) + '</code>'; }).join(' ') : '';
         }).catch(function (e) { out.textContent = 'Error: ' + e.message; });
     }
+    $('pg-back').addEventListener('click', function () { if (start !== null) $('pg-data').value = start; start = null; $('pg-back').hidden = true; changes.innerHTML = ''; });
 
     $('pg-run').addEventListener('click', run);
     $('pg-expression').addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
