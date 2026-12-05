@@ -42,6 +42,13 @@ The models (`workflow/processes/`) call the HR API through the connector `hr`, m
 pointed at this server at every start, with the key `HR_SERVICE_KEY`. Assign Employee's assignment shows on the HR
 pages.
 
+## The new design (OWF's 3.9 shell)
+
+http://localhost:3100/ui/ (after signing in): the HR pages and OWF's new ones in one menu, the HR pages without their
+own sidebar; only the new pages (`ui-shell.json`: `classic: false`). People (Dashboard, Employees, Reviews), Projects
+(Projects, Clients, Assignments, Workload), Insight (Analytics), then OWF's Work (the new Tasks, Cases), Design (the
+Workbench, Testing: designers) and Operations (Administration: administrators). Edit `ui-shell.json` to change it.
+
 ## Project work
 
 From the Project Work prototype (bpmn-internal `prototypes/project-work`), with the real server: a project's **breakdown**

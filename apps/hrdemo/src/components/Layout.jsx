@@ -75,6 +75,8 @@ export default function Layout({ children }) {
     await signOut();
     navigate('/login');
   }
+  // inside OWF's shell (/ui/, ui-shell.json): the shell has the menu and the tasks; the page alone
+  if (window.self !== window.top) return <main className="main-content framed-content">{children}</main>;
   return (
     <div className={`app-layout${menuOpen ? ' menu-open' : ''}${editor ? ' editor-layout' : ''}`}>
       {editor && (

@@ -20,8 +20,10 @@ export async function render(el, params) {
     try { doc = frame.contentDocument; } catch { return; }     // left this server: nothing more to say
     if (!doc) return;
     const here = frame.contentWindow.location.pathname + frame.contentWindow.location.search + frame.contentWindow.location.hash;
-    const heading = doc.querySelector('h1')?.textContent?.trim() || doc.title || '';
-    el.querySelector('#frameTitle').textContent = heading;
+    const heading = () => doc.querySelector('h1')?.textContent?.trim() || doc.title || '';
+    el.querySelector('#frameTitle').textContent = heading();
+    // a page that draws itself (an application's single-page app): its heading once drawn
+    setTimeout(() => { try { el.querySelector('#frameTitle').textContent = heading(); } catch { } }, 700);
     el.querySelector('#frameAlone').href = here;
     // the address follows the page inside, without drawing again
     const q = new URLSearchParams({ to: here });

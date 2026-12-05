@@ -698,3 +698,6 @@ a:hover { color: var(--color-primary-dark); }
 .wl-all .wl-red { color: #b91c1c; font-weight: 600; }
 .wl-all .wl-amber { color: #b45309; font-weight: 600; }
 .wl-all .wl-total td { border-top: 2px solid #e5e7eb; background: #f9fafb; }
+
+/* inside OWF's shell (/ui/): the page alone, no sidebar (components/Layout.jsx) */
+.main-content.framed-content { margin-left: 0; min-height: 100vh; }

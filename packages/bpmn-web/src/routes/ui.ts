@@ -79,9 +79,30 @@ export class Ui extends Common {
         const on = (req) => (name: string) => req.app.locals.addOnOn?.(name) !== false;
         const contract = () => readAppContract(server.configuration?.appContract ?? path.resolve(APP_CONTRACT_FILE)).contract;
 
+        /**
+         * The application's place in the shell (ui-shell.json, in its folder: UI_SHELL to name another): its brand, its home,
+         * its sections of pages (each shown framed, to whoever its `groups` name, or `may: design | administer`), and
+         * whether today's pages are offered too (`classic`, default true). Read each time: an edit shows at the next load.
+         */
+        const shellOf = (req) => {
+            let config: any = null;
+            try { config = JSON.parse(FS.readFileSync(path.resolve(process.env.UI_SHELL || 'ui-shell.json'), 'utf8')); } catch { return null; }
+            const groups: string[] = req.user?.userGroups ?? [];
+            const mayHere = may(req);
+            const shown = (p: any) => typeof p?.to === 'string' && p.to.startsWith('/') && !p.to.startsWith('//') && typeof p.label === 'string'
+                && (!p.groups?.length || p.groups.some((g: string) => groups.includes(g)) || mayHere.administer)
+                && (!p.may || (mayHere as any)[p.may]);
+            const sections = (Array.isArray(config.sections) ? config.sections : [])
+                .map((s: any) => ({ title: String(s.title ?? ''), pages: (Array.isArray(s.pages) ? s.pages : []).filter(shown).map((p: any) => ({ label: p.label, to: p.to })) }))
+                .filter((s: any) => s.pages.length);
+            const path_ = (v: any) => typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : null;
+            return { brand: typeof config.brand === 'string' ? config.brand : null, home: path_(config.home), account: path_(config.account), signOut: path_(config.signOut),
+                classic: config.classic !== false, sections };
+        };
         router.get('/data/me', (req: any, res) => res.json({
             userName: req.user?.userName, groups: req.user?.userGroups ?? [], may: may(req), version: VERSION,
             environment: process.env.APP_ENV_LABEL || process.env.APP_ENV || '',
+            shell: shellOf(req),
         }));
 
         /** The tree: the artifacts of the models folder and the contract, by kind. */

@@ -11,13 +11,24 @@ const PAGES = { workbench, admin, frame, cases };
 /** A place still on today's page: shown framed in the shell (pages/frame.js). */
 const within = (to, base) => base === '/' || base === '/dashboard' ? to === base : to === base || to.startsWith(base + '/');
 const framed = (to, label, needs) => [`#frame?${new URLSearchParams({ to, title: label })}`, label, 'frame', p => within((p.to ?? '').split(/[?#]/)[0], to.split(/[?#]/)[0]), needs];
-const NAV = [
-  ['Design', [['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing'], ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing']]],
-  ['Work', [framed('/ui/tasks/', 'Tasks'), ['#cases', 'Cases', 'cases'], framed('/dashboard/performance', 'Analytics')]],
-  ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], framed('/dashboard/settings', 'Settings')]],
-];
-const MORE = [framed('/dashboard/catalog', 'Model catalog', 'design'),
+/**
+ * The menu: the application's sections first (ui-shell.json: its pages, framed), then OWF's. Today's pages (classic) are
+ * offered unless the application says `classic: false`: then only the new ones.
+ */
+const nav = shell => {
+  const classic = shell?.classic !== false;
+  return [
+    ...(shell?.sections ?? []).map(s => [s.title, s.pages.map(p => framed(p.to, p.label))]),
+    ['Work', [framed('/ui/tasks/', 'Tasks'), ['#cases', 'Cases', 'cases'], ...(classic ? [framed('/dashboard/performance', 'Analytics')] : [])]],
+    ['Design', [['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing', 'design'], ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing', 'design']]],
+    ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], ...(classic ? [framed('/dashboard/settings', 'Settings')] : [])]],
+  ];
+};
+const more = shell => shell?.classic === false ? [] : [framed('/dashboard/catalog', 'Model catalog', 'design'),
   framed('/dashboard/notifications', 'Notifications'), ['/?owf', "Today's Workbench"]];
+/** Where the shell opens: the application's home, else the Workbench for a designer, else their tasks. */
+const home = () => me.shell?.home ? `frame?${new URLSearchParams({ to: me.shell.home, title: me.shell.brand ?? '' })}`
+  : me.may?.design ? 'workbench' : `frame?${new URLSearchParams({ to: '/ui/tasks/', title: 'Tasks' })}`;
 
 const app = document.getElementById('app');
 let me = { may: {} };
@@ -37,9 +48,12 @@ async function render() {
   const page = PAGES[name];
   const link = ([href, label, pageName, active, needs]) => needs && !me.may?.[needs] ? '' :
     `<a href="${href}" class="${pageName === name && (!active || active(params)) ? 'on' : ''}">${esc(label)}${href.startsWith('#') ? '' : ' <span class="ext">↗</span>'}</a>`;
-  app.innerHTML = `<div class="shell"><nav class="nav"><div class="brand">OWF<span>${esc(me.version ?? '')}${fixtureMode ? ' · sample data' : ''}</span></div>
-      ${NAV.map(([env, items]) => `<h4>${env}</h4>${items.map(link).join('')}`).join('')}
-      <div class="aside">${MORE.map(link).join('')}
+  const sections = nav(me.shell).map(([env, items]) => [env, items.map(link).join('')]).filter(([, html]) => html);
+  app.innerHTML = `<div class="shell"><nav class="nav"><div class="brand">${esc(me.shell?.brand ?? 'OWF')}<span>${me.shell?.brand ? 'with OWF' : esc(me.version ?? '')}${fixtureMode ? ' · sample data' : ''}</span></div>
+      ${sections.map(([env, html]) => `<h4>${esc(env)}</h4>${html}`).join('')}
+      <div class="aside">${more(me.shell).map(link).join('')}
+        ${me.shell?.account ? `<a href="#frame?${esc(new URLSearchParams({ to: me.shell.account, title: 'My account' }).toString())}">My account</a>` : ''}
+        ${me.shell?.signOut ? `<a href="${esc(me.shell.signOut)}">Sign out</a>` : ''}
         <div class="who">${esc(me.userName ?? '')}${me.environment ? ` · ${esc(me.environment)}` : ''}</div></div></nav>
     <div class="main" id="main"><div class="body muted">Loading…</div></div></div>`;
   try { await page.render(document.getElementById('main'), params); }
@@ -54,4 +68,5 @@ app.addEventListener('click', e => {
 });
 addEventListener('hashchange', render);
 me = (fixtureMode ? { userName: 'designer', may: { design: true, administer: true }, version: 'sample' } : await load('me').catch(() => ({ may: {} }))) ?? { may: {} };
+if (!location.hash) history.replaceState(null, '', '#' + home());
 render();

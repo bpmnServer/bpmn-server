@@ -1,0 +1,26 @@
+{
+  "brand": "HR System",
+  "home": "/hr/",
+  "account": "/hr/account",
+  "signOut": "/logout",
+  "classic": false,
+  "sections": [
+    { "title": "People", "pages": [
+      { "label": "Dashboard", "to": "/hr/" },
+      { "label": "Employees", "to": "/hr/employees" },
+      { "label": "Performance Reviews", "to": "/hr/reviews" }
+    ] },
+    { "title": "Projects", "pages": [
+      { "label": "Projects", "to": "/hr/projects" },
+      { "label": "Clients", "to": "/hr/clients" },
+      { "label": "Assignments", "to": "/hr/assignments" },
+      { "label": "Workload", "to": "/hr/workload", "groups": ["Manager", "HR"] }
+    ] },
+    { "title": "Insight", "pages": [
+      { "label": "Analytics", "to": "/hr/analytics", "groups": ["Manager", "HR"] }
+    ] },
+    { "title": "HR Administration", "pages": [
+      { "label": "Users", "to": "/hr/users", "groups": ["ADMIN"] }
+    ] }
+  ]
+}

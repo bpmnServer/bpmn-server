@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
@@ -113,4 +114,28 @@ test('today\'s pages framed in the shell: served without their menu bar', async 
   const framed = await designer.get('/dashboard/settings', { headers: { 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-origin' } });
   assert.equal(framed.status, 200, why(framed));
   assert.doesNotMatch(framed.text, /class="navbar/, 'framed by this site: none');
+});
+
+test("an application's place in the shell (ui-shell.json): its brand, home, sections (pages by group), and only the new pages with classic false", async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shell-')), 'ui-shell.json');
+  fs.writeFileSync(file, JSON.stringify({
+    brand: 'Acme', home: '/acme/', account: '/acme/account', signOut: '/logout', classic: false,
+    sections: [
+      { title: 'Acme', pages: [{ label: 'Orders', to: '/acme/orders' }, { label: 'Staff only', to: '/acme/staff', groups: ['staff'] }, { label: 'Elsewhere', to: '//evil.example/' }] },
+      { title: 'Empty for them', pages: [{ label: 'Managers', to: '/acme/managers', groups: ['manager'] }] },
+    ],
+  }));
+  const before = process.env.UI_SHELL;
+  process.env.UI_SHELL = file;
+  try {
+    const me = JSON.parse((await staff.get('/ui/data/me')).text);
+    assert.equal(me.shell.brand, 'Acme');
+    assert.equal(me.shell.home, '/acme/');
+    assert.equal(me.shell.classic, false);
+    assert.deepEqual(me.shell.sections, [{ title: 'Acme', pages: [{ label: 'Orders', to: '/acme/orders' }, { label: 'Staff only', to: '/acme/staff' }] }],
+      "a page for their groups, not another site's, a section with nothing left for them not there");
+    fs.unlinkSync(file);
+    assert.equal(JSON.parse((await staff.get('/ui/data/me')).text).shell, null, 'none: the shell is OWF\'s alone');
+  }
+  finally { if (before === undefined) delete process.env.UI_SHELL; else process.env.UI_SHELL = before; }
 });
