@@ -86,3 +86,11 @@ button.chip { border: 0; cursor: pointer; }
 .panel .tabs { display: flex; align-items: center; }
 iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); border: 0; background: #fff; }
 .head.slim { padding: 6px 20px; } .head.slim .btn { padding: 2px 10px; font-size: 12px; }
+/* Cases' filters, as the Tasklist's: the status as chips, the fields below */
+.case-filters { padding: 10px 12px; margin-bottom: 12px; }
+.case-filters .row { gap: 8px; }
+.case-filters .filter-fields { margin-top: 8px; align-items: flex-end; }
+.case-filters label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
+.case-filters label.grow { flex: 1; min-width: 200px; }
+.case-filters label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); padding-bottom: 6px; }
+.case-filters input:not([type=checkbox]), .case-filters select { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 13px; color: var(--ink); background: #fff; }

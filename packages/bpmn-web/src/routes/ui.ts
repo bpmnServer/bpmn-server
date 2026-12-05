@@ -234,14 +234,20 @@ export class Ui extends Common {
         }));
 
         // ---- Cases: the list, as API v3 gives it to the person; a case is its 3.8 page, framed
+        // filtered here: the status, the process, mine (a step of it is mine); the page filters the rest (search, started, sort)
         router.get('/data/cases', handler(async (req: any, res) => {
             const status = ['running', 'end', 'terminated', 'error'].includes(req.query.status) ? req.query.status : undefined;
             const after = typeof req.query.after === 'string' && req.query.after ? req.query.after : undefined;
-            const page: any = await (await pageApi(req, server) as any).instances(50, after, undefined, status ? { status } : {});
+            const process = typeof req.query.process === 'string' && req.query.process ? req.query.process : undefined;
+            const mine = req.query.mine === '1';
+            const query = { ...(mine ? { 'items.assignee': req.user.userName } : {}) };
+            const page: any = await (await pageApi(req, server) as any).instances(50, after, Object.keys(query).length ? query : undefined,
+                { ...(status ? { status } : {}), ...(process ? { name: process } : {}) });
+            const processes = ((await server.definitions.getList({}).catch(() => [])) as any[]).map(m => m.name).filter(Boolean).sort();
             res.json({
                 cases: (page.instances ?? []).map((c: any) => ({ id: c.id, name: c.name, status: c.status, startedAt: c.startedAt, endedAt: c.endedAt ?? null,
                     label: c.label ?? c.caseLabel ?? null, test: !!c.test })),
-                next: page.next ?? null, status: status ?? 'all',
+                next: page.next ?? null, status: status ?? 'all', processes,
             });
         }));
 

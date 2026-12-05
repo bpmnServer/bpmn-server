@@ -55,8 +55,9 @@ As the person, through API v3's operations. Not yet the server's: views saved (l
 
 ## Cases
 
-**Built** (`#cases`): the cases the person may see on the left (all, running, completed, failed, ended early; a
-search; test runs hidden unless asked; a page at a time), the one chosen on the right: its 3.8 page (`/instanceDetails`),
+**Built** (`#cases`): the filters across the top, as the Tasklist's (the status as chips; a search, the process, when it
+started, my cases, test runs, the order; kept in the address), the cases the person may see on the left (a page at a
+time; the status, the process and mine asked of the server, the rest the page's), the one chosen on the right: its 3.8 page (`/instanceDetails`),
 framed, with its diagram, timeline and rationale, data, tasks and actions. `GET /ui/data/cases`, `fixtures/cases.json`.
 The case page now draws no menu bar when this server frames it, as the others.
 

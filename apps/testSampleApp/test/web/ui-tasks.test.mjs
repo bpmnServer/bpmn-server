@@ -74,3 +74,12 @@ test('Cases: the ones the person may see, newest first, by status; the sample ha
   assert.deepEqual(Object.keys(sample.cases[0]).sort(), Object.keys(all.cases[0]).sort());
   assert.equal((await staff.get('/ui/pages/cases.js')).status, 200);
 });
+
+test('Cases\' filters on the server: the process, mine; the processes to choose from', async () => {
+  const byProcess = JSON.parse((await staff.get('/ui/data/cases?process=' + MODEL)).text);
+  assert.ok(byProcess.cases.length > 0 && byProcess.cases.every(c => c.name === MODEL));
+  assert.ok(byProcess.processes.includes(MODEL), 'the process list');
+  assert.equal(JSON.parse((await staff.get('/ui/data/cases?process=no-such-process')).text).cases.length, 0);
+  const mine = JSON.parse((await staff.get('/ui/data/cases?mine=1')).text);
+  assert.ok(mine.cases.length > 0, 'the case whose task staff claimed above');
+});
