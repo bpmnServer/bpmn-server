@@ -53,6 +53,19 @@ test('the Workbench: designers only; the tree by kind, each test with its node a
   }
 });
 
+test('each artifact\'s lifecycle: its steps\' states from its check, its tests, its description', async () => {
+  const data = JSON.parse((await designer.get('/ui/data/workbench')).text);
+  const steps = ['design', 'develop', 'test', 'document', 'review'];
+  for (const group of data.tree) for (const a of group.kids) {
+    const life = data.lifecycle[a.id];
+    assert.ok(life, `${a.id} has a lifecycle`);
+    for (const d of steps) assert.ok(['not', 'prog', 'attn', 'done', 'na'].includes(life[d]?.s), `${a.id} ${d}`);
+  }
+  const model = data.lifecycle['model:leave-request'];
+  assert.notEqual(model.test.s, 'not', 'it has scenarios');
+  assert.equal(data.lifecycle['model:leave-request'].review.s, 'not', 'no reviews yet');
+});
+
 test('run a node\'s tests: the results and the run kept', async () => {
   const before = JSON.parse((await designer.get('/ui/data/workbench')).text);
   const node = before.tests.find(t => t.category === 'process').node;
@@ -69,7 +82,8 @@ test('run a node\'s tests: the results and the run kept', async () => {
 test('the sample file has the shape the server answers', async () => {
   const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/workbench.json'), 'utf8'));
   const live = JSON.parse((await designer.get('/ui/data/workbench')).text);
-  for (const key of ['app', 'tree', 'tests', 'runs']) assert.ok(key in sample && key in live, key);
+  for (const key of ['app', 'tree', 'tests', 'lifecycle', 'runs']) assert.ok(key in sample && key in live, key);
+  assert.deepEqual(Object.keys(Object.values(sample.lifecycle)[0]).sort(), Object.keys(Object.values(live.lifecycle)[0]).sort());
   const keys = o => Object.keys(o).filter(k => !['at', 'why', 'instanceId'].includes(k)).sort();
   assert.deepEqual(keys(sample.tests[0]), keys(live.tests[0]));
   assert.deepEqual(Object.keys(sample.tree[0].kids[0]).sort(), Object.keys(live.tree[0].kids[0]).sort());

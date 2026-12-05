@@ -23,8 +23,13 @@ node chosen is the scope: what is shown, and what is run. The menu's *Testing* i
 
 **Testing** (built): every model's scenarios, decisions' tests and rules policies' tests (`testing/suite.ts`, which the
 Design dashboard's Run uses too), each under its artifact with its last result; Run (a node's or one test), Why (the
-failure, its case), the runs kept with the version and environment. Next: Lifecycle (from what exists: failing tests,
-problems, missing documentation), Documentation, Reviews (a store of its own).
+failure, its case), the runs kept with the version and environment.
+
+**Lifecycle** (built, the Workbench's first view): each artifact's design, develop, test, document and review, worked out
+from what exists: a model's check (its problems: Design; those about services, connectors and scripts: Develop), its
+tests, its description; a policy's problems and tests; a decision's tests. A matrix (artifacts by step) or a board
+(not started, in progress, needs attention, done); a step's evidence and where to work on it. Review is "not started"
+until Reviews has its store. Next: Documentation, Reviews (a store of its own).
 
 ## Not yet
 

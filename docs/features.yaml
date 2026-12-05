@@ -665,8 +665,8 @@ features:
     tests: [apps/testSampleApp/test/web/gherkin.test.mjs, apps/testSampleApp/test/web/gherkin-sandbox.test.mjs, apps/testSampleApp/test/web/feature-files.test.mjs]
   - id: ui-shell
     area: pages
-    name: "The 3.9 shell and its Workbench (Testing)"
-    what: "/ui/: one shell of plain pages drawn from JSON (GET /ui/data/<page>; a sample file per page, /ui/?fixture), the menu by environment (Design, Work, Operations), today's pages linked until replaced. The Design Workbench: the application's artifacts as a tree (processes, policies, decisions, connectors, application integration) and views of it; Testing: every scenario, decision test and rules policy test under its artifact with its last result, run by node or one at a time, why one failed and its case, the runs kept. Designers."
+    name: "The 3.9 shell and its Workbench (Lifecycle, Testing)"
+    what: "/ui/: one shell of plain pages drawn from JSON (GET /ui/data/<page>; a sample file per page, /ui/?fixture), the menu by environment (Design, Work, Operations), today's pages linked until replaced. The Design Workbench: the application's artifacts as a tree (processes, policies, decisions, connectors, application integration) and views of it; Lifecycle: each artifact's design, develop, test, document and review from its check, its tests and its description, as a matrix or a board, each step's evidence; Testing: every scenario, decision test and rules policy test under its artifact with its last result, run by node or one at a time, why one failed and its case, the runs kept. Designers."
     docs: [docs/design/ui-3.9.md]
     code: [packages/bpmn-web/src/routes/ui.ts, packages/bpmn-web/src/testing/suite.ts, packages/bpmn-web/ui/shell.js, packages/bpmn-web/ui/lib.js, packages/bpmn-web/ui/pages/workbench.js]
     tests: [apps/testSampleApp/test/web/ui-shell.test.mjs]

@@ -11,7 +11,8 @@ import express from 'express';
 import FS from 'node:fs';
 import path from 'node:path';
 import { Common } from './common.js';
-import { readAppContract, APP_CONTRACT_FILE } from '../index.js';
+import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
+import { modelDescription } from '../testing/modelCoverage.js';
 import { listSuite, runSuite, type SuiteTest, type Which } from '../testing/suite.js';
 import { policySummaries } from './policyView.js';
 import { adminDisabled, canDesign, isAdminGroups } from '../userAccess/roles.js';
@@ -22,6 +23,29 @@ const DMN_FILE = /\.dmn(\.xml)?$/i;
 const VERSION = (() => { try { return JSON.parse(FS.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')).version; } catch { return ''; } })();
 
 export interface TreeNode { id: string; name: string; kind?: string; href?: string; kids?: TreeNode[] }
+
+/** A lifecycle step's state: not started, in progress, needs attention, done, not applicable; and its evidence. */
+export interface Step { s: 'not' | 'prog' | 'attn' | 'done' | 'na'; ev: string }
+export type Lifecycle = Record<'design' | 'develop' | 'test' | 'document' | 'review', Step>;
+/** The model check's codes about what the application provides (services, connectors, scripts): Develop's; the rest Design's. */
+const DEVELOP = /^(connector-|unknown-app-service|script-|job-|service-)/;
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** A step from problems found: errors need attention, warnings are in progress, none is done. */
+function fromIssues(issues: { severity: string; message: string }[], done: string): Step {
+    const errors = issues.filter(i => i.severity === 'error'), warnings = issues.filter(i => i.severity === 'warning');
+    if (errors.length) return { s: 'attn', ev: `${plural(errors.length, 'error')}: ${errors[0].message}` };
+    if (warnings.length) return { s: 'prog', ev: `${plural(warnings.length, 'warning')}: ${warnings[0].message}` };
+    return { s: 'done', ev: done };
+}
+/** Test's step from an artifact's tests. */
+function fromTests(tests: SuiteTest[]): Step {
+    if (!tests.length) return { s: 'not', ev: 'No tests yet' };
+    const failed = tests.filter(t => t.result === 'failed').length, notRun = tests.filter(t => t.result === 'not-run').length;
+    if (failed) return { s: 'attn', ev: `${failed} of ${tests.length} fail` };
+    if (notRun) return { s: 'prog', ev: `${tests.length - notRun} of ${tests.length} pass, ${notRun} not run` };
+    return { s: 'done', ev: `${plural(tests.length, 'test')}, all pass` };
+}
 
 export class Ui extends Common {
     config() {
@@ -64,13 +88,61 @@ export class Ui extends Common {
                 ] },
             ];
         };
-        const workbench = async (req) => ({
-            app: contract()?.name || 'This application',
-            version: VERSION, environment: process.env.APP_ENV_LABEL || process.env.APP_ENV || '',
-            tree: await tree(req),
-            tests: (await listSuite(server, folder(), req.session.suiteResults ?? {}, on(req))).map(t => ({ ...t, node: `${t.artifact.kind}:${t.artifact.name}` })),
-            runs: req.session.uiRuns ?? [],
-        });
+        // a model's check and description, again only when its file changed
+        const checked = new Map<string, { mtime: number; issues: any[]; description: string }>();
+        const checkOf = async (name: string) => {
+            const file = path.join(folder(), name + '.bpmn');
+            const mtime = FS.statSync(file).mtimeMs;
+            let c = checked.get(name);
+            if (!c || c.mtime !== mtime) {
+                const source = FS.readFileSync(file, 'utf8');
+                const result = await verifyModel(source, server, name).catch(error => ({ issues: [{ severity: 'error', code: 'unreadable', message: error.message }] }));
+                c = { mtime, issues: result.issues ?? [], description: await modelDescription(source).catch(() => '') };
+                checked.set(name, c);
+            }
+            return c;
+        };
+        /** Each artifact's lifecycle (design, develop, test, document, review), from what exists: its check, its tests, its description. */
+        const lifecycles = async (req, nodes: TreeNode[], tests: (SuiteTest & { node: string })[]): Promise<Record<string, Lifecycle>> => {
+            const out: Record<string, Lifecycle> = {};
+            const summaries = new Map((on(req)('policies') ? policySummaries(folder()) : []).map(p => [p.name, p]));
+            const na: Step = { s: 'na', ev: '' }, noReview: Step = { s: 'not', ev: 'No review yet' };
+            for (const group of nodes) for (const n of group.kids ?? []) {
+                const mine = tests.filter(t => t.node === n.id);
+                if (n.kind === 'model') {
+                    const c = await checkOf(n.name);
+                    out[n.id] = {
+                        design: fromIssues(c.issues.filter(i => !DEVELOP.test(i.code)), 'No problems in the check'),
+                        develop: fromIssues(c.issues.filter(i => DEVELOP.test(i.code)), 'Its services and connectors are there'),
+                        test: fromTests(mine),
+                        document: c.description ? { s: 'done', ev: c.description.slice(0, 120) } : { s: 'not', ev: 'No description' },
+                        review: noReview,
+                    };
+                }
+                else if (n.kind === 'policy') {
+                    const p: any = summaries.get(n.name);
+                    out[n.id] = { design: !p ? na : p.errors ? { s: 'attn', ev: plural(p.errors, 'error') } : p.warnings ? { s: 'prog', ev: plural(p.warnings, 'warning') } : { s: 'done', ev: `Decides: ${(p.decides ?? []).join(', ') || 'its rules'}` },
+                        develop: na, test: fromTests(mine), document: na, review: noReview };
+                }
+                else if (n.kind === 'decision')
+                    out[n.id] = { design: { s: 'done', ev: 'Decision table' }, develop: na, test: fromTests(mine), document: na, review: noReview };
+                else if (n.kind === 'connector')
+                    out[n.id] = { design: na, develop: { s: 'done', ev: 'Added' }, test: { s: 'not', ev: 'Test its connection on its page' }, document: na, review: na };
+                else
+                    out[n.id] = { design: { s: 'done', ev: 'In the application contract' }, develop: na, test: na, document: na, review: na };
+            }
+            return out;
+        };
+        const workbench = async (req) => {
+            const nodes = await tree(req);
+            const tests = (await listSuite(server, folder(), req.session.suiteResults ?? {}, on(req))).map(t => ({ ...t, node: `${t.artifact.kind}:${t.artifact.name}` }));
+            return {
+                app: contract()?.name || 'This application',
+                version: VERSION, environment: process.env.APP_ENV_LABEL || process.env.APP_ENV || '',
+                tree: nodes, tests, lifecycle: await lifecycles(req, nodes, tests),
+                runs: req.session.uiRuns ?? [],
+            };
+        };
 
         router.get('/data/workbench', designers, handler(async (req, res) => res.json(await workbench(req))));
 

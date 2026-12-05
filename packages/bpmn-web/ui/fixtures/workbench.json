@@ -4,28 +4,365 @@
   "version": "3.9.0",
   "environment": "Development",
   "tree": [
-    { "id": "processes", "name": "Processes", "kids": [
-      { "id": "model:Leave Application", "name": "Leave Application", "kind": "model", "href": "/model/edit/Leave%20Application" },
-      { "id": "model:Employee Onboarding", "name": "Employee Onboarding", "kind": "model", "href": "/model/edit/Employee%20Onboarding" } ] },
-    { "id": "policies", "name": "Policies", "kids": [
-      { "id": "policy:LeaveApproval", "name": "LeaveApproval", "kind": "policy", "href": "/model/policy/LeaveApproval" },
-      { "id": "policy:Reminders", "name": "Reminders", "kind": "policy", "href": "/model/policy/Reminders" } ] },
-    { "id": "decisions", "name": "Decisions", "kids": [
-      { "id": "decision:eligibility", "name": "eligibility", "kind": "decision", "href": "/model/decision/eligibility" } ] },
-    { "id": "connectors", "name": "Connectors", "kids": [
-      { "id": "connector:HR system", "name": "HR system", "kind": "connector", "href": "/dashboard/connectors/hr" } ] },
-    { "id": "integration", "name": "Application Integration", "kids": [
-      { "id": "api:hr", "name": "hr", "kind": "api", "href": "/dashboard/integration" },
-      { "id": "role:Manager", "name": "Manager", "kind": "role", "href": "/dashboard/integration" } ] }
+    {
+      "id": "processes",
+      "name": "Processes",
+      "kids": [
+        {
+          "id": "model:Leave Application",
+          "name": "Leave Application",
+          "kind": "model",
+          "href": "/model/edit/Leave%20Application"
+        },
+        {
+          "id": "model:Employee Onboarding",
+          "name": "Employee Onboarding",
+          "kind": "model",
+          "href": "/model/edit/Employee%20Onboarding"
+        }
+      ]
+    },
+    {
+      "id": "policies",
+      "name": "Policies",
+      "kids": [
+        {
+          "id": "policy:LeaveApproval",
+          "name": "LeaveApproval",
+          "kind": "policy",
+          "href": "/model/policy/LeaveApproval"
+        },
+        {
+          "id": "policy:Reminders",
+          "name": "Reminders",
+          "kind": "policy",
+          "href": "/model/policy/Reminders"
+        }
+      ]
+    },
+    {
+      "id": "decisions",
+      "name": "Decisions",
+      "kids": [
+        {
+          "id": "decision:eligibility",
+          "name": "eligibility",
+          "kind": "decision",
+          "href": "/model/decision/eligibility"
+        }
+      ]
+    },
+    {
+      "id": "connectors",
+      "name": "Connectors",
+      "kids": [
+        {
+          "id": "connector:HR system",
+          "name": "HR system",
+          "kind": "connector",
+          "href": "/dashboard/connectors/hr"
+        }
+      ]
+    },
+    {
+      "id": "integration",
+      "name": "Application Integration",
+      "kids": [
+        {
+          "id": "api:hr",
+          "name": "hr",
+          "kind": "api",
+          "href": "/dashboard/integration"
+        },
+        {
+          "id": "role:Manager",
+          "name": "Manager",
+          "kind": "role",
+          "href": "/dashboard/integration"
+        }
+      ]
+    }
   ],
   "tests": [
-    { "id": "process:Leave Application:A long leave goes to HR", "category": "process", "name": "A long leave goes to HR", "node": "model:Leave Application", "artifact": { "kind": "model", "name": "Leave Application", "href": "/model/edit/Leave%20Application" }, "result": "passed", "at": "2026-12-04T09:10:00Z", "instanceId": "test-1" },
-    { "id": "process:Leave Application:Information required sends it back", "category": "process", "name": "Information required sends it back", "node": "model:Leave Application", "artifact": { "kind": "model", "name": "Leave Application", "href": "/model/edit/Leave%20Application" }, "result": "failed", "at": "2026-12-04T09:10:00Z", "instanceId": "test-2", "why": "step Request: expected it to wait; Approve waits (no flow's condition held: data.decision is \"Info\")" },
-    { "id": "process:Leave Application:A rejected request is not recorded", "category": "process", "name": "A rejected request is not recorded", "node": "model:Leave Application", "artifact": { "kind": "model", "name": "Leave Application", "href": "/model/edit/Leave%20Application" }, "result": "passed", "at": "2026-12-04T09:10:00Z", "instanceId": "test-3" },
-    { "id": "process:Employee Onboarding:Engineering gets dev tools", "category": "process", "name": "Engineering gets dev tools", "node": "model:Employee Onboarding", "artifact": { "kind": "model", "name": "Employee Onboarding", "href": "/model/edit/Employee%20Onboarding" }, "result": "not-run" },
-    { "id": "policy:LeaveApproval:Over 10 days to HR", "category": "policy", "name": "Over 10 days to HR", "node": "policy:LeaveApproval", "artifact": { "kind": "policy", "name": "LeaveApproval", "href": "/model/policy/LeaveApproval" }, "result": "passed", "at": "2026-12-04T09:10:00Z" },
-    { "id": "policy:LeaveApproval:No manager found", "category": "policy", "name": "No manager found", "node": "policy:LeaveApproval", "artifact": { "kind": "policy", "name": "LeaveApproval", "href": "/model/policy/LeaveApproval" }, "result": "not-run" },
-    { "id": "decision:eligibility:12 days left", "category": "decision", "name": "12 days left", "node": "decision:eligibility", "artifact": { "kind": "decision", "name": "eligibility", "href": "/model/decision/eligibility" }, "result": "passed", "at": "2026-12-04T09:10:00Z" }
+    {
+      "id": "process:Leave Application:A long leave goes to HR",
+      "category": "process",
+      "name": "A long leave goes to HR",
+      "node": "model:Leave Application",
+      "artifact": {
+        "kind": "model",
+        "name": "Leave Application",
+        "href": "/model/edit/Leave%20Application"
+      },
+      "result": "passed",
+      "at": "2026-12-04T09:10:00Z",
+      "instanceId": "test-1"
+    },
+    {
+      "id": "process:Leave Application:Information required sends it back",
+      "category": "process",
+      "name": "Information required sends it back",
+      "node": "model:Leave Application",
+      "artifact": {
+        "kind": "model",
+        "name": "Leave Application",
+        "href": "/model/edit/Leave%20Application"
+      },
+      "result": "failed",
+      "at": "2026-12-04T09:10:00Z",
+      "instanceId": "test-2",
+      "why": "step Request: expected it to wait; Approve waits (no flow's condition held: data.decision is \"Info\")"
+    },
+    {
+      "id": "process:Leave Application:A rejected request is not recorded",
+      "category": "process",
+      "name": "A rejected request is not recorded",
+      "node": "model:Leave Application",
+      "artifact": {
+        "kind": "model",
+        "name": "Leave Application",
+        "href": "/model/edit/Leave%20Application"
+      },
+      "result": "passed",
+      "at": "2026-12-04T09:10:00Z",
+      "instanceId": "test-3"
+    },
+    {
+      "id": "process:Employee Onboarding:Engineering gets dev tools",
+      "category": "process",
+      "name": "Engineering gets dev tools",
+      "node": "model:Employee Onboarding",
+      "artifact": {
+        "kind": "model",
+        "name": "Employee Onboarding",
+        "href": "/model/edit/Employee%20Onboarding"
+      },
+      "result": "not-run"
+    },
+    {
+      "id": "policy:LeaveApproval:Over 10 days to HR",
+      "category": "policy",
+      "name": "Over 10 days to HR",
+      "node": "policy:LeaveApproval",
+      "artifact": {
+        "kind": "policy",
+        "name": "LeaveApproval",
+        "href": "/model/policy/LeaveApproval"
+      },
+      "result": "passed",
+      "at": "2026-12-04T09:10:00Z"
+    },
+    {
+      "id": "policy:LeaveApproval:No manager found",
+      "category": "policy",
+      "name": "No manager found",
+      "node": "policy:LeaveApproval",
+      "artifact": {
+        "kind": "policy",
+        "name": "LeaveApproval",
+        "href": "/model/policy/LeaveApproval"
+      },
+      "result": "not-run"
+    },
+    {
+      "id": "decision:eligibility:12 days left",
+      "category": "decision",
+      "name": "12 days left",
+      "node": "decision:eligibility",
+      "artifact": {
+        "kind": "decision",
+        "name": "eligibility",
+        "href": "/model/decision/eligibility"
+      },
+      "result": "passed",
+      "at": "2026-12-04T09:10:00Z"
+    }
   ],
-  "runs": [ { "at": "2026-12-04T09:10:00Z", "scope": "All", "passed": 5, "failed": 1, "by": "designer" } ]
+  "runs": [
+    {
+      "at": "2026-12-04T09:10:00Z",
+      "scope": "All",
+      "passed": 5,
+      "failed": 1,
+      "by": "designer"
+    }
+  ],
+  "lifecycle": {
+    "model:Leave Application": {
+      "design": {
+        "s": "done",
+        "ev": "No problems in the check"
+      },
+      "develop": {
+        "s": "attn",
+        "ev": "1 error: The service hr.recordLeave is not one of the application's"
+      },
+      "test": {
+        "s": "attn",
+        "ev": "1 of 3 fail"
+      },
+      "document": {
+        "s": "done",
+        "ev": "An employee asks for leave; their manager or HR decides; HR records it."
+      },
+      "review": {
+        "s": "not",
+        "ev": "No review yet"
+      }
+    },
+    "model:Employee Onboarding": {
+      "design": {
+        "s": "prog",
+        "ev": "1 warning: A flow out of a parallel gateway has a condition"
+      },
+      "develop": {
+        "s": "done",
+        "ev": "Its services and connectors are there"
+      },
+      "test": {
+        "s": "prog",
+        "ev": "0 of 1 pass, 1 not run"
+      },
+      "document": {
+        "s": "not",
+        "ev": "No description"
+      },
+      "review": {
+        "s": "not",
+        "ev": "No review yet"
+      }
+    },
+    "policy:LeaveApproval": {
+      "design": {
+        "s": "done",
+        "ev": "Decides: who"
+      },
+      "develop": {
+        "s": "na",
+        "ev": ""
+      },
+      "test": {
+        "s": "prog",
+        "ev": "1 of 2 pass, 1 not run"
+      },
+      "document": {
+        "s": "na",
+        "ev": ""
+      },
+      "review": {
+        "s": "not",
+        "ev": "No review yet"
+      }
+    },
+    "policy:Reminders": {
+      "design": {
+        "s": "done",
+        "ev": "Decides: when, told"
+      },
+      "develop": {
+        "s": "na",
+        "ev": ""
+      },
+      "test": {
+        "s": "not",
+        "ev": "No tests yet"
+      },
+      "document": {
+        "s": "na",
+        "ev": ""
+      },
+      "review": {
+        "s": "not",
+        "ev": "No review yet"
+      }
+    },
+    "decision:eligibility": {
+      "design": {
+        "s": "done",
+        "ev": "Decision table"
+      },
+      "develop": {
+        "s": "na",
+        "ev": ""
+      },
+      "test": {
+        "s": "done",
+        "ev": "1 test, all pass"
+      },
+      "document": {
+        "s": "na",
+        "ev": ""
+      },
+      "review": {
+        "s": "not",
+        "ev": "No review yet"
+      }
+    },
+    "connector:HR system": {
+      "design": {
+        "s": "na",
+        "ev": ""
+      },
+      "develop": {
+        "s": "done",
+        "ev": "Added"
+      },
+      "test": {
+        "s": "not",
+        "ev": "Test its connection on its page"
+      },
+      "document": {
+        "s": "na",
+        "ev": ""
+      },
+      "review": {
+        "s": "na",
+        "ev": ""
+      }
+    },
+    "api:hr": {
+      "design": {
+        "s": "done",
+        "ev": "In the application contract"
+      },
+      "develop": {
+        "s": "na",
+        "ev": ""
+      },
+      "test": {
+        "s": "na",
+        "ev": ""
+      },
+      "document": {
+        "s": "na",
+        "ev": ""
+      },
+      "review": {
+        "s": "na",
+        "ev": ""
+      }
+    },
+    "role:Manager": {
+      "design": {
+        "s": "done",
+        "ev": "In the application contract"
+      },
+      "develop": {
+        "s": "na",
+        "ev": ""
+      },
+      "test": {
+        "s": "na",
+        "ev": ""
+      },
+      "document": {
+        "s": "na",
+        "ev": ""
+      },
+      "review": {
+        "s": "na",
+        "ev": ""
+      }
+    }
+  }
 }

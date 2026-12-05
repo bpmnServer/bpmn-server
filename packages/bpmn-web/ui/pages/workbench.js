@@ -5,7 +5,7 @@ import { esc, chip, load, post, ago, toast, drawer, tree, fixtureMode } from '..
 import { go, route } from '../shell.js';
 
 export const title = 'Design Workbench';
-const VIEWS = [['testing', 'Testing'], ['lifecycle', 'Lifecycle'], ['docs', 'Documentation'], ['reviews', 'Reviews']];
+const VIEWS = [['lifecycle', 'Lifecycle'], ['testing', 'Testing'], ['docs', 'Documentation'], ['reviews', 'Reviews']];
 const RESULT = { passed: ['ok', 'Passed'], failed: ['bad', 'Failed'], 'not-run': ['', 'Not run'] };
 let data = null, main = null, running = null;
 
@@ -32,7 +32,7 @@ export async function render(el, params) {
 }
 
 function draw(params = route().params) {
-  const view = VIEWS.some(v => v[0] === params.view) ? params.view : 'testing';
+  const view = VIEWS.some(v => v[0] === params.view) ? params.view : 'lifecycle';
   const node = params.node || 'root';
   const filter = params.result || 'all';
   const testCount = n => {
@@ -40,14 +40,19 @@ function draw(params = route().params) {
     const c = counts(ts);
     return c.failed ? chip('bad', `${c.failed} ✗`, `${c.failed} failed`) : `${c.passed}/${ts.length}`;
   };
+  const attnCount = n => {
+      const ids = n.id === 'root' ? Object.keys(data.lifecycle ?? {}) : data.tree.find(g => g.id === n.id) ? data.tree.find(g => g.id === n.id).kids.map(k => k.id) : [n.id];
+      const k = ids.reduce((sum, id) => sum + STEPS.filter(([d]) => data.lifecycle?.[id]?.[d]?.s === 'attn').length, 0);
+      return k ? chip('bad', `${k} !`, `${k} need attention`) : '';
+    };
   const artifact = artifactOf(node);
   main.innerHTML = `<div class="head"><h1>${view === 'testing' ? 'Testing' : 'Design Workbench'}</h1>
       <span class="q">${view === 'testing' ? 'Is the application verified, and what fails?' : 'Where does the application stand?'}</span>
-      <span class="pattern">Workbench · ${esc(data.environment || '')} ${data.version ? '· ' + esc(data.version) : ''}</span></div>
-    <div class="body"><div class="two"><div class="panel"><h3>Artifacts</h3>${tree(data.tree, { selected: node, count: view === 'testing' ? testCount : () => '', root: data.app })}</div>
+      <span class="pattern">${['Workbench', data.environment, data.version].filter(Boolean).map(esc).join(' · ')}</span></div>
+    <div class="body"><div class="two"><div class="panel"><h3>Artifacts</h3>${tree(data.tree, { selected: node, count: view === 'testing' ? testCount : view === 'lifecycle' ? attnCount : () => '', root: data.app })}</div>
       <div class="panel"><div class="tabs" style="padding:0 8px">${VIEWS.map(([k, l]) => `<button class="${view === k ? 'on' : ''}" data-act="view" data-id="${k}">${l}</button>`).join('')}
         ${artifact?.href ? `<a class="btn" style="margin:4px 4px 4px auto" href="${esc(artifact.href)}">Open ${esc(artifact.name)} ↗</a>` : ''}</div>
-        <div class="pad">${view === 'testing' ? testing(node, filter) : next(view)}</div></div></div></div>`;
+        <div class="pad">${view === 'testing' ? testing(node, filter) : view === 'lifecycle' ? lifecycle(node, params.layout) : next(view)}</div></div></div></div>`;
 }
 
 function testing(node, filter) {
@@ -74,6 +79,33 @@ function testing(node, filter) {
     <p class="muted small" style="margin-top:12px">The tree sets what is shown and run. A model's scenarios keep their last run (its case); decisions' and policies' results are this session's.</p>`;
 }
 
+const STEPS = [['design', 'Design'], ['develop', 'Develop'], ['test', 'Test'], ['document', 'Document'], ['review', 'Review']];
+const STATE = { not: ['', 'Not started'], prog: ['run', 'In progress'], attn: ['bad', 'Needs attention'], done: ['ok', 'Done'], na: ['', '—'] };
+/** The artifacts under a node: the root's all, a group's its own, an artifact itself. */
+function artifactsOf(node) {
+  if (!node || node === 'root') return data.tree.flatMap(g => g.kids);
+  const group = data.tree.find(g => g.id === node);
+  return group ? group.kids : [artifactOf(node)].filter(Boolean);
+}
+function lifecycle(node, layout = 'matrix') {
+  const items = artifactsOf(node).filter(a => data.lifecycle?.[a.id]);
+  const cell = (a, d) => { const st = data.lifecycle[a.id][d]; return st.s === 'na' ? '<span class="muted">—</span>'
+    : `<button class="chip ${STATE[st.s][0]}" data-act="step" data-id="${esc(a.id)}" data-step="${d}" title="${esc(st.ev)}">${STATE[st.s][1]}</button>`; };
+  const steps = items.flatMap(a => STEPS.map(([d, l]) => ({ a, d, l, st: data.lifecycle[a.id][d] }))).filter(x => x.st.s !== 'na');
+  const done = steps.filter(x => x.st.s === 'done').length;
+  const head = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><div><b>${esc(nameOf(node))}</b>
+      <span class="muted small"> · ${done} of ${steps.length} steps done${steps.some(x => x.st.s === 'attn') ? ` · ${steps.filter(x => x.st.s === 'attn').length} need attention` : ''}</span></div>
+    <div class="row"><button class="chip ${layout !== 'board' ? 'on' : ''}" data-act="layout" data-id="matrix">Matrix</button><button class="chip ${layout === 'board' ? 'on' : ''}" data-act="layout" data-id="board">Board</button></div></div>`;
+  if (!items.length) return head + '<p class="muted">Nothing here yet.</p>';
+  if (layout === 'board') {
+    const lanes = [['not', 'Not started'], ['prog', 'In progress'], ['attn', 'Needs attention'], ['done', 'Done']];
+    return head + `<div class="board">${lanes.map(([k, l]) => `<div class="lane"><h5>${l} (${steps.filter(x => x.st.s === k).length})</h5>${steps.filter(x => x.st.s === k).map(x =>
+      `<div class="card" data-act="step" data-id="${esc(x.a.id)}" data-step="${x.d}"><b>${esc(x.a.name)}</b><span class="what">${x.l} · ${esc(x.st.ev)}</span></div>`).join('')}</div>`).join('')}</div>`;
+  }
+  return head + `<table><tr><th>Artifact</th>${STEPS.map(([, l]) => `<th>${l}</th>`).join('')}</tr>${items.map(a => `<tr><td><a href="#" data-act="node" data-id="${esc(a.id)}">${esc(a.name)}</a> <span class="muted small">${esc(a.kind)}</span></td>${STEPS.map(([d]) => `<td>${cell(a, d)}</td>`).join('')}</tr>`).join('')}</table>
+    <p class="muted small" style="margin-top:12px">Worked out from what exists: the model's check (Design; its services and connectors, Develop), its tests, its description. Reviews come with the Reviews view.</p>`;
+}
+
 function next(view) {
   const what = { lifecycle: 'Each artifact along design, develop, test, document, review, on a board.', docs: 'Each artifact\'s documentation, and what is missing.', reviews: 'What waits for a review: approve, or ask for changes.' }[view];
   return `<p class="note">Next in 3.9: ${esc(what)} The same tree, its scope.</p>`;
@@ -84,6 +116,13 @@ export async function act(name, el) {
   if (name === 'node') return go('workbench', { ...params, node: el.dataset.id === 'root' ? '' : el.dataset.id });
   if (name === 'view') return go('workbench', { ...params, view: el.dataset.id });
   if (name === 'result') return go('workbench', { ...params, result: el.dataset.id === 'all' ? '' : el.dataset.id });
+  if (name === 'layout') return go('workbench', { ...params, layout: el.dataset.id === 'matrix' ? '' : el.dataset.id });
+  if (name === 'step') {
+    const a = artifactOf(el.dataset.id), d = el.dataset.step, st = data.lifecycle[a.id][d];
+    const to = d === 'test' ? `<a class="btn primary" href="#workbench?view=testing&node=${encodeURIComponent(a.id)}">Its tests</a>`
+      : a.href ? `<a class="btn primary" href="${esc(a.href)}">Work on it in ${a.kind === 'model' ? 'the BPMN Modeler' : a.kind === 'policy' ? 'the Policy Editor' : a.kind === 'decision' ? 'the Decision Editor' : 'its page'} ↗</a>` : '';
+    return drawer(`${a.name} · ${STEPS.find(x => x[0] === d)[1]}`, `<p>${chip(...STATE[st.s])}</p><h3 class="s">Evidence</h3><p>${esc(st.ev) || '<span class="muted">None</span>'}</p><p>${to}</p>`);
+  }
   if (name === 'why') {
     const t = data.tests.find(x => x.id === el.dataset.id);
     return drawer(`Why: ${t.name}`, `<p>${esc(t.why || 'No reason was recorded.')}</p><p class="muted small">${esc(t.artifact.name)} · ${esc(ago(t.at))}</p>
