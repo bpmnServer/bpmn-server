@@ -11,7 +11,8 @@ const userNameOf = e => String(e.email ?? '').split('@')[0];
 export default function Workload() {
   const [people, setPeople] = useState([]);
   const [teams, setTeams] = useState([]);
-  const [who, setWho] = useState(() => new URLSearchParams(location.search).get('of') ?? 'group:team:web');
+  const [who, setWho] = useState(() => new URLSearchParams(location.search).get('of') ?? 'all');
+  const [all, setAll] = useState(null);
   const [load, setLoad] = useState(null);
   const [problem, setProblem] = useState('');
 
@@ -19,8 +20,17 @@ export default function Workload() {
     fetch('/api/hr/employees').then(r => r.ok ? r.json() : []).then(list => setPeople(list.filter(e => e.status !== 'Terminated')));
     fetch('/api/hr/teams').then(r => r.ok ? r.json() : []).then(setTeams);
   }, []);
+  // every team at once: a row each (one workload call a team)
+  useEffect(() => {
+    if (who !== 'all' || !teams.length) return;
+    setAll(null); setProblem('');
+    Promise.all(teams.map(t => fetch(`/api/v3/workload?group=${encodeURIComponent(`team:${t.teamId}`)}`)
+      .then(r => r.ok ? r.json() : null).then(w => ({ team: t, w }))))
+      .then(rows => setAll(rows.filter(r => r.w)));
+  }, [who, teams]);
   useEffect(() => {
     setLoad(null); setProblem('');
+    if (who === 'all') return;
     const [kind, ...rest] = who.split(':');
     const value = rest.join(':');
     fetch(`/api/v3/workload?${kind === 'user' ? 'user' : 'group'}=${encodeURIComponent(value)}`)
@@ -43,6 +53,7 @@ export default function Workload() {
             <p>A person's or a team's open work in the workflows: what they have, what is offered to them, by when it is due. The workflows do not know effort, so it is counted in tasks.</p>
           </div>
           <select className="filter-select wl-who" value={who} onChange={e => setWho(e.target.value)} aria-label="Whose workload">
+            <option value="all">All teams</option>
             <optgroup label="Teams">{teams.map(t => <option key={t.teamId} value={`group:team:${t.teamId}`}>{t.name}</option>)}</optgroup>
             <optgroup label="Groups">{['Manager', 'HR', 'Employee'].map(g => <option key={g} value={`group:${g}`}>{g}</option>)}</optgroup>
             <optgroup label="People">{people.map(p => <option key={p.employeeId} value={`user:${userNameOf(p)}`}>{nameOf(p)}</option>)}</optgroup>
@@ -51,7 +62,38 @@ export default function Workload() {
       </div>
       <div className="page-body">
         {problem && <div className="card"><div className="card-body">{problem}</div></div>}
-        {!load && !problem && <p>Counting…</p>}
+        {who === 'all' && (
+          <div className="card">
+            <div className="card-header">All teams</div>
+            <div className="card-body">
+              {!all ? <p>Counting…</p> : (
+                <table className="data-table wl-all">
+                  <thead><tr><th>Team</th><th>Lead</th><th>Open</th><th>Claimed</th><th>Not claimed</th><th>Overdue</th><th>Due this week</th><th>Due later</th><th>No date</th><th>Waiting longest</th></tr></thead>
+                  <tbody>
+                    {all.map(({ team, w }) => (
+                      <tr key={team.teamId} className="wl-row" onClick={() => setWho(`group:team:${team.teamId}`)} title={`${team.name}'s workload`}>
+                        <td><a href={`?of=group:team:${team.teamId}`} onClick={e => { e.preventDefault(); setWho(`group:team:${team.teamId}`); }}>{team.name}</a></td>
+                        <td>{team.lead}</td>
+                        <td><b>{w.open}</b></td><td>{w.claimed}</td><td>{w.unclaimed}</td>
+                        <td className={w.bands.overdue ? 'wl-red' : ''}>{w.bands.overdue}</td>
+                        <td className={w.bands.thisWeek ? 'wl-amber' : ''}>{w.bands.thisWeek}</td>
+                        <td>{w.bands.later}</td><td>{w.bands.noDate}</td>
+                        <td>{w.oldest[0] ? `${w.oldest[0].name} · ${w.oldest[0].waitingDays === 0 ? 'today' : `${w.oldest[0].waitingDays} days`}` : '—'}</td>
+                      </tr>
+                    ))}
+                    <tr className="wl-total">
+                      <td>All teams</td><td />
+                      {['open', 'claimed', 'unclaimed'].map(k => <td key={k}><b>{all.reduce((n, r) => n + r.w[k], 0)}</b></td>)}
+                      {['overdue', 'thisWeek', 'later', 'noDate'].map(k => <td key={k}>{all.reduce((n, r) => n + r.w.bands[k], 0)}</td>)}
+                      <td />
+                    </tr>
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+        {who !== 'all' && !load && !problem && <p>Counting…</p>}
         {load && (
           <>
             <div className="wl-tiles">

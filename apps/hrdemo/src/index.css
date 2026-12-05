@@ -693,3 +693,8 @@ a:hover { color: var(--color-primary-dark); }
 .wl-wk { font-size: 11px; color: #6b7280; margin-top: 4px; }
 .wl-legend { font-size: 12px; color: #6b7280; margin: 8px 0 0; display: flex; gap: 6px; align-items: center; }
 .wl-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.wl-all .wl-row { cursor: pointer; }
+.wl-all .wl-row:hover { background: #f8fafc; }
+.wl-all .wl-red { color: #b91c1c; font-weight: 600; }
+.wl-all .wl-amber { color: #b45309; font-weight: 600; }
+.wl-all .wl-total td { border-top: 2px solid #e5e7eb; background: #f9fafb; }

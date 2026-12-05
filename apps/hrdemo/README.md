@@ -66,7 +66,8 @@ part. All of it is the HR application's (`server/projectWork.js`, in memory with
 - `GET /api/hr/projects/:id/work`, `/api/hr/projects/:id/responsible?part=&role=`, `/api/hr/teams`; tested by
   `server/projectWork.test.mjs` and the two processes' `.feature` files.
 
-**Workload** (`/hr/workload`, under Workflow; HR Administrators and Managers): a team's or a person's open work, from
+**Workload** (`/hr/workload`, under Workflow; HR Administrators and Managers): all teams at once (a row each, with the
+totals; a row opens that team), or one team's or one person's open work, from
 BPMN Server's `GET /api/v3/workload`: open, claimed, not claimed, by due band, waiting longest, started and completed by
 week, a team's by member; in tasks (the workflows know no effort). The Project work card shows each team's count. Who
 may see whose: the HR application's user manager (`mayViewWorkload`: Managers and HR, anyone's).
