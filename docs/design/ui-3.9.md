@@ -53,6 +53,13 @@ the sample's shape; `fixtures/tasklist.json` with `?fixture`), and sending what 
 As the person, through API v3's operations. Not yet the server's: views saved (localStorage), the collaboration
 (sharing, comments, attachments), a case's labels and instructions per process.
 
+## Cases
+
+**Built** (`#cases`): the cases the person may see on the left (all, running, completed, failed, ended early; a
+search; test runs hidden unless asked; a page at a time), the one chosen on the right: its 3.8 page (`/instanceDetails`),
+framed, with its diagram, timeline and rationale, data, tasks and actions. `GET /ui/data/cases`, `fixtures/cases.json`.
+The case page now draws no menu bar when this server frames it, as the others.
+
 ## Today's pages in the shell
 
 **Settings** and the places not rebuilt yet (Tasks, Cases, Performance, the Playground, the model catalog, notifications)

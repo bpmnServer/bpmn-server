@@ -63,3 +63,14 @@ test('refused: a task that is not there, a process that is not', async () => {
   assert.ok((await post('tasks/no-such-task/complete', { data: {} })).status >= 400);
   assert.ok((await post('start', { processName: 'no-such-process' })).status >= 400);
 });
+
+test('Cases: the ones the person may see, newest first, by status; the sample has the shape', async () => {
+  const all = JSON.parse((await staff.get('/ui/data/cases')).text);
+  assert.ok(Array.isArray(all.cases) && all.cases.length > 0, 'the case started above');
+  for (const c of all.cases) assert.ok(c.id && c.name && c.status, JSON.stringify(c));
+  const running = JSON.parse((await staff.get('/ui/data/cases?status=running')).text);
+  assert.ok(running.cases.every(c => c.status === 'running'));
+  const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/cases.json'), 'utf8'));
+  assert.deepEqual(Object.keys(sample.cases[0]).sort(), Object.keys(all.cases[0]).sort());
+  assert.equal((await staff.get('/ui/pages/cases.js')).status, 200);
+});

@@ -696,7 +696,7 @@ export async function renderInstance(request, response, instance, version?, test
     const rationale = person ? person.rationale : rationaleSteps(logs, items, instance.startedAt);
     response.render('InstanceDetails',
         {
-            instance, vars, actors, notifications, request, user, person: !!person, embed: !!person, framed: !!person,
+            instance, vars, actors, notifications, request, user, person: !!person, embed: !!person, framed: !!person || !!response.locals.framed,
             accessRules: def.accessRules,
             title: 'Instance Details',
             logs,items:items, svg,

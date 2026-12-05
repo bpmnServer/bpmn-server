@@ -5,14 +5,15 @@ import { esc, load, fixtureMode } from './lib.js';
 import * as workbench from './pages/workbench.js';
 import * as admin from './pages/admin.js';
 import * as frame from './pages/frame.js';
+import * as cases from './pages/cases.js';
 
-const PAGES = { workbench, admin, frame };
+const PAGES = { workbench, admin, frame, cases };
 /** A place still on today's page: shown framed in the shell (pages/frame.js). */
 const within = (to, base) => base === '/' || base === '/dashboard' ? to === base : to === base || to.startsWith(base + '/');
 const framed = (to, label, needs) => [`#frame?${new URLSearchParams({ to, title: label })}`, label, 'frame', p => within((p.to ?? '').split(/[?#]/)[0], to.split(/[?#]/)[0]), needs];
 const NAV = [
   ['Design', [['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing'], ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing']]],
-  ['Work', [framed('/ui/tasks/', 'Tasks'), framed('/?owf#instances', 'Cases'), framed('/dashboard/performance', 'Performance')]],
+  ['Work', [framed('/ui/tasks/', 'Tasks'), ['#cases', 'Cases', 'cases'], framed('/dashboard/performance', 'Performance')]],
   ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], framed('/dashboard/settings', 'Settings')]],
 ];
 const MORE = [framed('/dashboard/playground', 'Playground', 'design'), framed('/dashboard/catalog', 'Model catalog', 'design'),

@@ -1,0 +1,13 @@
+{
+  "about": "Sample data for Cases (ui/pages/cases.js), the shape GET /ui/data/cases answers: open /ui/?fixture#cases",
+  "cases": [
+    { "id": "c1042-aaaa-bbbb", "name": "Leave Application", "status": "running", "startedAt": "2026-12-03T09:12:00Z", "endedAt": null, "label": "Leave by Priya Shah, 8 days", "test": false },
+    { "id": "c1039-aaaa-bbbb", "name": "Leave Application", "status": "running", "startedAt": "2026-12-02T14:01:00Z", "endedAt": null, "label": "Leave by Lee Chen, 2 days", "test": false },
+    { "id": "c1031-aaaa-bbbb", "name": "Leave Application", "status": "error", "startedAt": "2026-12-01T10:00:00Z", "endedAt": null, "label": "Leave by Lee Chen, 3 days", "test": false },
+    { "id": "c1050-aaaa-bbbb", "name": "Employee Onboarding", "status": "running", "startedAt": "2026-12-04T08:00:00Z", "endedAt": null, "label": "Ana Ruiz, engineering", "test": false },
+    { "id": "c1020-aaaa-bbbb", "name": "Leave Application", "status": "end", "startedAt": "2026-11-28T09:00:00Z", "endedAt": "2026-11-28T10:01:00Z", "label": "Leave by Ana Ruiz, 1 day", "test": false },
+    { "id": "test-1ec242d8", "name": "Leave Application", "status": "running", "startedAt": "2026-11-24T09:00:00Z", "endedAt": null, "label": null, "test": true }
+  ],
+  "next": null,
+  "status": "all"
+}

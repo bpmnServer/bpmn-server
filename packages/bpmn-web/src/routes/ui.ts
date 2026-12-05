@@ -15,6 +15,8 @@
  *                                   ui/tasks/fixtures/tasklist.json (?fixture)
  *   POST /ui/tasks/data/tasks/:id/complete | /assign, /ui/tasks/data/start   what is done there, as the person
  *   GET  /ui/tasks/data/diagrams/:process.svg   a process's diagram, as its guide shows it
+ *   GET  /ui/data/cases?status=&after=   the cases the person may see, newest first, a page at a time (the case itself:
+ *                                   its page, /instanceDetails, framed)
  */
 import express from 'express';
 import FS from 'node:fs';
@@ -229,6 +231,18 @@ export class Ui extends Common {
             }
             catch (error) { return res.status(400).json({ error: error.message }); }
             res.json({ ...(await admin()), done });
+        }));
+
+        // ---- Cases: the list, as API v3 gives it to the person; a case is its 3.8 page, framed
+        router.get('/data/cases', handler(async (req: any, res) => {
+            const status = ['running', 'end', 'terminated', 'error'].includes(req.query.status) ? req.query.status : undefined;
+            const after = typeof req.query.after === 'string' && req.query.after ? req.query.after : undefined;
+            const page: any = await (await pageApi(req, server) as any).instances(50, after, undefined, status ? { status } : {});
+            res.json({
+                cases: (page.instances ?? []).map((c: any) => ({ id: c.id, name: c.name, status: c.status, startedAt: c.startedAt, endedAt: c.endedAt ?? null,
+                    label: c.label ?? c.caseLabel ?? null, test: !!c.test })),
+                next: page.next ?? null, status: status ?? 'all',
+            });
         }));
 
         // ---- Tasks (the Tasklist prototype, ui/tasks): the person's work, as API v3's operations give it to them
