@@ -88,7 +88,10 @@ function artifactsOf(node) {
   return group ? group.kids : [artifactOf(node)].filter(Boolean);
 }
 function lifecycle(node, layout = 'matrix') {
-  const items = artifactsOf(node).filter(a => data.lifecycle?.[a.id]);
+  const all = artifactsOf(node).filter(a => data.lifecycle?.[a.id]);
+  // the contract's roles: one row for them all (each is only named in the contract), unless one is chosen
+  const roles = all.filter(a => a.kind === 'role');
+  const items = roles.length > 1 ? all.filter(a => a.kind !== 'role') : all;
   const cell = (a, d) => { const st = data.lifecycle[a.id][d]; return st.s === 'na' ? '<span class="muted">—</span>'
     : `<button class="chip ${STATE[st.s][0]}" data-act="step" data-id="${esc(a.id)}" data-step="${d}" title="${esc(st.ev)}">${STATE[st.s][1]}</button>`; };
   const steps = items.flatMap(a => STEPS.map(([d, l]) => ({ a, d, l, st: data.lifecycle[a.id][d] }))).filter(x => x.st.s !== 'na');
@@ -102,7 +105,7 @@ function lifecycle(node, layout = 'matrix') {
     return head + `<div class="board">${lanes.map(([k, l]) => `<div class="lane"><h5>${l} (${steps.filter(x => x.st.s === k).length})</h5>${steps.filter(x => x.st.s === k).map(x =>
       `<div class="card" data-act="step" data-id="${esc(x.a.id)}" data-step="${x.d}"><b>${esc(x.a.name)}</b><span class="what">${x.l} · ${esc(x.st.ev)}</span></div>`).join('')}</div>`).join('')}</div>`;
   }
-  return head + `<table><tr><th>Artifact</th>${STEPS.map(([, l]) => `<th>${l}</th>`).join('')}</tr>${items.map(a => `<tr><td><a href="#" data-act="node" data-id="${esc(a.id)}">${esc(a.name)}</a> <span class="muted small">${esc(a.kind)}</span></td>${STEPS.map(([d]) => `<td>${cell(a, d)}</td>`).join('')}</tr>`).join('')}</table>
+  return head + `<table><tr><th>Artifact</th>${STEPS.map(([, l]) => `<th>${l}</th>`).join('')}</tr>${items.map(a => `<tr><td><a href="#" data-act="node" data-id="${esc(a.id)}">${esc(a.name)}</a> <span class="muted small">${esc(a.kind)}</span></td>${STEPS.map(([d]) => `<td>${cell(a, d)}</td>`).join('')}</tr>`).join('')}${roles.length > 1 ? `<tr><td colspan="6" class="muted small">Roles (${roles.length}), in the application contract: ${roles.map(a => esc(a.name)).join(', ')}</td></tr>` : ''}</table>
     <p class="muted small" style="margin-top:12px">Worked out from what exists: the model's check (Design; its services and connectors, Develop), its tests, its description. Reviews come with the Reviews view.</p>`;
 }
 
