@@ -118,6 +118,29 @@ class Loop {
      * nrOfActiveInstances) and `rounds`, each round's data; true: no more rounds. The values are written into
      * the expression, so any script handler (the sandbox too) sees them.
      */
+    /**
+     * A standard loop after a round: another one? Not when end() was called, its loopMaximum is reached, or its
+     * loopCondition no longer holds (BPMN: tested after each round). With neither, only end() ends it, as before. The
+     * condition was not read before 3.9: a loop of automatic steps went round for ever.
+     */
+    async continues(token: Token): Promise<boolean> {
+        if (this.endFlag)
+            return false;
+        const rounds = this.sequence;
+        const element = `loop of ${this.node.name ? `'${this.node.name}' (${this.node.id})` : this.node.id}`;
+        const max = this.definition.loopMaximum;
+        if (max !== undefined && rounds >= max) {
+            token.decision({ seq: token.currentItem?.seq, element, action: 'ends', why: ['loopMaximum', `${rounds} of ${max} rounds done`] });
+            return false;
+        }
+        const condition = this.definition.loopCondition;
+        if (!condition)
+            return true;
+        const again = !!(await token.execution.scriptHandler.evaluateCondition(token.currentItem, condition.body, condition.language, 'loopCondition'));
+        token.decision({ seq: token.currentItem?.seq, element, action: again ? 'goes round again' : 'ends',
+            why: ['loopCondition', [condition.body], `after round ${rounds}`, `result: ${again}`] });
+        return again;
+    }
     async completes(token: Token): Promise<boolean> {
         const condition = this.definition.completionCondition;
         if (!condition)
@@ -185,9 +208,10 @@ class Loop {
 
                     let seq = loop.sequence++;//await loop.getNext();
                     let data = {};
- 
+                    // a standard loop repeats the step on the case's data (its loopCondition reads what a round set):
+                    // its rounds share their token's scope; before 3.9 each had its own (<step>.<n>), unseen by the condition
                     let newToken = await Token.startNewToken(TOKEN_TYPE.Instance, token.execution, token.currentNode, 
-                            loop.dataPath + '.' + seq, token, token.currentItem, loop, data,false,seq);
+                            token.dataPath, token, token.currentItem, loop, data,false,seq);
                 }
                 catch (exc) {
                     console.log(exc);
@@ -322,12 +346,14 @@ class Loop {
             else if (token.loop.isStandard())
             {
                 await token.end();
-                if (token.loop.endFlag==true)
+                if (!(await token.loop.continues(token)))
                 {
+                    token.loop.endFlag = true;
                     //token.parentToken.currentItem.status=ITEM_STATUS.end;
                     //await token.parentToken.currentNode.end(token.parentToken.currentItem);
                     await token.parentToken.goNext();
-                    return true;
+                    // the loop's token goes on; this round's does not (it went on too: the step after, twice)
+                    return false;
                 }
                 else 
                 {
@@ -337,7 +363,7 @@ class Loop {
  
 
                         await Token.startNewToken(TOKEN_TYPE.Instance, token.execution, token.currentNode, 
-                            token.loop.dataPath + '.' + seq,token.parentToken, token.currentItem, token.loop, data,false,seq);
+                            token.parentToken.dataPath, token.parentToken, token.currentItem, token.loop, data,false,seq);
                             return false; // no further action
 
                 }

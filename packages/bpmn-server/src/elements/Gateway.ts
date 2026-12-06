@@ -135,7 +135,12 @@ class Gateway extends Node {
                 {p+=''+token.path[i].node.id+'->'; }
             ex.log(`        ..token: ${token.id} - ${token.status} - ${token.type} current: ${token.currentNode.id} from ${branch} child of ${parent} path: ${p} ` );
 
-            if (token.currentItem) 
+            // a token left at a flow split into branches (a sub-process's own token, kept to end it): its branches are
+            // the tokens on their way, not it. It made the join's walk fail inside a sub-process whose branches ran at once
+            if (token.currentItem && !(token.currentNode as any)?.outbounds) {
+                ex.log(`            ..not on its way: ${token.id} is at a flow (it split)`);
+            }
+            else if (token.currentItem)
             {
                 // a running token whose item has ended is on its way to its next node: still to arrive
                 if ( (token.id != item.token.id) &&
