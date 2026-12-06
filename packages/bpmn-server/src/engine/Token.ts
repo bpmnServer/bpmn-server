@@ -381,6 +381,9 @@ class Token implements IToken {
         else {
             this.currentItem.statusDetails={bpmnError:errorCode,callingEvent:callingEvent.id};
             this.log("Aborting due to bpmnError",errorCode)
+            // a called case: its caller's call activity raises it (CallActivity), as BPMN passes an error up
+            if (this.execution.instance)
+                this.execution.instance['uncaughtError'] = { code: errorCode, elementId: callingEvent?.elementId ?? null };
             // what raised it ran (an error end event, a task): ended, not cancelled with the rest
             if (this.currentItem && this.currentItem.status !== ITEM_STATUS.end) {
                 this.currentItem.status = ITEM_STATUS.end;

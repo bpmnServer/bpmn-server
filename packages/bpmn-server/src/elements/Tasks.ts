@@ -689,6 +689,12 @@ class CallActivity extends Node {
         if (execution.operation === 'start' || execution.options?.['calledBy'] === execution.instance.parentItemId) return;
         const itemId = execution.instance.parentItemId;
         const engine = execution.server.engine;
+        // it ended on an error nothing in it caught: the caller's call activity raises it (its error boundary takes it)
+        const error = execution.instance['uncaughtError'];
+        if (error?.code) {
+            await engine.raiseError({ "items.id": itemId }, error.code, execution.userName, { calledCaseEnded: true });
+            return;
+        }
         await engine.invoke({ "items.id": itemId }, execution.instance.data, execution.userName);
 
     }
@@ -727,6 +733,13 @@ class CallActivity extends Node {
 
         token.log('..response :' + response.execution.status);
 
+        // ended within its start on an error nothing in it caught: raised here, as BPMN passes it to the caller
+        const error = response.instance?.['uncaughtError'];
+        if (error?.code) {
+            token.log('..the called case ended on the error ' + error.code + ': raised on the call activity');
+            await token.processError(error.code, item);
+            return NODE_ACTION.end;
+        }
         if (response.execution.status == EXECUTION_STATUS.end) {
             // ended within its start: its data comes back here (it was lost)
             await this.setInput(item, response.instance.data);
@@ -748,6 +761,9 @@ class CallActivity extends Node {
     }
     /** Its case cut short: the case it called is cancelled (Event.terminate calls it for an interrupting boundary event). */
     async interrupted(item: Item) {
+        // the called case ended (it raised the error this boundary took): nothing left to cancel, and it is mid-call
+        if (item['ending'])
+            return;
         const server = item.token.execution.server;
         const called = await server.dataStore.findInstances({ parentItemId: item.id, status: EXECUTION_STATUS.running }, 'summary');
         for (const instance of called ?? []) {

@@ -143,6 +143,8 @@ interface IEngine {
     throwMessage(messageId, data: {}, matchingQuery: {}, from?: IItem): Promise<IExecution>;
     throwSignal(signalId, data: {}, matchingQuery: {}, from?: IItem);
     /** Runs a failed item's work again (an item whose status is `error`), and the instance on from it. */
+    /** A BPMN error raised at a waiting item: its error event takes it, else the case ends (a called case's uncaught error, passed up). */
+    raiseError(itemQuery, errorCode: string, userName?: string, options?: { calledCaseEnded?: boolean }): Promise<IExecution>;
     retry(itemQuery, userName?: string): Promise<IExecution>;
     restart(itemQuery, data:any,userName, options) :Promise<IExecution>;
     /** Cancels a running instance: terminated and saved, never deleted. */
