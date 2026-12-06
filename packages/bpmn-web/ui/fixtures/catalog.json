@@ -1,0 +1,31 @@
+{
+  "models": [
+    {
+      "name": "Expense Claim",
+      "title": "Expense Claim",
+      "description": "An employee claims expenses; each claim is checked against the category limit; a claim over 25 without a receipt goes back to the employee; the manager approves; one over 1,000 or over the limit is audited by finance; it is repaid with the next payroll.",
+      "category": "Finance",
+      "keywords": ["expenses", "reimbursement", "receipts", "approval", "audit", "payroll"],
+      "scenarios": ["A lunch with a receipt", "A hotel over the limit, receipt added, audited down", "The manager refuses"],
+      "files": ["Expense Claim.bpmn", "Expense Claim.feature"]
+    },
+    {
+      "name": "New Starter Onboarding",
+      "title": "New Starter Onboarding",
+      "description": "When an offer is accepted the starter's accounts, equipment and payroll record are set up side by side; on day one the manager runs the induction and names a buddy; a check-in at 30 days closes it.",
+      "category": "HR",
+      "keywords": ["onboarding", "new hire", "equipment", "accounts", "payroll", "induction"],
+      "scenarios": ["Office starter, settles in", "Remote starter, HR follows up"],
+      "files": ["New Starter Onboarding.bpmn", "New Starter Onboarding.feature"]
+    },
+    {
+      "name": "invoicing",
+      "title": "Invoicing",
+      "description": "",
+      "category": null,
+      "keywords": [],
+      "scenarios": [],
+      "files": ["invoicing.bpmn", "invoicing.svg"]
+    }
+  ]
+}

@@ -18,6 +18,37 @@ export interface IModelNeeds {
 const unique = (list: string[]) => [...new Set(list)].sort((a, b) => a.localeCompare(b));
 const decode = (text: string) => text.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
+/** What a catalog shows of a model, from its source text: its first process's name and documentation, its category, keywords. */
+export interface IModelSummary {
+    /** its name; none when it has only an id */
+    processName: string | null;
+    description: string;
+    /** `owf:category` on the process (Finance, HR): one, or none */
+    category: string | null;
+    /** `owf:keywords` on the process: comma separated, each trimmed, none empty */
+    keywords: string[];
+}
+
+/**
+ * A model's summary for a catalog (no engine run): the first process's `name`, its own `documentation` (not an element's),
+ * and OWF's `owf:category` and `owf:keywords` on it (docs/design/owf-namespace.md: OWF's attributes are `owf:`).
+ */
+export function modelSummary(source: string): IModelSummary {
+    const text = String(source ?? '');
+    const open = /<(?:[\w-]+:)?process\b([^>]*?)(\/?)>/.exec(text);
+    const attrs = open?.[1] ?? '';
+    const attr = (name: string) => { const m = new RegExp(`(?:^|\\s)${name}\\s*=\\s*"([^"]*)"`).exec(attrs); return m ? decode(m[1]).trim() : null; };
+    let description = '';
+    if (open && !open[2]) {
+        // the process's own: its documentation comes before any of its elements
+        const after = text.slice(open.index + open[0].length);
+        const doc = /^\s*<(?:[\w-]+:)?documentation\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?documentation>/.exec(after);
+        if (doc) description = decode(doc[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')).trim();
+    }
+    const keywords = (attr('owf:keywords') ?? '').split(',').map(k => k.trim()).filter(Boolean);
+    return { processName: attr('name') || null, description, category: attr('owf:category') || null, keywords: [...new Set(keywords)] };
+}
+
 /** The scenarios of a model's `.feature` file (Gherkin): the names after `Scenario:` or `Scenario Outline:`, in order. */
 export function featureScenarios(source: string): string[] {
     return [...String(source ?? '').matchAll(/^[ \t]*Scenario(?: Outline)?:[ \t]*(.+?)[ \t]*$/gm)].map(m => m[1]);

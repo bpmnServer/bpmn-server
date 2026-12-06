@@ -19,6 +19,7 @@ namespace:
 | `owf:assignmentPolicy` | a user task | [assignment policies](../docs/assignment-policies.md) |
 | `owf:securityPolicy` | the process, a user task, a start event | [security policies](security-policies.md) |
 | `owf:exceptionsAsErrors` | a service, send or script task | [an exception raised as a BPMN error](../docs/execution.md) |
+| `owf:category`, `owf:keywords` | the process | what the model catalog shows of it: its category (Finance, HR), and its keywords, comma separated, to search and filter by (3.9) |
 
 Camunda's tools ignore them, and so they don't misread them.
 

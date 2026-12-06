@@ -9,6 +9,8 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **`modelSummary(source)`** (3.9, `engine/ModelNeeds.ts`): what a catalog shows of a model, from its text: its process's name
+  and documentation, and `owf:category` and `owf:keywords` on its process.
 - **`IAppDelegate.mayViewWorkload`** (3.9, optional): whether a person may see another's or a team's workload (bpmn-web's GET /api/v3/workload).
 - **Crash tests** (`test/crash.test.mjs`, `test/crash/child.mjs`): a server in its own process on a SQLite file, killed between steps, before and after an outbox delivery, and in the middle of a service's work, then started again; a mock external service (an HTTP courier) applies each key once. What each crash leaves, and how it is recovered, is in the messaging docs.
 - **An outbox entry carries the request it was made in** (3.9, `IOutboxEntry.correlation`: id and trace id): delivered under it, by a later pass too, so what its handler sends on has the same `traceparent` / `X-Correlation-Id`; its status row names it (`correlationId`).

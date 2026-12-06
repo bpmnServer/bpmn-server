@@ -1,4 +1,4 @@
-// @features: ui-shell
+// @features: catalog, ui-shell
 // The 3.9 shell (/ui/): its files, the person, and the Workbench's data (the tree, the tests) and runs, for designers.
 // The sample file (ui/fixtures/workbench.json) has the shape the server answers: the page reads either.
 import test from 'node:test';
@@ -138,4 +138,43 @@ test("an application's place in the shell (ui-shell.json): its brand, home, sect
     assert.equal(JSON.parse((await staff.get('/ui/data/me')).text).shell, null, 'none: the shell is OWF\'s alone');
   }
   finally { if (before === undefined) delete process.env.UI_SHELL; else process.env.UI_SHELL = before; }
+});
+
+test("a site that is only a catalog (ui-shell.json): its home a page of the shell's, only the places it names", async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shell-')), 'ui-shell.json');
+  fs.writeFileSync(file, JSON.stringify({ brand: 'Catalog', home: '#catalog', classic: false, places: ['catalog', 'nowhere'] }));
+  const before = process.env.UI_SHELL;
+  process.env.UI_SHELL = file;
+  try {
+    const me = JSON.parse((await designer.get('/ui/data/me')).text);
+    assert.equal(me.shell.home, '#catalog');
+    assert.deepEqual(me.shell.places, ['catalog'], 'only OWF\'s places, by name');
+    fs.writeFileSync(file, JSON.stringify({ home: '#javascript:alert(1)' }));
+    assert.equal(JSON.parse((await designer.get('/ui/data/me')).text).shell.home, null, 'a page of the shell\'s by its name only');
+  }
+  finally { if (before === undefined) delete process.env.UI_SHELL; else process.env.UI_SHELL = before; }
+});
+
+test("the catalog: designers only; each model's name, category, keywords, description, scenarios, files; its diagram", async () => {
+  fs.writeFileSync(path.join(web.definitionsPath, 'Catalogued.bpmn'), `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="D" targetNamespace="t">
+  <bpmn:process id="Catalogued" name="A catalogued model" owf:category="Finance" owf:keywords="invoices, approval" isExecutable="true">
+    <bpmn:documentation>What it does.</bpmn:documentation>
+    <bpmn:startEvent id="S" /><bpmn:endEvent id="E" /><bpmn:sequenceFlow id="f" sourceRef="S" targetRef="E" />
+  </bpmn:process></bpmn:definitions>`);
+  fs.writeFileSync(path.join(web.definitionsPath, 'Catalogued.feature'), 'Feature: Catalogued\n  Scenario: It ends\n    When @start process:Catalogued as :i\n');
+  assert.equal((await staff.get('/ui/data/catalog')).status, 403);
+  const { models } = JSON.parse((await designer.get('/ui/data/catalog')).text);
+  const m = models.find(x => x.name === 'Catalogued');
+  assert.deepEqual(m, { name: 'Catalogued', title: 'A catalogued model', description: 'What it does.', category: 'Finance',
+    keywords: ['invoices', 'approval'], scenarios: ['It ends'], files: ['Catalogued.bpmn', 'Catalogued.feature'] });
+  assert.ok(models.every(x => Array.isArray(x.keywords) && x.title), 'every model, keywords or none');
+  // its diagram, drawn from its layout (a model with none has no diagram)
+  const svg = await designer.get('/ui/data/catalog/diagram/leave-request');
+  assert.equal(svg.status, 200, why(svg));
+  assert.match(svg.text, /<svg/);
+  assert.equal((await designer.get('/ui/data/catalog/diagram/Nothing')).status, 404);
+  // the sample file has the shape the server answers
+  const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/catalog.json'), 'utf8'));
+  assert.deepEqual(Object.keys(sample.models[0]).sort(), Object.keys(m).sort());
 });

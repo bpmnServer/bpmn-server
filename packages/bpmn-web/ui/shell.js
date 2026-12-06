@@ -6,21 +6,28 @@ import * as workbench from './pages/workbench.js';
 import * as admin from './pages/admin.js';
 import * as frame from './pages/frame.js';
 import * as cases from './pages/cases.js';
+import * as catalog from './pages/catalog.js';
 
-const PAGES = { workbench, admin, frame, cases };
+const PAGES = { workbench, admin, frame, cases, catalog };
 /** A place still on today's page: shown framed in the shell (pages/frame.js). */
 const within = (to, base) => base === '/' || base === '/dashboard' ? to === base : to === base || to.startsWith(base + '/');
 const framed = (to, label, needs) => [`#frame?${new URLSearchParams({ to, title: label })}`, label, 'frame', p => within((p.to ?? '').split(/[?#]/)[0], to.split(/[?#]/)[0]), needs];
 /**
  * The menu: the application's sections first (ui-shell.json: its pages, framed), then OWF's. Today's pages (classic) are
- * offered unless the application says `classic: false`: then only the new ones.
+ * offered unless the application says `classic: false`: then only the new ones. `places` (ui-shell.json) offers only
+ * those of OWF's places (a catalog site: ["catalog"]).
  */
 const nav = shell => {
   const classic = shell?.classic !== false;
+  const place = (key, item) => !shell?.places || shell.places.includes(key) ? [item] : [];
   const owf = [
-    ['Work', [framed('/ui/tasks/', 'Tasks'), ['#cases', 'Cases', 'cases'], ...(classic ? [framed('/dashboard/performance', 'Analytics')] : [])]],
-    ['Design', [['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing', 'design'], ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing', 'design']]],
-    ['Operations', [['#admin', 'Administration', 'admin', null, 'administer'], ...(classic ? [framed('/dashboard/settings', 'Settings')] : [])]],
+    ['Work', [...place('tasks', framed('/ui/tasks/', 'Tasks')), ...place('cases', ['#cases', 'Cases', 'cases']),
+      ...(classic ? place('analytics', framed('/dashboard/performance', 'Analytics')) : [])]],
+    ['Design', [...place('workbench', ['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing', 'design']),
+      ...place('testing', ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing', 'design']),
+      ...place('catalog', ['#catalog', 'Model catalog', 'catalog', null, 'design'])]],
+    ['Operations', [...place('admin', ['#admin', 'Administration', 'admin', null, 'administer']),
+      ...(classic ? place('settings', framed('/dashboard/settings', 'Settings')) : [])]],
   ];
   // an application's section named as one of OWF's (Work, Design, Operations) adds its pages there, after OWF's
   const own = [];
@@ -31,10 +38,11 @@ const nav = shell => {
   }
   return [...own, ...owf];
 };
-const more = shell => shell?.classic === false ? [] : [framed('/dashboard/catalog', 'Model catalog', 'design'),
-  framed('/dashboard/notifications', 'Notifications'), ['/?owf', "Today's Workbench"]];
-/** Where the shell opens: the application's home, else the Workbench for a designer, else their tasks. */
-const home = () => me.shell?.home ? `frame?${new URLSearchParams({ to: me.shell.home, title: me.shell.brand ?? '' })}`
+const more = shell => shell?.classic === false ? [] : [framed('/dashboard/notifications', 'Notifications'), ['/?owf', "Today's Workbench"]];
+/** Where the shell opens: the application's home (an address, framed, or a page of the shell's: #catalog), else the
+ * Workbench for a designer, else their tasks. */
+const home = () => me.shell?.home?.startsWith('#') ? me.shell.home.slice(1)
+  : me.shell?.home ? `frame?${new URLSearchParams({ to: me.shell.home, title: me.shell.brand ?? '' })}`
   : me.may?.design ? 'workbench' : `frame?${new URLSearchParams({ to: '/ui/tasks/', title: 'Tasks' })}`;
 
 const app = document.getElementById('app');
@@ -42,7 +50,8 @@ let me = { may: {} };
 
 export function route() {
   const [name, query] = (location.hash.slice(1) || 'workbench').split('?');
-  return { name: PAGES[name] ? name : 'workbench', params: Object.fromEntries(new URLSearchParams(query ?? '')) };
+  const fallback = me.shell?.places && !me.shell.places.includes('workbench') ? home().split('?')[0] : 'workbench';
+  return { name: PAGES[name] ? name : PAGES[fallback] ? fallback : 'workbench', params: Object.fromEntries(new URLSearchParams(query ?? '')) };
 }
 /** Goes to a page with its params (replacing them). */
 export function go(name, params = {}) {

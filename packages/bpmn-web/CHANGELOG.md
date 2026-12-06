@@ -13,6 +13,11 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **The Model catalog in the shell** (3.9, `ui/pages/catalog.js`, `GET /ui/data/catalog`, `/ui/data/catalog/diagram/<name>`): every
+  model, read only, by category; a search of the name, description, keywords and category; the categories and keywords as
+  filters; a model's diagram, description, keywords, test scenarios and files. Under Design for designers; ui-shell.json's
+  `home` may name a page of the shell's (`#catalog`), and `places` limits OWF's places in the menu (a catalog site:
+  `["catalog"]`). The framed classic catalog is no longer in the menu.
 - **The 3.9 shell, `/ui/`, and its Design Workbench's Lifecycle and Testing views** (`routes/ui.ts`, `ui/`; docs/design/ui-3.9.md): plain
   pages drawn from JSON (`GET /ui/data/me`, `/ui/data/workbench`, `POST /ui/data/workbench/run`; each page's sample file,
   `/ui/?fixture`). The Workbench: the artifacts as a tree; Lifecycle each artifact's steps from its check, its tests and its description (a matrix or a board); Testing every test under its artifact with its last result, run

@@ -15,6 +15,9 @@
  *                                   ui/tasks/fixtures/tasklist.json (?fixture)
  *   POST /ui/tasks/data/tasks/:id/complete | /assign, /ui/tasks/data/start   what is done there, as the person
  *   GET  /ui/tasks/data/diagrams/:process.svg   a process's diagram, as its guide shows it
+ *   GET  /ui/data/catalog           the models, read only: each one's name, category, keywords, description, test scenarios
+ *                                   and files (designers; on a site without sign-in, every visitor)
+ *   GET  /ui/data/catalog/diagram/:name   a model's diagram (SVG)
  *   GET  /ui/data/cases?status=&after=   the cases the person may see, newest first, a page at a time (the case itself:
  *                                   its page, /instanceDetails, framed)
  */
@@ -32,8 +35,11 @@ import { outboxCounts, listOutbox, retryOutbox, discardOutbox, SecureUser } from
 import { pageApi } from './api/pageClient.js';
 import { asField } from './api/tasks.js';
 import { caseTimeline } from './caseTimeline.js';
-import { notificationsOf } from '../index.js';
+import { bpmnToSvg } from './bpmnToSvg.js';
+import { notificationsOf, modelSummary, featureScenarios } from '../index.js';
 
+/** OWF's places in the shell's menu (ui-shell.json's `places` names some of them: only those are offered). */
+export const SHELL_PLACES = ['tasks', 'cases', 'analytics', 'workbench', 'testing', 'catalog', 'admin', 'settings'];
 const handler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const __dirname = import.meta.dirname;
 const DMN_FILE = /\.dmn(\.xml)?$/i;
@@ -100,8 +106,11 @@ export class Ui extends Common {
             // the person's session), and the case data fields that place a task in it (`from`: their values, joined by /)
             const scope = config.scope && path_(config.scope.source) && Array.isArray(config.scope.from) && config.scope.from.every((f: any) => typeof f === 'string')
                 ? { label: typeof config.scope.label === 'string' ? config.scope.label : 'Scope', source: path_(config.scope.source), from: config.scope.from } : null;
-            return { brand: typeof config.brand === 'string' ? config.brand : null, home: path_(config.home), account: path_(config.account), signOut: path_(config.signOut),
-                classic: config.classic !== false, sections, ...(scope ? { scope } : {}) };
+            // home: an address, or one of the shell's own pages (#catalog); places: only these of OWF's places in the menu
+            const home = typeof config.home === 'string' && /^#[a-z]+(\?.*)?$/.test(config.home) ? config.home : path_(config.home);
+            const places = Array.isArray(config.places) ? config.places.filter((p: any) => typeof p === 'string' && SHELL_PLACES.includes(p)) : null;
+            return { brand: typeof config.brand === 'string' ? config.brand : null, home, account: path_(config.account), signOut: path_(config.signOut),
+                classic: config.classic !== false, sections, ...(scope ? { scope } : {}), ...(places ? { places } : {}) };
         };
         router.get('/data/me', (req: any, res) => res.json({
             userName: req.user?.userName, groups: req.user?.userGroups ?? [], may: may(req), version: VERSION,
@@ -186,6 +195,43 @@ export class Ui extends Common {
             };
         };
 
+        /**
+         * The catalog (pages/catalog.js): every model of the folder, read only. Its name (the file's), its process's name and
+         * documentation, its owf:category and owf:keywords, its tests' scenarios (<name>.feature) and whether it has a drawn
+         * diagram (<name>.svg). Read again when a file changed.
+         */
+        const summaries = new Map<string, { at: number; entry: any }>();
+        const catalog = () => {
+            const dir = folder();
+            const files = FS.existsSync(dir) ? FS.readdirSync(dir) : [];
+            const has = new Set(files);
+            const mtime = (f: string) => { try { return FS.statSync(path.join(dir, f)).mtimeMs; } catch { return 0; } };
+            const models = files.filter(f => f.endsWith('.bpmn')).map(file => {
+                const name = file.slice(0, -'.bpmn'.length), feature = `${name}.feature`;
+                const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0);
+                const known = summaries.get(name);
+                if (known?.at === at) return known.entry;
+                const summary = modelSummary(FS.readFileSync(path.join(dir, file), 'utf8'));
+                const scenarios = has.has(feature) ? featureScenarios(FS.readFileSync(path.join(dir, feature), 'utf8')) : [];
+                const entry = { name, title: summary.processName || name, description: summary.description, category: summary.category,
+                    keywords: summary.keywords, scenarios, files: [file, ...(has.has(feature) ? [feature] : []), ...(has.has(`${name}.svg`) ? [`${name}.svg`] : [])] };
+                summaries.set(name, { at, entry });
+                return entry;
+            }).sort((a, b) => a.title.localeCompare(b.title));
+            return { models };
+        };
+        router.get('/data/catalog', designers, handler(async (req, res) => res.json(catalog())));
+        // a model's diagram, for the catalog page (its process's, as the model page draws it)
+        router.get('/data/catalog/diagram/:name', designers, handler(async (req: any, res) => {
+            const name = String(req.params.name);
+            if (!FS.existsSync(path.join(folder(), `${name}.bpmn`))) return res.status(404).send('');
+            // a model saved without its picture (copied into the folder): drawn from its source, as the model page does
+            let svg = null;
+            try { svg = await server.definitions.getSVG(name); } catch { /* none kept */ }
+            if (!svg) try { svg = await bpmnToSvg(await server.definitions.getSource(name)); } catch { /* not drawable */ }
+            if (!svg) return res.status(404).send('');
+            res.type('image/svg+xml').send(svg);
+        }));
         router.get('/data/workbench', designers, handler(async (req, res) => res.json(await workbench(req))));
 
         // run a node's tests (the root: all; a group: each of its artifacts'; an artifact: its own) or one test
