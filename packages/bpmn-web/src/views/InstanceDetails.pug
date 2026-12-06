@@ -210,11 +210,8 @@ block content
           button#startSimulation.btn.btn-default(type="button", disabled, aria-pressed="false", title="The run on the diagram one change at a time, as the editor's Test tab shows it")
             i.fa.fa-play(aria-hidden="true")
             | Simulate
-          //- the Playground (3.9): an expression on this case's data, on a copy
-          if accessDetails && !testCase
-            a.btn.btn-default(href=`/dashboard/playground?instance=${instance.id}`, title="Try an expression or a script on this case's data: nothing is changed")
-              i.fa.fa-flask(aria-hidden="true")
-              |  Playground
+          //- no Playground here (3.9, in every application): a case's page is for its people; the Playground is a designer's,
+          //- opened from Design (/dashboard/playground?instance=<id> still takes a case)
       #simulation
       .instance-diagram
         if svg
@@ -403,8 +400,6 @@ block content
                       a.btn.btn-primary.btn-xs(href=`/invokeItem${ref}`) #{label}
                       if label2
                         a.btn.btn-default.btn-xs(href=`/assign${ref}`) #{label2}
-                    if accessDetails && !testCase
-                      a.btn.btn-default.btn-xs(href=`/dashboard/playground?instance=${instance.id}&item=${item.id}`, title="Try an expression on this step's data: nothing is changed") Playground
                 td #{item.assignee}
                 td #{item.candidateUsers}
                 td #{item.candidateGroups}

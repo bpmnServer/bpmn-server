@@ -44,7 +44,7 @@ test('on data given: JavaScript, FEEL, a script\'s changes; a bad request says w
   assert.match(JSON.parse(notJson.text).error, /not JSON/);
 });
 
-test('on a case and its step: read as its page reads it; the case is not changed; its page links the Playground', async () => {
+test('on a case and its step: read as its page reads it; the case is not changed; its page has no Playground', async () => {
   const run = await web.bpmnServer.engine.start(MODEL, { days: 2 }, 'Requested', 'designer');
   const instance = await web.bpmnServer.dataStore.findInstance({ id: run.id }, 'full');
   const step = instance.items.find(i => i.status === 'wait');
@@ -68,7 +68,8 @@ test('on a case and its step: read as its page reads it; the case is not changed
   assert.equal((await staff.get('/dashboard/playground/cases?model=' + MODEL)).status, 403);
   const missing = await evaluate(designer, { expression: '1', instanceId: 'no-such-case' });
   assert.ok(missing.status >= 400, 'no such case');
-  assert.match((await designer.get(`/instanceDetails?id=${run.id}`)).text, new RegExp(`/dashboard/playground\\?instance=${run.id}`));
+  // a case's page has no Playground (3.9, every application): it is a designer's, opened from Design
+  assert.doesNotMatch((await designer.get(`/instanceDetails?id=${run.id}`)).text, /\/dashboard\/playground\?instance=/);
 });
 
 test("a case's record: its save points (each step's data), its outbox and its inbox; designers only", async () => {

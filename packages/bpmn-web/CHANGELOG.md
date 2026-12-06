@@ -9,6 +9,7 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Changed
+- **A case's page has no Playground** (3.9, every application): the Playground is a designer's, from Design (`/dashboard/playground?instance=<id>` still takes a case).
 - **Performance is called Analytics** (the menus, the page, the shell): how long work takes, by process. Its address
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
