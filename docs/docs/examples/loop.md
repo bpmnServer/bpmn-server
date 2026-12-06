@@ -123,7 +123,20 @@ In Addition, `item.itemKey` is populated with the key value to facilitate data s
 
 Parallel or sequential have the loop collection defined at start of the task.
 
-Standard Loop hower is different in that is executed multiple times until an explicit call to end the loop 
+A standard loop repeats its step while its loop condition holds (`bpmn:loopCondition`, tested after each round), at
+most `loopMaximum` times, or until a script calls `end()`. Its rounds work on the case's data, so the condition reads
+what a round set (3.9; before, the condition was not read and each round had data of its own):
+
+```xml
+<bpmn:scriptTask id="Retry" scriptFormat="JavaScript">
+  <bpmn:standardLoopCharacteristics loopMaximum="5">
+    <bpmn:loopCondition>${data.status != 'ok'}</bpmn:loopCondition>
+  </bpmn:standardLoopCharacteristics>
+  <bpmn:script>data.tries = (data.tries || 0) + 1; data.status = data.tries < 3 ? 'busy' : 'ok';</bpmn:script>
+</bpmn:scriptTask>
+```
+
+A loop with no condition is executed multiple times until an explicit call to end the loop
 
 ![alt text](standard%20loop%201.png)
 

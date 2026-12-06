@@ -239,12 +239,13 @@ features:
   - id: standard-loop
     area: modeling
     name: "Standard loop"
-    what: "A task repeated until its loop condition no longer holds."
+    what: "A task repeated while its loop condition holds (tested after each round), at most loopMaximum times, or until a script calls end(); its rounds work on the case's data, so the condition reads what a round set; the step after it once. Not supported: testBefore (the condition before the first round)."
     xml: ["bpmn:standardLoopCharacteristics"]
     status: partial
-    note: "In the code and the docs; not tested."
+    note: "testBefore is not read: the first round always runs."
     docs: [docs/docs/examples/loop.md]
-    code: [packages/bpmn-server/src/elements/behaviours/Loop.ts]
+    code: [packages/bpmn-server/src/elements/behaviours/Loop.ts, packages/bpmn-server/src/engine/Loop.ts]
+    tests: [packages/bpmn-server/test/standard-loop.test.mjs]
   - id: pools-lanes
     area: modeling
     name: "Pools, lanes and message flows"

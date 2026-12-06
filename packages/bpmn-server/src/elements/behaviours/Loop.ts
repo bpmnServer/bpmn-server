@@ -29,6 +29,16 @@ class LoopBehaviour extends Behaviour {
     isStandard() {
         return (this.node.def.loopCharacteristics['$type'] =='bpmn:StandardLoopCharacteristics');
     }
+    /** A standard loop's condition (bpmn:loopCondition): another round while it holds, tested after each round. */
+    get loopCondition(): { body: string; language?: string } | undefined {
+        const c = this.node.def.loopCharacteristics?.loopCondition;
+        return c?.body ? { body: c.body, language: c.language } : undefined;
+    }
+    /** A standard loop's most rounds (bpmn:loopMaximum): none, no limit. */
+    get loopMaximum(): number | undefined {
+        const max = Number(this.node.def.loopCharacteristics?.loopMaximum);
+        return Number.isFinite(max) && max > 0 ? max : undefined;
+    }
     /** The name each round's element takes in its data (camunda:elementVariable); none: rounds get nothing. */
     get elementVariable(): string | undefined {
         const lc = this.node.def.loopCharacteristics;
