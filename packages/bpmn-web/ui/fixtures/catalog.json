@@ -24,9 +24,14 @@
         "A hotel over the limit, receipt added, audited down",
         "The manager refuses"
       ],
+      "policies": [
+        "Line manager approval"
+      ],
       "files": [
         "Expense Claim.bpmn",
-        "Expense Claim.feature"
+        "Expense Claim.feature",
+        "policies/Line manager approval.rules",
+        "policies/Line manager approval.rules.feature"
       ]
     },
     {
@@ -51,6 +56,7 @@
         "Office starter, settles in",
         "Remote starter, HR follows up"
       ],
+      "policies": [],
       "files": [
         "New Starter Onboarding.bpmn",
         "New Starter Onboarding.feature"
@@ -67,6 +73,7 @@
         "Timer events"
       ],
       "scenarios": [],
+      "policies": [],
       "files": [
         "invoicing.bpmn",
         "invoicing.svg"

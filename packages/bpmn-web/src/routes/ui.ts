@@ -239,10 +239,12 @@ export class Ui extends Common {
             const dir = folder();
             const files = FS.existsSync(dir) ? FS.readdirSync(dir) : [];
             const has = new Set(files);
+            // a policy changed: the models are read again (their policies' files)
+            const policiesAt = (() => { try { return FS.readdirSync(path.join(dir, 'policies')).reduce((t, f) => t + mtime(path.join('policies', f)), 0); } catch { return 0; } })();
             const mtime = (f: string) => { try { return FS.statSync(path.join(dir, f)).mtimeMs; } catch { return 0; } };
             const models = files.filter(f => f.endsWith('.bpmn')).map(file => {
                 const name = file.slice(0, -'.bpmn'.length), feature = `${name}.feature`;
-                const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0);
+                const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0) + policiesAt;
                 const known = summaries.get(name);
                 if (known?.at === at) return known.entry;
                 const source = FS.readFileSync(path.join(dir, file), 'utf8');
@@ -250,9 +252,13 @@ export class Ui extends Common {
                 const scenarios = has.has(feature) ? featureScenarios(FS.readFileSync(path.join(dir, feature), 'utf8')) : [];
                 let features: string[] = [];
                 try { features = modelFeatures(source, MODEL_FEATURES).map((f: any) => f.name); } catch { /* not readable: none */ }
+                // the policies it attaches (owf:policy on its tasks or its process: policies/<Name>.rules), with their tests
+                const policies = [...new Set([...source.matchAll(/owf:policy="([^"]+)"/g)].flatMap(m => m[1].split(',').map(p => p.trim()).filter(Boolean)))]
+                    .filter(p => FS.existsSync(path.join(dir, 'policies', `${p}.rules`))).sort();
+                const policyFiles = policies.flatMap(p => [`policies/${p}.rules`, ...(FS.existsSync(path.join(dir, 'policies', `${p}.rules.feature`)) ? [`policies/${p}.rules.feature`] : [])]);
                 const entry = { name, title: summary.processName || name, description: summary.description, category: summary.category,
-                    keywords: summary.keywords, features, scenarios,
-                    files: [file, ...(has.has(feature) ? [feature] : []), ...(has.has(`${name}.svg`) ? [`${name}.svg`] : [])] };
+                    keywords: summary.keywords, features, scenarios, policies,
+                    files: [file, ...(has.has(feature) ? [feature] : []), ...(has.has(`${name}.svg`) ? [`${name}.svg`] : []), ...policyFiles] };
                 summaries.set(name, { at, entry });
                 return entry;
             }).sort((a, b) => a.title.localeCompare(b.title));
@@ -275,11 +281,14 @@ export class Ui extends Common {
             if (!svg) return res.status(404).send('');
             res.type('image/svg+xml').send(svg);
         }));
-        // one of a model's files (its .bpmn, .feature, .svg): to download, or for the try site to fetch
+        // one of a model's files (its .bpmn, .feature, .svg; a policy it attaches, policies/<Name>.rules and its tests): to
+        // download, or for the try site to fetch
         router.get('/data/catalog/file/:file', catalogReaders, handler(async (req: any, res) => {
-            const file = path.basename(String(req.params.file));
-            const full = path.join(folder(), file);
-            if (!/\.(bpmn|feature|svg)$/.test(file) || !FS.existsSync(full)) return res.status(404).json({ error: 'No such file' });
+            const m = /^(policies\/)?([^/\\]+)$/.exec(String(req.params.file));
+            const file = m?.[2] ?? '', sub = m?.[1] ? 'policies' : '';
+            const full = path.join(folder(), sub, file);
+            const kinds = sub ? /\.rules(\.feature)?$/ : /\.(bpmn|feature|svg)$/;
+            if (!m || file.startsWith('.') || !kinds.test(file) || !FS.existsSync(full)) return res.status(404).json({ error: 'No such file' });
             res.download(full, file);
         }));
         // a model as an OWF package (.zip: the model, what it needs, its tests and diagram), for Import on any OWF site
@@ -362,6 +371,9 @@ export class Ui extends Common {
             const web: any = await import('../index.js');
             const dir = FS.mkdtempSync(path.join(os.tmpdir(), 'owf-simulate-'));
             for (const f of FS.readdirSync(folder())) if (/\.(bpmn|dmn)$|\.dmn\.xml$/.test(f)) FS.copyFileSync(path.join(folder(), f), path.join(dir, f));
+            // its policies, as on a site (policies/, common.rules): the run decides as it would there
+            if (FS.existsSync(path.join(folder(), 'policies'))) FS.cpSync(path.join(folder(), 'policies'), path.join(dir, 'policies'), { recursive: true });
+            if (FS.existsSync(path.join(folder(), 'common.rules'))) FS.copyFileSync(path.join(folder(), 'common.rules'), path.join(dir, 'common.rules'));
             const store = new web.MemoryDocumentStore();
             const logger = () => new web.Logger({ toConsole: false });
             class Stubbed extends web.WebAppDelegate { async getServicesProvider() { return {}; } }

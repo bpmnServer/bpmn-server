@@ -14,7 +14,7 @@ export const title = 'Model catalog';
 let main = null, data = null, sim = null;
 
 const filtersOf = p => ({ q: p.q ?? '', category: p.category ?? '', keyword: p.keyword ?? '', feature: p.feature ?? '', model: p.model ?? '' });
-const words = m => `${m.title} ${m.name} ${m.description} ${m.category ?? ''} ${m.keywords.join(' ')} ${(m.features ?? []).join(' ')}`.toLowerCase();
+const words = m => `${m.title} ${m.name} ${m.description} ${m.category ?? ''} ${m.keywords.join(' ')} ${(m.features ?? []).join(' ')} ${(m.policies ?? []).join(' ')}`.toLowerCase();
 /** The models the filters keep: every word of the search somewhere in the model; the category; the keyword; the feature. */
 const shownOf = f => {
   const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -28,7 +28,7 @@ const file = name => `data/catalog/file/${encodeURIComponent(name)}`;
 export async function render(el, params) {
   main = el;
   if (!data) data = (await load('catalog')) ?? { models: [] };
-  data.models.forEach(m => { m.features ??= []; m.keywords ??= []; m.scenarios ??= []; });
+  data.models.forEach(m => { m.features ??= []; m.keywords ??= []; m.scenarios ??= []; m.policies ??= []; });
   draw(params);
 }
 
@@ -102,6 +102,7 @@ function detail(m, f) {
           ${fixtureMode ? '' : `<a class="btn primary" href="data/catalog/package/${encodeURIComponent(m.name)}" download title="An OWF package: the model, what it needs, its tests and diagram, for Import on any OWF site">Download</a>`}
           ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener" title="Open it on the try site, to run and change it">Try ↗</a>` : ''}</span></div>
       ${m.description ? `<p class="catalog-text">${esc(m.description)}</p>` : '<p class="muted">No description.</p>'}
+      ${m.policies.length ? `<div class="row chips-row catalog-policies"><span class="muted small" title="Who works on its tasks, by when, who is told, who may see and complete: its rules (policies/), with their tests">Policies</span>${m.policies.map(x => `<button class="chip policy" data-act="policy" data-id="${esc(x)}" title="The models that use ${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
       ${m.keywords.length ? `<div class="row chips-row">${m.keywords.map(k => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
       ${running ? runView(running) : `<div class="catalog-figure" id="catalog-figure">${fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : '<p class="muted">Drawing…</p>'}</div>`}
       <div class="catalog-tabs" role="tablist">${TABS.map(([t, label]) => `<button role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}" data-act="tab" data-id="${t}">${label}${t === 'scenarios' ? ` <span class="muted">${m.scenarios.length}</span>` : ''}</button>`).join('')}</div>
@@ -118,7 +119,7 @@ function scenarios(m) {
           ${fixtureMode ? '' : `<button class="btn small ${sim?.model === m.name && sim?.scenario === s ? 'on' : ''}" data-act="simulate" data-id="${esc(s)}" title="Run it in an engine of its own, nothing kept, and show the run as a case's page shows one: Simulate, each step's details">▶ Simulate</button>`}</li>`).join('')}</ol>`
           : '<p class="muted">No tests.</p>'}</section>
       <section><h3>Files</h3>
-        <ul class="catalog-files">${m.files.map(x => `<li><a href="${file(x)}" download>${esc(x)}</a> <span class="muted small">${x.endsWith('.bpmn') ? 'the model' : x.endsWith('.feature') ? 'its tests (Gherkin)' : 'its diagram'}</span></li>`).join('')}</ul></section>
+        <ul class="catalog-files">${m.files.map(x => `<li><a href="${file(x)}" download>${esc(x.replace(/^policies\//, ''))}</a> <span class="muted small">${x.endsWith('.bpmn') ? 'the model' : x.endsWith('.rules') ? 'a policy it attaches' : x.endsWith('.rules.feature') ? "the policy's tests" : x.endsWith('.feature') ? 'its tests (Gherkin)' : 'its diagram'}</span></li>`).join('')}</ul></section>
     </div>`;
 }
 
@@ -193,6 +194,7 @@ export function act(name, el) {
   else if (name === 'feature') set({ feature: f.feature === id ? '' : id, model: '' });
   else if (name === 'simulate') simulate(shownOf(f).find(m => m.name === f.model)?.name ?? shownOf(f)[0]?.name, id);
   else if (name === 'tab') set({ tab: id });
+  else if (name === 'policy') go('catalog', { q: id });
   else if (name === 'close-run') { sim = null; draw(); }
   else if (name === 'clear') go('catalog', {});
 }

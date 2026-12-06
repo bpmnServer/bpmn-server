@@ -173,7 +173,23 @@ test("the catalog: designers only; each model's name, category, keywords, descri
   const m = models.find(x => x.name === 'Catalogued');
   const { features, ...rest } = m;
   assert.deepEqual(rest, { name: 'Catalogued', title: 'A catalogued model', description: 'What it does.', category: 'Finance',
-    keywords: ['invoices', 'approval'], scenarios: ['It ends'], files: ['Catalogued.bpmn', 'Catalogued.feature'] });
+    keywords: ['invoices', 'approval'], scenarios: ['It ends'], policies: [], files: ['Catalogued.bpmn', 'Catalogued.feature'] });
+  // a model that attaches a policy (owf:policy): it, and its files with its tests
+  fs.mkdirSync(path.join(web.definitionsPath, 'policies'), { recursive: true });
+  fs.writeFileSync(path.join(web.definitionsPath, 'policies', 'Catalog check.rules'), 'Policy: Catalog check\n\nRule: Who\n  on <task created>\n  then <assign> to role \"HR\"\n');
+  fs.writeFileSync(path.join(web.definitionsPath, 'policies', 'Catalog check.rules.feature'), 'Feature: Catalog check\n');
+  fs.writeFileSync(path.join(web.definitionsPath, 'CatalogPolicy.bpmn'), `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="D2" targetNamespace="t">
+  <bpmn:process id="CatalogPolicy" isExecutable="true"><bpmn:startEvent id="S" /><bpmn:userTask id="T" owf:policy="Catalog check, Not there" /><bpmn:endEvent id="E" />
+    <bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="T" /><bpmn:sequenceFlow id="f2" sourceRef="T" targetRef="E" /></bpmn:process></bpmn:definitions>`);
+  const withPolicy = JSON.parse((await designer.get('/ui/data/catalog')).text).models.find(x => x.name === 'CatalogPolicy');
+  assert.deepEqual(withPolicy.policies, ['Catalog check'], 'the ones there');
+  assert.deepEqual(withPolicy.files, ['CatalogPolicy.bpmn', 'policies/Catalog check.rules', 'policies/Catalog check.rules.feature']);
+  const rules = await designer.get('/ui/data/catalog/file/' + encodeURIComponent('policies/Catalog check.rules'));
+  assert.equal(rules.status, 200);
+  assert.match(rules.text, /Policy: Catalog check/);
+  assert.equal((await designer.get('/ui/data/catalog/file/' + encodeURIComponent('policies/../Catalogued.bpmn'))).status, 404);
+  assert.equal((await designer.get('/ui/data/catalog/file/' + encodeURIComponent('policies/x.bpmn'))).status, 404);
   assert.ok(Array.isArray(features) && features.length > 0, 'the BPMN features it uses');
   assert.ok(models.every(x => Array.isArray(x.keywords) && x.title), 'every model, keywords or none');
   // its diagram, drawn from its layout (a model with none has no diagram)
