@@ -287,10 +287,15 @@ const TYPE_MS = 420;
 const FIELD_GAP = 160;
 
 /** Whether the stage is on (remembered in this browser). On unless it was turned off. */
+let stageHere = null;
+/** The close-up on for this page only, whatever this browser remembers (a run opened to be played: the catalog's). */
+export function stageOnHere(on) { stageHere = !!on; }
 export function stageOn() {
+    if (stageHere !== null) return stageHere;
     try { return localStorage.getItem(KEY) !== '0'; } catch { return true; }
 }
 export function setStageOn(on) {
+    if (stageHere !== null) { stageHere = !!on; return; }
     try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* this page only */ }
 }
 

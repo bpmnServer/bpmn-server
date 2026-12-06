@@ -23,10 +23,15 @@ export function withoutRunMarks(svg) {
 }
 
 /** Whether Show details is on (remembered in this browser). */
+/** Show details for this page only, whatever this browser remembers (a run opened to be played: the catalog's). */
+let detailsHere = null;
+export function showDetailsHere(on) { detailsHere = !!on; }
 export function showDetails() {
+    if (detailsHere !== null) return detailsHere;
     try { return localStorage.getItem(DETAILS_KEY) === '1'; } catch { return false; }
 }
 function setShowDetails(on) {
+    if (detailsHere !== null) { detailsHere = !!on; return; }
     try { localStorage.setItem(DETAILS_KEY, on ? '1' : '0'); } catch { /* this page only */ }
 }
 

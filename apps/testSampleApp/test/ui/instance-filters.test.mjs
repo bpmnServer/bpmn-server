@@ -145,6 +145,21 @@ test('the diagram numbers its elements by their items\' seq, as the items table;
     await close();
 });
 
+test('opened to be played (?simulate, the catalog\'s): it plays by itself, its details and close-ups on, for that page alone', async () => {
+    const { page, errors, close } = await openInstance();
+    await page.evaluate(() => { localStorage.setItem('bpmn-web.simulate.details', '0'); });
+    await page.goto(`${web.base}/instanceDetails?id=${instanceId}&simulate`);
+    const panel = page.locator('#simulation .test-sim-panel');
+    await panel.waitFor({ state: 'visible' });
+    assert.equal(await panel.locator('.test-sim-details-on').isChecked(), true, 'details on');
+    assert.equal(await panel.locator('.test-sim-stage-on').isChecked(), true, 'close-ups on');
+    await page.waitForFunction(() => /^[2-9]\d* of \d+: /.test(document.querySelector('#simulation .test-sim-text')?.textContent || ''), null, { timeout: 20000 });
+    assert.equal(await panel.locator('.test-sim-details').isVisible(), true, 'the details shown as it plays');
+    assert.equal(await page.evaluate(() => localStorage.getItem('bpmn-web.simulate.details')), '0', 'what this browser remembers is unchanged');
+    assert.deepEqual(errors, []);
+    await close();
+});
+
 test('Simulate moves: a flow taken draws itself and a token travels it, a started element glows; Back moves nothing; less motion, none', async () => {
     // a model drawn with its flows (Invoice), past its first task
     fs.copyFileSync(path.join(FIXTURES, 'Invoice.bpmn'), path.join(web.definitionsPath, 'Invoice.bpmn'));

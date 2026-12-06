@@ -20,7 +20,9 @@ and here
   editor's dock: Scenarios (each to Simulate, and the files), Report (the editor's report, `/ui/data/catalog/report/<name>`),
   History (the commits that changed the model or its tests, when the models folder is a git repository, linked on GitHub:
   `/ui/data/catalog/history/<name>`). The BPMN features it uses, at the bottom. A model's policies (`owf:policy`: `policies/<Name>.rules`)
-  are listed, a filter by name, their files and tests among its files; Simulate runs with them. A site with only the new pages
+  are listed, a filter by name, their files and tests among its files; Simulate runs with them. A run opened to be played
+  (`?simulate`) plays by itself with Show details and Show close-up on, the step being played kept in view, for that page
+  alone (what the browser remembers for other pages is unchanged). A site with only the new pages
   (`ui-shell.json` `classic: false`) opens its root on the shell (`/ui/`; `/?owf` for today's first page).
 - **The Model catalog: Simulate, Download, Try, a filter by feature; guests** (3.9). Simulate runs a scenario in an engine
   of its own (in memory, its services stubbed by the scenario, nothing kept, one at a time) and plays its path on the

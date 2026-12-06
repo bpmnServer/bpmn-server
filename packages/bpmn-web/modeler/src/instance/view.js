@@ -4,9 +4,9 @@
 import { BpmnModdle } from 'bpmn-moddle';
 import { moddleExtensions } from '../moddle.js';
 import './instance.css';
-import { Stage, modelFacts } from '../simulation/stage.js';
+import { Stage, modelFacts, stageOnHere } from '../simulation/stage.js';
 import { drawTimeline } from './timeline.js';
-import { Simulation, simulationFrames, simulationPanel, updateSimulationPanel, SIMULATION_MARKERS, animateChange, popBadge } from '../simulation/simulation.js';
+import { showDetailsHere, Simulation, simulationFrames, simulationPanel, updateSimulationPanel, SIMULATION_MARKERS, animateChange, popBadge } from '../simulation/simulation.js';
 
 const json = id => {
     try { return JSON.parse(document.getElementById(id)?.textContent || 'null'); } catch { return null; }
@@ -28,6 +28,10 @@ async function readModel(xml) {
     } catch { /* a model that does not read: no flows, its elements alone */ }
     return { flows, facts };
 }
+
+// opened to be played (the catalog's Simulate: ?simulate): its details and close-ups on, for this page alone
+const playing = new URLSearchParams(location.search).has('simulate');
+if (playing) { showDetailsHere(true); stageOnHere(true); }
 
 async function setUp() {
     const button = document.getElementById('startSimulation');
@@ -56,6 +60,8 @@ async function setUp() {
         element.classList.remove(...SIMULATION_MARKERS);
         element.classList.add(frame.marker);
         if (moving) animateChange(element, frame);
+        // played for the reader (?simulate): the step in view, as the editor brings it on its canvas
+        if (moving && playing) element.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
         // its own number, as the items table and the Rationale give it
         if (frame.number !== undefined && frame.item.seq != null) {
             const badge = document.getElementById('seq_' + frame.item.seq);
@@ -99,7 +105,7 @@ async function setUp() {
     button.addEventListener('click', () => sim ? stop() : start());
     button.disabled = false;
     // opened to play it (the catalog's Simulate: ?simulate): started, then played
-    if (new URLSearchParams(location.search).has('simulate')) { start(); sim?.toggle(); }
+    if (playing) { start(); sim?.toggle(); }
 }
 
 /**
