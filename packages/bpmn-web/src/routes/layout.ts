@@ -19,15 +19,27 @@ export async function layoutModel(source: string): Promise<string> {
     const moddle = new BpmnModdle();
     const { rootElement } = await moddle.fromXML(source);
     const containers = [...(rootElement.rootElements ?? []).filter(e => e.$type === 'bpmn:Process')];
-    // a sub-process holds flows of its own
+    // a sub-process holds flows of its own (a transaction and an ad-hoc sub-process are sub-processes)
+    const SUB = new Set(['bpmn:SubProcess', 'bpmn:Transaction', 'bpmn:AdHocSubProcess']);
     for (let i = 0; i < containers.length; i++)
-        containers.push(...(containers[i].flowElements ?? []).filter(e => e.$type === 'bpmn:SubProcess'));
+        containers.push(...(containers[i].flowElements ?? []).filter(e => SUB.has(e.$type)));
     for (const container of containers)
         for (const flow of (container.flowElements ?? []).filter(e => e.$type === 'bpmn:SequenceFlow')) {
             if (flow.sourceRef && !(flow.sourceRef.outgoing ??= []).includes(flow)) flow.sourceRef.outgoing.push(flow);
             if (flow.targetRef && !(flow.targetRef.incoming ??= []).includes(flow)) flow.targetRef.incoming.push(flow);
         }
-    const { xml } = await moddle.toXML(rootElement);
+    let { xml } = await moddle.toXML(rootElement);
+    // its sub-processes drawn open, their steps inside them: bpmn-auto-layout lays out a sub-process's own steps inside it
+    // only when the diagram it is given says it is expanded; else they were drawn over the process's, at the same places
+    const subs = containers.filter(c => SUB.has(c.$type));
+    const processId = containers[0]?.id;
+    if (subs.length && processId && !/<([\w-]+:)?BPMNDiagram[\s>]/.test(xml)) {
+        const end = xml.lastIndexOf('</');
+        const stub = `<bpmndi:BPMNDiagram xmlns:bpmndi="${NAMESPACES.bpmndi}" xmlns:dc="${NAMESPACES.dc}" id="Layout_hint"><bpmndi:BPMNPlane id="Layout_hint_plane" bpmnElement="${processId}">`
+            + subs.map(s => `<bpmndi:BPMNShape id="${s.id}_hint" bpmnElement="${s.id}" isExpanded="true"><dc:Bounds x="0" y="0" width="100" height="80" /></bpmndi:BPMNShape>`).join('')
+            + '</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>';
+        xml = xml.slice(0, end) + stub + xml.slice(end);
+    }
     const laidOut = await layoutProcess(xml);
 
     // the diagram alone, added to the model as written; a process in lanes, drawn in them, in its pool

@@ -162,6 +162,27 @@ test("saved without a diagram, a process in lanes is drawn in them: its pool, ea
   await v3('DELETE', '/models/v3-lanes', designer);
 });
 
+test("saved without a diagram, a model's sub-processes (a transaction, an ad-hoc one) are drawn open, their steps inside", async () => {
+  const { layoutModel } = await import('../../../../packages/bpmn-web/dist/routes/layout.js');
+  const source = await layoutModel(`<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="t">
+  <bpmn:process id="Nested" isExecutable="true">
+    <bpmn:startEvent id="s" /><bpmn:userTask id="before" /><bpmn:endEvent id="e" />
+    <bpmn:transaction id="book"><bpmn:startEvent id="bs" /><bpmn:userTask id="flight" /><bpmn:userTask id="hotel" /><bpmn:endEvent id="be" />
+      <bpmn:sequenceFlow id="b1" sourceRef="bs" targetRef="flight" /><bpmn:sequenceFlow id="b2" sourceRef="flight" targetRef="hotel" /><bpmn:sequenceFlow id="b3" sourceRef="hotel" targetRef="be" /></bpmn:transaction>
+    <bpmn:adHocSubProcess id="look"><bpmn:userTask id="one" /><bpmn:userTask id="two" /></bpmn:adHocSubProcess>
+    <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="before" /><bpmn:sequenceFlow id="f2" sourceRef="before" targetRef="book" />
+    <bpmn:sequenceFlow id="f3" sourceRef="book" targetRef="look" /><bpmn:sequenceFlow id="f4" sourceRef="look" targetRef="e" />
+  </bpmn:process></bpmn:definitions>`);
+  const box = id => { const m = new RegExp(`bpmnElement="${id}"[^>]*>\\s*<dc:Bounds x="(-?\\d+)" y="(-?\\d+)" width="(\\d+)" height="(\\d+)"`).exec(source); assert.ok(m, id); return m.slice(1).map(Number); };
+  const inside = (id, host) => { const [x, y, w, h] = box(id), [hx, hy, hw, hh] = box(host); return x >= hx && y >= hy && x + w <= hx + hw && y + h <= hy + hh; };
+  for (const id of ['bs', 'flight', 'hotel', 'be']) assert.ok(inside(id, 'book'), `${id} inside the transaction`);
+  for (const id of ['one', 'two']) assert.ok(inside(id, 'look'), `${id} inside the ad-hoc sub-process`);
+  for (const id of ['s', 'before', 'e']) assert.ok(!inside(id, 'book') && !inside(id, 'look'), `${id} outside them`);
+  assert.match(source, /bpmnElement="book" isExpanded="true"/);
+  assert.doesNotMatch(source, /Layout_hint/, 'the hint is not kept');
+});
+
 test("the check is the editor's Problems: bpmn-server's and the editor's modeling rules (bpmnlint), with the team's changes", async () => {
   // a task two flows lead into, without a gateway: the editor's bpmnlint/fake-join
   const check = (await v3('POST', '/models/v3-lanes/verify', designer, { source: LANES })).body;

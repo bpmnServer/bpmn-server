@@ -70,6 +70,9 @@ and here
   the policies' marks in time order under its day, who had it and how long it waited and was worked on, a click saying
   its step, following the page's filter; the browser keeps the choice.
 ### Fixed
+- **A model laid out with sub-processes draws them open, their steps inside** (3.9, `layoutModel`: a model saved
+  without a diagram, through API v3 or the editor): a sub-process, a transaction or an ad-hoc sub-process. Their steps
+  were drawn over the process's own, at the same places.
 - **The Task List's Project tab on a server** (`ui/tasks/tasklist.js`): with the application's tree of scopes (ui-shell.json's
   `scope`, HRDemo's projects and their parts) the tab, the Project dropdown and a task's breadcrumb failed: they read the
   Project Work prototype's store, which a server has not. They read the application's tree; a part's breadcrumb is top
