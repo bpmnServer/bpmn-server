@@ -119,6 +119,10 @@ and here
 - `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
 
 ### Fixed
+- **A case ends when a signal another branch threw ends its last branch** (3.9): a signal thrown on one branch, caught by
+  a boundary event on another's waiting task, interrupts it and that branch goes to its end; when it was the last, the
+  case stayed `running` with every token ended (the invoke checked for its end before that branch settled). Checked again
+  before saving, as a start already did. Found writing the catalog's Product Recall.
 - **An error a called case does not catch is passed to its caller** (engine-semantics review 2026-12-06, round 3, R7): its
   call activity raises it, and an error boundary on the call takes it, whether the called case fails at once or later.
   It ended, and the caller went on as if it had succeeded (its error handler cancelled). New: `engine.raiseError(itemQuery,
