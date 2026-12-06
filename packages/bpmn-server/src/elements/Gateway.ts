@@ -224,7 +224,10 @@ class Gateway extends Node {
     async start(item: Item): Promise<NODE_ACTION> {
 
         item.token.log('Gateway(' + item.element.name+'|'+item.element.id + ').start: node.type=' + item.node.type);
-        if (this.inbounds.length > 1) { // converging .....
+        // an event-based gateway never joins: its flows in merge, each arrival waits for its events at once (a loop back
+        // into it, after a reminder, a complaint). Joined as a converging gateway, a branch's arrival went on as its parent
+        // token, from the item before it, and the event that came first no longer cancelled the others.
+        if (this.inbounds.length > 1 && this.type !== BPMN_TYPE.EventBasedGateway) { // converging .....
             item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: Starting a converging gateway this.inbounds.length=' + this.inbounds.length);
             // Branches arriving together: the one that joined them has ended this one; it does not join again
             if (item.token.status == TOKEN_STATUS.end || item.token.status == TOKEN_STATUS.terminated) {

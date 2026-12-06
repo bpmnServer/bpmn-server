@@ -1,4 +1,4 @@
-// @features: signal-events
+// @features: messages-signals
 // A signal one branch throws, caught by a boundary event on another branch's waiting task: that branch is interrupted
 // and goes on to its end. When it is the last to end, the case ends. Found writing the catalog's Product Recall (Quality
 // announces a recall while the warehouse ships, 2026-12-06): every token ended and the case stayed "running", as the end
