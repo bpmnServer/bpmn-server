@@ -22,6 +22,7 @@
  *   GET  /ui/data/catalog/run/:id   that run, as a case's page shows one (Simulate, a step's details), read-only
  *   GET  /ui/data/catalog/report/:name    a model's report (the editor's Report tab's)
  *   GET  /ui/data/catalog/history/:name   the commits that changed a model or its tests (the models folder's git)
+ *   GET  /ui/data/catalog/take/:name?part=download|install|contribute   taking a model: its package, installing OWF, the catalog's PR
  *   GET  /ui/data/cases?status=&after=   the cases the person may see, newest first, a page at a time (the case itself:
  *                                   its page, /instanceDetails, framed)
  */
@@ -142,7 +143,9 @@ export class Ui extends Common {
             const home = typeof config.home === 'string' && /^#[a-z]+(\?.*)?$/.test(config.home) ? config.home : path_(config.home);
             const places = Array.isArray(config.places) && !mayHere.administer ? config.places.filter((p: any) => typeof p === 'string' && SHELL_PLACES.includes(p)) : null;
             return { brand: typeof config.brand === 'string' ? config.brand : null, home, account: path_(config.account), signOut: path_(config.signOut),
-                classic: config.classic !== false, sections, ...(scope ? { scope } : {}), ...(places ? { places } : {}) };
+                classic: config.classic !== false,
+                // menu: false (a catalog site): a guest has no menu; one signs in at /login, typed
+                menu: config.menu !== false, sections, ...(scope ? { scope } : {}), ...(places ? { places } : {}) };
         };
         router.get('/data/me', (req: any, res) => res.json({
             userName: req.user?.userName, guest: req.user?.guest === true, groups: req.user?.userGroups ?? [], may: may(req), version: VERSION,
@@ -340,6 +343,23 @@ export class Ui extends Common {
             const file = modelFile(String(req.params.name));
             if (!file) return res.status(404).send('No such model');
             res.render('catalogReport', { title: file.slice(0, -5), modelJson: JSON.stringify(FS.readFileSync(path.join(folder(), file), 'utf8')).replace(/</g, '\\u003c') });
+        }));
+        /**
+         * Taking a model (views/takeModel.pug): download it for an install you have (its package) or a new one, install
+         * OWF to run it (@omniworkflow/owf), or contribute it to the catalog (a pull request on CATALOG_REPO_URL, by
+         * GitHub's upload page: GitHub makes the contributor's copy and the pull request). ?part= one of them.
+         */
+        router.get('/data/catalog/take/:name', catalogReaders, handler(async (req: any, res) => {
+            const entry = catalog().models.find((m: any) => m.name === path.basename(String(req.params.name)));
+            if (!entry) return res.status(404).send('No such model');
+            const part = ['download', 'install', 'contribute'].includes(String(req.query.part)) ? String(req.query.part) : null;
+            const repo = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(process.env.CATALOG_REPO_URL ?? '')
+                ? process.env.CATALOG_REPO_URL : 'https://github.com/omniWorkflow/catalog';
+            res.render('takeModel', { title: entry.title, name: entry.name, files: entry.files.filter((f: string) => !f.endsWith('.svg')), part, repo,
+                // the catalog's Contribute: a model of the reader's own, not this one (already in it)
+                yours: req.query.yours != null,
+                // a change to it: opened on the try site (TRY_URL), where there is one
+                tryUrl: /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null });
         }));
         /**
          * A model's history, for the catalog's History tab: the commits that changed its files (the model, its tests), newest

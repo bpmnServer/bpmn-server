@@ -14,6 +14,13 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **Taking a model** (3.9, `/ui/data/catalog/take/<name>`, views/takeModel.pug): Download (its package for an install
+  you have, or a new install), Install (`npx @omniworkflow/owf init`, the older `npx bpmn-server init` too; where its
+  files go; how to run it), Contribute (a new model, or a change to this one: a pull request by GitHub's upload page on
+  `CATALOG_REPO_URL`, default github.com/omniWorkflow/catalog). The catalog's Download, Install and Contribute open it; a
+  try site's model editor (`CATALOG_SITE_URL`) has Install and Add to catalog. `ui-shell.json` `"menu": false`: a guest
+  has no menu (one signs in at `/login`, typed). The shell and the catalog fit a phone: one column, the chips a row to
+  swipe.
 - **The Model catalog: one Simulate, and the editor's tabs** (3.9). A scenario's run is shown as a case's page shows one
   (`/ui/data/catalog/run/<id>`, kept in memory a while, never in the database): the same Simulate with its popups, a step's
   details on a click, its items and logs, read-only; the catalog's own path player is gone. Under the diagram, as the model

@@ -28,6 +28,9 @@ html(lang="en")
         nav.modeler-actions
           a(href=`/execute/${processName}` target="execute") Run
           button#js-download(type="button" title="Download this model as a .bpmn file") Download
+          if typeof takeLinks !== 'undefined' && takeLinks
+            a(href=`/ui/data/catalog/take/${encodeURIComponent(processName)}?part=install` target="_blank" rel="noopener" title="Install OWF on your machine and run this model") Install
+            a(href=`/ui/data/catalog/take/${encodeURIComponent(processName)}?part=contribute` target="_blank" rel="noopener" title="Add this model to the catalog: a pull request on its repository") Add to catalog
           button#js-save-run(type="button" disabled=(typeof environment !== 'undefined' && environment && environment.readOnly)) Save &amp; Run
           button#js-save.primary(type="button" title=(typeof environment !== 'undefined' && environment && environment.readOnly) ? 'This server is read-only' : 'Ctrl+S' disabled=(typeof environment !== 'undefined' && environment && environment.readOnly)) Save
         +editorUser

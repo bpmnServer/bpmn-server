@@ -162,3 +162,35 @@ iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); bo
 .catalog-history { width: 100%; border-collapse: collapse; font-size: 13px; }
 .catalog-history th, .catalog-history td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .catalog-history .nowrap { white-space: nowrap; }
+/* the model taken (pages/catalog.js): Download, Install, Contribute, as the server's page says (views/takeModel.pug) */
+.catalog-take { margin: 10px 0 14px; }
+.catalog-take > .row { justify-content: space-between; margin-bottom: 4px; }
+.catalog-actions .btn.on { outline: 2px solid var(--blue); }
+/* a shell without its menu (ui-shell.json menu: false, a guest: the catalog site) */
+.shell.no-menu { grid-template-columns: minmax(0, 1fr); }
+/* small screens: the menu above the page, not beside it; the catalog's list above the model, in one column */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .nav { position: static; height: auto; }
+  .head { flex-wrap: wrap; padding: 12px 14px 8px; }
+  .body { padding: 12px 12px; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .catalog-split { grid-template-columns: minmax(0, 1fr); }
+  .catalog-list { position: static; max-height: 42vh; }
+  .catalog-title { flex-wrap: wrap; }
+  .catalog-title .catalog-actions { margin-left: 0; flex-wrap: wrap; width: 100%; }
+  .catalog .catalog-filters .row:first-child { flex-wrap: wrap; }
+  .catalog .catalog-filters .chips-row { flex-wrap: nowrap; overflow-x: auto; }
+  .catalog .chips-row > * { flex: none; white-space: nowrap; }
+  .catalog .catalog-filters label.feature, .catalog .catalog-filters label.grow { flex: 1 1 100%; }
+  .catalog .chips-row { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .catalog-tabs { overflow-x: auto; }
+  .catalog-figure { padding: 6px; }
+  .catalog-history { font-size: 12px; }
+  .catalog-history td:nth-child(2), .catalog-history th:nth-child(2) { display: none; }
+}
+@media (max-width: 520px) {
+  .head h1 { font-size: 17px; } .head .q { font-size: 12px; }
+  .catalog-title h2 { font-size: 17px; }
+  .btn { padding: 6px 10px; }
+}

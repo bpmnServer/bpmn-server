@@ -149,6 +149,10 @@ test("a site that is only a catalog (ui-shell.json): its home a page of the shel
     const me = JSON.parse((await designer.get('/ui/data/me')).text);
     assert.equal(me.shell.home, '#catalog');
     assert.deepEqual(me.shell.places, ['catalog'], 'only OWF\'s places, by name');
+    assert.equal(me.shell.menu, true, 'a menu unless it says not');
+    fs.writeFileSync(file, JSON.stringify({ home: '#catalog', classic: false, places: ['catalog'], menu: false }));
+    assert.equal(JSON.parse((await designer.get('/ui/data/me')).text).shell.menu, false, 'menu: false (a guest then has none)');
+    fs.writeFileSync(file, JSON.stringify({ brand: 'Catalog', home: '#catalog', classic: false, places: ['catalog', 'nowhere'] }));
     // only the new pages: the site's root is the shell (?owf: today's first page still)
     const root = await designer.get('/');
     assert.equal(root.status, 302);
@@ -258,6 +262,22 @@ test("the catalog's files, a model as an OWF package, and Simulate: one scenario
   assert.match(report.text, /data-report-source="model-report"/);
   assert.match(report.text, /A catalogued model/);
   assert.equal((await designer.get('/ui/data/catalog/report/Nothing')).status, 404);
+  // taking a model: its package for an install you have, installing OWF (@omniworkflow/owf), or contributing (the
+  // catalog's GitHub upload page); one part, or all
+  const take = await designer.get('/ui/data/catalog/take/Catalogued');
+  assert.equal(take.status, 200);
+  assert.match(take.text, /data\/catalog\/package\/Catalogued/);
+  assert.match(take.text, /npx @omniworkflow\/owf init my-workflows/);
+  assert.match(take.text, /npx bpmn-server init my-workflows/, 'the older name works too');
+  assert.match(take.text, /github\.com\/omniWorkflow\/catalog\/upload\/main\/models/);
+  const install = (await designer.get('/ui/data/catalog/take/Catalogued?part=install')).text;
+  assert.match(install, /my-workflows\/processes\/Catalogued\.bpmn/);
+  assert.doesNotMatch(install, /upload\/main\/models/, 'Install alone');
+  const contribute = (await designer.get('/ui/data/catalog/take/Catalogued?part=contribute&yours')).text;
+  assert.match(contribute, /A new model/);
+  assert.match(contribute, /A change to A catalogued model/, 'or a change to this one');
+  assert.match(contribute, /edit\/main\/models\/Catalogued\.feature/, 'its tests changed on GitHub itself');
+  assert.equal((await designer.get('/ui/data/catalog/take/Nothing')).status, 404);
   const history = await designer.get('/ui/data/catalog/history/Catalogued');
   assert.equal(history.status, 200);
   assert.ok(Array.isArray(JSON.parse(history.text).commits));
@@ -284,6 +304,13 @@ test("Try: a site that names a catalog (CATALOG_SITE_URL) takes a model from it 
     const res = await designer.get('/model/from-catalog?name=Catalogued2');
     assert.equal(res.status, 302, why(res));
     assert.match(res.location, /\/model\/edit\/Catalogued2$/);
+    // the try site's model editor: Install and Add to catalog (the take page's parts); none without a catalog named
+    const editor = (await designer.get('/model/edit/Catalogued')).text;
+    assert.match(editor, /href="\/ui\/data\/catalog\/take\/Catalogued\?part=contribute"[^>]*>Add to catalog</);
+    assert.match(editor, /href="\/ui\/data\/catalog\/take\/Catalogued\?part=install"/);
+    delete process.env.CATALOG_SITE_URL;
+    assert.doesNotMatch((await designer.get('/model/edit/Catalogued')).text, />Add to catalog</);
+    process.env.CATALOG_SITE_URL = web.client().base;
     assert.equal((await designer.get('/model/from-catalog?name=..%2Fx')).status, 400);
     assert.equal((await designer.get('/model/from-catalog?name=NotThere')).status, 404);
   }

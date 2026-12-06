@@ -1,0 +1,113 @@
+extends layout
+
+//- Taking a model (routes/ui.ts, /ui/data/catalog/take/:name): download it into an install you have, install OWF to run
+//- it, or contribute it to the catalog (a pull request on the catalog's repository). One part (?part=download, install,
+//- contribute) or all. The catalog site's buttons open it; a try site's model editor too (Install, Add to catalog).
+block content
+  style.
+    .take { max-width: 860px; margin: 0 auto; padding: 18px 22px 30px; font-size: 14px; line-height: 1.55; }
+    .take h2 { font-size: 18px; margin: 22px 0 8px; }
+    .take h2:first-child { margin-top: 0; }
+    .take h3 { font-size: 15px; margin: 16px 0 6px; }
+    .take pre { background: #f5f7f9; border: 1px solid #e1e6eb; border-radius: 6px; padding: 8px 12px; margin: 6px 0 10px; overflow: auto; }
+    .take code { font-size: 13px; }
+    .take .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
+    .take .choice > div { border: 1px solid #e1e6eb; border-radius: 8px; padding: 12px 14px; }
+    .take .muted { color: #607080; }
+    .take ol { padding-left: 22px; }
+    .take ol li { margin: 4px 0; }
+    .take .files a { margin-right: 12px; }
+    @media (max-width: 700px) { .take { padding: 12px; } .take .choice { grid-template-columns: 1fr; } }
+  - const show = p => !part || part === p
+  - const file = f => `/ui/data/catalog/file/${encodeURIComponent(f)}`
+  - const pkg = `/ui/data/catalog/package/${encodeURIComponent(name)}`
+  main.take
+    if show('download')
+      h2 Download #{title}
+      .choice
+        div
+          h3 For an OWF install you have
+          p Its package: the model, its tests, its policies and what it needs, in one file.
+          p: a.btn.btn-primary(href=pkg download) Download #{name}.owf.zip
+          p On your site: #[b Processes → Import] (#[code /model/import]), choose the file, and import it. The models'
+            |  Test tab runs its scenarios.
+        div
+          h3 For a new install
+          p No OWF yet: install it first (two commands), then put the model in.
+          if part === 'download'
+            p: a.btn.btn-default(href=`?part=install`) How to install
+          else
+            p.muted See Install below.
+      p.files.muted
+        | Or its files one by one:
+        each f in files
+          |  #[a(href=file(f) download) #{f.replace(/^policies\//, '')}]
+
+    if show('install')
+      h2 Install OWF and run #{title}
+      h3 1. Install
+      p Node.js 20 or later, then:
+      pre: code npx @omniworkflow/owf init my-workflows
+      p.muted It asks where to keep the data: SQLite needs nothing more installed. The older name works too:
+        |  #[code npx bpmn-server init my-workflows].
+      h3 2. Put the model in
+      p Copy its files into the application's #[code processes] folder (a policy into #[code processes/policies]):
+      pre: code
+        each f in files
+          | my-workflows/processes/#{f}
+          | #{'\n'}
+      p.files
+        each f in files
+          a(href=file(f) download) #{f.replace(/^policies\//, '')}
+      p.muted Or, once it runs, import its package: #[b Processes → Import], with #[a(href=pkg download) #{name}.owf.zip].
+      h3 3. Run
+      pre: code cd my-workflows#{'\n'}npm start
+      p Open #[code http://localhost:3000]. The first start prints the administrator's password. #{title} is under
+        |  #[b Processes]: its diagram, its Test tab (its scenarios), and #[b Run] to start a case.
+
+    if show('contribute')
+      h2 Contribute to the catalog
+      p The catalog is a repository on GitHub:
+        |  #[a(href=repo target="_blank" rel="noopener") #{repo.replace('https://', '')}]. A new model, or a change to one,
+        |  comes in by a pull request, reviewed before it is published. GitHub makes your copy of the repository and the
+        |  pull request for you: no tools to install.
+      h3 A new model
+      ol
+        if yours
+          li Make it and its tests: on the try site, or in your own install (#[b Install] says how). Its files are the
+            |  #[code .bpmn] and the #[code .feature] in #[code processes/]; on the try site, the model editor's
+            |  #[b Add to catalog] gives them.
+        else
+          li Download its files:
+            span.files
+              each f in files
+                |  #[a(href=file(f) download) #{f.replace(/^policies\//, '')}]
+        li Open #[a(href=`${repo}/upload/main/models` target="_blank" rel="noopener") the catalog's upload page] (sign in to
+          |  GitHub) and drop the #[code .bpmn] and #[code .feature] files there; a policy of its own goes on
+          |  #[a(href=`${repo}/upload/main/models/policies` target="_blank" rel="noopener") the policies' page].
+        li Say what the model does, and choose #[b Propose changes]: the pull request is opened.
+      h3 A change to #{title}
+      ol
+        if tryUrl
+          li #[a(href=`${tryUrl}/model/from-catalog?name=${encodeURIComponent(name)}` target="_blank" rel="noopener") Open it on the try site]
+            |  (or put its files in your own install), change it, and run its tests: the Test tab's #[b Run all] passes.
+        else
+          li Change it here, or in your own install, and run its tests: the Test tab's #[b Run all] passes.
+        li Take its files as they are now:
+          span.files
+            each f in files
+              |  #[a(href=file(f) download) #{f.replace(/^policies\//, '')}]
+          | (on the try site, the model editor's #[b Add to catalog]).
+        li On #[a(href=`${repo}/upload/main/models` target="_blank" rel="noopener") the upload page], drop them with the
+          |  #[b same names]: they replace the catalog's. Say what changed and why, then #[b Propose changes].
+        li Or change it on GitHub itself: #[a(href=`${repo}/edit/main/models/${encodeURIComponent(name)}.feature` target="_blank" rel="noopener") edit its tests]
+          |  or its #[a(href=`${repo}/blob/main/models/${encodeURIComponent(name)}.bpmn` target="_blank" rel="noopener") model]'s text there.
+      h3 What it needs
+      ol
+        li Your #[b own work]: not copied from another's diagrams or templates.
+        li A #[b description] on the process and on each step (the model editor's Documentation).
+        li Its #[code owf:category] and #[code owf:keywords] on the process.
+        li Its #[b tests]: a #[code .feature] whose scenarios all pass.
+        li No keys, passwords or real people's data.
+      p.muted We run its scenarios and review it; once merged, it is in the catalog. The rules in full:
+        |  #[a(href=`${repo}/blob/main/CONTRIBUTING.md` target="_blank" rel="noopener") CONTRIBUTING.md].

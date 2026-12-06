@@ -65,6 +65,14 @@ async function render() {
   const link = ([href, label, pageName, active, needs]) => needs && !me.may?.[needs] ? '' :
     `<a href="${href}" class="${pageName === name && (!active || active(params)) ? 'on' : ''}">${esc(label)}${href.startsWith('#') ? '' : ' <span class="ext">↗</span>'}</a>`;
   const sections = nav(me.shell).map(([env, items]) => [env, items.map(link).join('')]).filter(([, html]) => html);
+  // no menu for a guest where ui-shell.json says so (a catalog site): the page alone; sign-in is /login, typed
+  const noMenu = me.guest && me.shell?.menu === false;
+  if (noMenu) {
+    app.innerHTML = `<div class="shell no-menu"><div class="main" id="main"><div class="body muted">Loading…</div></div></div>`;
+    try { await page.render(document.getElementById('main'), params); }
+    catch (error) { document.getElementById('main').innerHTML = `<div class="body"><p class="note">${esc(error.message)}</p></div>`; }
+    return;
+  }
   app.innerHTML = `<div class="shell"><nav class="nav"><div class="brand">${esc(me.shell?.brand ?? 'OWF')}<span>${me.shell?.brand ? 'with OWF' : esc(me.version ?? '')}${fixtureMode ? ' · sample data' : ''}</span></div>
       ${sections.map(([env, html]) => `<h4>${esc(env)}</h4>${html}`).join('')}
       <div class="aside">${more(me.shell).map(link).join('')}

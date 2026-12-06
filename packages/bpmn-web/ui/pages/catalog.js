@@ -96,11 +96,16 @@ const tabOf = p => TABS.some(([t]) => t === p.tab) ? p.tab : 'scenarios';
 function detail(m, f) {
   const tab = tabOf(route().params);
   const running = sim?.model === m.name ? sim : null;
+  const take = ['download', 'install', 'contribute'].includes(route().params.take) ? route().params.take : '';
   return `<div class="pad">
       <div class="catalog-title"><h2>${esc(m.title)}</h2>${m.category ? `<button class="chip" data-act="category" data-id="${esc(m.category)}">${esc(m.category)}</button>` : ''}
         <span class="catalog-actions">
-          ${fixtureMode ? '' : `<a class="btn primary" href="data/catalog/package/${encodeURIComponent(m.name)}" download title="An OWF package: the model, what it needs, its tests and diagram, for Import on any OWF site">Download</a>`}
-          ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener" title="Open it on the try site, to run and change it">Try ↗</a>` : ''}</span></div>
+          ${fixtureMode ? '' : `<button class="btn primary ${take === 'download' ? 'on' : ''}" data-act="take" data-id="download" title="For an OWF install you have (its package), or a new one">Download</button>`}
+          ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener" title="Open it on the try site, to run and change it">Try it ↗</a>` : ''}
+          ${fixtureMode ? '' : `<button class="btn ${take === 'install' ? 'on' : ''}" data-act="take" data-id="install" title="Install OWF on your machine and run this model">Install</button>
+          <button class="btn ${take === 'contribute' ? 'on' : ''}" data-act="take" data-id="contribute" title="Add a new model to the catalog, or change this one: a pull request on its repository">Contribute</button>`}</span></div>
+      ${take && !fixtureMode ? `<div class="catalog-take"><div class="row"><span class="muted small">${take === 'download' ? 'Download' : take === 'install' ? 'Install' : 'Contribute'}</span><button class="btn small" data-act="take" data-id="" title="Close">✕ Close</button></div>
+        <iframe class="catalog-frame" title="${esc(take)}" src="data/catalog/take/${encodeURIComponent(m.name)}?part=${take}${take === 'contribute' ? '&yours' : ''}"></iframe></div>` : ''}
       ${m.description ? `<p class="catalog-text">${esc(m.description)}</p>` : '<p class="muted">No description.</p>'}
       ${m.policies.length ? `<div class="row chips-row catalog-policies"><span class="muted small" title="Who works on its tasks, by when, who is told, who may see and complete: its rules (policies/), with their tests">Policies</span>${m.policies.map(x => `<button class="chip policy" data-act="policy" data-id="${esc(x)}" title="The models that use ${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
       ${m.keywords.length ? `<div class="row chips-row">${m.keywords.map(k => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
@@ -188,12 +193,17 @@ async function simulate(name, scenario) {
 export function act(name, el) {
   const id = el.dataset.id ?? '';
   const f = filtersOf(route().params);
-  if (name === 'model') set({ model: id, tab: '' });
+  if (name === 'model') {
+    set({ model: id, tab: '', take: '' });
+    // a phone: the list is above the model; the model chosen, into view
+    if (window.matchMedia?.('(max-width: 900px)').matches) requestAnimationFrame(() => main.querySelector('.catalog-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
   else if (name === 'category') set({ category: f.category === id ? '' : id, model: '' });
   else if (name === 'keyword') set({ keyword: f.keyword === id ? '' : id, model: '' });
   else if (name === 'feature') set({ feature: f.feature === id ? '' : id, model: '' });
   else if (name === 'simulate') simulate(shownOf(f).find(m => m.name === f.model)?.name ?? shownOf(f)[0]?.name, id);
   else if (name === 'tab') set({ tab: id });
+  else if (name === 'take') set({ take: route().params.take === id ? '' : id });
   else if (name === 'policy') go('catalog', { q: id });
   else if (name === 'close-run') { sim = null; draw(); }
   else if (name === 'clear') go('catalog', {});

@@ -18,6 +18,8 @@ function render(response, processName: string, xml: string, bpmnServer?) {
         // Model Options' Test (MODEL_TESTS=false: no Test tab)
         modelTests: !/^(false|off|0|no)$/i.test(String(process.env.MODEL_TESTS ?? '').trim()),
         elementTemplates: templatesOn(),
+        // a try site (CATALOG_SITE_URL: it takes models from a catalog): Install and Add to catalog (views/takeModel.pug)
+        takeLinks: /^https?:\/\//.test(process.env.CATALOG_SITE_URL ?? ''),
         // the add-ons that are on: their parts of the editor are loaded (modeler/src/addons)
         addOns: bpmnServer ? addOnsOf(bpmnServer).map(a => a.name) : undefined,
         // every add-on's manifest, on or off: the model report shows an off one's attributes as its, off
