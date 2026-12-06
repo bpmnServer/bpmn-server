@@ -11,6 +11,18 @@ export function answerMessage(req, res, status: number, message: string) {
     return res.status(status).send(message);
 }
 
+/** A visitor not signed in, on a site that lets guests in (GUEST_ACCESS=true): the model catalog only. */
+export const GUEST = Object.freeze({ userName: 'guest', name: 'Guest', userGroups: ['GUEST'], guest: true });
+/** Where a guest may go: the shell's files, who they are, and the catalog's data (its models, files, Simulate). */
+export function guestMay(req): boolean {
+    if (process.env.GUEST_ACCESS !== 'true') return false;
+    const url = String(req.originalUrl ?? req.url ?? '').split('?')[0];
+    if (!(url === '/ui' || url.startsWith('/ui/'))) return false;
+    if (url.startsWith('/ui/tasks/')) return false;
+    if (url.startsWith('/ui/data/')) return url === '/ui/data/me' || url === '/ui/data/catalog' || url.startsWith('/ui/data/catalog/');
+    return true;
+}
+
 export class Common {
     webApp;
     constructor(webApp) {
@@ -27,6 +39,14 @@ export class Common {
     isAuthenticated(req, res, next) {
         if (process.env.REQUIRE_AUTHENTICATION === 'false') return next();
         if (typeof req.isAuthenticated !== 'function' || req.isAuthenticated() !== true || !req.user) {
+            // a guest (GUEST_ACCESS=true): a visitor not signed in reaches the shell and its model catalog, nothing else
+            // (no case, no model page, no run, no playground); the rest asks them to sign in, as an administrator does
+            if (guestMay(req)) {
+                req.user = GUEST;
+                req.isAdmin = false;
+                req.isDesigner = false;
+                return next();
+            }
             // back here after signing in
             rememberPage(req);
             return res.redirect('/login');

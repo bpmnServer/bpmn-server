@@ -25,7 +25,7 @@ const nav = shell => {
       ...(classic ? place('analytics', framed('/dashboard/performance', 'Analytics')) : [])]],
     ['Design', [...place('workbench', ['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing', 'design']),
       ...place('testing', ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing', 'design']),
-      ...place('catalog', ['#catalog', 'Model catalog', 'catalog', null, 'design'])]],
+      ...place('catalog', ['#catalog', 'Model catalog', 'catalog', null, 'catalog'])]],
     ['Operations', [...place('admin', ['#admin', 'Administration', 'admin', null, 'administer']),
       ...(classic ? place('settings', framed('/dashboard/settings', 'Settings')) : [])]],
   ];
@@ -69,8 +69,8 @@ async function render() {
       ${sections.map(([env, html]) => `<h4>${esc(env)}</h4>${html}`).join('')}
       <div class="aside">${more(me.shell).map(link).join('')}
         ${me.shell?.account ? `<a href="#frame?${esc(new URLSearchParams({ to: me.shell.account, title: 'My account' }).toString())}">My account</a>` : ''}
-        ${me.shell?.signOut ? `<a href="${esc(me.shell.signOut)}">Sign out</a>` : ''}
-        <div class="who">${esc(me.userName ?? '')}${me.environment ? ` · ${esc(me.environment)}` : ''}</div></div></nav>
+        ${me.guest ? `<a href="/login">Sign in</a>` : me.shell?.signOut ? `<a href="${esc(me.shell.signOut)}">Sign out</a>` : ''}
+        <div class="who">${me.guest ? 'Guest' : esc(me.userName ?? '')}${me.environment ? ` · ${esc(me.environment)}` : ''}</div></div></nav>
     <div class="main" id="main"><div class="body muted">Loading…</div></div></div>`;
   try { await page.render(document.getElementById('main'), params); }
   catch (error) { document.getElementById('main').innerHTML = `<div class="body"><p class="note">${esc(error.message)}</p></div>`; }

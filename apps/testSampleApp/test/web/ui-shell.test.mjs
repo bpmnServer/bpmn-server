@@ -166,8 +166,10 @@ test("the catalog: designers only; each model's name, category, keywords, descri
   assert.equal((await staff.get('/ui/data/catalog')).status, 403);
   const { models } = JSON.parse((await designer.get('/ui/data/catalog')).text);
   const m = models.find(x => x.name === 'Catalogued');
-  assert.deepEqual(m, { name: 'Catalogued', title: 'A catalogued model', description: 'What it does.', category: 'Finance',
+  const { features, ...rest } = m;
+  assert.deepEqual(rest, { name: 'Catalogued', title: 'A catalogued model', description: 'What it does.', category: 'Finance',
     keywords: ['invoices', 'approval'], scenarios: ['It ends'], files: ['Catalogued.bpmn', 'Catalogued.feature'] });
+  assert.ok(Array.isArray(features) && features.length > 0, 'the BPMN features it uses');
   assert.ok(models.every(x => Array.isArray(x.keywords) && x.title), 'every model, keywords or none');
   // its diagram, drawn from its layout (a model with none has no diagram)
   const svg = await designer.get('/ui/data/catalog/diagram/leave-request');
@@ -177,4 +179,74 @@ test("the catalog: designers only; each model's name, category, keywords, descri
   // the sample file has the shape the server answers
   const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/catalog.json'), 'utf8'));
   assert.deepEqual(Object.keys(sample.models[0]).sort(), Object.keys(m).sort());
+});
+
+test('guests (GUEST_ACCESS): a visitor not signed in reaches the shell and its catalog, nothing else; without it, sign in', async () => {
+  const before = process.env.GUEST_ACCESS;
+  try {
+    const visitor = web.client();
+    process.env.GUEST_ACCESS = 'true';
+    const me = JSON.parse((await visitor.get('/ui/data/me')).text);
+    assert.equal(me.guest, true);
+    assert.deepEqual([me.may.design, me.may.catalog, me.may.administer], [false, true, false]);
+    assert.equal((await visitor.get('/ui/data/catalog')).status, 200);
+    assert.equal((await visitor.get('/ui/')).status, 200);
+    for (const url of ['/ui/data/workbench', '/ui/data/admin', '/ui/tasks/', '/model/list', '/dashboard', '/instanceDetails?id=x']) {
+      const res = await visitor.get(url);
+      assert.equal(res.status, 302, url);
+      assert.match(res.location, /\/login$/, url);
+    }
+    delete process.env.GUEST_ACCESS;
+    const res = await web.client().get('/ui/data/catalog');
+    assert.equal(res.status, 302, 'no guests: sign in');
+  }
+  finally { if (before === undefined) delete process.env.GUEST_ACCESS; else process.env.GUEST_ACCESS = before; }
+});
+
+test("the catalog's files, a model as an OWF package, and Simulate: one scenario run apart, its steps in order, nothing kept", async () => {
+  // Catalogued (written by the test above) and its feature
+  const file = await designer.get('/ui/data/catalog/file/Catalogued.bpmn');
+  assert.equal(file.status, 200);
+  assert.match(file.text, /A catalogued model/);
+  assert.equal((await designer.get('/ui/data/catalog/file/..%2Fsecret.bpmn')).status, 404);
+  assert.equal((await designer.get('/ui/data/catalog/file/x.txt')).status, 404);
+  const pkg = await designer.get('/ui/data/catalog/package/Catalogued');
+  assert.equal(pkg.status, 200);
+  assert.match(pkg.headers.get('content-type') ?? '', /zip/);
+  const cases = (await web.server?.dataStore?.findInstances?.({ name: 'Catalogued' }, 'summary').catch?.(() => null)) ?? null;
+  const sim = await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Catalogued', scenario: 'It ends' } });
+  assert.equal(sim.status, 200, why(sim));
+  assert.equal(sim.body.scenario, 'It ends');
+  assert.equal(sim.body.ok, true, JSON.stringify(sim.body));
+  assert.deepEqual(sim.body.steps.filter(s => !/Flow/.test(s.type)).map(s => s.elementId), ['S', 'E']);
+  if (cases) assert.equal(((await web.server.dataStore.findInstances({ name: 'Catalogued' }, 'summary')) ?? []).length, cases.length, 'no case kept');
+  assert.equal((await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Nothing', scenario: 'x' } })).status, 404);
+});
+
+test('oneScenario: the lines before the first scenario, and the one named', async () => {
+  const { oneScenario } = await import('../../../../packages/bpmn-web/dist/routes/ui.js');
+  const source = 'Feature: F\n  Background:\n    Given x\n  Scenario: One\n    When a\n  Scenario: Two\n    When b\n';
+  assert.equal(oneScenario(source, 'Two'), 'Feature: F\n  Background:\n    Given x\n  Scenario: Two\n    When b\n');
+  assert.match(oneScenario(source, 'none'), /Scenario: One/, 'none named: the first');
+});
+
+test("Try: a site that names a catalog (CATALOG_URL) takes a model from it into its own, its tests too, and opens it", async () => {
+  const before = { catalog: process.env.CATALOG_URL, guests: process.env.GUEST_ACCESS };
+  try {
+    delete process.env.CATALOG_URL;
+    assert.equal((await designer.get('/model/from-catalog?name=Catalogued')).status, 404, 'no catalog named: none taken');
+    // this server is the catalog too: its catalog's files are open to guests
+    process.env.CATALOG_URL = web.client().base;
+    process.env.GUEST_ACCESS = 'true';
+    fs.renameSync(path.join(web.definitionsPath, 'Catalogued.bpmn'), path.join(web.definitionsPath, 'Catalogued2.bpmn'));
+    fs.renameSync(path.join(web.definitionsPath, 'Catalogued.feature'), path.join(web.definitionsPath, 'Catalogued2.feature'));
+    const res = await designer.get('/model/from-catalog?name=Catalogued2');
+    assert.equal(res.status, 302, why(res));
+    assert.match(res.location, /\/model\/edit\/Catalogued2$/);
+    assert.equal((await designer.get('/model/from-catalog?name=..%2Fx')).status, 400);
+    assert.equal((await designer.get('/model/from-catalog?name=NotThere')).status, 404);
+  }
+  finally {
+    for (const [k, v] of [['CATALOG_URL', before.catalog], ['GUEST_ACCESS', before.guests]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
 });

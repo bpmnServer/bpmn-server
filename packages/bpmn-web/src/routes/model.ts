@@ -194,6 +194,28 @@ export class Model extends Common {
             await models.save(name, source, svg, user);
         };
 
+        /**
+         * A model from the model catalog (the catalog site's Try): fetched from the catalog this site names (CATALOG_URL),
+         * its tests and diagram too, saved here (as the catalog has it), and opened in the model editor. A site with no
+         * CATALOG_URL takes none.
+         */
+        router.get('/from-catalog', awaitHandlerFactory(async (req, res) => {
+            const base = String(process.env.CATALOG_URL ?? '').replace(/\/+$/, '');
+            if (!/^https?:\/\//.test(base)) return res.status(404).send('This site takes no models from a catalog (CATALOG_URL is not set)');
+            const name = String(req.query.name ?? '').trim();
+            if (!name || /[\/\\]|\.\./.test(name)) return res.status(400).send('Which model?');
+            const get = async (ext: string) => {
+                try { const r = await fetch(`${base}/ui/data/catalog/file/${encodeURIComponent(name + ext)}`); return r.ok ? await r.text() : null; }
+                catch { return null; }
+            };
+            const source = await get('.bpmn');
+            if (!source || !/<(\w+:)?definitions[\s>]/.test(source)) return res.status(404).send(`"${name}" is not in the catalog at ${base}`);
+            const [feature, svg] = [await get('.feature'), await get('.svg')];
+            await saveImportedModel(name, source, svg, req.user?.userName);
+            if (feature) FS.writeFileSync(path.join(bpmnServer.configuration.definitionsPath, `${name}.feature`), feature);
+            res.redirect('/model/edit/' + encodeURIComponent(name));
+        }));
+
         /** The preview page for what a person sent, or the page saying why it can not be read. */
         const showPackage = (request, response, entries: { name: string; data: Buffer }[], title: string) => {
             const { rows, manifest, problem } = previewImport(bpmnServer, entries, isAdminRequest(request));

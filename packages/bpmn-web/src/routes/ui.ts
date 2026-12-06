@@ -24,6 +24,7 @@
 import express from 'express';
 import FS from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { Common } from './common.js';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
@@ -37,9 +38,24 @@ import { asField } from './api/tasks.js';
 import { caseTimeline } from './caseTimeline.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 import { notificationsOf, modelSummary, featureScenarios } from '../index.js';
+import { planExport, buildPackage } from './modelPackage.js';
+import { modelFeatures } from '../modelFeatures.js';
+import { MODEL_FEATURES } from '../modelFeatureCatalog.js';
 
 /** OWF's places in the shell's menu (ui-shell.json's `places` names some of them: only those are offered). */
 export const SHELL_PLACES = ['tasks', 'cases', 'analytics', 'workbench', 'testing', 'catalog', 'admin', 'settings'];
+/**
+ * A feature file with one of its scenarios (by name; the first when none matches): the lines before the first scenario
+ * (the feature, a background) and that scenario's own. For Simulate: one scenario's run.
+ */
+export function oneScenario(source: string, name: string): string {
+    const lines = String(source ?? '').split(/\r?\n/);
+    const starts = lines.map((l, i) => /^\s*Scenario( Outline)?:/.test(l) ? i : -1).filter(i => i >= 0);
+    if (!starts.length) return source;
+    const at = starts.find(i => lines[i].replace(/^\s*Scenario( Outline)?:\s*/, '').trim() === String(name).trim()) ?? starts[0];
+    const end = starts.find(i => i > at) ?? lines.length;
+    return [...lines.slice(0, starts[0]), ...lines.slice(at, end)].join('\n');
+}
 const handler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const __dirname = import.meta.dirname;
 const DMN_FILE = /\.dmn(\.xml)?$/i;
@@ -79,6 +95,8 @@ export class Ui extends Common {
 
         const may = (req) => ({
             design: canDesign(req.user),
+            // the model catalog: designers, and a guest (GUEST_ACCESS: a visitor not signed in, on a catalog site)
+            catalog: canDesign(req.user) || req.user?.guest === true,
             administer: !adminDisabled() && (process.env.REQUIRE_AUTHENTICATION === 'false' || isAdminGroups(req.user?.userGroups)),
         });
         const designers = (req, res, next) => may(req).design ? next() : res.status(403).json({ error: 'For designers' });
@@ -108,12 +126,12 @@ export class Ui extends Common {
                 ? { label: typeof config.scope.label === 'string' ? config.scope.label : 'Scope', source: path_(config.scope.source), from: config.scope.from } : null;
             // home: an address, or one of the shell's own pages (#catalog); places: only these of OWF's places in the menu
             const home = typeof config.home === 'string' && /^#[a-z]+(\?.*)?$/.test(config.home) ? config.home : path_(config.home);
-            const places = Array.isArray(config.places) ? config.places.filter((p: any) => typeof p === 'string' && SHELL_PLACES.includes(p)) : null;
+            const places = Array.isArray(config.places) && !mayHere.administer ? config.places.filter((p: any) => typeof p === 'string' && SHELL_PLACES.includes(p)) : null;
             return { brand: typeof config.brand === 'string' ? config.brand : null, home, account: path_(config.account), signOut: path_(config.signOut),
                 classic: config.classic !== false, sections, ...(scope ? { scope } : {}), ...(places ? { places } : {}) };
         };
         router.get('/data/me', (req: any, res) => res.json({
-            userName: req.user?.userName, groups: req.user?.userGroups ?? [], may: may(req), version: VERSION,
+            userName: req.user?.userName, guest: req.user?.guest === true, groups: req.user?.userGroups ?? [], may: may(req), version: VERSION,
             environment: process.env.APP_ENV_LABEL || process.env.APP_ENV || '',
             shell: shellOf(req),
         }));
@@ -197,9 +215,11 @@ export class Ui extends Common {
 
         /**
          * The catalog (pages/catalog.js): every model of the folder, read only. Its name (the file's), its process's name and
-         * documentation, its owf:category and owf:keywords, its tests' scenarios (<name>.feature) and whether it has a drawn
-         * diagram (<name>.svg). Read again when a file changed.
+         * documentation, its owf:category and owf:keywords, the BPMN features it uses (the feature catalog's), its tests'
+         * scenarios (<name>.feature) and its files. Read again when a file changed. Who may read it: designers, and a guest
+         * of a site that offers guests the catalog (GUEST_ACCESS: common.ts lets a guest reach the catalog's data only).
          */
+        const catalogReaders = (req, res, next) => may(req).catalog ? next() : res.status(403).json({ error: 'For designers' });
         const summaries = new Map<string, { at: number; entry: any }>();
         const catalog = () => {
             const dir = folder();
@@ -211,20 +231,29 @@ export class Ui extends Common {
                 const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0);
                 const known = summaries.get(name);
                 if (known?.at === at) return known.entry;
-                const summary = modelSummary(FS.readFileSync(path.join(dir, file), 'utf8'));
+                const source = FS.readFileSync(path.join(dir, file), 'utf8');
+                const summary = modelSummary(source);
                 const scenarios = has.has(feature) ? featureScenarios(FS.readFileSync(path.join(dir, feature), 'utf8')) : [];
+                let features: string[] = [];
+                try { features = modelFeatures(source, MODEL_FEATURES).map((f: any) => f.name); } catch { /* not readable: none */ }
                 const entry = { name, title: summary.processName || name, description: summary.description, category: summary.category,
-                    keywords: summary.keywords, scenarios, files: [file, ...(has.has(feature) ? [feature] : []), ...(has.has(`${name}.svg`) ? [`${name}.svg`] : [])] };
+                    keywords: summary.keywords, features, scenarios,
+                    files: [file, ...(has.has(feature) ? [feature] : []), ...(has.has(`${name}.svg`) ? [`${name}.svg`] : [])] };
                 summaries.set(name, { at, entry });
                 return entry;
             }).sort((a, b) => a.title.localeCompare(b.title));
-            return { models };
+            // the try site (TRY_URL): a model's "Try" opens it there, which fetches it from here (its CATALOG_URL)
+            return { models, tryUrl: /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null };
         };
-        router.get('/data/catalog', designers, handler(async (req, res) => res.json(catalog())));
+        const modelFile = (name: string) => {
+            const file = `${path.basename(String(name))}.bpmn`;
+            return FS.existsSync(path.join(folder(), file)) ? file : null;
+        };
+        router.get('/data/catalog', catalogReaders, handler(async (req, res) => res.json(catalog())));
         // a model's diagram, for the catalog page (its process's, as the model page draws it)
-        router.get('/data/catalog/diagram/:name', designers, handler(async (req: any, res) => {
+        router.get('/data/catalog/diagram/:name', catalogReaders, handler(async (req: any, res) => {
             const name = String(req.params.name);
-            if (!FS.existsSync(path.join(folder(), `${name}.bpmn`))) return res.status(404).send('');
+            if (!modelFile(name)) return res.status(404).send('');
             // a model saved without its picture (copied into the folder): drawn from its source, as the model page does
             let svg = null;
             try { svg = await server.definitions.getSVG(name); } catch { /* none kept */ }
@@ -232,6 +261,62 @@ export class Ui extends Common {
             if (!svg) return res.status(404).send('');
             res.type('image/svg+xml').send(svg);
         }));
+        // one of a model's files (its .bpmn, .feature, .svg): to download, or for the try site to fetch
+        router.get('/data/catalog/file/:file', catalogReaders, handler(async (req: any, res) => {
+            const file = path.basename(String(req.params.file));
+            const full = path.join(folder(), file);
+            if (!/\.(bpmn|feature|svg)$/.test(file) || !FS.existsSync(full)) return res.status(404).json({ error: 'No such file' });
+            res.download(full, file);
+        }));
+        // a model as an OWF package (.zip: the model, what it needs, its tests and diagram), for Import on any OWF site
+        router.get('/data/catalog/package/:name', catalogReaders, handler(async (req: any, res) => {
+            const name = String(req.params.name);
+            if (!modelFile(name)) return res.status(404).json({ error: 'No such model' });
+            const chosen = [`process:${name}`];
+            const plan = await planExport(server, chosen, { dependencies: true, companions: true, cases: false, admin: false });
+            const zip: Buffer = buildPackage(server, plan, chosen, 'catalog');
+            res.attachment(`${name}.owf.zip`).type('application/zip').send(zip);
+        }));
+        /**
+         * Simulate a model's scenario: run it in an engine of its own, in memory (its services stubbed by the scenario, as
+         * its tests are), nothing kept, and answer the steps it took, in order, for the page to play on the diagram. One at a
+         * time (a small site's memory); the site's own models, cases and settings untouched.
+         */
+        let simulating: Promise<any> = Promise.resolve();
+        router.post('/data/catalog/simulate', catalogReaders, handler(async (req: any, res) => {
+            const name = String(req.body?.name ?? ''), scenario = String(req.body?.scenario ?? '');
+            const feature = path.join(folder(), `${path.basename(name)}.feature`);
+            if (!modelFile(name) || !FS.existsSync(feature)) return res.status(404).json({ error: 'No such model, or it has no tests' });
+            const run = simulating.then(() => simulate(name, scenario, FS.readFileSync(feature, 'utf8')));
+            simulating = run.catch(() => null);
+            res.json(await run);
+        }));
+        const simulate = async (name: string, scenario: string, featureSource: string) => {
+            const web: any = await import('../index.js');
+            const dir = FS.mkdtempSync(path.join(os.tmpdir(), 'owf-simulate-'));
+            for (const f of FS.readdirSync(folder())) if (/\.(bpmn|dmn)$|\.dmn\.xml$/.test(f)) FS.copyFileSync(path.join(folder(), f), path.join(dir, f));
+            const store = new web.MemoryDocumentStore();
+            const logger = () => new web.Logger({ toConsole: false });
+            class Stubbed extends web.WebAppDelegate { async getServicesProvider() { return {}; } }
+            const configuration = web.webConfiguration({ definitionsPath: dir + path.sep, timers: { precision: 1000, pollInterval: 0 }, documentStore: () => store, logger }, Stubbed);
+            const sim = new web.BPMNServer(configuration, logger(), { cron: false });
+            try {
+                await sim.ready; await sim.dataStore.install(); await sim.definitions.rebuild();
+                const [report] = await web.runFeature(sim, oneScenario(featureSource, scenario), `${name}.feature`);
+                const run = report?.elements?.[0];
+                if (!run) return { scenario, ok: false, error: 'No such scenario', steps: [] };
+                const failed = run.steps.find((s: any) => s.result.status === 'failed');
+                const instance = run.instances?.[0] ? await sim.dataStore.findInstance({ id: run.instances[0] }, 'full') : null;
+                const steps = (instance?.items ?? []).filter((i: any) => i.seq != null).sort((a: any, b: any) => a.seq - b.seq)
+                    .map((i: any) => ({ elementId: i.elementId, name: i.name ?? null, type: i.type, status: i.status }));
+                return { scenario: run.name, ok: !failed && run.steps.every((s: any) => s.result.status === 'passed'),
+                    error: failed ? String(failed.result.error_message ?? '').split('\n')[0] : null, status: instance?.status ?? null, steps };
+            }
+            finally {
+                try { await sim.shutdown?.(); } catch { /* gone */ }
+                FS.rmSync(dir, { recursive: true, force: true });
+            }
+        };
         router.get('/data/workbench', designers, handler(async (req, res) => res.json(await workbench(req))));
 
         // run a node's tests (the root: all; a group: each of its artifacts'; an artifact: its own) or one test
