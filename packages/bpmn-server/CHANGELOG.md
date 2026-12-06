@@ -107,6 +107,11 @@ and here
 - `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
 
 ### Fixed
+- **An exclusive merge cancels only the branches racing to it** (engine-semantics review 2026-12-06, Q29;
+  `Gateway.racesTo`): a branch that reaches it only through the steps after it (a rework loop back before the split)
+  is not cancelled; it comes on a later pass, and the join after the merge waits for it. Its waiting task was recorded
+  done without anyone completing it, and the join went on with one branch. Branches racing to the merge, through their
+  own steps and joins before it, are cancelled as before (Complex Approval Process; `test/exclusive-merge-join.test.mjs`).
 - **The engine-semantics review, round 2 (2026-12-06; bpmn-internal work/execution-specification/review-2026-12-06.md).**
   A standard loop reads its `loopCondition` (another round while it holds, tested after each round) and its
   `loopMaximum`; its rounds work on the case's data (each had data of its own, `<step>.<n>`, which the condition never
