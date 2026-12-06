@@ -1,6 +1,6 @@
 # Conditional events
 
-Status: **proposed** (2026-12-06). Not built. Today OWF loads a conditional event as a plain node that never fires, and
+Status: **agreed** (2026-12-06), on the roadmap for the next release (3.9); open questions settled as proposed. Not built. Today OWF loads a conditional event as a plain node that never fires, and
 the model editor's Problems warns: *Conditional event is not supported by bpmn-server; the event never triggers*
 (`modeler/src/problems/unsupported.js`). `docs/docs/features.md` lists it as not supported.
 
@@ -111,7 +111,7 @@ whenever `data.cancelled == true`. Its scenarios exercise each rule above.
    model check; the editor; docs; tests; the catalog sample. About 3 to 4 days.
 2. **Phase 2:** the process start with `evaluateConditions` and the API. About 1 day.
 
-## Open questions
+## Questions (settled 2026-12-06, as proposed)
 
 - Should `updateData` be open to everyone who can see the case, or only to its task holders and the application's
   service key? The proposal is the application's service key and administrators, the same as `raiseError`.

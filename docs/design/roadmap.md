@@ -2,6 +2,17 @@
 
 Work agreed and deferred: what it is, why it waits, where it starts. A design note per item when it is taken up.
 
+## Conditional events (next release: 3.9)
+
+**Agreed 2026-12-06** ([conditional-events.md](conditional-events.md)). An event that fires when a condition on the
+case's data becomes true: an intermediate wait, a boundary (interrupting or not), an event sub-process start. Checked
+inside each operation that changes the case, before it is saved: no polling, safe with several servers. Today such an
+event loads and never fires (the editor warns). Phase 1, about 3 to 4 days: those three kinds, `checkConditions`,
+`engine.updateData` (the application's service key and administrators), the model check, the editor, the Report,
+docs, the tests the design lists, and the catalog's *Order on Hold* sample. A condition without a language follows a
+flow condition's rule. Phase 2, about 1 day: a process's conditional start (`engine.evaluateConditions`, API v3
+`POST /conditions/evaluate`).
+
 ## Task templates (element templates)
 
 **Hidden in 3.7.1** (`ELEMENT_TEMPLATES=on` shows them): the code, its tests (`test/ui/templates.test.mjs`,
