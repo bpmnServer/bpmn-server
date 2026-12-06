@@ -1,5 +1,5 @@
 import { employees, departments } from '../../server/data.js';
-import { responsibleFor, pathOf } from '../../server/projectWork.js';
+import { responsibleFor, pathOf, scopes } from '../../server/projectWork.js';
 
 // var seq = 0;
 class AppServices {
@@ -49,6 +49,14 @@ class AppServices {
      */
     responsibleFor(projectId, partId, role) {
         return responsibleFor(projectId, partId || null, role) ?? { kind: null, assignee: null, groups: [] };
+    }
+    /**
+     * A project's work breakdown, for a project process's Project / WBS field, a drop-down: <owf:list
+     * source="service:projectScopes" key="id" display="path" />. Each project and each of its parts, by its path; the id is
+     * <projectId>/<partId> (the project itself: <projectId>/), split into projectId and partId when the case starts.
+     */
+    async projectScopes(criteria, context) {
+        return scopes().map(({ id, path }) => ({ id, path }));
     }
     /** Where a project's work belongs, for its case's label and its tasks: Core Banking … › Build › Web front end. */
     projectPath(projectId, partId) {

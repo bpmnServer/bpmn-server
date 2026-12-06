@@ -42,3 +42,11 @@ Feature: Deliver Work Package
     Then @check :work last element:Rework candidateGroups is ["team:web"]
     When @invoke element:Rework in :work
     Then @check :work last element:Review status is "wait"
+
+  Scenario: Started on a part chosen from the project's WBS: its project and part from the choice
+    When @start process:"Deliver Work Package" as :work
+      | wbs   | "PRJ-001/web-front-end" |
+      | title | "From the WBS"          |
+    Then @check :work data.projectId is "PRJ-001"
+      And @check :work data.partId is "web-front-end"
+      And @check :work last element:Design candidateGroups is ["team:web"]
