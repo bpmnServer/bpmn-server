@@ -111,6 +111,26 @@ class Gateway extends Node {
         }
         return path;
     }
+    /**
+     * Whether a node races to `target`: reaches it without passing anything that comes after `target` (downstream of
+     * it). A branch that reaches an exclusive merge only that way gets there by a loop, on a later pass (forward to the
+     * join after the merge, round the rework loop, back): it is not racing to the merge, and the merge does not cancel it.
+     * Branches racing to it, each through its own steps and joins before it, are cancelled as before (the first to arrive
+     * goes on). Engine-semantics review 2026-12-06, Q29: a parallel branch beside an exclusive merge that a rework loop
+     * reaches had its waiting task ended, and the join after the merge went on with one branch.
+     */
+    racesTo(node, target): boolean {
+        const after = this.getPotentialPath(target);
+        const seen = new Set<string>();
+        const walk = (n): boolean => {
+            if (!n || seen.has(n.id)) return false;
+            seen.add(n.id);
+            if (n.id == target.id) return true;
+            if (n !== node && after.has(n.id)) return false;
+            return (n.outbounds ?? []).some(flow => walk(flow.to));
+        };
+        return walk(node);
+    }
     // checks to see if a node can reach - has a potential path to - another node
     canReach(node,target) {
 
@@ -213,6 +233,14 @@ class Gateway extends Node {
             }
 
             let result = this.analyzeConvergingTokens(item);
+            // an exclusive merge cancels only the branches racing to it: one that must pass a join first is not racing
+            if (this.type == BPMN_TYPE.ExclusiveGateway) {
+                const racing = result.pendingTokens.filter(t => this.racesTo(t.currentNode, this));
+                if (racing.length < result.pendingTokens.length)
+                    item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: not cancelled (a join first): '
+                        + result.pendingTokens.filter(t => !racing.includes(t)).map(t => t.id).join(','));
+                result.pendingTokens = racing;
+            }
             // wait for pending tokens
             if (result.pendingTokens.length > 0) {
                 if (this.type == BPMN_TYPE.ExclusiveGateway) {

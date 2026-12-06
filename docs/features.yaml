@@ -126,7 +126,7 @@ features:
     xml: ["bpmn:exclusiveGateway"]
     docs: [docs/docs/examples/gateways.md, docs/docs/examples/conditionalFlow.md, docs/docs/execution.md]
     code: [packages/bpmn-server/src/elements/Gateway.ts, packages/bpmn-server/src/elements/Flow.ts]
-    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature, apps/testSampleApp/processes/test_gateway1.engine.feature]
+    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature, apps/testSampleApp/processes/test_gateway1.engine.feature, packages/bpmn-server/test/exclusive-merge-join.test.mjs]
   - id: parallel-gateway
     area: modeling
     name: "Parallel gateway"
