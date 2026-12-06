@@ -378,6 +378,33 @@ class Execution extends ServerComponent implements IExecution {
      */
 
 /** Runs a failed item's work again (an item whose status is `error`), and on from it. */
+/**
+ * A BPMN error raised at a waiting item, as if its step had raised it: an error event that catches it takes it (the step
+ * cancelled), else the case is ended as by any uncaught error. A call activity whose called case ended on an uncaught
+ * error raises it so (CallActivity.executionEnded): BPMN passes it to the caller.
+ */
+public async raiseError(itemId, errorCode: string, userName?: string, options: { calledCaseEnded?: boolean } = {}) :Promise<IExecution>  {
+    this.log('Execution('+this.name+').raiseError: item ' + itemId + ' ' + errorCode);
+    this.operation = 'raiseError';
+    this.userName = userName;
+    let token: Token = null;
+    this.tokens.forEach(t => { if (t.currentItem && t.currentItem.id == itemId) token = t; });
+    const item = token?.currentItem;
+    if (!item || item.status !== ITEM_STATUS.wait)
+        throw new Error(`Item ${itemId} is not waiting: an error is raised only at a waiting item`);
+    this.servicesProvider = await this.appDelegate.getServicesProvider();
+    this.process = this.tokens.get(0).path[0].node.process;
+    this.item = item;
+    this.operationBegins({ type: 'execution', label: 'Raise Error', action: 'raiseError', id: item.elementId, itemId, userName });
+    // the called case raising it is ending: a boundary that takes the error does not cancel it again (CallActivity.end)
+    if (options.calledCaseEnded) item['ending'] = true;
+    await token.processError(errorCode, item);
+    await this.checkEnd();
+    await Promise.all(this.promises);
+    this.report();
+    await this.save();
+    return this;
+}
 public async retry(itemId, userName?: string) :Promise<IExecution>  {
     this.log('Execution('+this.name+').retry: item ' + itemId);
     this.operation = 'retry';
