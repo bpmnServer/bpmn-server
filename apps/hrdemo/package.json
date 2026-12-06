@@ -14,8 +14,8 @@
     "cli": "tsx index.ts --cli",
     "mcp": "bpmn-mcp",
     "verify": "bpmn-server verify workflow/processes",
-    "test": "tsx workflow/test/features.ts && node --test server/userManager.test.mjs server/projectWork.test.mjs server/planning/planning.test.mjs server/planning/planner.test.mjs src/workflowAccess.test.mjs src/analytics.test.mjs",
-    "test:server": "node --test server/userManager.test.mjs server/projectWork.test.mjs server/planning/planning.test.mjs server/planning/planner.test.mjs src/workflowAccess.test.mjs src/analytics.test.mjs",
+    "test": "tsx workflow/test/features.ts && node --test server/userManager.test.mjs server/projectWork.test.mjs server/store.test.mjs server/planning/planning.test.mjs server/planning/planner.test.mjs src/workflowAccess.test.mjs src/analytics.test.mjs",
+    "test:server": "node --test server/userManager.test.mjs server/projectWork.test.mjs server/store.test.mjs server/planning/planning.test.mjs server/planning/planner.test.mjs src/workflowAccess.test.mjs src/analytics.test.mjs",
     "demo:video": "node scripts/record-my-work-video.mjs"
   },
   "dependencies": {

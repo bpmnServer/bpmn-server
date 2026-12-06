@@ -8,6 +8,7 @@ import { start } from 'bpmn-web';
 import { config, connectorsPath } from './workflow/settings/config.js';
 import { AppDelegate } from './workflow/delegates/appDelegate.js';
 import { hrRoutes, hrConnector } from './server/routes.js';
+import { loadHrData, persistHrChanges } from './server/store.js';
 import { hrPages } from './server/pages.js';
 import { HrUserManager } from './server/userManager.js';
 import { planningRoutes } from './server/planning/routes.js';
@@ -17,6 +18,9 @@ const serve = (process.env.SERVE || 'both').toLowerCase();
 // who signs in: the HR application's users and sessions (its own database), for its pages and the workflow pages alike
 const userManager = new HrUserManager();
 
+// HR's data from the database, beside the cases (in memory without MongoDB): server/store.js
+const hrData = await loadHrData();
+console.log(`HR data: ${hrData === 'database' ? 'in the database (hr_data)' : 'in memory, reset at each start'}`);
 // the workflow server, once started: resource planning reads its open steps
 let owf = null;
 const webApp = await start({
@@ -26,6 +30,7 @@ const webApp = await start({
     elementTemplatesPath: connectorsPath,
     // the HR application, in this process: mounted before bpmn-web's routes
     routes: app => {
+        persistHrChanges(app);
         hrRoutes(app);
         planningRoutes(app, () => owf);
         if (serve !== 'api') hrPages(app);
