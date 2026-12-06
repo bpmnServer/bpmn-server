@@ -98,6 +98,8 @@ async function setUp() {
     }));
     button.addEventListener('click', () => sim ? stop() : start());
     button.disabled = false;
+    // opened to play it (the catalog's Simulate: ?simulate): started, then played
+    if (new URLSearchParams(location.search).has('simulate')) { start(); sim?.toggle(); }
 }
 
 /**

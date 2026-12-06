@@ -36,7 +36,7 @@ import { Workflow } from './routes/workflow.js';
 import { Docs } from './routes/docs.js';
 import { Model } from './routes/model.js';
 import { Dashboards } from './routes/dashboards.js';
-import { Ui } from './routes/ui.js';
+import { Ui, classicOff } from './routes/ui.js';
 import { embedRouter } from './routes/embed.js';
 import { API } from './routes/api.js';
 import { API2 } from './routes/api2.js';
@@ -448,6 +448,8 @@ export class WebApp {
 			const query = to === '/' ? '' : req.originalUrl.slice(req.originalUrl.indexOf('?') >= 0 ? req.originalUrl.indexOf('?') : req.originalUrl.length);
 			res.redirect(['GET', 'HEAD'].includes(req.method) ? 302 : 307, to + query);
 		});
+		// a site of the new pages only (ui-shell.json: classic false): its address opens the shell; /?owf, today's page
+		this.app.get('/', (req, res, next) => classicOff() && !('owf' in (req.query ?? {})) ? res.redirect('/ui/') : next());
 		this.app.use('/', (new Workflow(this)).config());
 		this.app.use('/docs', (new Docs(this)).config());
 		this.app.use('/model', (new Model(this)).config());

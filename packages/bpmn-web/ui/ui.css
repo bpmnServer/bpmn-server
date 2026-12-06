@@ -146,15 +146,19 @@ iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); bo
 .catalog .catalog-filters label.feature { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
 .catalog .catalog-filters select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; color: var(--ink); }
 .catalog-title .catalog-actions { margin-left: auto; display: flex; gap: 8px; }
-.catalog-features { margin-top: 6px; }
+.catalog-features { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .catalog-scenarios li { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .catalog-figure svg.catalog-diagram { width: 100%; height: auto; max-height: 460px; }
-.catalog-sim { margin: 0 0 14px; }
-.catalog-steps { margin: 8px 0 0; padding-left: 22px; columns: 2; font-size: 13px; }
-.catalog-steps li { margin: 2px 0; color: var(--muted); }
-.catalog-steps li.done { color: var(--ink); }
-.catalog-steps li.now { font-weight: 600; color: #0d47a1; }
-/* the simulated path on the diagram: the step being played, the steps and flows already taken */
-.catalog-figure .sim-now .djs-visual > :first-child { stroke: #1565c0 !important; stroke-width: 4px !important; fill: #e3edf7 !important; }
-.catalog-figure .sim-done .djs-visual > :first-child { stroke: #166534 !important; stroke-width: 3px !important; }
-.catalog-figure .sim-done.djs-connection .djs-visual > path { stroke: #166534 !important; stroke-width: 3px !important; }
+.catalog-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 6px 0 10px; }
+.catalog-tabs button { border: 0; background: none; padding: 7px 14px; cursor: pointer; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.catalog-tabs button:hover { color: var(--ink); }
+.catalog-tabs button.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--blue); }
+/* a page of the site framed in the catalog (a run on the case page, the model report): as tall as it is */
+.catalog-frame { width: 100%; min-height: 240px; border: 1px solid var(--line); border-radius: 8px; background: #fff; display: block; }
+.catalog-frame.run { min-height: 600px; }
+.catalog-run { margin: 14px 0; }
+.catalog-run > .row { margin-bottom: 6px; }
+.catalog-run > .row .btn { margin-left: auto; }
+.catalog-history { width: 100%; border-collapse: collapse; font-size: 13px; }
+.catalog-history th, .catalog-history td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.catalog-history .nowrap { white-space: nowrap; }

@@ -125,9 +125,10 @@ block content
               back.title = 'Back to ' + from.pathname;
               back.addEventListener('click', e => { e.preventDefault(); history.back(); });
             })();
-        h1 #{testCase ? 'Test case' : title}
+        h1 #{testCase ? (testCase.catalog ? 'Scenario run' : 'Test case') : title}
         p.instance-subtitle #{instance.label && instance.label !== instance.name ? instance.label + ' · ' + instance.name : instance.name}
-        unless person
+        //- a catalog's run (routes/ui.ts): its guest reaches the catalog only
+        unless person || (testCase && testCase.catalog)
           p.instance-guide
             a.guide-link(href=`/guide/${encodeURIComponent(instance.name)}`) How this process goes
       span.instance-id(title=instance.id) ID: #{instance.id}
@@ -146,12 +147,15 @@ block content
           |  · ran #{prettyDate(testCase.ranAt)}
         if !testCase.ok && testCase.error
           p.instance-hint #{testCase.error}
-        p.instance-hint
-          if testCase.current
-            | It ran against the model as it is now.
-          else
-            | The model was changed after this ran: this is the model as it ran then. Run the tests again for the case as it is now.
-          |  Kept as a file with the models; read-only.
+        if testCase.catalog
+          p.instance-hint Run in an engine of its own, its services stubbed by the scenario, as its tests run; nothing kept. Simulate plays it on the diagram; a click on a step says what it is and what this run did there.
+        else
+          p.instance-hint
+            if testCase.current
+              | It ran against the model as it is now.
+            else
+              | The model was changed after this ran: this is the model as it ran then. Run the tests again for the case as it is now.
+            |  Kept as a file with the models; read-only.
 
     .instance-summary-grid
       section.instance-card(aria-labelledby="instance-info-heading")

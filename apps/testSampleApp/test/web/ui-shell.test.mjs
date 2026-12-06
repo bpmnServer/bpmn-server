@@ -149,6 +149,11 @@ test("a site that is only a catalog (ui-shell.json): its home a page of the shel
     const me = JSON.parse((await designer.get('/ui/data/me')).text);
     assert.equal(me.shell.home, '#catalog');
     assert.deepEqual(me.shell.places, ['catalog'], 'only OWF\'s places, by name');
+    // only the new pages: the site's root is the shell (?owf: today's first page still)
+    const root = await designer.get('/');
+    assert.equal(root.status, 302);
+    assert.match(root.headers.get('location') ?? '', /^\/ui\/$/);
+    assert.notEqual((await designer.get('/?owf')).status, 302);
     fs.writeFileSync(file, JSON.stringify({ home: '#javascript:alert(1)' }));
     assert.equal(JSON.parse((await designer.get('/ui/data/me')).text).shell.home, null, 'a page of the shell\'s by its name only');
   }
@@ -221,6 +226,26 @@ test("the catalog's files, a model as an OWF package, and Simulate: one scenario
   assert.deepEqual(sim.body.steps.filter(s => !/Flow/.test(s.type)).map(s => s.elementId), ['S', 'E']);
   if (cases) assert.equal(((await web.server.dataStore.findInstances({ name: 'Catalogued' }, 'summary')) ?? []).length, cases.length, 'no case kept');
   assert.equal((await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Nothing', scenario: 'x' } })).status, 404);
+
+  // the run, as a case's page shows one: its Simulate (started with ?simulate), its items; read-only, no guide
+  assert.ok(sim.body.runId, 'the run kept a while for its page');
+  const page = await designer.get(`/ui/data/catalog/run/${sim.body.runId}?simulate`);
+  assert.equal(page.status, 200, why(page));
+  assert.match(page.text, /Scenario run/);
+  assert.match(page.text, /id="startSimulation"/);
+  assert.match(page.text, /nothing kept/);
+  assert.doesNotMatch(page.text, /href="\/guide\//, 'a guest of the catalog cannot open the guide');
+  assert.equal((await designer.get('/ui/data/catalog/run/not-a-run')).status, 404);
+  // the Report tab: the editor's report of the model; the History tab: its commits (none here: not a git folder of its own)
+  const report = await designer.get('/ui/data/catalog/report/Catalogued');
+  assert.equal(report.status, 200);
+  assert.match(report.text, /data-report-source="model-report"/);
+  assert.match(report.text, /A catalogued model/);
+  assert.equal((await designer.get('/ui/data/catalog/report/Nothing')).status, 404);
+  const history = await designer.get('/ui/data/catalog/history/Catalogued');
+  assert.equal(history.status, 200);
+  assert.ok(Array.isArray(JSON.parse(history.text).commits));
+  assert.equal((await designer.get('/ui/data/catalog/history/Nothing')).status, 404);
 });
 
 test('oneScenario: the lines before the first scenario, and the one named', async () => {

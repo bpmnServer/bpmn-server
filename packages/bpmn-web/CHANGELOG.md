@@ -14,6 +14,13 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **The Model catalog: one Simulate, and the editor's tabs** (3.9). A scenario's run is shown as a case's page shows one
+  (`/ui/data/catalog/run/<id>`, kept in memory a while, never in the database): the same Simulate with its popups, a step's
+  details on a click, its items and logs, read-only; the catalog's own path player is gone. Under the diagram, as the model
+  editor's dock: Scenarios (each to Simulate, and the files), Report (the editor's report, `/ui/data/catalog/report/<name>`),
+  History (the commits that changed the model or its tests, when the models folder is a git repository, linked on GitHub:
+  `/ui/data/catalog/history/<name>`). The BPMN features it uses, at the bottom. A site with only the new pages
+  (`ui-shell.json` `classic: false`) opens its root on the shell (`/ui/`; `/?owf` for today's first page).
 - **The Model catalog: Simulate, Download, Try, a filter by feature; guests** (3.9). Simulate runs a scenario in an engine
   of its own (in memory, its services stubbed by the scenario, nothing kept, one at a time) and plays its path on the
   diagram (`POST /ui/data/catalog/simulate`); Download gives the model as an OWF package (`/ui/data/catalog/package/<name>`)

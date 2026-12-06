@@ -1,0 +1,11 @@
+extends layout
+
+//- A model's report in the catalog (its Report tab, routes/ui.ts): the same report as the model editor's Report tab and a
+//- case's Model report (modeler/src/report/view.js), of the model's file; read-only.
+block content
+  link(rel="stylesheet", href=asset("/modeler/report.css"))
+  main.catalog-report
+    script(type="application/json" data-report-source="model-report")!= modelJson
+    #model-report.instance-report
+      p Reading the model…
+    script(src=asset("/modeler/report.js") defer)

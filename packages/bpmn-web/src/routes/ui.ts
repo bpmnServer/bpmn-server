@@ -18,6 +18,10 @@
  *   GET  /ui/data/catalog           the models, read only: each one's name, category, keywords, description, test scenarios
  *                                   and files (designers; on a site without sign-in, every visitor)
  *   GET  /ui/data/catalog/diagram/:name   a model's diagram (SVG)
+ *   POST /ui/data/catalog/simulate  a scenario run apart, nothing kept: its steps and `runId`
+ *   GET  /ui/data/catalog/run/:id   that run, as a case's page shows one (Simulate, a step's details), read-only
+ *   GET  /ui/data/catalog/report/:name    a model's report (the editor's Report tab's)
+ *   GET  /ui/data/catalog/history/:name   the commits that changed a model or its tests (the models folder's git)
  *   GET  /ui/data/cases?status=&after=   the cases the person may see, newest first, a page at a time (the case itself:
  *                                   its page, /instanceDetails, framed)
  */
@@ -25,6 +29,8 @@ import express from 'express';
 import FS from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
 import { Common } from './common.js';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
@@ -42,6 +48,14 @@ import { planExport, buildPackage } from './modelPackage.js';
 import { modelFeatures } from '../modelFeatures.js';
 import { MODEL_FEATURES } from '../modelFeatureCatalog.js';
 
+/**
+ * The application's ui-shell.json says only the new pages (`classic: false`): its home (`/`) is the shell (/ui/), not
+ * today's first page. Read each time, as the shell reads it.
+ */
+export function classicOff(): boolean {
+    try { return JSON.parse(FS.readFileSync(path.resolve(process.env.UI_SHELL || 'ui-shell.json'), 'utf8'))?.classic === false; }
+    catch { return false; }
+}
 /** OWF's places in the shell's menu (ui-shell.json's `places` names some of them: only those are offered). */
 export const SHELL_PLACES = ['tasks', 'cases', 'analytics', 'workbench', 'testing', 'catalog', 'admin', 'settings'];
 /**
@@ -291,6 +305,59 @@ export class Ui extends Common {
             simulating = run.catch(() => null);
             res.json(await run);
         }));
+        /**
+         * The runs Simulate made, kept in memory a short while (the newest RUNS_KEPT, for RUN_TTL) for the case page to show
+         * one: GET /ui/data/catalog/run/:id renders it as a case's page (renderInstance), read-only, its Simulate (popups, a
+         * node's details) the same as any case's. Never in the database.
+         */
+        const RUNS_KEPT = 30, RUN_TTL = 60 * 60 * 1000;
+        const runs = new Map<string, { at: number; instance: any; testCase: any }>();
+        const keepRun = (instance: any, testCase: any) => {
+            const id = crypto.randomUUID();
+            const now = Date.now();
+            for (const [k, r] of runs) if (now - r.at > RUN_TTL) runs.delete(k);
+            runs.set(id, { at: now, instance, testCase });
+            while (runs.size > RUNS_KEPT) runs.delete(runs.keys().next().value);
+            return id;
+        };
+        router.get('/data/catalog/run/:id', catalogReaders, handler(async (req: any, res) => {
+            const run = runs.get(String(req.params.id));
+            if (!run) return res.status(404).send('This run is no longer kept: simulate it again.');
+            const { renderInstance } = await import('./workflow.js');
+            return renderInstance(req, res, structuredClone(run.instance), undefined, run.testCase);
+        }));
+        // a model's report, as the editor's Report tab and a case's page show it (report/view.js), for the catalog's Report tab
+        router.get('/data/catalog/report/:name', catalogReaders, handler(async (req: any, res) => {
+            const file = modelFile(String(req.params.name));
+            if (!file) return res.status(404).send('No such model');
+            res.render('catalogReport', { title: file.slice(0, -5), modelJson: JSON.stringify(FS.readFileSync(path.join(folder(), file), 'utf8')).replace(/</g, '\\u003c') });
+        }));
+        /**
+         * A model's history, for the catalog's History tab: the commits that changed its files (the model, its tests), newest
+         * first, when the models folder is a git repository (the catalog repository: models come by pull request); each
+         * with a link to it on GitHub when that is where the repository is. None otherwise.
+         */
+        router.get('/data/catalog/history/:name', catalogReaders, handler(async (req: any, res) => {
+            const file = modelFile(String(req.params.name));
+            if (!file) return res.status(404).json({ error: 'No such model' });
+            const name = file.slice(0, -5);
+            const git = (args: string[]) => new Promise<string>((ok, fail) =>
+                execFile('git', ['-C', folder(), ...args], { timeout: 10000, maxBuffer: 4 << 20 }, (error, out) => error ? fail(error) : ok(String(out))));
+            let log = '';
+            try { log = await git(['log', '-n', '100', '--format=%H%x1f%an%x1f%aI%x1f%s', '--', file, `${name}.feature`]); }
+            catch { return res.json({ repository: null, commits: [] }); }
+            let web: string | null = null;
+            try {
+                const origin = (await git(['remote', 'get-url', 'origin'])).trim();
+                const m = /github\.com[:/]([^/]+)\/([^/]+?)(\.git)?$/.exec(origin);
+                if (m) web = `https://github.com/${m[1]}/${m[2]}`;
+            } catch { /* no remote */ }
+            const commits = log.split('\n').filter(Boolean).map(line => {
+                const [sha, author, at, subject] = line.split('\x1f');
+                return { sha, author, at, subject, url: web ? `${web}/commit/${sha}` : null };
+            });
+            res.json({ repository: web, commits });
+        }));
         const simulate = async (name: string, scenario: string, featureSource: string) => {
             const web: any = await import('../index.js');
             const dir = FS.mkdtempSync(path.join(os.tmpdir(), 'owf-simulate-'));
@@ -309,8 +376,12 @@ export class Ui extends Common {
                 const instance = run.instances?.[0] ? await sim.dataStore.findInstance({ id: run.instances[0] }, 'full') : null;
                 const steps = (instance?.items ?? []).filter((i: any) => i.seq != null).sort((a: any, b: any) => a.seq - b.seq)
                     .map((i: any) => ({ elementId: i.elementId, name: i.name ?? null, type: i.type, status: i.status }));
-                return { scenario: run.name, ok: !failed && run.steps.every((s: any) => s.result.status === 'passed'),
-                    error: failed ? String(failed.result.error_message ?? '').split('\n')[0] : null, status: instance?.status ?? null, steps };
+                const ok = !failed && run.steps.every((s: any) => s.result.status === 'passed');
+                const error = failed ? String(failed.result.error_message ?? '').split('\n')[0] : null;
+                // the run, for the case page to show (GET /data/catalog/run/:id)
+                const runId = instance ? keepRun(JSON.parse(JSON.stringify(instance)),
+                    { model: name, scenario: run.name, ranAt: new Date().toISOString(), ok, error, current: true, catalog: true }) : null;
+                return { scenario: run.name, ok, error, status: instance?.status ?? null, steps, runId };
             }
             finally {
                 try { await sim.shutdown?.(); } catch { /* gone */ }
