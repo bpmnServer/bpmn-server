@@ -324,6 +324,10 @@ class Execution extends ServerComponent implements IExecution {
         this.report();
 
         await Promise.all(this.promises);
+        // what settles in this.promises (a signal this step threw, caught by another branch: its boundary event's
+        // branch) can end the last tokens AFTER the checkEnd() above: checked again before saving, as execute() does.
+        // A recall's signal stopped the shipping branch and every token ended, and the case stayed running.
+        await this.checkEnd();
         await this.save();
         this.log('Execution('+this.name+').signalItem: finished!');
 
@@ -361,6 +365,10 @@ class Execution extends ServerComponent implements IExecution {
         this.report();
 
         await Promise.all(this.promises);
+        // what settles in this.promises (a signal this step threw, caught by another branch: its boundary event's
+        // branch) can end the last tokens AFTER the checkEnd() above: checked again before saving, as execute() does.
+        // A recall's signal stopped the shipping branch and every token ended, and the case stayed running.
+        await this.checkEnd();
         await this.save();
         this.log('Execution('+this.name+').signalItem: finished!');
 
