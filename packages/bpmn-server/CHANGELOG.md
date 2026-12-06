@@ -107,6 +107,10 @@ and here
 - `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
 
 ### Fixed
+- **An event-based gateway with more than one flow in is a merge** (3.9): a loop back into it (a reminder, a
+  complaint) waits for its events again, and the one that comes first cancels the others. It was joined as a converging
+  gateway: an arrival on a branch went on as its parent token, from the item before, and the first event no longer
+  cancelled the others (a payment's timer kept waiting, the case stayed running; each reminder added a payment wait).
 - **A case ends when a signal another branch threw ends its last branch** (3.9): a signal thrown on one branch, caught by
   a boundary event on another's waiting task, interrupts it and that branch goes to its end; when it was the last, the
   case stayed `running` with every token ended (the invoke checked for its end before that branch settled). Checked again
