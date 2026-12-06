@@ -195,13 +195,13 @@ export class Model extends Common {
         };
 
         /**
-         * A model from the model catalog (the catalog site's Try): fetched from the catalog this site names (CATALOG_URL),
+         * A model from the model catalog (the catalog site's Try): fetched from the catalog this site names (CATALOG_SITE_URL),
          * its tests and diagram too, saved here (as the catalog has it), and opened in the model editor. A site with no
-         * CATALOG_URL takes none.
+         * CATALOG_SITE_URL takes none.
          */
         router.get('/from-catalog', awaitHandlerFactory(async (req, res) => {
-            const base = String(process.env.CATALOG_URL ?? '').replace(/\/+$/, '');
-            if (!/^https?:\/\//.test(base)) return res.status(404).send('This site takes no models from a catalog (CATALOG_URL is not set)');
+            const base = String(process.env.CATALOG_SITE_URL ?? '').replace(/\/+$/, '');
+            if (!/^https?:\/\//.test(base)) return res.status(404).send('This site takes no models from a catalog (CATALOG_SITE_URL is not set)');
             const name = String(req.query.name ?? '').trim();
             if (!name || /[\/\\]|\.\./.test(name)) return res.status(400).send('Which model?');
             const get = async (ext: string) => {

@@ -230,13 +230,13 @@ test('oneScenario: the lines before the first scenario, and the one named', asyn
   assert.match(oneScenario(source, 'none'), /Scenario: One/, 'none named: the first');
 });
 
-test("Try: a site that names a catalog (CATALOG_URL) takes a model from it into its own, its tests too, and opens it", async () => {
-  const before = { catalog: process.env.CATALOG_URL, guests: process.env.GUEST_ACCESS };
+test("Try: a site that names a catalog (CATALOG_SITE_URL) takes a model from it into its own, its tests too, and opens it", async () => {
+  const before = { catalog: process.env.CATALOG_SITE_URL, guests: process.env.GUEST_ACCESS };
   try {
-    delete process.env.CATALOG_URL;
+    delete process.env.CATALOG_SITE_URL;
     assert.equal((await designer.get('/model/from-catalog?name=Catalogued')).status, 404, 'no catalog named: none taken');
     // this server is the catalog too: its catalog's files are open to guests
-    process.env.CATALOG_URL = web.client().base;
+    process.env.CATALOG_SITE_URL = web.client().base;
     process.env.GUEST_ACCESS = 'true';
     fs.renameSync(path.join(web.definitionsPath, 'Catalogued.bpmn'), path.join(web.definitionsPath, 'Catalogued2.bpmn'));
     fs.renameSync(path.join(web.definitionsPath, 'Catalogued.feature'), path.join(web.definitionsPath, 'Catalogued2.feature'));
@@ -247,6 +247,24 @@ test("Try: a site that names a catalog (CATALOG_URL) takes a model from it into 
     assert.equal((await designer.get('/model/from-catalog?name=NotThere')).status, 404);
   }
   finally {
-    for (const [k, v] of [['CATALOG_URL', before.catalog], ['GUEST_ACCESS', before.guests]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    for (const [k, v] of [['CATALOG_SITE_URL', before.catalog], ['GUEST_ACCESS', before.guests]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
+});
+
+test('a designer guest (GUEST_ACCESS=designer, a try site): makes and runs models; settings and administration ask to sign in', async () => {
+  const before = process.env.GUEST_ACCESS;
+  try {
+    process.env.GUEST_ACCESS = 'designer';
+    const visitor = web.client();
+    const me = JSON.parse((await visitor.get('/ui/data/me')).text);
+    assert.equal(me.guest, true);
+    assert.deepEqual([me.may.design, me.may.administer], [true, false]);
+    assert.equal((await visitor.get('/model/list')).status, 200);
+    assert.equal((await visitor.get('/ui/data/workbench')).status, 200);
+    const settings = await visitor.get('/dashboard/settings');
+    assert.equal(settings.status, 302);
+    assert.match(settings.location, /\/login$/);
+    assert.notEqual((await visitor.get('/ui/data/admin')).status, 200);
+  }
+  finally { if (before === undefined) delete process.env.GUEST_ACCESS; else process.env.GUEST_ACCESS = before; }
 });

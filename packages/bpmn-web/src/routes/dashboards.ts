@@ -994,6 +994,8 @@ export class Dashboards extends Common {
         // ---- settings (routes/integration.ts): administrators and designers; each changes the settings that are theirs
         const integrationViewer = (req) => { const r = roles(req); return { isAdmin: r.isAdmin, isDesigner: r.isDesigner }; };
         const mayIntegrate = (req, res, next) => {
+            // a guest (GUEST_ACCESS) never: the settings hold the connectors' keys; an administrator signs in
+            if (req.user?.guest === true) return res.redirect('/login');
             const viewer = integrationViewer(req);
             if (viewer.isAdmin || viewer.isDesigner) return next();
             return res.status(403).send('Administrator or designer permission required');

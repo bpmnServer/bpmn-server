@@ -17,7 +17,7 @@ and here
   of its own (in memory, its services stubbed by the scenario, nothing kept, one at a time) and plays its path on the
   diagram (`POST /ui/data/catalog/simulate`); Download gives the model as an OWF package (`/ui/data/catalog/package/<name>`)
   or a file (`/ui/data/catalog/file/<file>`); Try opens it on the try site (`TRY_URL`), which takes it from the catalog
-  (`CATALOG_URL`, `/model/from-catalog`); each model's BPMN features, a filter. `GUEST_ACCESS=true`: a visitor not signed
+  (`CATALOG_SITE_URL`, `/model/from-catalog`); each model's BPMN features, a filter. `GUEST_ACCESS=true`: a visitor not signed
   in is a guest, who reaches the shell's catalog only; the rest asks them to sign in. An administrator's menu has all of
   OWF's places, whatever ui-shell.json's `places` says.
 - **The Model catalog in the shell** (3.9, `ui/pages/catalog.js`, `GET /ui/data/catalog`, `/ui/data/catalog/diagram/<name>`): every

@@ -242,7 +242,7 @@ export class Ui extends Common {
                 summaries.set(name, { at, entry });
                 return entry;
             }).sort((a, b) => a.title.localeCompare(b.title));
-            // the try site (TRY_URL): a model's "Try" opens it there, which fetches it from here (its CATALOG_URL)
+            // the try site (TRY_URL): a model's "Try" opens it there, which fetches it from here (its CATALOG_SITE_URL)
             return { models, tryUrl: /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null };
         };
         const modelFile = (name: string) => {

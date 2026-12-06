@@ -11,11 +11,20 @@ export function answerMessage(req, res, status: number, message: string) {
     return res.status(status).send(message);
 }
 
-/** A visitor not signed in, on a site that lets guests in (GUEST_ACCESS=true): the model catalog only. */
+/**
+ * A visitor not signed in, on a site that lets guests in. GUEST_ACCESS=true (a catalog site): the model catalog only.
+ * GUEST_ACCESS=designer (a try site): a designer, who makes, changes and runs models; administration and settings ask
+ * them to sign in.
+ */
 export const GUEST = Object.freeze({ userName: 'guest', name: 'Guest', userGroups: ['GUEST'], guest: true });
-/** Where a guest may go: the shell's files, who they are, and the catalog's data (its models, files, Simulate). */
+export const GUEST_DESIGNER = Object.freeze({ userName: 'guest', name: 'Guest', userGroups: ['GUEST', 'DESIGNER'], guest: true });
+export const guestKind = (): 'catalog' | 'designer' | null =>
+    process.env.GUEST_ACCESS === 'true' ? 'catalog' : process.env.GUEST_ACCESS === 'designer' ? 'designer' : null;
+/** Where a guest may go: a designer guest, anywhere a designer may; a catalog guest, the shell, who they are, the catalog. */
 export function guestMay(req): boolean {
-    if (process.env.GUEST_ACCESS !== 'true') return false;
+    const kind = guestKind();
+    if (!kind) return false;
+    if (kind === 'designer') return true;
     const url = String(req.originalUrl ?? req.url ?? '').split('?')[0];
     if (!(url === '/ui' || url.startsWith('/ui/'))) return false;
     if (url.startsWith('/ui/tasks/')) return false;
@@ -42,9 +51,10 @@ export class Common {
             // a guest (GUEST_ACCESS=true): a visitor not signed in reaches the shell and its model catalog, nothing else
             // (no case, no model page, no run, no playground); the rest asks them to sign in, as an administrator does
             if (guestMay(req)) {
-                req.user = GUEST;
+                const designer = guestKind() === 'designer';
+                req.user = designer ? GUEST_DESIGNER : GUEST;
                 req.isAdmin = false;
-                req.isDesigner = false;
+                req.isDesigner = designer;
                 return next();
             }
             // back here after signing in
