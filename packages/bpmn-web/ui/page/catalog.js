@@ -83,8 +83,8 @@ function draw() {
         const page = EDIT ? PAGES.editor : PAGES.catalog, panels = EDIT ? EDITOR_PANELS : CATALOG_PANELS;
         if (!page?.blocks) { app.innerHTML = `<p class="note">This page has no layout (pages/${EDIT ? 'editor' : 'catalog'}.page.json: blocks).</p>`; return; }
         const at = Object.keys(TAB_OF).find(k => TAB_OF[k] === (f.tab ?? 'runs')) ?? 'scenarios';
-        drawBlocks(app, page, name => panels[name]?.({ f, list, p }) || null,
-            { tab: names => names.includes(at) ? at : names[0], onTab: name => go({ tab: TAB_OF[name] ?? name }) });
+        drawBlocks(app, page, name => name !== 'pageHeader' && panels[name]?.({ f, list, p }) || null,
+            { header: panels.pageHeader({ f, list, p }).html, tab: names => names.includes(at) ? at : names[0], onTab: name => go({ tab: TAB_OF[name] ?? name }) });
     }
     const q = document.getElementById('q');
     // typing narrows the list only (a moment after the last key): the search keeps its focus, the process stays open
@@ -195,7 +195,7 @@ const CASE_PANELS = {
     instanceHead: ({ sel }) => ({ html: sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>` : '<p class="muted pad">Choose a case.</p>' }),
     instanceInfo: ({ sel }) => sel && { html: infoCard(sel.s, true) },
     instanceData: ({ sel }) => sel && { html: dataCard(sel.s, true) },
-    diagram: ({ sel }) => sel && { html: `<section class="cpanel diagpanel"><div class="diaghead"><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button></span></div>${diagramHtml()}</section>` },
+    diagram: ({ sel }) => sel && { html: `<section class="cpanel diagpanel">${diagramHtml()}</section>` },
     diagramActions: ({ sel }) => sel && { html: RUN.actions(sel.s, sel, true), cls: 'run' },
     runFilter: ({ sel }) => sel && { html: filterBar(sel.s), cls: 'run' },
     timeline: ({ sel }) => sel && { html: RUN.timeline(sel.s, true), cls: 'run' },
@@ -205,8 +205,7 @@ const CASE_PANELS = {
 function drawCases(f) {
     const c = casesContext(f), { v, list, sel, sortBy, order } = c;
     if (!PAGES.cases?.blocks) { app.innerHTML = '<p class="note">The Cases page has no layout (pages/cases.page.json: blocks).</p>'; return; }
-    drawBlocks(app, PAGES.cases, name => CASE_PANELS[name]?.(c) || null);
-    document.getElementById('ctokens')?.addEventListener('click', e => { e.target.classList.toggle('on'); document.getElementById('canvas')?.classList.toggle('notokens'); });
+    drawBlocks(app, PAGES.cases, name => name !== 'pageHeader' && CASE_PANELS[name]?.(c) || null, { header: CASE_PANELS.pageHeader(c).html });
     // the search narrows the list only (its focus kept), as the catalog's
     const q = document.getElementById('cq'); let wait = null;
     q.oninput = () => { clearTimeout(wait); wait = setTimeout(() => {

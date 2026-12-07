@@ -1,7 +1,6 @@
 {
-  "about": "OWF's panels: the one name each panel has on every page, in a page's JSON (layout, panels), in View ▾ and in the browser's saved layout. Names OWF already had (the pages design's panels, 2026-12-07: since: owf) are kept as they are; the others were added 2026-12-07 (since: 3.9). type: the Workbench UI design's panel types. block: a container of panels, not a panel (it has a place and a size, not content of its own).",
+  "about": "OWF's panels (a page's header is the page's own, not a panel): the one name each panel has on every page, in a page's JSON (layout, panels), in View ▾ and in the browser's saved layout. Names OWF already had (the pages design's panels, 2026-12-07: since: owf) are kept as they are; the others were added 2026-12-07 (since: 3.9). type: the Workbench UI design's panel types. block: a container of panels, not a panel (it has a place and a size, not content of its own).",
   "panels": {
-    "pageHeader":      { "title": "Page header", "type": "Header", "since": "3.9", "about": "The page's title line: its name, View ▾" },
     "modelFilters":    { "title": "Model filters", "type": "Search", "since": "owf", "about": "Search, topic and BPMN-feature filters over the models" },
     "modelList":       { "title": "Model list", "type": "Explorer", "since": "owf", "about": "The models, by topic; one chosen" },
     "modelSummary":    { "title": "Model summary", "type": "Properties", "since": "owf", "about": "A model's title, purpose, topic, tags and business objects; edited in the editor" },

@@ -3,11 +3,10 @@
   "skin": "catalog",
   "columns": 12,
   "blocks": [
-    { "panel": "pageHeader", "x": 0, "y": 0, "w": 12 },
-    { "panel": "modelFilters", "x": 0, "y": 1, "w": 12 },
-    { "panel": "modelList", "x": 0, "y": 2, "w": 3, "h": 3 },
-    { "panel": "modelSummary", "x": 3, "y": 2, "w": 9 },
-    { "panel": "modelDiagram", "x": 3, "y": 3, "w": 9 },
-    { "panels": ["scenarios", "report", "history"], "x": 3, "y": 4, "w": 9 }
+    { "panel": "modelFilters", "x": 0, "y": 0, "w": 12 },
+    { "panel": "modelList", "x": 0, "y": 1, "w": 3, "h": 3 },
+    { "panel": "modelSummary", "x": 3, "y": 1, "w": 9 },
+    { "panel": "modelDiagram", "x": 3, "y": 2, "w": 9 },
+    { "panels": ["scenarios", "report", "history"], "x": 3, "y": 3, "w": 9 }
   ]
 }

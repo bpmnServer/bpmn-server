@@ -14,7 +14,8 @@ const place = (b, cols) => `grid-column:${(Number(b.x) || 0) + 1} / span ${Numbe
 export function drawBlocks(el, page, draw, opts = {}) {
     const cols = Number(page.columns) || 12;
     const blocks = sized(page, cols);
-    el.innerHTML = `<div class="blocks" style="--cols:${cols}">${blocks.map((b, i) => {
+    // the page's header (its title, View ▾): the page's own, above its blocks, not a panel (B19)
+    el.innerHTML = `${opts.header ?? ''}<div class="blocks" style="--cols:${cols}">${blocks.map((b, i) => {
         const at = place(b, cols);
         // its right edge resizes it, when another block is beside it
         const edge = blocks.some(o => o !== b && rightNeighbour(b, o)) ? `<span class="blk-resize" data-bi="${i}" title="Drag to make it wider or narrower"></span>` : '';

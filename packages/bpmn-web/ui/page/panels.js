@@ -16,7 +16,6 @@ const tabName = el => ({ runs: 'scenarios', report: 'report', history: 'history'
 const PANELS = [
     // a page laid out as blocks (blocks.js): each block is its panel, by its name
     ['.blk[data-panel]', el => el.dataset.panel],
-    ['header.top:not(.fixedtop)', 'pageHeader'],
     ['header.top.instance', 'instanceHead'],
     ['section.filters', 'modelFilters'],
     ['.split > nav.list', 'modelList', 'catalog', true],
@@ -119,7 +118,7 @@ function controls(id, title, split, el) {
     const wayLabel = split === 'editor' ? (stacked ? 'Stacked' : 'Side by side') : split === 'props' ? (stacked ? 'Beside the editor' : 'Below the editor') : (stacked ? 'Side by side' : 'Stacked');
     const cols = COLUMN_SWITCHES.flatMap(attr => [...el.querySelectorAll(`input[data-${attr}]`)].map(i => ({ attr, key: i.dataset[attr], on: i.checked, fixed: i.disabled,
         label: i.closest('label')?.textContent.trim() ?? i.dataset[attr] })));
-    return `<span class="pctl" data-for="${id}"><span class="ptitle" title="Click to ${st === 'folded' ? 'show' : 'hide'} ${title}">${title}</span>
+    return `<span class="pctl" data-for="${id}"><span class="ptitle" title="${st === 'max' ? `Click to put ${title} back` : `Click to ${st === 'folded' ? 'show' : 'hide'} ${title}; double-click to maximize it`}">${title}</span>
       <span class="pstrip" title="Click to show ${title}; a click elsewhere folds it again">${title} ›</span>
       <details class="pmore"><summary title="${title}: its options">…</summary><div class="pm">
         <button data-pact="hide">${st === 'hidden' ? 'Keep open' : 'Auto-hide'}</button>
@@ -184,9 +183,17 @@ function refresh() {
 document.addEventListener('click', e => {
     const b = e.target.closest('[data-pact]');
     if (b) { e.preventDefault(); e.stopPropagation(); openMenu = null; return act(b.closest('.pctl').dataset.for, b.dataset.pact); }
+    // a block's title bar (not its … menu): maximized, a click puts it back; otherwise a click hides or shows its panel,
+    // a double click maximizes it (the click waits a moment, so a double click is not two of them)
     const bar = e.target.closest('.blk > .pctl');
-    if (bar && !e.target.closest('.pmore')) { e.preventDefault(); e.stopPropagation(); const id = bar.dataset.for;
-        setState(id, states()[id] === 'folded' ? null : 'folded'); return refresh(); }
+    if (bar && !e.target.closest('.pmore')) {
+        e.preventDefault(); e.stopPropagation();
+        const id = bar.dataset.for;
+        if (states()[id] === 'max') { setState(id, null); return refresh(); }
+        clearTimeout(barClick);
+        barClick = setTimeout(() => { setState(id, states()[id] === 'folded' ? null : 'folded'); refresh(); }, 250);
+        return;
+    }
     const own = e.target.closest('[data-pown]');
     if (own) { e.preventDefault(); e.stopPropagation(); const id = own.closest('.pctl').dataset.for; openMenu = id;
         found.get(id)?.el.querySelector(own.dataset.pown)?.click(); return; }
@@ -207,6 +214,14 @@ document.addEventListener('click', e => {
     }
     // a click outside a panel opened from its strip hides it again
     app.querySelectorAll('.p-peek').forEach(p => { if (!p.contains(e.target)) p.classList.remove('p-peek'); });
+}, true);
+let barClick = null;
+document.addEventListener('dblclick', e => {
+    const bar = e.target.closest('.blk > .pctl');
+    if (!bar || e.target.closest('.pmore')) return;
+    e.preventDefault(); clearTimeout(barClick);
+    const id = bar.dataset.for;
+    if (states()[id] !== 'max') { setState(id, 'max'); refresh(); }
 }, true);
 document.addEventListener('change', e => {
     if (e.target.dataset.pcol) {

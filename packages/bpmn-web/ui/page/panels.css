@@ -124,3 +124,5 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 .blk > .pctl .pmore > summary { height: 16px; line-height: 12px; padding: 0 6px; }
 /* a folded block is not resized (its strip or bar would push its neighbours) */
 .blk.p-folded > .blk-resize { display: none; }
+/* a maximized block keeps its title bar along its top (a click on it puts it back) */
+.blk.p-max > .pctl { position: sticky; top: -12px; right: auto; background: #fff; z-index: 2; }
