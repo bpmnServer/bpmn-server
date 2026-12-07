@@ -26,6 +26,40 @@ const APP_PAGES = () => path.resolve(process.env.PAGES_DIR || 'pages');
 
 const readJson = (file: string) => { try { return JSON.parse(FS.readFileSync(file, 'utf8')); } catch { return null; } };
 
+/** The panels' canonical names (ui/page/panels.json): a page's blocks name only these. */
+function panelNames(): Set<string> {
+    const reg = readJson(path.join(__dirname, '../../ui/page/panels.json')) ?? {};
+    return new Set(Object.keys(reg.panels ?? {}));
+}
+
+/**
+ * A page's layout as the designer saves it (docs/design/pages-decisions.md B3): its blocks on a grid of `columns`, each
+ * one panel or several (`panels`, as tabs, or `together`), by their canonical names; each inside the grid, no two over
+ * each other. The layout, or what is wrong with it.
+ */
+export function layoutOf(body: any): { columns: number, blocks: any[] } | { error: string } {
+    const columns = Number(body?.columns ?? 12);
+    if (!Number.isInteger(columns) || columns < 1 || columns > 48) return { error: 'columns: a whole number from 1 to 48' };
+    if (!Array.isArray(body?.blocks) || !body.blocks.length) return { error: "blocks: a list of the page's blocks" };
+    const known = panelNames(), blocks: any[] = [], seen = new Set<string>();
+    for (const [i, b] of body.blocks.entries()) {
+        const names = Array.isArray(b?.panels) ? b.panels : [b?.panel];
+        const bad = names.find((n: any) => typeof n !== 'string' || !known.has(n));
+        if (bad !== undefined) return { error: `block ${i + 1}: no panel ${JSON.stringify(bad)} (ui/page/panels.json names them)` };
+        const twice = names.find((n: string) => seen.has(n) || names.indexOf(n) !== names.lastIndexOf(n));
+        if (twice) return { error: `block ${i + 1}: ${twice} is on the page already (a panel is on a page once)` };
+        names.forEach((n: string) => seen.add(n));
+        const [x, y, w, h] = [b.x ?? 0, b.y ?? 0, b.w ?? columns, b.h ?? 1].map(Number);
+        if (![x, y, w, h].every(Number.isInteger) || x < 0 || y < 0 || w < 1 || h < 1 || x + w > columns)
+            return { error: `block ${i + 1}: its place (x ${x}, y ${y}, w ${w}, h ${h}) is not inside ${columns} columns` };
+        blocks.push({ ...(Array.isArray(b.panels) ? { panels: names } : { panel: names[0] }), ...(b.together === true ? { together: true } : {}), x, y, w, ...(h > 1 ? { h } : {}) });
+    }
+    const over = (a: any, b: any) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + (b.h ?? 1) && b.y < a.y + (a.h ?? 1);
+    for (let i = 0; i < blocks.length; i++) for (let k = i + 1; k < blocks.length; k++)
+        if (over(blocks[i], blocks[k])) return { error: `blocks ${i + 1} and ${k + 1} are over each other` };
+    return { columns, blocks };
+}
+
 /** Every page the product has, by name. */
 export function pageNames(): string[] {
     try { return FS.readdirSync(PRODUCT_PAGES()).filter(f => f.endsWith('.page.json')).map(f => f.slice(0, -'.page.json'.length)).sort(); }
@@ -82,6 +116,34 @@ export class Pages extends Common {
                 const status = error?.status === 404 ? 404 : error?.status && error.status < 500 ? error.status : 500;
                 res.status(status).json({ error: status === 404 ? 'This case is not there, or not yours to open' : status < 500 ? error.message : 'The case could not be read' });
             }
+        });
+
+        // who is reading: an administrator may design the pages (B3)
+        router.get('/data/me', (req: any, res) => res.json({ admin: req.isAdmin === true || process.env.REQUIRE_AUTHENTICATION === 'false', user: req.user?.userName ?? null }));
+
+        // the designer's: a page's layout saved as the application's (<app>/pages/<name>.page.json, its other keys kept),
+        // or taken back to the product's; administrators only
+        const appFile = (name: string) => path.join(APP_PAGES(), `${name}.page.json`);
+        router.put('/:name.json', this.isAdmin, express.json({ limit: '200kb' }), (req: any, res) => {
+            const name = String(req.params.name);
+            if (!NAME.test(name) || !pageOf(name)) return res.status(404).json({ error: `No page ${name}` });
+            const layout = layoutOf(req.body);
+            if ('error' in layout) return res.status(400).json(layout);
+            const own = readJson(appFile(name)) ?? {};
+            FS.mkdirSync(APP_PAGES(), { recursive: true });
+            FS.writeFileSync(appFile(name), JSON.stringify({ ...own, ...layout }, null, 2) + '\n');
+            res.json(pageOf(name));
+        });
+        router.delete('/:name.json', this.isAdmin, (req: any, res) => {
+            const name = String(req.params.name);
+            if (!NAME.test(name)) return res.status(404).json({ error: `No page ${name}` });
+            const own = readJson(appFile(name));
+            if (own) {
+                const { columns, blocks, ...rest } = own;
+                if (Object.keys(rest).length) FS.writeFileSync(appFile(name), JSON.stringify(rest, null, 2) + '\n'); else FS.rmSync(appFile(name));
+            }
+            const page = pageOf(name);
+            return page ? res.json(page) : res.status(404).json({ error: `No page ${name}` });
         });
 
         // the prototype's data (catalog.json, diagrams/, owf.json), from the application's pages folder: data/

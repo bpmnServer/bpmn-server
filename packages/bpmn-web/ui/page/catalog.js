@@ -1252,4 +1252,14 @@ function editDetails(el) {
     document.getElementById('d-doc').onchange = e => modeling.updateProperties(el, { documentation: e.target.value ? [moddle.create('bpmn:Documentation', { text: e.target.value })] : [] });
 }
 
+/** The page as the designer (designer.js) sees it: its name, its layout (PAGES), the panels its code draws; set() draws it. */
+const pageName = () => SW.cases ? 'cases' : SW.single ? 'case-viewer' : EDIT ? 'editor' : 'catalog';
+const pagePanels = () => SW.cases ? CASE_PANELS : SW.single ? INSTANCE_PANELS : EDIT ? EDITOR_PANELS : CATALOG_PANELS;
+window.owfPage = {
+    get name() { return pageName(); },
+    get page() { return PAGES[pageName()]; },
+    set(page) { PAGES[pageName()] = page; draw(); },
+    panels: () => Object.keys(pagePanels()).filter(n => n !== 'pageHeader'),
+};
+
 start();

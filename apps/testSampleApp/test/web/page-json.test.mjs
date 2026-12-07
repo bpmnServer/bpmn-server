@@ -103,3 +103,51 @@ test('an application changes a page by its own file: its title, its switches; or
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// the page designer (docs/design/pages-decisions.md B3): an administrator saves a page's layout as the application's
+test('the designer: an administrator saves a page\'s layout as the application\'s, and takes it back to the product\'s', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'owf-design-'));
+  fs.writeFileSync(path.join(dir, 'cases.page.json'), JSON.stringify({ title: 'Our cases' }));
+  const before = process.env.PAGES_DIR;
+  process.env.PAGES_DIR = dir;
+  try {
+    const admin = await web.login('admin');
+    assert.deepEqual(JSON.parse((await admin.get('/ui/page/data/me')).text).admin, true);
+    const layout = { columns: 12, blocks: [
+      { panel: 'caseList', x: 0, y: 0, w: 4, h: 2 }, { panels: ['instanceInfo', 'instanceData'], together: true, x: 4, y: 0, w: 8 },
+      { panels: ['timeline', 'items'], x: 4, y: 1, w: 8 } ] };
+    const saved = await admin.request('PUT', '/ui/page/cases.json', { json: layout });
+    assert.equal(saved.status, 200, why(saved));
+    const file = JSON.parse(fs.readFileSync(path.join(dir, 'cases.page.json'), 'utf8'));
+    assert.equal(file.title, 'Our cases', 'the application\'s other keys kept');
+    assert.deepEqual(file.blocks.map(b => b.panel ?? b.panels.join('+')), ['caseList', 'instanceInfo+instanceData', 'timeline+items']);
+    const page = JSON.parse((await admin.get('/ui/page/cases.json')).text);
+    assert.equal(page.blocks.length, 3, 'the page is the saved layout');
+    assert.equal(page.skin, 'cases', 'what it does not change is the product\'s');
+    // refused: a panel the registry does not name; two blocks over each other; outside the grid
+    for (const [bad, says] of [
+      [{ blocks: [{ panel: 'noSuchPanel', x: 0, y: 0, w: 12 }] }, /noSuchPanel/],
+      [{ blocks: [{ panel: 'caseList', x: 0, y: 0, w: 6 }, { panel: 'items', x: 3, y: 0, w: 6 }] }, /over each other/],
+      [{ blocks: [{ panel: 'caseList', x: 8, y: 0, w: 6 }] }, /inside 12 columns/],
+      [{ blocks: [{ panel: 'items', x: 0, y: 0, w: 6 }, { panels: ['timeline', 'items'], x: 6, y: 0, w: 6 }] }, /on the page already/] ]) {
+      const res = await admin.request('PUT', '/ui/page/cases.json', { json: bad });
+      assert.equal(res.status, 400, why(res));
+      assert.match(JSON.parse(res.text).error, says);
+    }
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'cases.page.json'), 'utf8')).blocks.length, 3, 'a refused layout changes nothing');
+    // back to the product's layout: the application's other keys stay
+    const back = await admin.request('DELETE', '/ui/page/cases.json');
+    assert.equal(back.status, 200, why(back));
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'cases.page.json'), 'utf8')), { title: 'Our cases' });
+    assert.ok(JSON.parse(back.text).blocks.length > 3, 'the product\'s layout');
+  } finally {
+    if (before === undefined) delete process.env.PAGES_DIR; else process.env.PAGES_DIR = before;
+  }
+});
+
+test('the designer is for administrators: a designer may not save a page\'s layout', async () => {
+  const designer = await web.login('designer');
+  assert.equal(JSON.parse((await designer.get('/ui/page/data/me')).text).admin, false);
+  const res = await designer.request('PUT', '/ui/page/cases.json', { json: { blocks: [{ panel: 'caseList', x: 0, y: 0, w: 12 }] } });
+  assert.ok([302, 401, 403].includes(res.status), why(res));
+});

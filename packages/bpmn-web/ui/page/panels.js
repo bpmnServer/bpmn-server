@@ -142,7 +142,8 @@ function menuBody() {
     return `<b>Panels</b>
       ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title} <code class="pname">${id}</code>${st[id] === 'hidden' ? ' <span class="muted small">(auto-hide)</span>' : st[id] === 'folded' ? ' <span class="muted small">(hidden)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
       ${hidden.length ? '<button class="scen-add" data-pall="show">Keep them all open</button>' : ''}
-      <button class="scen-add" data-pall="reset">Reset all panels</button>`;
+      <button class="scen-add" data-pall="reset">Reset all panels</button>
+      ${window.owfDesign?.admin && window.owfPage?.page?.blocks ? '<b>Everyone&rsquo;s layout</b><button class="scen-add" data-pall="design">Design this page…</button>' : ''}`;
 }
 function menu() {
     const st = states();
@@ -207,6 +208,7 @@ document.addEventListener('click', e => {
     const strip = e.target.closest('.pstrip');
     if (strip) { e.preventDefault(); e.stopPropagation(); strip.closest('.pnl').classList.toggle('p-peek'); return; }
     const all = e.target.closest('[data-pall]');
+    if (all?.dataset.pall === 'design') { e.preventDefault(); return window.owfDesign?.start(); }
     if (all) {
         if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {});
             // each person's block sizes too: the page as laid out

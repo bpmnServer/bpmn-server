@@ -1,0 +1,26 @@
+/* The page designer (designer.js): its bar over the page; the chosen block marked; every block outlined. */
+#designbar { position: sticky; top: 0; z-index: 90; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 14px;
+  background: #fef3c7; border-bottom: 2px solid #f59e0b; font: 13px system-ui, sans-serif; color: #1f2933; }
+#designbar button { font: inherit; padding: 3px 9px; border: 1px solid #d6b45c; background: #fff; border-radius: 6px; cursor: pointer; }
+#designbar button:disabled { opacity: .45; cursor: default; }
+#designbar .dprimary:not(:disabled) { background: #2563eb; border-color: #2563eb; color: #fff; }
+#designbar .ddanger { color: #b91c1c; border-color: #fca5a5; }
+#designbar .dmuted { color: #78716c; }
+#designbar .dsel { font-weight: 600; padding: 2px 8px; background: #fff; border-radius: 10px; border: 1px solid #f59e0b; }
+#designbar .dgrp { display: inline-flex; gap: 2px; align-items: center; }
+#designbar .dgrp b { min-width: 18px; text-align: center; }
+#designbar .dright { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; position: relative; }
+#designbar .dnote { flex-basis: 100%; font-size: 12px; color: #92400e; min-height: 16px; }
+#designbar details { position: relative; }
+#designbar summary { cursor: pointer; list-style: none; padding: 3px 9px; border: 1px solid #d6b45c; background: #fff; border-radius: 6px; }
+#designbar .dmenu { position: absolute; top: 30px; left: 0; z-index: 95; width: 560px; max-height: 60vh; overflow: auto; background: #fff;
+  border: 1px solid #d5dbe1; border-radius: 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, .2); padding: 6px; }
+#designbar .drow { display: flex; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 5px; }
+#designbar .drow > span { flex: 1; }
+#designbar .drow.don { background: #f0fdf4; }
+#designbar .drow i { font-size: 11px; color: #15803d; } #designbar .drow i.dno { color: #b45309; }
+#designbar .djson pre { position: absolute; right: 0; top: 30px; z-index: 95; width: 460px; max-height: 60vh; overflow: auto; background: #0f172a;
+  color: #e2e8f0; font: 11px ui-monospace, monospace; padding: 10px; border-radius: 8px; margin: 0; }
+body.designing .blocks > .blk { outline: 1px dashed #f59e0b; outline-offset: 3px; cursor: pointer; }
+body.designing .blocks > .blk.dselected { outline: 3px solid #f59e0b; }
+body.designing .blk-resize { display: none; }

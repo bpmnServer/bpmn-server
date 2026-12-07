@@ -14,6 +14,11 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **The page designer** (administrators): a page's layout of blocks, each holding a panel by its canonical name
+  (`ui/page/panels.json`), saved for everyone as the application's `pages/<name>.page.json`: `PUT /ui/page/<name>.json`
+  (only known panels, each once, inside the grid, no two blocks over each other: 400 otherwise), `DELETE` takes the page
+  back to the product's layout; `GET /ui/page/data/me` says whether the reader may design. In the page: View ▾ → Design
+  this page… (add a panel as a block or a tab, move, size, tabs or side by side, remove, swap by dragging; Save, Discard).
 - **Shared Model View shell in the Catalog** (3.9, `ui/model-view.js`): the Catalog now presents Scenarios, Report and History through a reusable model/run layout; a selected catalog simulation is normalized as JSON for its items, rationale, timeline, data and optional logs. The existing case-view route remains available for compatibility.
 - **Taking a model** (3.9, `/ui/data/catalog/take/<name>`, views/takeModel.pug): Download (its package for an install
   you have, or a new install), Install (`npx @omniworkflow/owf init`, the older `npx bpmn-server init` too; where its

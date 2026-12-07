@@ -16,7 +16,7 @@ const placesOf = page => { try { return JSON.parse(localStorage.getItem(placesKe
  * the grid, no two over each other; else the page's own (a layout changed since: its places, never a mix). */
 function sized(page, cols) {
     const own = (page.blocks ?? []).map(b => ({ ...b, x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols, h: Number(b.h) || 1 }));
-    const mine = placesOf(page);
+    const mine = window.owfDesign?.on ? null : placesOf(page);
     if (!mine || Object.keys(mine).length !== own.length || !own.every(b => mine[blockId(b)])) return own;
     const moved = own.map(b => ({ ...b, ...mine[blockId(b)] }));
     const fits = moved.every(b => [b.x, b.y, b.w, b.h].every(Number.isInteger) && b.x >= 0 && b.w >= 1 && b.h >= 1 && b.x + b.w <= cols)
@@ -80,6 +80,7 @@ function movable(el) {
         e.preventDefault();
         const to = Number(t.dataset.block), { page, blocks } = el._blocks;
         if (to === from || !blocks[from] || !blocks[to]) return;
+        if (window.owfDesign?.on) return window.owfDesign.swap(from, to);
         const places = Object.fromEntries(blocks.map(b => [blockId(b), { x: b.x, y: b.y, w: b.w, h: b.h }]));
         const a = blockId(blocks[from]), b = blockId(blocks[to]);
         [places[a], places[b]] = [places[b], places[a]];
@@ -98,7 +99,7 @@ const rightNeighbour = (b, o) => (Number(o.x) || 0) === (Number(b.x) || 0) + (Nu
 const splitKey = page => `owf.split.${page.skin ?? page.title ?? 'page'}`;
 const splitOf = page => { try { return JSON.parse(localStorage.getItem(splitKey(page)) ?? 'null'); } catch { return null; } };
 export function tracksOf(page, cols) {
-    const sp = splitOf(page);
+    const sp = window.owfDesign?.on ? null : splitOf(page);
     if (!sp || !(sp.k > 0 && sp.k < cols && sp.r > 0.05 && sp.r < 0.95)) return Array(cols).fill('minmax(0, 1fr)');
     const left = (100 * sp.r / sp.k).toFixed(4), right = (100 * (1 - sp.r) / (cols - sp.k)).toFixed(4);
     return Array.from({ length: cols }, (_, c) => `minmax(0, ${c < sp.k ? left : right}fr)`);
