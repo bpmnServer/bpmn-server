@@ -1,6 +1,1 @@
-{
-  "title": "Instance Details",
-  "header": false,
-  "params": { "case": { "required": true } },
-  "layout": { "panel": "frame", "src": "/instanceDetails?id={case}", "title": "The case" }
-}
+{ "title": "Instance Details", "skin": "instance" }

@@ -1,14 +1,1 @@
-{
-  "title": "Model editor",
-  "subtitle": "A model, its scenarios and its playground",
-  "params": { "model": {} },
-  "data": { "catalog": "/ui/data/catalog" },
-  "layout": { "split": "h", "sizes": [260, "1fr"], "children": [
-    { "panel": "modelList" },
-    { "stack": [
-      { "panel": "modelSummary" },
-      { "panel": "modeler" }
-    ] }
-  ] },
-  "panels": { "modelSummary": { "actions": ["view"] } }
-}
+{ "title": "Model editor", "skin": "editor" }

@@ -1,0 +1,1261 @@
+// OWF's pages (docs/design/pages.md), from the agreed prototype (bpmn-internal/prototypes/catalog): one codebase, a page
+// is a JSON file (ui/page/pages/<name>.page.json) naming its skin (catalog, editor, cases, instance) and its switches.
+// Its data is the server's: the site's models (/ui/data/catalog, a model's files), its scenarios run apart as they are
+// chosen (/ui/data/catalog/simulate, the run as JSON), the cases (/ui/data/cases) and a case (/ui/page/data/case/:id). Filters: search, industry, subject, tag. A process: its summary (its
+// business objects first), its diagram (a click on an element: its details; a run selected: numbers and colours), and
+// its tabs: Runs (its scenarios, Simulate with details and the step in view), Report (a view of the XML), History.
+// Kept in the address: #p=<process>&tab=&run=&q=&industry=&subject=&tag=
+
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let data, viewer = null, shownXml = null, sim = null;
+
+const params = () => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const go = changes => { location.hash = new URLSearchParams(Object.entries({ ...params(), ...changes }).filter(([, v]) => v !== '' && v != null)).toString(); };
+const subjectOf = p => data.concepts[p.objects[0]]?.subject ?? 'unplaced';
+const nice = s => String(s ?? '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+// ---- the server's data, as the prototype's file had it
+class SignIn extends Error { }
+async function getJson(url) {
+    const res = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } });
+    if (res.redirected && /login/.test(res.url) || res.status === 401) throw new SignIn('Sign in to see this.');
+    if (!/json/.test(res.headers.get('content-type') ?? '')) throw new SignIn('Sign in to see this.');
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error ?? res.statusText);
+    return body;
+}
+async function postJson(url, body) {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content ?? decodeURIComponent((document.cookie.match(/(?:^|; )_csrf=([^;]*)/) ?? [])[1] ?? '');
+    const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json', ...(token ? { 'x-csrf-token': token } : {}) }, body: JSON.stringify(body) });
+    const answer = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(answer.error ?? res.statusText);
+    return answer;
+}
+const getText = async url => { const r = await fetch(url, { credentials: 'same-origin' }); return r.ok ? r.text() : ''; };
+/** A run's item as the pages read one (an instance's: elementId, bpmn:type, userName). */
+const itemOf = i => ({ seq: i.seq, id: i.elementId ?? i.id, name: i.name ?? '', type: String(i.type ?? '').replace('bpmn:', ''), status: i.status,
+    startedAt: i.startedAt ?? null, endedAt: i.endedAt ?? null, user: i.userName ?? i.user ?? null, assignee: i.assignee ?? null,
+    candidateUsers: i.candidateUsers ?? null, candidateGroups: i.candidateGroups ?? null, dueDate: i.dueDate ?? null, followUpDate: i.followUpDate ?? null,
+    priority: i.priority ?? null, label: i.label ?? null, itemKey: i.itemKey ?? null, error: i.statusDetails?.error ?? i.error ?? null });
+async function loadData() {
+    const cat = await getJson('/ui/data/catalog');
+    return { industries: {}, concepts: {}, tryUrl: cat.tryUrl ?? null, processes: (cat.models ?? []).map(m => ({
+        name: m.name, industry: '', title: m.title || m.name, description: m.description ?? '', purpose: m.description ?? '', tags: m.keywords ?? [],
+        category: m.category ?? '', objects: [], objectsMissing: [], features: m.features ?? [], policies: m.policies ?? [], files: m.files ?? [],
+        xml: null, feature: null, history: null, scenarios: (m.scenarios ?? []).map(name => ({ name, items: [], stories: {}, data: {}, pending: true })) })) };
+}
+/** A model's own files, read when it is first shown: its XML (the report, the details, the editor) and its tests. */
+async function ensureModel(p) {
+    if (p.xml != null) return;
+    const [xml, feature] = await Promise.all([getText(`/ui/data/catalog/file/${encodeURIComponent(p.name)}.bpmn`),
+        p.files?.includes(`${p.name}.feature`) ? getText(`/ui/data/catalog/file/${encodeURIComponent(p.name)}.feature`) : Promise.resolve('')]);
+    p.xml = xml; p.feature = feature;
+    const saved = savedEdits()[p.name]; if (saved) Object.assign(p, saved, { edited: true });
+}
+/** A scenario run apart on the server (nothing kept), as a run the pages play. */
+async function ensureRun(p, s) {
+    if (!s.pending || s.running) return s.running;
+    s.running = (async () => {
+        try {
+            const r = await postJson('/ui/data/catalog/simulate', { name: p.name, scenario: s.name });
+            s.ok = !!r.ok; s.error = r.error ?? null; s.status = r.status ?? null;
+            if (r.runId) {
+                const run = (await getJson(`/ui/data/catalog/run/${encodeURIComponent(r.runId)}?format=json`)).selectedRun ?? {};
+                s.items = (run.items ?? []).filter(i => i.seq != null).sort((a, b) => a.seq - b.seq).map(itemOf);
+                s.stories = run.stories ?? {}; s.data = run.data ?? {};
+                s.startedAt = run.instance?.startedAt ?? null; s.endedAt = run.instance?.endedAt ?? null; s.status = run.instance?.status ?? s.status;
+            }
+        } catch (e) { s.ok = false; s.error = e.message; }
+        s.pending = false; s.running = null;
+    })();
+    return s.running;
+}
+/** Every scenario of a model, one after another (the server runs one at a time); the page drawn again when they are. */
+async function ensureRuns(p) {
+    if (p.runsAsked) return; p.runsAsked = true;
+    const sel = p.scenarios[Number(params().run)];
+    for (const s of [...(sel ? [sel] : []), ...p.scenarios.filter(x => x !== sel)]) {
+        await ensureRun(p, s);
+        if (current() === p && !sim?.timer) redraw();
+    }
+}
+async function ensureHistory(p) {
+    if (p.history != null) return;
+    const h = await getJson(`/ui/data/catalog/history/${encodeURIComponent(p.name)}`).catch(() => ({ commits: [] }));
+    p.history = (h.commits ?? []).map(c => ({ sha: String(c.sha ?? c.hash ?? '').slice(0, 7), author: c.author ?? '', date: c.date ?? '', subject: c.subject ?? c.message ?? '' }));
+}
+const current = () => { const f = params(); return data.processes.find(x => x.name === f.p) ?? shown(f)[0]; };
+let redrawing = null;
+const redraw = () => { clearTimeout(redrawing); redrawing = setTimeout(() => draw(), 60); };
+
+// ---- a case (Cases, Instance Details): the server's, as a run the pages play
+const cases = new Map();
+/** A case of the list, its model (by name), its run: read in full when it is shown. */
+function caseEntry(c) {
+    if (cases.has(c.id)) return cases.get(c.id);
+    const model = data.processes.find(x => x.name === c.name);
+    const s = { name: c.label || c.name, label: c.label ?? null, status: c.status === 'running' ? 'wait' : c.status, ok: c.status !== 'error',
+        startedAt: c.startedAt ?? null, endedAt: c.endedAt ?? null, items: [], stories: {}, data: {}, pending: true };
+    const p = { ...(model ?? { name: c.name, title: c.name, description: '', purpose: '', tags: [], category: '', objects: [], objectsMissing: [], features: [], policies: [], files: [] }),
+        xml: model?.xml ?? null, feature: '', history: [], scenarios: [s] };
+    const entry = { p, s, n: 0, id: c.id, test: !!c.test };
+    cases.set(c.id, entry);
+    return entry;
+}
+async function loadCase(entry) {
+    if (!entry.s.pending || entry.loading) return entry.loading;
+    entry.loading = (async () => {
+        try {
+            const d = await getJson(`/ui/page/data/case/${encodeURIComponent(entry.id)}`);
+            if (d.summaryOnly) { entry.s.error = `You see this case as a summary: ${d.summaryOnly.label || d.summaryOnly.name}`; }
+            else {
+                entry.s.items = (d.items ?? []).filter(i => i.seq != null).sort((a, b) => a.seq - b.seq).map(itemOf);
+                entry.s.stories = d.stories ?? {}; entry.s.data = d.instance?.data ?? {};
+                entry.s.status = d.instance?.status ?? entry.s.status; entry.s.label = d.instance?.label ?? entry.s.label;
+                entry.s.startedAt = d.instance?.startedAt ?? entry.s.startedAt; entry.s.endedAt = d.instance?.endedAt ?? entry.s.endedAt;
+                if (!entry.p.name && d.instance?.name) {
+                    const model = data.processes.find(x => x.name === d.instance.name);
+                    Object.assign(entry.p, model ?? {}, { name: d.instance.name, title: model?.title ?? d.instance.name, feature: '', history: [], scenarios: [entry.s] });
+                }
+                if (d.source) entry.p.xml = d.source;
+                entry.p.svg = d.svg ?? null;
+            }
+        } catch (e) { entry.s.error = e.message; }
+        entry.s.pending = false; entry.loading = null;
+    })();
+    return entry.loading;
+}
+
+async function start() {
+    if (EDIT) for (const href of ['https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css', 'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css',
+        'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn-embedded.css', '/ui/page/vendor/properties-panel.css'])
+        document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href$="owf.css"]'));
+    try {
+        data = await loadData();
+        if (SW.cases || SW.single) data.cases = (await getJson('/ui/data/cases')).cases ?? [];
+    }
+    catch (e) {
+        app.innerHTML = `<p class="note pad">${esc(e.message)}${e instanceof SignIn ? ` <a href="/login?returnTo=${encodeURIComponent(location.pathname + location.search + location.hash)}">Sign in</a>` : ''}</p>`;
+        return;
+    }
+    window.addEventListener('hashchange', draw);
+    draw();
+}
+
+function shown(f) {
+    const words = (f.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    return data.processes.filter(p => (!f.topic || (p.category || 'Other') === f.topic) && (!f.feature || p.features.includes(f.feature))
+        && words.every(w => `${p.title} ${p.description} ${p.tags.join(' ')} ${p.objects.map(o => data.concepts[o]?.title).join(' ')}`.toLowerCase().includes(w)));
+}
+
+function chips(kind, values, on, label = v => v) {
+    return values.map(([v, n]) => `<button class="chip ${on === v ? 'on' : ''}" data-f="${kind}" data-v="${esc(v)}">${esc(label(v))} <span class="n">${n}</span></button>`).join('');
+}
+const counts = (list, key) => [...list.reduce((m, p) => { for (const k of [].concat(key(p))) m.set(k, (m.get(k) ?? 0) + 1); return m; }, new Map())].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(b[0]));
+
+function draw() {
+    const f = params();
+    if (SW.cases) return drawCases(f);
+    if (SW.single) return drawInstance(f);
+    const list = shown(f);
+    const p = data.processes.find(x => x.name === f.p) ?? list[0];
+    if (p && p.xml == null) { app.innerHTML = '<p class="muted pad">Reading the model…</p>'; ensureModel(p).then(draw); return; }
+    app.innerHTML = `
+    ${EDIT ? `<header class="top fixedtop"><h1>${skinTitle()}</h1><span class="editbadge">Editing</span><a class="small" href="${skinHref('catalog')}">Open in the catalog ↗</a>${skinSwitch()}${viewMenu()}</header>`
+      : `<header class="top ${pinned('header') ? '' : 'auto'}"><h1>${skinTitle()}</h1>${skinSwitch()}
+      <button class="pin ${pinned('header') ? 'on' : ''}" data-pin="header" title="${pinned('header') ? 'Pinned: always shown. Click to auto-hide the header' : 'Auto-hide: the header shows on hover. Click to pin it'}">📌</button></header>`}
+    <section class="filters ${pinned('filters') ? '' : 'auto'} ${off('filters')}">
+      <div class="searchline"><input type="search" id="q" placeholder="Search: name, purpose, tag, business object…" value="${esc(f.q ?? '')}">
+        <button class="pin ${pinned('filters') ? 'on' : ''}" data-pin="filters" title="${pinned('filters') ? 'Pinned: always shown. Click to auto-hide the filters' : 'Auto-hide: the filters show on hover. Click to pin them'}">📌</button></div>
+      <div class="row"><span class="lbl">Topic</span>${chips('topic', counts(data.processes, x => x.category || 'Other'), f.topic)}
+        <label class="feat"><span class="lbl">BPMN feature</span><select id="feature"><option value="">Any feature</option>${counts(data.processes, x => x.features).sort((a, b) => a[0].localeCompare(b[0])).map(([v, n]) => `<option value="${esc(v)}" ${f.feature === v ? 'selected' : ''}>${esc(v)} (${n})</option>`).join('')}</select></label></div>
+    </section>
+    <div class="split ${pinned('list') ? '' : 'auto'} ${EDIT && vw().list === 'dropdown' ? 'nolist' : ''}" style="--listw:${listWidth()}px">
+      <nav class="list"><div class="listhead"><b>Processes</b> <span class="muted small">${list.length}</span>
+        <button class="pin ${pinned('list') ? 'on' : ''}" data-pin="list" title="${pinned('list') ? 'Pinned: always shown. Click to auto-hide the list' : 'Auto-hide: the list slides out on hover. Click to pin it'}">📌</button></div>
+        <div id="list">${listHtml(list, p)}</div><span class="handle" aria-hidden="true">Processes ›</span></nav><span class="resizer" title="Drag to resize the list"></span>
+      <main class="view">${p ? view(p, f) : '<p class="muted pad">Choose a process.</p>'}</main>
+    </div>`;
+    const q = document.getElementById('q');
+    // typing narrows the list only (a moment after the last key): the search keeps its focus, the process stays open
+    let wait = null;
+    q.oninput = () => {
+        clearTimeout(wait);
+        wait = setTimeout(() => {
+            const now = { ...params(), q: q.value };
+            window.history.replaceState(null, '', '#' + new URLSearchParams(Object.entries(now).filter(([, v]) => v)).toString());
+            document.getElementById('list').innerHTML = listHtml(shown(now), p);
+            wireList();
+        }, 150);
+    };
+    app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => go({ [b.dataset.f]: f[b.dataset.f] === b.dataset.v ? '' : b.dataset.v, p: '' }));
+    (document.getElementById('feature') ?? {}).onchange = e => go({ feature: e.target.value, p: '' });
+    wireList();
+    if (p) wire(p, f);
+}
+
+/** One instance's details, the whole page (the Instance Details skin): the address names it, #p=<process>&run=<scenario,
+ * by its number or its name>; no catalog around it (search, list, summary, tabs, the other scenarios). */
+function drawInstance(f) {
+    // a case of the server's (?case=<id>), or a model's scenario run apart (#p=<model>&run=<scenario>)
+    const caseId = QS.get('case') ?? f.case;
+    let p, n, s;
+    if (caseId) {
+        const listed = (data.cases ?? []).find(c => c.id === caseId);
+        const entry = cases.get(caseId) ?? caseEntry(listed ?? { id: caseId, name: '' });
+        if (entry.s.pending) { app.innerHTML = '<p class="muted pad">Reading the case…</p>'; loadCase(entry).then(draw); return; }
+        ({ p, s } = entry); n = 0;
+        if (s.error && !s.items.length) { app.innerHTML = `<p class="note pad">${esc(s.error)}</p>`; return; }
+    } else {
+        p = data.processes.find(x => x.name === f.p);
+        if (p && p.xml == null) { app.innerHTML = '<p class="muted pad">Reading the model…</p>'; ensureModel(p).then(draw); return; }
+        n = p ? (/^\d+$/.test(f.run ?? '') ? Number(f.run) : p.scenarios.findIndex(x => x.name === f.run)) : -1;
+        s = p?.scenarios[n];
+        if (s?.pending) { app.innerHTML = '<p class="muted pad">Running the scenario…</p>'; ensureRun(p, s).then(draw); return; }
+    }
+    app.innerHTML = `<header class="top fixedtop instance"><h1>${esc(SKINS.instance.title)}</h1>
+      ${s ? `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>${s.label ? `<b>${esc(s.label)}</b>` : ''}<span class="muted">${esc(s.name)} · ${esc(p.title)}</span>` : ''}${skinSwitch()}</header>
+    <main class="view single">${s ? `${diagramHtml()}<div class="run">${runDetail(s)}</div>`
+        : `<p class="note">${p ? `No instance “${esc(f.run ?? '')}” of ${esc(p.title)}.` : `No process “${esc(f.p ?? '')}”.`} The address names one: <code>?skin=instance#p=&lt;process&gt;&amp;run=&lt;scenario&gt;</code></p>`}</main>`;
+    if (s) wire(p, { ...f, run: String(n), tab: 'runs' });
+}
+/** The Cases page (the shell's, ui/pages/cases.js): the filters across the top (the status as chips, a search, the
+ * process), the cases as a list (its columns chosen, sorted by a heading, resized by its edge; its width dragged), the
+ * one chosen beside it, its Instance Details. Here each scenario's run is a case. */
+const CASE_STATUS = [['all', 'All'], ['running', 'Running'], ['end', 'Completed'], ['error', 'Failed']];
+const caseStatus = s => !s.ok ? 'error' : s.status === 'end' ? 'end' : 'running';
+const CASE_COLS = {
+    case: { label: 'Case', cell: c => `<b>${esc(c.s.name)}</b>`, key: c => c.s.name.toLowerCase(), w: 260, fixed: true },
+    process: { label: 'Process', cell: c => esc(c.p.title), key: c => c.p.title.toLowerCase(), w: 160 },
+    status: { label: 'Status', cell: c => `<span class="st ${caseStatus(c.s) === 'end' ? 'end' : caseStatus(c.s) === 'error' ? 'cancelled' : 'wait'}">${esc(CASE_STATUS.find(x => x[0] === caseStatus(c.s))[1])}</span>`, key: c => caseStatus(c.s), w: 100 },
+    started: { label: 'Started', cell: c => when(c.s.startedAt), key: c => c.s.startedAt ?? '', w: 130 },
+    ended: { label: 'Ended', cell: c => when(c.s.endedAt), key: c => c.s.endedAt ?? '', w: 130 },
+    steps: { label: 'Steps', cell: c => String(c.s.items.filter(i => !/Flow/.test(i.type)).length), key: c => c.s.items.length, w: 60 },
+    id: { label: 'Id', cell: c => `<code>${esc(c.id)}</code>`, key: c => c.id, w: 160 },
+};
+function casePrefs() {
+    let v = {}; try { v = JSON.parse(localStorage.getItem('catalog.cases') || '{}'); } catch { }
+    return { autohide: !!v.autohide, width: v.width ?? 520, columns: Array.isArray(v.columns) ? v.columns.filter(k => CASE_COLS[k]) : ['case', 'process', 'status', 'started'], widths: v.widths ?? {} };
+}
+const saveCasePrefs = v => { try { localStorage.setItem('catalog.cases', JSON.stringify(v)); } catch { } };
+const allCases = () => (data.cases ?? []).map(caseEntry);
+function shownCases(f) {
+    const q = (f.q ?? '').toLowerCase(), key = CASE_COLS[f.sort]?.key ?? CASE_COLS.started.key, sign = f.order === 'asc' ? 1 : -1;
+    return allCases().filter(c => (!f.status || f.status === 'all' || caseStatus(c.s) === f.status) && (!f.process || c.p.name === f.process)
+        && (!q || `${c.s.name} ${c.p.title} ${c.id}`.toLowerCase().includes(q)))
+        .sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sign; });
+}
+function caseRows(list, sel, v) {
+    const cols = ['case', ...v.columns.filter(k => k !== 'case')];
+    return list.map(c => `<tr class="${c === sel ? 'on' : ''}" data-case="${esc(c.id)}">${cols.map(k => `<td>${CASE_COLS[k].cell(c)}</td>`).join('')}</tr>`).join('')
+        || `<tr><td colspan="${cols.length}" class="muted pad">No cases match.</td></tr>`;
+}
+function drawCases(f) {
+    const v = casePrefs(), all = allCases(), list = shownCases(f);
+    const sel = all.find(c => c.id === f.case) ?? list[0];
+    // the chosen case read in full (its steps, their stories, its model), then drawn again
+    if (sel?.s.pending) loadCase(sel).then(redraw);
+    const cols = ['case', ...v.columns.filter(k => k !== 'case')];
+    const sortBy = f.sort && CASE_COLS[f.sort] ? f.sort : 'started', order = f.order === 'asc' ? 'asc' : 'desc';
+    const count = st => st === 'all' ? all.length : all.filter(c => caseStatus(c.s) === st).length;
+    const tableW = cols.reduce((n, k) => n + (v.widths[k] ?? CASE_COLS[k].w), 0);
+    const hide = v.autohide && !!sel;
+    app.innerHTML = `<header class="top fixedtop cases-head"><h1>Cases</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}<span class="pattern">Master-Detail</span></header>
+    <section class="cpanel casefilters">
+      <div class="row">${CASE_STATUS.concat([['terminated', 'Ended early']]).map(([k, l]) => `<button class="chip ${(f.status || 'all') === k ? 'on' : ''}" data-cstatus="${k}">${l}${k === 'terminated' ? '' : ` <span class="n">${count(k)}</span>`}</button>`).join('')}
+        <button class="primary startcase" title="A prototype: nothing starts here">Start a case…</button></div>
+      <div class="row fields">
+        <label class="fld grow"><span>Search</span><input type="search" id="cq" placeholder="Name, label or id" value="${esc(f.q ?? '')}"></label>
+        <label class="fld"><span>Process</span><select id="cproc"><option value="">Any process</option>${data.processes.map(p => `<option value="${esc(p.name)}" ${f.process === p.name ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>
+        <label class="fld"><span>Started</span><select><option>Any time</option><option>Today</option><option>Last 7 days</option><option>Last 30 days</option><option>Last 90 days</option></select></label>
+        <label class="opt"><input type="checkbox"> My cases</label><label class="opt"><input type="checkbox" checked> Test runs</label>
+        ${f.q || f.process || (f.status && f.status !== 'all') ? '<button class="small" id="cclear">Clear</button>' : ''}
+      </div></section>
+    <div class="casesplit ${hide ? 'listhidden' : ''}" style="--listw:${v.width}px">
+      ${hide ? `<span class="list-rail" title="Show the cases (auto-hide is on)">Cases › <span class="muted">${list.length}</span></span>` : ''}
+      <div class="cpanel caselist">
+        <div class="list-head"><b>${list.length} case${list.length === 1 ? '' : 's'}</b>
+          <span class="list-tools"><details class="viewmenu colsmenu"><summary>Columns ▾</summary><div class="vm">${Object.entries(CASE_COLS).map(([k, c]) => `<label><input type="checkbox" data-casecol="${k}" ${cols.includes(k) ? 'checked' : ''} ${c.fixed ? 'disabled' : ''}> ${esc(c.label)}</label>`).join('')}</div></details>
+          <button class="small ${v.autohide ? 'on' : ''}" id="cautohide" title="Hide the list while a case is read; point at its edge to show it">${v.autohide ? '⇤ Auto-hide on' : '⇤ Auto-hide'}</button></span></div>
+        <table class="items cases" style="width:${tableW}px"><colgroup>${cols.map(k => `<col data-ccol="${k}" style="width:${v.widths[k] ?? CASE_COLS[k].w}px">`).join('')}</colgroup>
+        <thead><tr>${cols.map(k => `<th data-csort="${k}" title="Sort by ${esc(CASE_COLS[k].label)}; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
+        <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>
+      <span class="resizer" id="caseresizer" title="Drag to resize the list"></span>
+      <main class="view single caseview">${sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>
+        <div class="run">${runDetail(sel.s).replace('<div class="simbar">', `<section class="cpanel diagpanel"><div class="diaghead"><h3>Process diagram</h3><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button><button class="small" id="csim">▶ Simulate</button><a class="small btnlink" href="?skin=editor#p=${esc(sel.p.name)}&tab=runs&sc=${sel.n}&sv=play&case=${sel.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a></span></div>${diagramHtml()}</section><div class="simbar">`)}</div>` : '<p class="muted pad">Choose a case.</p>'}</main>
+    </div>`;
+    document.getElementById('cautohide').onclick = () => { const p = casePrefs(); p.autohide = !p.autohide; saveCasePrefs(p); draw(); };
+    document.getElementById('csim')?.addEventListener('click', () => document.querySelector('.simbar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    document.getElementById('ctokens')?.addEventListener('click', e => { e.target.classList.toggle('on'); document.getElementById('canvas')?.classList.toggle('notokens'); });
+    // the search narrows the list only (its focus kept), as the catalog's
+    const q = document.getElementById('cq'); let wait = null;
+    q.oninput = () => { clearTimeout(wait); wait = setTimeout(() => {
+        const now = { ...params(), q: q.value };
+        window.history.replaceState(null, '', '#' + new URLSearchParams(Object.entries(now).filter(([, x]) => x)).toString());
+        document.getElementById('caserows').innerHTML = caseRows(shownCases(now), sel, casePrefs()); wireCaseRows();
+    }, 150); };
+    app.querySelectorAll('[data-cstatus]').forEach(b => b.onclick = () => go({ status: b.dataset.cstatus === 'all' ? '' : b.dataset.cstatus }));
+    (document.getElementById('cproc') ?? {}).onchange = e => go({ process: e.target.value });
+    document.getElementById('cclear')?.addEventListener('click', () => go({ q: '', process: '', status: '' }));
+    // a heading's click sorts; the click that ends a resize (its mouseup on the heading) does not
+    let resized = 0;
+    app.querySelectorAll('[data-csort]').forEach(th => th.onclick = () => Date.now() - resized < 300 ? null : go({ sort: th.dataset.csort, order: sortBy === th.dataset.csort && order === 'desc' ? 'asc' : sortBy === th.dataset.csort ? 'desc' : (['started', 'ended', 'steps'].includes(th.dataset.csort) ? 'desc' : 'asc') }));
+    app.querySelectorAll('[data-casecol]').forEach(c => c.onchange = () => {
+        const p = casePrefs(); p.columns = Object.keys(CASE_COLS).filter(k => k === c.dataset.casecol ? c.checked : p.columns.includes(k) || k === 'case');
+        saveCasePrefs(p); draw();
+    });
+    // a heading's edge: its width; the list's edge: the list's width
+    app.querySelectorAll('[data-ccolresize]').forEach(h => {
+        h.onclick = e => e.stopPropagation();
+        h.onmousedown = e => {
+            e.preventDefault(); e.stopPropagation();
+            const k = h.dataset.ccolresize, table = h.closest('table'), col = table.querySelector(`col[data-ccol="${k}"]`);
+            const x0 = e.clientX, w0 = col.getBoundingClientRect().width || parseInt(col.style.width), t0 = table.getBoundingClientRect().width;
+            document.body.classList.add('resizing');
+            const move = ev => { const w = Math.max(40, Math.round(w0 + ev.clientX - x0)); col.style.width = `${w}px`; table.style.width = `${t0 + w - w0}px`; };
+            const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing'); resized = Date.now(); const p = casePrefs(); p.widths[k] = parseInt(col.style.width); saveCasePrefs(p); };
+            document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+        };
+    });
+    document.getElementById('caseresizer').onmousedown = e => {
+        e.preventDefault(); const split = app.querySelector('.casesplit'), x0 = e.clientX, w0 = casePrefs().width;
+        document.body.classList.add('resizing');
+        const move = ev => split.style.setProperty('--listw', `${Math.max(260, Math.min(1100, w0 + ev.clientX - x0))}px`);
+        const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing'); const p = casePrefs(); p.width = parseInt(split.style.getPropertyValue('--listw')); saveCasePrefs(p); };
+        document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+    };
+    wireCaseRows();
+    if (sel) wire(sel.p, { ...f, run: String(sel.n), tab: 'runs' });
+}
+function wireCaseRows() { app.querySelectorAll('tr[data-case]').forEach(r => r.onclick = () => { stopSim(); go({ case: r.dataset.case }); }); }
+
+const diagramHtml = () => `<div class="diagram"><div class="zoom"><button data-zoom="-1" title="Smaller">−</button><button data-zoom="0" title="Fit">Fit</button><button data-zoom="1" title="Larger">+</button></div>
+      <div id="canvas"></div><div id="details" class="details" hidden></div></div>`;
+
+/** BPMN features, each found in a model's XML by a pattern (a stand-in for OWF's feature catalog). */
+const FEATURES = [
+    ['User task', /:userTask\b/], ['Service task', /:serviceTask\b/], ['Script task', /:scriptTask\b/], ['Business rule task', /:businessRuleTask\b/],
+    ['Send task', /:sendTask\b/], ['Receive task', /:receiveTask\b/], ['Call activity', /:callActivity\b/], ['Sub-process', /:subProcess\b/],
+    ['Transaction', /:transaction\b/], ['Ad-hoc sub-process', /:adHocSubProcess\b/], ['Multi-instance', /multiInstanceLoopCharacteristics/],
+    ['Exclusive gateway', /:exclusiveGateway\b/], ['Parallel gateway', /:parallelGateway\b/], ['Inclusive gateway', /:inclusiveGateway\b/],
+    ['Event-based gateway', /:eventBasedGateway\b/], ['Timer event', /timerEventDefinition/], ['Message event', /messageEventDefinition/],
+    ['Signal event', /signalEventDefinition/], ['Error event', /errorEventDefinition/], ['Escalation event', /escalationEventDefinition/],
+    ['Compensation', /compensateEventDefinition/], ['Boundary event', /:boundaryEvent\b/], ['Lanes', /:laneSet\b/], ['Pools', /:participant\b/],
+    ['Forms', /formField/], ['Policies', /owf:policy=/],
+];
+
+/** A panel pinned (always shown) or auto-hiding; this browser remembers which. Both pinned at first. */
+function pinned(panel) { if (!SW.pins) return true; try { return localStorage.getItem(`catalog.pin.${panel}`) !== '0'; } catch { return true; } }
+document.addEventListener('click', e => {
+    const b = e.target.closest?.('[data-pin]');
+    if (!b) return;
+    try { localStorage.setItem(`catalog.pin.${b.dataset.pin}`, pinned(b.dataset.pin) ? '0' : '1'); } catch { }
+    draw();
+});
+
+/** The list's width: dragged at its right edge (180 to 640 px); this browser remembers it. */
+function listWidth() { try { const w = Number(localStorage.getItem('catalog.listWidth')); return w >= 180 && w <= 640 ? w : 300; } catch { return 300; } }
+document.addEventListener('mousedown', e => {
+    if (!e.target.classList?.contains('resizer')) return;
+    e.preventDefault();
+    const split = e.target.closest('.split'), x0 = e.clientX, w0 = listWidth();
+    let w = w0;
+    const move = m => { w = Math.max(180, Math.min(640, w0 + m.clientX - x0)); split.style.setProperty('--listw', `${w}px`); };
+    const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing');
+        try { localStorage.setItem('catalog.listWidth', String(w)); } catch { } };
+    document.body.classList.add('resizing');
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+});
+
+function listHtml(list, p) {
+    return list.map(x => `<button class="item ${x === p ? 'on' : ''}" data-p="${x.name}"><b>${esc(x.title)}</b><span class="muted small">${esc(data.industries[x.industry]?.title ?? x.industry)} · ${esc(nice(subjectOf(x)))}</span></button>`).join('') || '<p class="muted pad">Nothing matches.</p>';
+}
+function wireList() { app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { stopSim(); go({ p: b.dataset.p, run: '', tab: '' }); }); }
+
+// ---- the Model View
+function view(p, f) {
+    if (EDIT) return editView(p, f);
+    const tab = f.tab ?? 'runs';
+    const ind = data.industries[p.industry];
+    return `
+    <div class="summary panel ${pinned('summary') ? '' : 'auto'}"><button class="pin ${pinned('summary') ? 'on' : ''}" data-pin="summary" title="${pinned('summary') ? 'Pinned: always shown. Click to auto-hide the summary' : 'Auto-hide: one line; the summary opens on hover. Click to pin it'}">📌</button><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
+      <h2>${esc(p.title)}</h2>
+      <p>${esc(p.purpose || p.description)}</p>
+      <div class="row"><span class="lbl">Business objects</span>${p.objects.map((o, i) => `<button class="chip obj ${i ? '' : 'primary'}" data-o="${esc(o)}" title="${esc(data.concepts[o]?.description)}">${esc(data.concepts[o]?.title ?? o)}</button>`).join('')}
+        ${p.objectsMissing.length ? `<span class="muted small">not in the model yet: ${esc(p.objectsMissing.join(', '))}</span>` : ''}</div>
+      <div id="concept" class="concept" hidden></div>
+    </div></div>
+    ${diagramHtml()}
+    <div class="tabs">${[['runs', `Scenarios <span class="n">${p.scenarios.length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history?.length ?? ""}</span>`]]
+        .map(([t, l]) => `<button class="${tab === t ? 'on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>
+    <div class="tab">${tab === 'report' ? report(p) : tab === 'history' ? history(p) : runs(p, f)}</div>`;
+}
+
+const markOf = s => s.pending ? `<span class="mark new" title="${s.running ? 'running' : 'not run yet'}">${s.running ? '…' : '○'}</span>`
+    : `<span class="mark ${s.ok ? 'ok' : 'bad'}" title="${s.ok ? 'passes' : esc(s.error ?? 'fails')}">${s.ok ? '✓' : '✗'}</span>`;
+function runs(p, f) {
+    const sel = SW.simulate ? p.scenarios[Number(f.run)] : null;
+    return `<div class="runs">
+      <ol class="scen">${p.scenarios.map((s, i) => `<li><button class="${sel === s ? 'on' : ''}" data-run="${i}">${markOf(s)} ${esc(s.name)}</button></li>`).join('') || '<li class="muted">No scenarios.</li>'}</ol>
+      <div class="run">${sel ? (sel.pending ? '<p class="muted pad">Running the scenario on the server (apart: nothing kept)…</p>' : runDetail(sel)) : '<p class="muted pad">Choose a scenario to see its run on the diagram.</p>'}</div></div>`;
+}
+/** A scenario's recorded run: Simulate (its controls, details, close-up), the filter, the timeline, its information and
+ * data, its items with their Rationale. Both skins show it. */
+function runDetail(sel) {
+    return `        <div class="cards">${infoCard(sel)}${dataCard(sel)}</div>
+        <div class="simbar"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
+          <span class="speed" title="Speed"><button data-speed="-1" title="Slower">«</button><span id="speedv">${speed}×</span><button data-speed="1" title="Faster">»</button></span>
+          <label class="opt"><input type="checkbox" id="optauto" ${autoStart() ? 'checked' : ''}> Auto-start</label>
+          <label class="opt"><input type="checkbox" id="optdetails" checked> Show details</label><label class="opt"><input type="checkbox" id="optcloseup" checked> Show close-up</label>
+          <span id="simtext" class="muted small"></span></div>
+        <ul id="simwhy" class="simwhy"></ul>
+        ${sel.error ? `<p class="note">${esc(sel.error)}</p>` : ''}
+        ${filterBar(sel)}
+        <details open><summary>Timeline</summary>${timeline(sel)}</details>
+        <details open><summary>Items and their Rationale (${sel.items.filter(i => !/Flow/.test(i.type)).length})</summary>
+          <p class="muted small">Each step in order; ▸ opens what happened to it and why: who acted and with what, the decisions made there with the values they read.</p>
+          <div class="itemswrap">${itemsTable(sel)}</div></details>`;
+}
+
+/** The case page's filters: a type of element, then an element of it; the timeline and the items show only their rows. */
+function filterBar(s) {
+    const steps = s.items.filter(i => !/Flow/.test(i.type));
+    const types = [...new Set(steps.map(i => i.type))].sort();
+    const els = [...new Map(steps.map(i => [i.id, i])).values()];
+    return `<div class="ifilter"><label>Type <select id="ftype"><option value="">All types</option>${types.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>
+      <label>Element <select id="fel"><option value="">All elements</option>${els.map(i => `<option value="${esc(i.id)}" data-type="${esc(i.type)}">${esc(i.name ? `${i.name} (${i.id})` : i.id)}</option>`).join('')}</select></label>
+      <button id="fclear">Clear</button><span id="fcount" class="muted small"></span></div>`;
+}
+function applyFilter(s) {
+    const type = document.getElementById('ftype')?.value ?? '', el = document.getElementById('fel');
+    if (!el) return;
+    [...el.options].forEach(o => { o.hidden = !!(o.value && type && o.dataset.type !== type); });
+    if (el.value && type && el.selectedOptions[0]?.dataset.type !== type) el.value = '';
+    const keep = i => (!type || i.type === type) && (!el.value || i.id === el.value);
+    const byId = new Map(s.items.map(i => [i.id, i]));
+    let shownN = 0, all = 0;
+    app.querySelectorAll('.items tr[data-el]').forEach(r => {
+        const i = s.items.find(x => x.id === r.dataset.el && String(x.seq) === r.children[1]?.textContent);
+        const ok = keep(i ?? byId.get(r.dataset.el)); r.hidden = !ok; all++; if (ok) shownN++;
+        const why = r.nextElementSibling?.classList.contains('why') ? r.nextElementSibling : null;
+        if (why && !ok) why.hidden = true;
+    });
+    app.querySelectorAll('.tl-row[data-el], .tl-row2[data-el]').forEach(r => { r.hidden = !keep(byId.get(r.dataset.el)); });
+    document.getElementById('fcount').textContent = type || el.value ? `${shownN} of ${all} items` : '';
+}
+
+/** The case over time, as the case page's Timeline: a bar per step from its start to its end (a waiting one to the run's end). */
+/** The case page's timeline (as it is now): each step over time, a task waiting (offered, no one has it) then worked
+ * on, by whom; instant steps as diamonds; how long; the end (or now); the policies' timers under it. A scenario runs in
+ * milliseconds, so its moments are spread on a made-up clock (one every 45 minutes from its start): a picture only. */
+let tlv = { dir: 'h', by: 'step', zoom: 1 };
+const TL_GAP = 45 * 60e3;
+function tlModel(s) {
+    const moments = [...new Set(s.items.flatMap(i => [i.startedAt, i.endedAt]).filter(Boolean))].sort();
+    const t0 = new Date(s.startedAt ?? moments[0] ?? Date.now()).getTime();
+    const at = t => t ? t0 + Math.max(0, moments.indexOf(t)) * TL_GAP : null;
+    const end = s.status === 'end' ? at(moments.at(-1)) : t0 + moments.length * TL_GAP;
+    const who = i => i.user ?? i.assignee ?? [].concat(i.candidateGroups ?? []).join(', ') ?? '';
+    const steps = s.items.filter(i => !/Flow/.test(i.type)).map(i => {
+        const a = at(i.startedAt) ?? t0, z = i.endedAt ? at(i.endedAt) : end;
+        const task = /Task$/.test(i.type) && !/Service|Script|Send|BusinessRule/.test(i.type);
+        const instant = z - a < 1 && !task;
+        return { i, a, z, instant, who: who(i), kind: i.status === 'cancelled' ? 'cancelled' : task ? (i.status === 'wait' ? 'waiting' : 'working') : 'other' };
+    });
+    const timers = steps.filter(x => /BoundaryEvent|IntermediateCatchEvent/.test(x.i.type) && /day|hour|minute|week|month|timer|lapse|remind|escalat/i.test(x.i.name ?? ''));
+    return { t0, end: Math.max(end, t0 + TL_GAP), steps, timers, now: s.status !== 'end' };
+}
+const tlFmt = t => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function tlDur(ms) {
+    if (ms < 1000) return '0 s';
+    const m = Math.round(ms / 60e3), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
+    return [d && `${d} d`, h && `${h} h`, !d && mm && `${mm} min`].filter(Boolean).join(' ') || '0 s';
+}
+function tlTicks(t0, t1) {
+    const span = t1 - t0, hours = [1, 2, 3, 6, 12, 24, 48].find(h => span / (h * 3600e3) <= 10) ?? 96;
+    const out = [], first = new Date(t0); first.setMinutes(0, 0, 0);
+    for (let t = first.getTime() + 3600e3; t < t1; t += 3600e3) {
+        const d = new Date(t);
+        if (d.getHours() % hours === 0) out.push({ t, day: d.getHours() === 0, label: d.getHours() === 0 ? d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+    }
+    return out;
+}
+function timeline(s) {
+    if (!s.items.length) return '<p class="muted small">No times recorded.</p>';
+    return `<div id="tl" class="tlbox">${tlBody(s)}</div>`;
+}
+function tlBody(s) {
+    const m = tlModel(s), span = m.end - m.t0;
+    const pos = t => ((t - m.t0) / span) * 100;
+    const btn = (k, v, l) => `<button class="${tlv[k] === v ? 'on' : ''}" data-tlset="${k}:${v}">${l}</button>`;
+    const bar = x => x.instant ? `<span class="tl-dia" style="--at:${pos(x.a)}%" title="${esc(tlFmt(x.a))}"></span>`
+        : `<span class="tl-bar2 ${x.kind}" style="--at:${pos(x.a)}%;--len:${Math.max(0.8, pos(x.z) - pos(x.a))}%" title="${esc(tlFmt(x.a))} → ${esc(tlFmt(x.z))}">${esc(tlv.by === 'person' ? (x.i.name || x.i.id) : x.who)}</span>`;
+    const rows = tlv.by === 'person'
+        ? [...new Set(m.steps.map(x => x.who || 'The system'))].map(w => ({ name: w, el: null, items: m.steps.filter(x => (x.who || 'The system') === w) }))
+        : m.steps.map(x => ({ name: x.i.name || x.i.id, el: x.i.id, items: [x] }));
+    const dur = r => tlDur(Math.max(...r.items.map(x => x.z)) - Math.min(...r.items.map(x => x.a)));
+    const ticks = tlTicks(m.t0, m.end);
+    return `<div class="tl-head"><div><span class="muted small">Each step over time: a task waiting (offered, no one has it), then worked on, by whom; the policies' timers under it. A click on a bar says its step.</span>
+        <div class="tl-range">${esc(tlFmt(m.t0))} → ${m.now ? 'now' : esc(tlFmt(m.end))} · ${tlDur(span)}${m.now ? ' so far' : ''}</div></div>
+      <div class="tl-ctl"><span class="seg">${btn('dir', 'h', 'Horizontal')}${btn('dir', 'v', 'Vertical')}</span><span class="seg">${btn('by', 'step', 'By step')}${btn('by', 'person', 'By person')}</span>
+        <button data-tlzoom="0">Fit</button><button data-tlzoom="1" title="Larger">+</button><button data-tlzoom="-1" title="Smaller">−</button></div></div>
+    <div class="tl-scroll"><div class="tl2 ${tlv.dir === 'v' ? 'vert' : ''}" style="--zoom:${tlv.zoom}">
+      <div class="tl-axis"><span></span><span class="tl-track2">${ticks.map(t => `<span class="tl-tick ${t.day ? 'day' : ''}" style="--at:${pos(t.t)}%">${esc(t.label)}</span>`).join('')}</span><span></span></div>
+      ${rows.map(r => `<div class="tl-row2" ${r.el ? `data-el="${esc(r.el)}"` : ''}><span class="tl-name">${esc(r.name)}</span><span class="tl-track2">${ticks.map(t => `<span class="tl-grid" style="--at:${pos(t.t)}%"></span>`).join('')}${r.items.map(bar).join('')}<span class="tl-end" style="--at:100%"></span></span><span class="tl-dur">${dur(r)}</span></div>`).join('')}
+      <div class="tl-row2 pol"><span class="tl-name muted small">Policies</span><span class="tl-track2">${m.timers.map(x => `<span class="tl-ico" style="--at:${pos(x.z)}%" title="${esc(x.i.name)}">⏰</span>`).join('')}<span class="tl-end now" style="--at:100%" data-l="${m.now ? 'now' : 'end'}"></span></span><span></span></div>
+    </div></div>
+    <div class="tl-legend"><span><i class="lg waiting"></i> waiting (offered, no one has it)</span><span><i class="lg working"></i> working</span><span><i class="lg other"></i> another step</span><span>◆ instant</span><span>⏰ timer</span><span>↑ escalated</span><span>🔔 reminded</span><span>✉ notified</span><span>⛔ denied</span></div>`;
+}
+function wireTl(s) {
+    const box = document.getElementById('tl'); if (!box) return;
+    box.querySelectorAll('[data-tlset]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.tlset.split(':'); tlv[k] = v; redrawTl(s); });
+    box.querySelectorAll('[data-tlzoom]').forEach(b => b.onclick = () => { const z = Number(b.dataset.tlzoom); tlv.zoom = z ? Math.max(1, Math.min(8, tlv.zoom * (z > 0 ? 1.5 : 1 / 1.5))) : 1; redrawTl(s); });
+    box.querySelectorAll('.tl-row2[data-el]').forEach(r => r.onclick = () => { focus(r.dataset.el); svgEl(r.dataset.el)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
+}
+function redrawTl(s) { const box = document.getElementById('tl'); if (!box) return; box.innerHTML = tlBody(s); wireTl(s); applyFilter(s); }
+/** A card that folds (its header a click), open or closed as it was left. */
+const cardOpen = k => { try { return localStorage.getItem(`catalog.card.${k}`) !== '0'; } catch { return true; } };
+document.addEventListener('toggle', e => { const k = e.target.dataset?.card; if (k) try { localStorage.setItem(`catalog.card.${k}`, e.target.open ? '1' : '0'); } catch { } }, true);
+const card = (k, title, body) => `<details class="card" data-card="${k}" ${cardOpen(k) ? 'open' : ''}><summary><h4>${title}</h4></summary>${body}</details>`;
+function infoCard(s) {
+    const steps = s.items.filter(i => !/Flow/.test(i.type)), lastItem = steps[steps.length - 1];
+    const fmt = t => t ? new Date(t).toLocaleString() : '—';
+    const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    return card('info', 'Instance information', `<dl>${row('Status', `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>`)}${row('Label', esc(s.label ?? '—'))}${row('Scenario', esc(s.name))}${row('Started', fmt(s.startedAt))}${row('Ended', fmt(s.endedAt))}${row('Last step', esc(lastItem ? (lastItem.name || lastItem.id) : '—'))}</dl>`);
+}
+function dataCard(s) {
+    const entries = Object.entries(s.data ?? {});
+    return card('data', 'Instance data', `${entries.length ? `<dl>${entries.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd></div>`).join('')}</dl>` : '<p class="muted small">No data.</p>'}`);
+}
+/** An item's row, and under it (opened by ▸) its what and why: the Rationale's rows of it, as the case page shows them. */
+/** The items' columns, as the tasklist's: which are shown (Columns ▾) and how wide (a header's right edge), remembered. */
+const list = v => esc([].concat(v ?? []).join(', '));
+const when = t => t ? esc(new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })) : '';
+const ITEM_COLS = {      // the case page's, in its order (InstanceDetails.pug); its Action has nothing to act on here
+    seq: { name: 'Seq #', w: 56, cell: i => String(i.seq) },
+    id: { name: 'Element', w: 150, cell: i => `<span class="muted small">${esc(i.id)}</span>` },
+    name: { name: 'Name', w: 220, cell: i => `${esc(i.name)}${i.itemKey ? ` <span class="muted small">[${esc(i.itemKey)}]</span>` : ''}${i.label ? `<div class="item-label">${esc(i.label)}</div>` : ''}` },
+    started: { name: 'Started', w: 100, cell: i => `<span class="small">${clock(i.startedAt)}</span>` },
+    ended: { name: 'Ended', w: 100, cell: i => `<span class="small">${clock(i.endedAt)}</span>` },
+    status: { name: 'Status', w: 90, cell: i => `<span class="st ${i.status}">${esc(i.status)}</span>${i.error ? `<div class="item-error">${esc(i.error)}</div>` : ''}` },
+    type: { name: 'Type', w: 130, cell: i => esc(i.type) },
+    user: { name: 'User', w: 90, cell: i => esc(i.user ?? '') },
+    assignee: { name: 'Assignee', w: 100, cell: i => esc(i.assignee ?? '') },
+    candidateUsers: { name: 'Candidate users', w: 130, cell: i => list(i.candidateUsers) },
+    candidateGroups: { name: 'Candidate groups', w: 130, cell: i => list(i.candidateGroups) },
+    dueDate: { name: 'Due date', w: 120, cell: i => when(i.dueDate) },
+    followUpDate: { name: 'Follow-up date', w: 120, cell: i => when(i.followUpDate) },
+    priority: { name: 'Priority', w: 70, cell: i => esc(i.priority ?? '') },
+};
+function itemCols() {
+    // the hidden ones kept (a column added later is shown)
+    let v = {}; try { v = JSON.parse(localStorage.getItem('catalog.itemCols') || '{}'); } catch { }
+    // their order (moved by dragging a header): the kept one, a column it does not know at the end
+    const hidden = Array.isArray(v.hidden) ? v.hidden : [];
+    const kept = Array.isArray(v.order) ? v.order.filter(k => ITEM_COLS[k]) : [];
+    const order = [...kept, ...Object.keys(ITEM_COLS).filter(k => !kept.includes(k))];
+    const shown = order.filter(k => !hidden.includes(k));
+    return { order, shown: shown.length ? shown : ['name'], widths: v.widths ?? {} };
+}
+const saveItemCols = v => { try { localStorage.setItem('catalog.itemCols', JSON.stringify(v.shown ? { hidden: Object.keys(ITEM_COLS).filter(k => !v.shown.includes(k)), order: v.order, widths: v.widths } : v)); } catch { } };
+const colW = (v, k) => v.widths[k] ?? ITEM_COLS[k].w;
+function itemsTable(s) {
+    const v = itemCols();
+    return `<div class="itemsbox"><div class="itemtools"><span class="muted small">${v.shown.length} of ${Object.keys(ITEM_COLS).length} columns · drag a header to move it, its edge to resize it</span><details class="viewmenu colsmenu"><summary>Columns ▾</summary><div class="vm"><b>Columns</b>
+        ${v.order.map(k => [k, ITEM_COLS[k]]).map(([k, c]) => `<label><input type="checkbox" data-itemcol="${k}" ${v.shown.includes(k) ? 'checked' : ''}> ${esc(c.name)}</label>`).join('')}
+        <button class="scen-add" data-itemcols="reset">Default columns and widths</button></div></details></div>
+      <table class="items" style="width:${28 + v.shown.reduce((n, k) => n + colW(v, k), 0)}px"><colgroup><col style="width:28px">${v.shown.map(k => `<col data-col="${k}" style="width:${colW(v, k)}px">`).join('')}</colgroup>
+      <thead><tr><th></th>${v.shown.map(k => `<th draggable="true" data-coldrag="${k}" title="Drag to move it; drag its right edge to resize it"><span class="thl">${esc(ITEM_COLS[k].name)}</span><span class="th-resize" draggable="false" data-colresize="${k}" title="Drag to resize; double-click for its default width"></span></th>`).join('')}</tr></thead><tbody>
+      ${s.items.filter(i => !/Flow/.test(i.type)).map(i => itemRows(s, i)).join('')}</tbody></table></div>`;
+}
+/** The table drawn again in place (a column shown or hidden): its rows wired again, the filter applied again. */
+function redrawItems(s) {
+    const box = app.querySelector('.itemswrap'); if (!box) return;
+    const open = box.querySelector('.colsmenu')?.open;
+    box.innerHTML = itemsTable(s);
+    if (open) box.querySelector('.colsmenu').open = true;
+    wireItems(s); applyFilter(s);
+}
+function wireItems(s) {
+    const box = app.querySelector('.itemswrap'); if (!box) return;
+    box.querySelectorAll('[data-tog]').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        const r = app.querySelector(`tr[data-why="${b.dataset.tog}"]`);
+        r.hidden = !r.hidden; b.textContent = r.hidden ? '▸' : '▾';
+    });
+    box.querySelectorAll('tr[data-el]').forEach(r => r.onclick = () => { focus(r.dataset.el); svgEl(r.dataset.el)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
+    box.querySelectorAll('[data-itemcol]').forEach(c => c.onchange = () => {
+        const v = itemCols();
+        v.shown = v.order.filter(k => k === c.dataset.itemcol ? c.checked : v.shown.includes(k));
+        saveItemCols(v); redrawItems(s);
+    });
+    box.querySelector('[data-itemcols="reset"]').onclick = () => { saveItemCols({}); redrawItems(s); };
+    // a header dragged onto another: moved before it (or after it, dropped on its right half)
+    let dragged = null;
+    box.querySelectorAll('th[data-coldrag]').forEach(th => {
+        th.ondragstart = e => { dragged = th.dataset.coldrag; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragged); th.classList.add('dragging'); };
+        th.ondragend = () => { dragged = null; box.querySelectorAll('th').forEach(x => x.classList.remove('dragging', 'drop-before', 'drop-after')); };
+        th.ondragover = e => {
+            if (!dragged || dragged === th.dataset.coldrag) return;
+            e.preventDefault();
+            const after = e.clientX > th.getBoundingClientRect().left + th.offsetWidth / 2;
+            box.querySelectorAll('th').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+            th.classList.add(after ? 'drop-after' : 'drop-before');
+        };
+        th.ondrop = e => {
+            e.preventDefault();
+            if (!dragged || dragged === th.dataset.coldrag) return;
+            const after = e.clientX > th.getBoundingClientRect().left + th.offsetWidth / 2;
+            const v = itemCols(), order = v.order.filter(k => k !== dragged);
+            order.splice(order.indexOf(th.dataset.coldrag) + (after ? 1 : 0), 0, dragged);
+            v.order = order; v.shown = order.filter(k => v.shown.includes(k));
+            saveItemCols(v); redrawItems(s);
+        };
+    });
+    box.querySelectorAll('[data-colresize]').forEach(h => {
+        const k = h.dataset.colresize;
+        h.onclick = e => e.stopPropagation();
+        h.ondblclick = () => { const v = itemCols(); delete v.widths[k]; saveItemCols(v); redrawItems(s); };
+        h.onmousedown = e => {
+            e.preventDefault();
+            const col = box.querySelector(`col[data-col="${k}"]`), table = box.querySelector('table.items');
+            const x0 = e.clientX, w0 = col.getBoundingClientRect().width || colW(itemCols(), k), t0 = table.getBoundingClientRect().width;
+            document.body.classList.add('resizing');
+            const move = ev => { const w = Math.max(36, Math.round(w0 + ev.clientX - x0)); col.style.width = `${w}px`; table.style.width = `${t0 + w - w0}px`; };
+            const up = () => {
+                document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing');
+                const v = itemCols(); v.widths[k] = parseInt(col.style.width); saveItemCols(v);
+            };
+            document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+        };
+    });
+}
+const clock = t => t ? esc(new Date(t).toLocaleTimeString()) : '';
+function itemRows(s, i) {
+    const story = s.stories?.[i.seq] ?? { events: [], by: [] };
+    const has = story.events.length || story.by.length;
+    const why = has ? `<tr class="why" data-why="${i.seq}" hidden><td></td><td colspan="${itemCols().shown.length + 1}"><ul>
+        ${story.by.map(b => `<li class="by"><span class="at">${esc(b.at)}</span> <b>${esc(b.label)}</b>${b.userName ? ` by ${esc(b.userName)}` : ''}${b.data && Object.keys(b.data).length ? ` <code>${esc(JSON.stringify(b.data))}</code>` : ''}</li>`).join('')}
+        ${story.events.map(e => `<li class="${e.decisions?.length ? 'dec' : ''}"><span class="at">${esc(e.at)}</span> ${e.raw === 'decision' && e.id && e.id !== i.id ? `${esc(e.name ? `${e.name} (${e.id})` : e.id)}:` : esc(e.word)}${(e.decisions ?? []).map(d => `${d.action ? ` <span class="${d.not ? 'not' : 'act'}">${esc(d.action)}</span>` : ''}${d.why ? `<div class="reason">${esc(d.why)}</div>` : ''}`).join('')}</li>`).join('')}</ul></td></tr>` : '';
+    return `<tr data-el="${esc(i.id)}"><td>${has ? `<button class="tog" data-tog="${i.seq}" title="What happened and why">▸</button>` : ''}</td>${itemCols().shown.map(k => `<td>${ITEM_COLS[k].cell(i)}</td>`).join('')}</tr>${why}`;
+}
+
+/** The Report: a view of the XML (the process and each element, with its description, and the conditions on its flows). */
+function report(p) {
+    const doc = new DOMParser().parseFromString(p.xml, 'application/xml');
+    const all = [...doc.getElementsByTagName('*')];
+    const local = e => e.localName;
+    const docOf = e => [...e.children].find(c => local(c) === 'documentation')?.textContent?.trim() ?? '';
+    const flows = all.filter(e => local(e) === 'sequenceFlow');
+    const nodes = all.filter(e => /Task$|Event$|Gateway$|^subProcess$|^transaction$|^adHocSubProcess$|^callActivity$/.test(local(e)) && e.getAttribute('id'));
+    const named = id => { const n = nodes.find(x => x.getAttribute('id') === id); return n?.getAttribute('name') || id; };
+    return `<article class="report">${nodes.map(n => {
+        const out = flows.filter(fl => fl.getAttribute('sourceRef') === n.getAttribute('id'));
+        const attrs = [...n.attributes].filter(a => /^(camunda|owf):/.test(a.name)).map(a => `<code>${esc(a.name)}="${esc(a.value)}"</code>`).join(' ');
+        return `<section data-el="${esc(n.getAttribute('id'))}"><h4>${esc(n.getAttribute('name') || n.getAttribute('id'))} <span class="muted small">${esc(nice(local(n)))}</span></h4>
+          ${docOf(n) ? `<p>${esc(docOf(n))}</p>` : ''}${attrs ? `<p class="small">${attrs}</p>` : ''}
+          ${out.length > 1 ? `<ul class="small">${out.map(fl => { const c = [...fl.children].find(x => local(x) === 'conditionExpression')?.textContent?.trim(); return `<li>→ ${esc(named(fl.getAttribute('targetRef')))}${fl.getAttribute('name') ? ` (${esc(fl.getAttribute('name'))})` : ''}${c ? `: <code>${esc(c)}</code>` : n.getAttribute('default') === fl.getAttribute('id') ? ': otherwise' : ''}</li>`; }).join('')}</ul>` : ''}</section>`;
+    }).join('')}</article>`;
+}
+
+function history(p) {
+    if (p.history == null) { ensureHistory(p).then(redraw); return '<p class="muted pad">Reading its history…</p>'; }
+    return p.history.length ? `<table class="items"><thead><tr><th>Date</th><th>Who</th><th>Change</th></tr></thead><tbody>${p.history.map(h => `<tr><td>${esc(h.date)}</td><td>${esc(h.author)}</td><td>${esc(h.subject)} <span class="muted small">${esc(h.sha)}</span></td></tr>`).join('')}</tbody></table>` : '<p class="muted pad">No history.</p>';
+}
+
+// ---- the diagram, its details, the run on it
+async function wire(p, f) {
+    // its scenarios run on the server as the page shows them (the catalog, the editor)
+    if (!SW.cases && !SW.single) ensureRuns(p);
+    if (EDIT) return wireEdit(p, f);
+    app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go({ tab: b.dataset.tab }));
+    app.querySelectorAll('[data-run]').forEach(b => b.onclick = () => { stopSim(); go({ run: f.run === b.dataset.run ? '' : b.dataset.run, tab: 'runs' }); });
+    app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+        const c = data.concepts[b.dataset.o], box = document.getElementById('concept');
+        box.hidden = !box.hidden && box.dataset.o === b.dataset.o; box.dataset.o = b.dataset.o;
+        box.innerHTML = `<b>${esc(c?.title)}</b> <span class="muted small">${esc(nice(c?.subject))}${c?.group ? ' / ' + esc(nice(c.group)) : ''} · ${esc(b.dataset.o)}</span><p>${esc(c?.description)}</p>`;
+    });
+    app.querySelectorAll('tr[data-el], .report section[data-el], .tl-row[data-el]').forEach(r => r.onclick = () => focus(r.dataset.el));
+    const canvas = document.getElementById('canvas');
+    // the diagram: a picture drawn when the data was made (data/diagrams/<name>.svg): read only, no viewer
+    const res = p.svg ? null : await fetch(`/ui/data/catalog/diagram/${encodeURIComponent(p.name)}`, { credentials: 'same-origin' }).catch(() => null);
+    canvas.innerHTML = p.svg ?? (res?.ok ? await res.text() : '<p class="muted pad">No diagram.</p>');
+    viewer = canvas.querySelector('svg');
+    // its size: fitted to the panel (which the reader can resize), then − Fit +
+    if (viewer) {
+        const vb = (viewer.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
+        const w = vb[2] || viewer.width.baseVal.value || 800, h = vb[3] || viewer.height.baseVal.value || 400;
+        viewer.removeAttribute('width'); viewer.removeAttribute('height');
+        let scale = 1;
+        const size = () => { viewer.style.width = `${Math.round(w * scale)}px`; viewer.style.height = `${Math.round(h * scale)}px`; };
+        const fit = () => { scale = Math.min((canvas.clientWidth - 20) / w, (canvas.clientHeight - 20) / h, 1); size(); };
+        fit();
+        app.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => { const z = Number(b.dataset.zoom); if (!z) fit(); else { scale = Math.max(0.2, Math.min(3, scale * (z > 0 ? 1.25 : 0.8))); size(); } });
+    }
+    canvas.onclick = e => { const g = e.target.closest?.('.djs-element[data-element-id]'); details(p, f, g?.getAttribute('data-element-id')); };
+    const s = SW.simulate ? p.scenarios[Number(f.run)] : null;
+    if (s && (f.tab ?? 'runs') === 'runs') wireRun(s);
+}
+
+/** A run's panel wired (runDetail): the filter, the items' what and why, Simulate on the diagram shown (the picture, or
+ * the editor's canvas: both have their elements by data-element-id). */
+function wireRun(s) {
+    document.getElementById('ftype')?.addEventListener('change', () => applyFilter(s));
+    document.getElementById('fel')?.addEventListener('change', () => applyFilter(s));
+    document.getElementById('fclear')?.addEventListener('click', () => { document.getElementById('ftype').value = ''; document.getElementById('fel').value = ''; applyFilter(s); });
+    wireItems(s); wireTl(s);
+    app.querySelectorAll('.run .tl-row[data-el]').forEach(r => r.onclick = () => svgEl(r.dataset.el)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }));
+    {
+        sim = { s, at: 0, timer: null };
+        app.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => ({ back, step, play, stop: () => { stopSim(); paintAll(); } })[b.dataset.sim]());
+        paintAll();
+        (document.getElementById('optauto') ?? {}).onchange = e => { try { localStorage.setItem('catalog.autoStart', e.target.checked ? '1' : '0'); } catch { } };
+        app.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
+            const k = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed) + Number(b.dataset.speed)));
+            speed = SPEEDS[k]; document.getElementById('speedv').textContent = `${speed}×`;
+            try { localStorage.setItem('catalog.speed', String(speed)); } catch { }
+        });
+        if (autoStart()) play();
+    }
+}
+
+/** An element's details: what it is, its description, and in the run selected what happened to it. */
+/** What the XML says of each element: its kind, name, description, a flow's condition (by id; read once per process). */
+const infos = new Map();
+function infoOf(p, id) {
+    if (!infos.has(p.name)) {
+        const m = new Map();
+        for (const e of new DOMParser().parseFromString(p.xml, 'application/xml').getElementsByTagName('*')) {
+            const eid = e.getAttribute('id');
+            if (!eid) continue;
+            const kid = name => [...e.children].find(c => c.localName === name)?.textContent?.trim() ?? '';
+            const fields = [...e.getElementsByTagName('*')].filter(x => x.localName === 'formField')
+                .map(x => ({ id: x.getAttribute('id'), label: x.getAttribute('label') || x.getAttribute('id'), type: x.getAttribute('type') || 'string' }));
+            m.set(eid, { type: e.localName, name: e.getAttribute('name') ?? '', doc: kid('documentation'), condition: kid('conditionExpression'), fields });
+        }
+        infos.set(p.name, m);
+    }
+    return infos.get(p.name).get(id);
+}
+const svgEl = id => { try { return viewer?.querySelector(`.djs-element[data-element-id="${CSS.escape(id)}"]`); } catch { return null; } };
+
+function details(p, f, id) {
+    const box = document.getElementById('details');
+    const info = id && infoOf(p, id);
+    if (!info || /^(process|collaboration|participant|lane)$/.test(info.type)) { box.hidden = true; return; }
+    const s = p.scenarios[Number(f.run)];
+    const mine = s ? s.items.filter(i => i.id === id) : [];
+    box.hidden = false;
+    box.innerHTML = `<button class="x" title="Close">✕</button><b>${esc(info.name || id)}</b> <span class="muted small">${esc(nice(info.type.replace(/([a-z])([A-Z])/g, '$1 $2')))}</span>
+      ${info.doc ? `<p>${esc(info.doc)}</p>` : '<p class="muted small">No description.</p>'}
+      ${info.condition ? `<p class="small">Condition: <code>${esc(info.condition)}</code></p>` : ''}
+      ${s ? `<p class="small"><b>In this run:</b> ${mine.length ? mine.map(i => `#${i.seq} ${i.status}`).join(', ') : 'not reached'}</p>` : ''}`;
+    box.querySelector('.x').onclick = () => { box.hidden = true; };
+}
+
+function focus(id) {
+    const g = svgEl(id);
+    if (g) g.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    const f = params(), p = data.processes.find(x => x.name === f.p) ?? shown(f)[0];
+    details(p, f, id);
+}
+
+// Simulate: the run's items in order; each step marked (blue now, green done, orange waiting), numbered, in view, its details
+const SVGNS = 'http://www.w3.org/2000/svg';
+function clearMarks() {
+    if (!viewer) return;
+    viewer.querySelectorAll('.run-now, .run-done, .run-wait').forEach(e => e.classList.remove('run-now', 'run-done', 'run-wait'));
+    viewer.querySelectorAll('.seqb').forEach(e => e.remove());
+}
+function mark(i, current) {
+    const g = svgEl(i.id);
+    if (!g) return;
+    g.classList.remove('run-now', 'run-done', 'run-wait');
+    g.classList.add(current ? 'run-now' : i.status === 'wait' ? 'run-wait' : 'run-done');
+    if (/Flow/.test(i.type)) return;
+    // its number at its top left (the element's group is drawn from there)
+    const b = document.createElementNS(SVGNS, 'g'); b.setAttribute('class', 'seqb');
+    const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('cx', '0'); c.setAttribute('cy', '0'); c.setAttribute('r', '9');
+    const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', '0'); t.setAttribute('y', '3.5'); t.setAttribute('text-anchor', 'middle'); t.textContent = i.seq;
+    b.append(c, t); g.append(b);
+}
+function paintAll() { if (!sim) return; clearMarks(); sim.s.items.forEach(i => mark(i, false)); text(`${sim.s.items.length} changes: green done, orange still waiting`); }
+function paintTo(n) {
+    clearMarks();
+    sim.s.items.slice(0, n).forEach((i, k) => mark(i, k === n - 1));
+    const cur = sim.s.items[n - 1];
+    if (!cur) return;
+    text(`${n} of ${sim.s.items.length}: ${cur.name || cur.id} (${cur.type}) ${cur.status === 'wait' ? 'waits' : 'done'}`);
+    const d = document.getElementById('simdetail');
+    const fp = params(), p = data.processes.find(x => x.name === fp.p) ?? shown(fp)[0];
+    if (d && !/Flow/.test(cur.type)) d.innerHTML = `<b>#${cur.seq} ${esc(cur.name || cur.id)}</b> <span class="muted small">${esc(cur.type)}</span> ${esc(infoOf(p, cur.id)?.doc ?? '')}`;
+    const g = svgEl(cur.id);
+    if (g && !/Flow/.test(cur.type)) g.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    // Show details: what the Rationale says of this change; Show close-up: a card beside the element
+    const story = sim.s.stories?.[cur.seq] ?? { events: [], by: [] };
+    const lines = [...story.by.map(b => `<b>${esc(b.label)}</b>${b.userName ? ` by ${esc(b.userName)}` : ''}${b.data && Object.keys(b.data).length ? ` <code>${esc(JSON.stringify(b.data))}</code>` : ''}`),
+        ...story.events.map(e => `${esc(e.word)}${(e.decisions ?? []).map(dd => `${dd.action ? ` <span class="${dd.not ? 'not' : 'act'}">${esc(dd.action)}</span>` : ''}${dd.why ? ` <span class="muted">${esc(dd.why)}</span>` : ''}`).join('')}`)];
+    if (/Flow/.test(cur.type)) return;     // a flow taken: the step before stays shown
+    const why = document.getElementById('simwhy');
+    if (why) { why.hidden = !document.getElementById('optdetails')?.checked; why.innerHTML = `<li class="head">#${cur.seq} ${esc(cur.name || cur.id)} · ${cur.status === 'wait' ? 'waits' : 'done'}</li>` + (lines.map(l => `<li>${l}</li>`).join('') || '<li class="muted">Nothing more in the Rationale about this change.</li>'); }
+    closeUp(p, cur, g, lines);
+    app.querySelectorAll('tr[data-el]').forEach(r => r.classList.toggle('now', r.dataset.el === cur.id));
+}
+const text = t => { const e = document.getElementById('simtext'); if (e) e.textContent = t; };
+function step() { if (!sim) return false; if (sim.at >= sim.s.items.length) { stop(); finish(); return false; } sim.at++; paintTo(sim.at); return true; }
+/** The close-up: a card beside the element the change is about: what it is, its description, what happened there. */
+function closeUp(p, cur, g, lines) {
+    const box = document.querySelector('.diagram');
+    let card = document.getElementById('closeup');
+    if (!card && box) { card = document.createElement('div'); card.id = 'closeup'; card.className = 'closeup'; box.append(card); }
+    if (!card) return;
+    if (!document.getElementById('optcloseup')?.checked || !g || /Flow/.test(cur.type)) { card.hidden = true; return; }
+    const info = infoOf(p, cur.id) ?? {};
+    // its form, filled in as the scenario did: what was given at this step (else what the case holds)
+    const story = sim?.s.stories?.[cur.seq] ?? { by: [] };
+    const given = Object.assign({}, ...story.by.map(b => b.data ?? {}));
+    const fields = (info.fields ?? []).map(fl => ({ ...fl, value: fl.id in given ? given[fl.id] : (sim?.s.data ?? {})[fl.id] }));
+    const form = fields.length ? `<div class="cu-form">${fields.map(fl => `<label><span>${esc(fl.label)}</span>${fl.type === 'boolean'
+        ? `<input type="checkbox" disabled ${fl.value === true || fl.value === 'true' ? 'data-check' : ''}>`
+        : `<input type="text" readonly data-type-in="${esc(fl.value == null ? '' : typeof fl.value === 'object' ? JSON.stringify(fl.value) : fl.value)}">`}</label>`).join('')}</div>` : '';
+    card.innerHTML = `<div class="cu-head"><b>${esc(cur.name || cur.id)}</b> <span class="muted small">${esc(cur.type)}</span></div>
+      ${info.doc ? `<p>${esc(info.doc)}</p>` : ''}${form}${lines.length && !fields.length ? `<ul>${lines.slice(0, 4).map(l => `<li>${l}</li>`).join('')}</ul>` : ''}`;
+    card.hidden = false;
+    // typed in, field after field; a check box ticked when its turn comes
+    let wait = 0;
+    card.querySelectorAll('input').forEach(input => {
+        if (input.type === 'checkbox') { if (input.hasAttribute('data-check')) setTimeout(() => { input.checked = true; }, wait += 150 / speed); return; }
+        const text = input.dataset.typeIn ?? '';
+        [...text].forEach((_, k) => setTimeout(() => { input.value = text.slice(0, k + 1); }, wait += 35 / speed));
+        wait += 120 / speed;
+    });
+    // beside the element: right of it, else left; inside the diagram's panel
+    requestAnimationFrame(() => {
+        const r = g.getBoundingClientRect(), b = box.getBoundingClientRect();
+        let left = r.right - b.left + 12, top = Math.max(8, r.top - b.top - 10);
+        if (left + card.offsetWidth > b.width - 8) left = Math.max(8, r.left - b.left - card.offsetWidth - 12);
+        card.style.left = `${left}px`; card.style.top = `${Math.min(top, b.height - card.offsetHeight - 8)}px`;
+    });
+}
+
+/** The end of the run: every step as it ended (green done, orange still waiting), no step current. */
+function finish() { const cu = document.getElementById('closeup'); if (cu) cu.hidden = true; const w = document.getElementById('simwhy'); if (w) w.hidden = true; paintAll(); app.querySelectorAll('tr.now').forEach(r => r.classList.remove('now')); text(`End of the run: ${sim.s.items.filter(i => !/Flow/.test(i.type)).length} steps; green done, orange still waiting`); }
+function back() { if (!sim || sim.at <= 1) return; stop(); sim.at--; paintTo(sim.at); }
+/** How long a change stays: a flow briefly; a step long enough to read its close-up, its form typed in first. */
+function dwell(cur) {
+    if (!cur || /Flow/.test(cur.type)) return 250 / speed;
+    if (!document.getElementById('optcloseup')?.checked) return 900 / speed;
+    const typing = [...(document.querySelectorAll('#closeup input[type=text]') ?? [])].reduce((t, i) => t + (i.dataset.typeIn ?? '').length * 35 + 120, 0)
+        + document.querySelectorAll('#closeup input[type=checkbox]').length * 150;
+    return (1600 + typing) / speed;
+}
+// Simulate's speed (« »: ½× to 3×) and whether choosing a scenario plays it at once (Auto-start); this browser remembers them
+const SPEEDS = [0.5, 0.75, 1, 1.5, 2, 3];
+let speed = (() => { try { const v = Number(localStorage.getItem('catalog.speed')); return SPEEDS.includes(v) ? v : 1; } catch { return 1; } })();
+function autoStart() { try { return localStorage.getItem('catalog.autoStart') !== '0'; } catch { return true; } }
+function play() { if (!sim) return; stop(); if (sim.at >= sim.s.items.length) sim.at = 0; const tick = () => { if (step()) sim.timer = setTimeout(tick, dwell(sim.s.items[sim.at - 1])); }; tick(); }
+function stop() { if (sim?.timer) clearTimeout(sim.timer); if (sim) sim.timer = null; }
+function stopSim() { stop(); sim = null; }
+
+// ---- edit mode (edit.html, for whoever may change the catalog): the same page, its parts editable. The summary as
+// fields; the diagram as the model editor (bpmn-js), in place; a click on an element edits its name and description;
+// Scenarios as the Gherkin text. Changes stay in this page as they are made; Save keeps them in this browser (no
+// server in the prototype); Discard drops them.
+/** One page, its switches: what it does, how it looks. A skin is a named set of switches, chosen on the address
+ * (?skin=editor; the Catalog without one); a single switch is set there too, over the skin's (?skin=cases&pins=1,
+ * ?edit=1&workbench=0): 1 on, 0 off. Nothing on the page changes them. */
+const SWITCHES = ['cases', 'single', 'edit', 'workbench', 'simulate', 'pins'];
+const SKINS = {
+    catalog: { title: 'Business Knowledge Catalog', switches: { cases: false, single: false, edit: false, workbench: false, simulate: true, pins: true } },
+    editor: { title: 'Business Knowledge Editor', switches: { cases: false, single: false, edit: true, workbench: true, simulate: true, pins: true } },
+    // the shell's Cases page (ui/pages/cases.js, as hrdemo runs it): every scenario's run a case
+    cases: { title: 'Cases', switches: { cases: true, single: false, edit: false, workbench: false, simulate: true, pins: false } },
+    // one instance, by the address (#p=<process>&run=<scenario>): what the Modeller and the Catalog embed
+    instance: { title: 'Instance Details', switches: { cases: false, single: true, edit: false, workbench: false, simulate: true, pins: false } },
+};
+const QS = new URLSearchParams(location.search);
+const PAGE = (() => { try { return JSON.parse(document.getElementById('page-json')?.textContent ?? '{}'); } catch { return {}; } })();
+const SKIN = SKINS[QS.get('skin')] ? QS.get('skin') : SKINS[PAGE.skin] ? PAGE.skin : 'catalog';
+if (PAGE.title) SKINS[SKIN].title = PAGE.title;
+const SW = { ...SKINS[SKIN].switches, ...(PAGE.switches ?? {}), ...Object.fromEntries(SWITCHES.filter(k => QS.has(k)).map(k => [k, !['0', 'false', 'off'].includes(QS.get(k))])) };
+const EDIT = SW.edit && !SW.single && !SW.cases;
+document.body.dataset.skin = SW.workbench ? 'editor' : 'catalog';
+document.body.classList.toggle('nopins', !SW.pins);
+const skinTitle = () => EDIT ? SKINS.editor.title : SKINS.catalog.title;
+/** Another skin's page (routes/pages.ts): the catalog, the editor, the cases, a case. */
+const skinHref = skin => `/ui/page/${{ catalog: 'catalog', editor: 'editor', cases: 'cases', instance: 'case-viewer' }[skin] ?? 'catalog'}${location.hash}`;
+const skinSwitch = () => '';
+function savedEdits() { try { return JSON.parse(localStorage.getItem('catalog.edits') || '{}'); } catch { return {}; } }
+let modeler = null;
+
+function editView(p, f) {
+    const tab = f.tab ?? 'runs';
+    const topics = [...new Set(data.processes.map(x => x.category).filter(Boolean))].sort();
+    const concepts = Object.entries(data.concepts).sort((a, b) => a[1].title.localeCompare(b[1].title));
+    const v = vw();
+    return `
+    <div class="edittools">
+      ${v.list === 'dropdown' ? `<select id="pick" title="The process to edit">${shown(f).map(x => `<option value="${esc(x.name)}" ${x === p ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>` : `<b>${esc(p.title)}</b>`}
+      <button id="save" class="primary">Save</button><button id="discard">Discard changes</button><span id="savemsg" class="muted small">${p.edited ? 'Has changes saved in this browser' : ''}</span>
+    </div>
+    ${arrange({
+    summary: `<div class="summary edit panel ${pinned('summary') ? '' : 'auto'} ${off('summary')}"><button class="pin ${pinned('summary') ? 'on' : ''}" data-pin="summary" title="${pinned('summary') ? 'Pinned: always shown. Click to auto-hide the summary' : 'Auto-hide: one line; the summary opens on hover. Click to pin it'}">📌</button><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
+      <label class="fld"><span>Title</span><input id="e-title" value="${esc(p.title)}"></label>
+      <label class="fld"><span>Purpose</span><textarea id="e-purpose" rows="3">${esc(p.purpose || p.description)}</textarea></label>
+      <div class="fld-row"><label class="fld"><span>Topic</span><input id="e-topic" list="topics" value="${esc(p.category)}"></label>
+        <datalist id="topics">${topics.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+        <label class="fld"><span>Tags</span><input id="e-tags" value="${esc(p.tags.join(', '))}" placeholder="comma separated"></label></div>
+      <div class="row"><span class="lbl">Business objects</span><span id="e-objs">${objChips(p.objects)}</span>
+        <select id="e-addobj"><option value="">+ add a business object…</option>${concepts.map(([k, c]) => `<option value="${esc(k)}">${esc(c.title)} (${esc(nice(c.subject))})</option>`).join('')}</select></div>
+    </div></div>`,
+    editor: `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} ${v.props === false ? 'noprops' : ''}"><div id="canvas"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`,
+    tabs: v.tabs === false ? '' : `<div class="tabs">${[['runs', `Scenarios <span class="n">${(p.feature.match(/^\s*Scenario/gm) ?? []).length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history?.length ?? ""}</span>`]]
+        .map(([t, l]) => `<button class="${tab === t ? 'on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>
+    <div class="tab">${tab === 'report' ? report(p) : tab === 'history' ? history(p) : scenEditor(p, f)}</div>`,
+    })}`;
+}
+/** Edit mode's View menu, in the top line (which is always shown): the panels, the list, the properties, Reset. */
+function viewMenu() {
+    const v = vw();
+    const check = (k, label) => `<label><input type="checkbox" data-vw="${k}" ${v[k] !== false ? 'checked' : ''}> ${label}</label>`;
+    const radio = (k, val, label) => `<label><input type="radio" name="vw-${k}" data-vw="${k}" value="${val}" ${v[k] === val ? 'checked' : ''}> ${label}</label>`;
+    return `
+      <details class="viewmenu" ${vmOpen ? 'open' : ''}><summary>View ▾</summary><div class="vm">
+        <b>Panels</b>${check('filters', 'Filters')}${check('summary', 'Summary')}${check('props', 'Properties')}${check('tabs', 'Scenarios, Report, History')}
+        <b>Process list</b>${radio('list', 'side', 'Side panel')}${radio('list', 'dropdown', 'Drop-down')}
+        <b>Properties</b>${radio('propsAt', 'beside', 'Beside the editor')}${radio('propsAt', 'below', 'Below the editor')}
+        <button id="vm-reset" class="scen-add">Reset layout</button>
+      </div></details>
+`;
+}
+
+/** The panels in the order chosen (a panel's ⠿ dragged onto another puts it there); this browser remembers it. */
+const PANELS = ['summary', 'editor', 'tabs'];
+function panelOrder() { const o = vw().order; return Array.isArray(o) && o.length === PANELS.length && PANELS.every(k => o.includes(k)) ? o : PANELS; }
+function arrange(parts) {
+    return panelOrder().map(k => parts[k] ? `<section class="mv-panel" data-panel="${k}"><span class="grip" draggable="true" data-grip="${k}" title="Drag onto another panel to move it there">⠿</span>${parts[k]}</section>` : '').join('');
+}
+/** A feature file as its header (Feature:, its description, a Background) and its scenarios, each its own text. */
+function splitFeature(text) {
+    const lines = String(text ?? '').replace(/\r\n/g, '\n').split('\n');
+    const starts = lines.map((l, i) => /^\s*Scenario( Outline)?:/.test(l) ? i : -1).filter(i => i >= 0);
+    const head = lines.slice(0, starts[0] ?? lines.length).join('\n');
+    const blocks = starts.map((at, k) => {
+        const body = lines.slice(at, starts[k + 1] ?? lines.length).join('\n').replace(/\s+$/, '');
+        return { name: lines[at].replace(/^\s*Scenario( Outline)?:\s*/, '').trim(), text: body };
+    });
+    return { head, blocks };
+}
+const joinFeature = ({ head, blocks }) => [head.replace(/\s+$/, ''), ...blocks.map(b => b.text)].join('\n\n') + '\n';
+
+/** Edit mode's Scenarios: the list (each with its ✓ from its recorded run), the chosen one's Gherkin to edit; or the
+ * whole file. */
+/** The model editor's Test panel, as it was: the scenarios (Run all, a new one, the whole file), the coverage under them
+ * (nodes and flows tested, shown on the diagram, what no scenario reaches, with Fill and Explore); a scenario's summary,
+ * Run and Debug, and its views: its run (Simulate, the case's details), its checks, Inspect (data, items, log), its
+ * Gherkin. A prototype: the runs are the recorded ones; Run, Debug, Fill and Explore only show where they act. */
+let covOn = false, testNote = '';
+/** The Playground (the model editor's Debug): the case run live, a step at a time. What waits now (a task with its form,
+ * prefilled; an event); Step, Continue (to the next task), Stop, Restart; the variables, changed by hand; the steps
+ * done, each "Restart here". A prototype: it walks the scenario's recorded run, the form's values only shown. */
+let pg = null;
+const pgSteps = s => s.items.filter(i => !/Flow/.test(i.type));
+const pgWaits = i => /UserTask|ManualTask|ReceiveTask|IntermediateCatchEvent|BoundaryEvent/.test(i.type) || i.status === 'wait';
+function playground(p, scen) {
+    // a new case (the scenario's run), or an existing one picked up where it waits (#case=<n> from the Cases page)
+    if (!pg || pg.scen !== scen) {
+        pg = { scen, s: scen, at: 0, vars: JSON.parse(JSON.stringify(scen.data ?? {})), started: false, log: [] };
+        const want = Number(params().case); if (want >= 1 && p.scenarios[want - 1]) pgOpen(p, p.scenarios[want - 1]);
+    }
+    const s = pg.s;
+    const steps = pgSteps(s), cur = steps[pg.at], done = steps.slice(0, pg.at);
+    const info = cur ? infoOf(p, cur.id) ?? {} : {};
+    const fields = (info.fields ?? []).map(fl => ({ ...fl, value: pg.vars[fl.id] ?? '' }));
+    const field = fl => `<label><span>${esc(fl.label)}</span>${fl.type === 'boolean' ? `<input type="checkbox" data-pgf="${esc(fl.id)}" ${fl.value === true || fl.value === 'true' ? 'checked' : ''}>`
+        : `<input data-pgf="${esc(fl.id)}" value="${esc(typeof fl.value === 'object' ? JSON.stringify(fl.value) : fl.value)}">`}</label>`;
+    const waiting = !pg.started ? `<p class="muted">Not started. <b>▶ Start</b> a new case of ${esc(p.title)}${(info.fields ?? []).length ? ', with the start form' : ''}, or open one there is.</p>`
+        : !cur ? `<p class="covnote ok">The case ${s.status === 'end' ? 'ended' : 'waits: nothing more in this run'}. ⟲ Restart to play it again.</p>`
+        : `<div class="pg-wait"><div><b>${esc(cur.name || cur.id)}</b> <span class="muted small">${esc(cur.type)}${cur.user ? ` · ${esc(cur.user)}` : ''}${cur.assignee ? ` · assigned to ${esc(cur.assignee)}` : ''}${[].concat(cur.candidateGroups ?? []).length ? ` · offered to ${esc([].concat(cur.candidateGroups).join(', '))}` : ''}</span></div>
+            ${info.doc ? `<p class="small">${esc(info.doc)}</p>` : ''}
+            ${fields.length ? `<div class="cu-form pg-form">${fields.map(field).join('')}</div>` : ''}
+            <div class="pg-acts">${pgWaits(cur) ? `<button class="primary-btn" data-pg="complete">${/Event/.test(cur.type) ? 'Fire it' : 'Complete'}</button>` : `<button class="primary-btn" data-pg="step">Run it</button>`}</div></div>`;
+    return `<div class="playground">
+      <div class="pg-bar"><b>Playground</b>
+        ${pg.started ? `<button data-pg="step" ${cur ? '' : 'disabled'}>↷ Step</button><button data-pg="continue" ${cur ? '' : 'disabled'} title="Run on to the next task that waits">⏭ Continue</button><button data-pg="stop">■ Stop</button>` : '<button class="primary-btn" data-pg="start">▶ Start</button>'}
+        <button data-pg="restart" title="Start it again from the beginning">⟲ Restart</button>
+        <label class="pg-open">or a case there is <select id="pg-case"><option value="">Choose…</option>${p.scenarios.map((x, k) => { const w = pgSteps(x).findIndex(i => i.status === 'wait'); return `<option value="${k}" ${pg.from === k ? 'selected' : ''}>${esc(p.name)}#${k + 1} · ${esc(x.name)} · ${w < 0 ? 'ended' : 'waits at ' + esc(pgSteps(x)[w].name || pgSteps(x)[w].id)}</option>`; }).join('')}</select></label>
+        <span class="muted small">${pg.started ? `${pg.from != null ? `case ${esc(p.name)}#${pg.from + 1} · ` : 'a new case · '}${done.length} of ${steps.length} steps done` : ''}</span></div>
+      <div class="pg-cols">
+        <div><h5>Waiting now</h5>${waiting}
+          <h5>Done</h5><ol class="pg-done">${done.map((i, k) => `<li data-el="${esc(i.id)}"><span>${esc(i.name || i.id)} <span class="muted small">${esc(i.type)}</span></span><button class="scen-add" data-pgback="${k}" title="Go back to this step and run it again, with the variables as they are now">Restart here</button></li>`).join('') || '<li class="muted small">Nothing yet.</li>'}</ol></div>
+        <div><h5>Variables <span class="muted small">change them, then go on</span></h5><textarea id="pg-vars" class="gherkin pg-vars" spellcheck="false">${esc(JSON.stringify(pg.vars, null, 2))}</textarea>
+          <h5>Log</h5><pre class="log pg-log">${esc(pg.log.join('\n')) || '—'}</pre></div>
+      </div></div>`;
+}
+/** An existing case opened: its run so far done, the first step that waits next (an ended case: all done). */
+function pgOpen(p, x) {
+    const steps = pgSteps(x), w = steps.findIndex(i => i.status === 'wait');
+    Object.assign(pg, { s: x, from: p.scenarios.indexOf(x), at: w < 0 ? steps.length : w, vars: JSON.parse(JSON.stringify(x.data ?? {})), started: true,
+        log: [`${new Date().toLocaleTimeString()} opened the case ${p.name}#${p.scenarios.indexOf(x) + 1}${w < 0 ? ' (ended)' : `, waiting at ${steps[w].name || steps[w].id}`}`] });
+}
+function wirePlayground(p, s0) {
+    const s = pg?.s ?? s0;
+    viewer = viewer ?? document.getElementById('canvas');
+    sim = { s, at: pg?.at ?? 0, timer: null };
+    const steps = pgSteps(s), redraw = () => { const box = app.querySelector('.playground'); box.outerHTML = playground(p, pg?.scen ?? s0); wirePlayground(p, s0); };
+    const paint = () => { const k = pg.at ? s.items.indexOf(steps[pg.at - 1]) + 1 : 0; sim.at = k; if (k) paintTo(k); else clearMarks(); };
+    const t = () => new Date().toLocaleTimeString();
+    const advance = () => { const i = steps[pg.at]; if (!i) return false; pg.log.push(`${t()} ${pgWaits(i) ? 'completed' : 'ran'} ${i.name || i.id}`); pg.at++; return true; };
+    const act = {
+        start: () => { pg.s = pg.scen; pg.from = null; pg.started = true; pg.at = 0; pg.log = [`${t()} started a case of ${p.title}`]; advance(); },
+        step: () => advance(),
+        complete: () => { app.querySelectorAll('[data-pgf]').forEach(x => { pg.vars[x.dataset.pgf] = x.type === 'checkbox' ? x.checked : x.value; }); advance(); },
+        continue: () => { do { if (!advance()) break; } while (steps[pg.at] && !pgWaits(steps[pg.at])); },
+        stop: () => { pg.log.push(`${t()} stopped`); pg.started = false; },
+        restart: () => { pg = null; },
+    };
+    app.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { act[b.dataset.pg](); redraw(); });
+    app.querySelectorAll('[data-pgback]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = Number(b.dataset.pgback); pg.log.push(`${t()} back to ${steps[k].name || steps[k].id}`); pg.at = k; redraw(); });
+    app.querySelectorAll('.pg-done li[data-el]').forEach(li => li.onclick = () => focus(li.dataset.el));
+    document.getElementById('pg-case')?.addEventListener('change', e => { if (e.target.value !== '') { pgOpen(p, p.scenarios[Number(e.target.value)]); redraw(); } });
+    const v = document.getElementById('pg-vars'); if (v) v.onchange = () => { try { pg.vars = JSON.parse(v.value); v.classList.remove('bad'); pg.log.push(`${t()} variables changed`); } catch { v.classList.add('bad'); } };
+    if (pg?.started) paint(); else clearMarks();
+    const cur = steps[pg?.at ?? -1]; if (pg?.started && cur) svgEl(cur.id)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+}
+function wireTests(p, f) {
+    const redo = () => draw();
+    const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
+    on('cov-show', () => { covOn = !covOn; redo(); });
+    on('cov-explore', () => { testNote = 'Explore: the model editor records scenarios that reach what is not reached (not in the prototype).'; redo(); });
+    on('sc-runall', () => { const bl = splitFeature(p.feature).blocks; testNote = `Ran ${bl.length} scenarios: ${bl.filter(x => p.scenarios.find(s => s.name === x.name)?.ok).length} pass (the recorded runs).`; redo(); });
+    on('sc-run', () => { testNote = 'Ran it again: the recorded run (the model editor runs it for real).'; go({ sv: 'run' }); });
+    on('sc-debug', () => { pg = null; stopSim(); go({ sv: 'play' }); });
+    app.querySelectorAll('[data-gap]').forEach(g => g.onclick = () => { focus(g.dataset.gap); svgEl(g.dataset.gap)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
+    app.querySelectorAll('[data-fill]').forEach(btn => btn.onclick = () => {
+        const e = [...modelElements(p).nodes, ...modelElements(p).flows].find(x => x.id === btn.dataset.fill), name = `Reaches ${e?.name || e?.id}`;
+        const ft = splitFeature(p.feature);
+        ft.blocks.push({ name, text: `  Scenario: ${name}
+    When @start process:${p.name} as :i
+    # the steps that lead to ${e?.id}: the model editor records them
+    Then @check :i item ${e?.id} is reached` });
+        p.feature = joinFeature(ft); testNote = `A new scenario to reach ${e?.name || e?.id}: not run yet.`; go({ sc: String(ft.blocks.length - 1), sv: 'text', tab: 'runs' });
+    });
+    paintCoverage(p);
+}
+function modelElements(p) {
+    if (p._els) return p._els;
+    const doc = new DOMParser().parseFromString(p.xml, 'application/xml');
+    const NODE = /^(task|userTask|serviceTask|scriptTask|sendTask|receiveTask|manualTask|businessRuleTask|callActivity|subProcess|transaction|startEvent|endEvent|intermediateCatchEvent|intermediateThrowEvent|boundaryEvent|exclusiveGateway|parallelGateway|inclusiveGateway|eventBasedGateway|complexGateway)$/;
+    const all = [...doc.getElementsByTagName('*')].filter(e => e.getAttribute('id'));
+    const named = e => ({ id: e.getAttribute('id'), name: e.getAttribute('name') || '', type: e.localName });
+    return p._els = { nodes: all.filter(e => NODE.test(e.localName)).map(named), flows: all.filter(e => e.localName === 'sequenceFlow').map(named) };
+}
+function coverage(p) {
+    const passed = new Set(p.scenarios.filter(s => s.ok).flatMap(s => s.items.map(i => i.id)));
+    const reached = new Set(p.scenarios.flatMap(s => (s.items ?? []).map(i => i.id)));
+    const { nodes, flows } = modelElements(p);
+    const of = list => ({ total: list.length, tested: list.filter(e => passed.has(e.id)).length, reached: list.filter(e => reached.has(e.id) && !passed.has(e.id)).length,
+        gaps: list.filter(e => !reached.has(e.id)) });
+    return { nodes: of(nodes), flows: of(flows), passed, reached, notRun: splitFeature(p.feature).blocks.filter(b => !p.scenarios.some(s => s.name === b.name)).length };
+}
+function coverageHtml(p) {
+    const c = coverage(p), pc = (a, b) => b ? Math.round(100 * a / b) : 0;
+    const gaps = [...c.nodes.gaps, ...c.flows.gaps];
+    const label = e => e.name ? `${e.name}` : `${e.id}`;
+    return `<div class="cov"><h5>Coverage <strong title="Nodes and flows tested, of all of them">${pc(c.nodes.tested + c.flows.tested, c.nodes.total + c.flows.total)}%</strong></h5>
+      <div class="covline"><span>Nodes</span><b>${c.nodes.tested} of ${c.nodes.total}</b></div>
+      <div class="covline"><span>Flows</span><b>${c.flows.tested} of ${c.flows.total}</b></div>
+      ${c.nodes.reached + c.flows.reached ? `<p class="covnote">${c.nodes.reached + c.flows.reached} reached, but not in a run that passed</p>` : ''}
+      ${c.notRun ? `<p class="covnote">${c.notRun} scenario${c.notRun === 1 ? ' has' : 's have'} not run</p>` : ''}
+      <button class="scen-add ${covOn ? 'on' : ''}" id="cov-show" title="Green: tested. Orange: reached, but not in a run that passed. Purple, dashed: not reached by any scenario">${covOn ? 'Hide on diagram' : 'Show on diagram'}</button>
+      <button class="scen-add" id="cov-explore" ${gaps.length ? '' : 'disabled'} title="Record new scenarios that reach what is not reached: the model editor runs it">Explore…</button>
+      ${gaps.length ? `<details class="covgaps" open><summary>Not reached (${gaps.length})</summary><ul>${gaps.map(e => `<li><span class="gapname" data-gap="${esc(e.id)}" title="Show it on the diagram">${esc(label(e))} <span class="muted small">${esc(e.type)}</span></span><button class="scen-add" data-fill="${esc(e.id)}" title="Record a new scenario that reaches this">Fill</button></li>`).join('')}</ul></details>` : '<p class="covnote ok">Every node and flow is reached.</p>'}
+    </div>`;
+}
+function paintCoverage(p) {
+    viewer?.querySelectorAll('.cov-tested, .cov-reached, .cov-gap').forEach(e => e.classList.remove('cov-tested', 'cov-reached', 'cov-gap'));
+    if (!covOn) return;
+    const c = coverage(p), { nodes, flows } = modelElements(p);
+    for (const e of [...nodes, ...flows]) svgEl(e.id)?.classList.add(c.passed.has(e.id) ? 'cov-tested' : c.reached.has(e.id) ? 'cov-reached' : 'cov-gap');
+}
+function checksOf(block) {
+    const lines = block.text.split(/\r?\n/).map(l => l.trim());
+    let inThen = false;
+    return lines.filter(l => { if (/^Then\b/.test(l)) inThen = true; else if (/^(When|Given)\b/.test(l)) inThen = false; return (inThen && /^(Then|And|But)\b/.test(l)) || /@check\b/.test(l); });
+}
+function scenEditor(p, f) {
+    const { blocks } = splitFeature(p.feature);
+    const sel = f.sc === 'all' ? 'all' : Math.min(Number(f.sc ?? 0) || 0, Math.max(0, blocks.length - 1));
+    const ran = name => p.scenarios.find(s => s.name === name);
+    const run = SW.simulate && typeof sel === 'number' && blocks[sel] ? ran(blocks[sel].name) : null;
+    const sv = run ? (['run', 'play', 'checks', 'inspect', 'text'].includes(f.sv) ? f.sv : 'run') : 'text';
+    const mark = b => { const r = ran(b.name); return r ? `<span class="mark ${r.ok ? 'ok' : 'bad'}">${r.ok ? '✓' : '✗'}</span>` : '<span class="mark new" title="Not run yet">○</span>'; };
+    const passing = blocks.filter(b => ran(b.name)?.ok).length;
+    const b = typeof sel === 'number' ? blocks[sel] : null;
+    const checks = b ? checksOf(b) : [];
+    const steps = run ? run.items.filter(i => !/Flow/.test(i.type)).length : 0;
+    const tab = (k, l) => `<button class="${sv === k ? 'on' : ''}" data-sv="${k}">${l}</button>`;
+    const view = !b ? '' : sv === 'run' ? `<div class="run">${runDetail(run)}</div>`
+        : sv === 'play' ? playground(p, run)
+        : sv === 'checks' ? `<ul class="checks">${checks.map((c, i) => { const bad = !run.ok && i === checks.length - 1; return `<li class="${bad ? 'bad' : 'ok'}"><span class="mark ${bad ? 'bad' : 'ok'}">${bad ? '✗' : '✓'}</span> <code>${esc(c)}</code>${bad && run.error ? `<div class="item-error">${esc(run.error)}</div>` : ''}</li>`; }).join('') || '<li class="muted">No checks: a scenario says what it expects with Then … (@check).</li>'}</ul>`
+        : sv === 'inspect' ? `<details class="insp" open><summary>Data</summary><pre class="json">${esc(JSON.stringify(run.data ?? {}, null, 2))}</pre></details>
+            <details class="insp" open><summary>Items (${run.items.length})</summary><div class="itemswrap">${itemsTable(run)}</div></details>
+            <details class="insp"><summary>Log</summary><pre class="log">${esc(run.items.flatMap(i => { const st = run.stories?.[i.seq]; return [`#${i.seq} ${i.name || i.id} (${i.type}) ${i.status}`, ...(st?.by ?? []).map(x => `   ${x.at} ${x.label}${x.userName ? ' by ' + x.userName : ''}`), ...(st?.events ?? []).map(x => `   ${x.at} ${x.word}`)]; }).join('\n'))}</pre></details>`
+        : `<textarea id="e-scen" class="gherkin" spellcheck="false">${esc(b.text)}</textarea>
+          <p class="muted small">${run ? 'Its run is the one recorded when the catalog\'s data was made: ▶ Run runs it again.' : 'Not run yet: ▶ Run records it.'}</p>`;
+    return `<div class="runs testpanel">
+      <div class="testlist"><div class="testtools"><button class="scen-add" id="sc-runall" title="Run every scenario">▶ Run all</button><button class="scen-add" id="sc-add">+ New</button><button class="scen-add ${sel === 'all' ? 'on' : ''}" data-sc="all" title="The whole .feature file">Text</button>
+          <span class="muted small">${passing} of ${blocks.length} pass</span></div>
+        ${testNote ? `<p class="covnote">${esc(testNote)}</p>` : ''}
+        <ol class="scen">${blocks.map((x, i) => `<li><button class="${sel === i ? 'on' : ''}" data-sc="${i}">${mark(x)} ${esc(x.name || '(unnamed)')}</button></li>`).join('')}</ol>
+        ${coverageHtml(p)}</div>
+      <div>${sel === 'all'
+        ? `<p class="muted small">The whole <code>.feature</code>: its Feature, its Background and every scenario.</p><textarea id="e-feature" class="gherkin" spellcheck="false">${esc(p.feature)}</textarea>`
+        : b ? `<div class="row testhead"><b>${esc(b.name || '(unnamed)')}</b>
+            ${run ? `<span class="st ${run.ok ? 'end' : 'cancelled'}">${run.ok ? 'passes' : 'fails'}</span><span class="muted small">${steps} steps · ${checks.length} check${checks.length === 1 ? '' : 's'}${run.status ? ` · the case ${run.status === 'end' ? 'ended' : 'waits'}` : ''}</span>` : '<span class="muted small">not run yet</span>'}
+            <span class="testbtns"><button class="scen-add" id="sc-run" title="Run it again">▶ Run</button><button class="scen-add" id="sc-debug" ${run ? '' : 'disabled'} title="The Playground: run it live, a step at a time; complete its tasks by their forms, change its variables, go back to a step">⏯ Debug</button><button id="sc-del" class="scen-add" title="Delete this scenario">Delete</button></span></div>
+          ${run ? `<span class="subtabs">${tab('run', 'Run')}${tab('play', '⏯ Playground')}${tab('checks', `Checks <span class="n">${checks.length}</span>`)}${tab('inspect', 'Inspect')}${tab('text', 'Gherkin')}</span>` : ''}
+          ${view}`
+        : '<p class="muted pad">No scenarios yet: + New.</p>'}</div></div>`;
+}
+
+/** Edit mode's View: which panels show, the process list as a side panel or a drop-down, the properties beside or below
+ * the editor; this browser remembers it. */
+const VIEW_DEFAULT = { header: true, filters: true, summary: true, props: true, tabs: true, list: 'side', propsAt: 'beside' };
+function vw() { try { return { ...VIEW_DEFAULT, ...JSON.parse(localStorage.getItem('catalog.editView') || '{}') }; } catch { return { ...VIEW_DEFAULT }; } }
+const off = part => EDIT && vw()[part] === false ? 'off' : '';
+let vmOpen = false;
+const objChips = objs => objs.map((o, i) => `<span class="chip obj ${i ? '' : 'primary'}" title="${esc(data.concepts[o]?.description)}">${esc(data.concepts[o]?.title ?? o)} <button class="rm" data-rm="${i}" title="Remove">×</button></span>`).join('') || '<span class="muted small">none yet: a process acts on business objects</span>';
+
+async function wireEdit(p, f) {
+    // moving a panel: its ⠿ dragged onto another; the panel goes where that one is
+    const saveView = v => { try { localStorage.setItem('catalog.editView', JSON.stringify(v)); } catch { } };
+    app.querySelectorAll('[data-grip]').forEach(g => g.ondragstart = e => { e.dataTransfer.setData('text/plain', g.dataset.grip); e.dataTransfer.effectAllowed = 'move'; g.closest('.mv-panel').classList.add('dragging'); });
+    app.querySelectorAll('[data-grip]').forEach(g => g.ondragend = () => app.querySelectorAll('.dragging, .drop').forEach(x => x.classList.remove('dragging', 'drop')));
+    app.querySelectorAll('.mv-panel').forEach(panel => {
+        panel.ondragover = e => { e.preventDefault(); panel.classList.add('drop'); };
+        panel.ondragleave = () => panel.classList.remove('drop');
+        panel.ondrop = e => {
+            e.preventDefault();
+            const from = e.dataTransfer.getData('text/plain'), to = panel.dataset.panel;
+            if (!from || from === to) return;
+            const order = panelOrder().filter(k => k !== from);
+            order.splice(order.indexOf(to) + (panelOrder().indexOf(from) < panelOrder().indexOf(to) ? 1 : 0), 0, from);
+            saveView({ ...vw(), order }); draw();
+        };
+    });
+    const reset = document.getElementById('vm-reset');
+    if (reset) reset.onclick = () => { try { localStorage.removeItem('catalog.editView'); } catch { } vmOpen = true; draw(); };
+    const pick = document.getElementById('pick');
+    if (pick) pick.onchange = () => { stopSim(); go({ p: pick.value, run: '', tab: '' }); };
+    const menu = app.querySelector('.viewmenu');
+    if (menu) menu.ontoggle = () => { vmOpen = menu.open; };
+    app.querySelectorAll('[data-vw]').forEach(i => i.onchange = () => {
+        const v = vw();
+        v[i.dataset.vw] = i.type === 'checkbox' ? i.checked : i.value;
+        try { localStorage.setItem('catalog.editView', JSON.stringify(v)); } catch { }
+        vmOpen = true; draw();
+    });
+    const changed = msg => { const m = document.getElementById('savemsg'); if (m) m.textContent = msg ?? 'Not saved'; };
+    app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go({ tab: b.dataset.tab }));
+    const field = (id, set) => { const e = document.getElementById(id); if (e) e.oninput = () => { set(e.value); changed(); }; };
+    field('e-title', v => { p.title = v; });
+    field('e-purpose', v => { p.purpose = v; });
+    field('e-topic', v => { p.category = v; });
+    field('e-tags', v => { p.tags = v.split(',').map(s => s.trim()).filter(Boolean); });
+    field('e-feature', v => { p.feature = v; });
+    // the scenarios: one chosen, its text edited into the file; a new one; one deleted
+    app.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { stopSim(); go({ sc: b.dataset.sc, tab: 'runs' }); });
+    app.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { stopSim(); go({ sv: b.dataset.sv }); });
+    const sc = Number(f.sc ?? 0) || 0;
+    field('e-scen', v => { const ft = splitFeature(p.feature); if (ft.blocks[sc]) { ft.blocks[sc].text = v; p.feature = joinFeature(ft); } });
+    const add = document.getElementById('sc-add');
+    if (add) add.onclick = () => {
+        const ft = splitFeature(p.feature);
+        ft.blocks.push({ name: 'A new scenario', text: `  Scenario: A new scenario\n    When @start process:${p.name} as :i\n    Then @check :i status is "end"` });
+        p.feature = joinFeature(ft); changed(); go({ sc: String(ft.blocks.length - 1), tab: 'runs' });
+    };
+    const del = document.getElementById('sc-del');
+    if (del) del.onclick = () => {
+        const ft = splitFeature(p.feature);
+        if (!ft.blocks[sc] || !confirm(`Delete the scenario "${ft.blocks[sc].name}"?`)) return;
+        ft.blocks.splice(sc, 1); p.feature = joinFeature(ft); changed(); go({ sc: '0', tab: 'runs' });
+    };
+    const objs = () => {
+        document.getElementById('e-objs').innerHTML = objChips(p.objects);
+        app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { p.objects.splice(Number(b.dataset.rm), 1); objs(); changed(); });
+    };
+    objs();
+    document.getElementById('e-addobj')?.addEventListener('change', e => { if (e.target.value && !p.objects.includes(e.target.value)) { p.objects.push(e.target.value); objs(); changed(); } e.target.value = ''; });
+    document.getElementById('save').onclick = async () => {
+        if (modeler) p.xml = (await modeler.saveXML({ format: true })).xml;
+        const all = savedEdits();
+        all[p.name] = { title: p.title, purpose: p.purpose, description: (p.purpose || '').split(/(?<=[.;])\s/)[0], category: p.category, tags: p.tags, objects: p.objects, xml: p.xml, feature: p.feature };
+        try { localStorage.setItem('catalog.edits', JSON.stringify(all)); changed('Saved in this browser'); p.edited = true; }
+        catch (e) { changed(`Not saved: ${e.message}`); }
+    };
+    document.getElementById('discard').onclick = () => {
+        const all = savedEdits(); delete all[p.name];
+        try { localStorage.setItem('catalog.edits', JSON.stringify(all)); } catch { }
+        location.reload();
+    };
+    // the model editor, in place of the picture
+    const canvas = document.getElementById('canvas');
+    // with its properties panel (bpmn-io's, Camunda's properties; OWF's owf: attributes known), beside the canvas; without
+    // it (the modules not reachable), the editor alone, a click on an element editing its name and description
+    const panel = await propertiesPanel();
+    if (panel) {
+        modeler = new panel.Modeler({ container: canvas, propertiesPanel: vw().props !== false ? { parent: '#props' } : {}, additionalModules: panel.modules, moddleExtensions: panel.extensions });
+    } else {
+        document.getElementById('props')?.remove();
+        if (!window.BpmnJS) { canvas.innerHTML = '<p class="muted pad">The model editor needs the network (bpmn-js).</p>'; return; }
+        modeler = new window.BpmnJS({ container: canvas });
+    }
+    try { await modeler.importXML(p.xml); modeler.get('canvas').zoom('fit-viewport'); }
+    catch (e) { canvas.innerHTML = `<p class="note">${esc(e.message)}</p>`; return; }
+    // a change on the canvas: kept in the page (a tab change re-draws from it), marked unsaved
+    modeler.get('eventBus').on('commandStack.changed', async () => { p.xml = (await modeler.saveXML({ format: true })).xml; changed(); });
+    // no properties panel shown: a click on an element edits its name and description in a box over the editor
+    if (!panel || vw().props === false) modeler.get('eventBus').on('element.click', e => editDetails(e.element));
+    // the chosen scenario's recorded run, played on the editor's canvas
+    viewer = canvas;
+    const ft = splitFeature(p.feature), b = ft.blocks[Number(f.sc ?? 0) || 0];
+    const run = SW.simulate && (f.tab ?? 'runs') === 'runs' && f.sc !== 'all' && b ? p.scenarios.find(x => x.name === b.name) : null;
+    if (run && (!f.sv || f.sv === 'run')) {
+        wireRun(run);
+        if (sessionStorage.getItem('catalog.debug')) { sessionStorage.removeItem('catalog.debug'); stop(); sim.at = 0; step(); text('Debug: a step at a time (Step ▶, ◀ Back)'); }
+    }
+    if (run && f.sv === 'inspect') wireItems(run);
+    if (run && f.sv === 'play') wirePlayground(p, run);
+    wireTests(p, f);
+}
+
+/** The modeler with its properties panel, as ES modules from a CDN (no build in the prototype); null when not reachable. */
+let panelModules;
+async function propertiesPanel() {
+    if (panelModules !== undefined) return panelModules;
+    try {
+        // built once from OWF's own bpmn-js and properties panel (vendor/modeler-panel.js: one copy of everything)
+        const [pp, owf] = await Promise.all([import('./vendor/modeler-panel.js'), fetch('/ui/page/vendor/owf.json').then(r => r.json())]);
+        const Modeler = pp.Modeler, camunda = pp.camunda;
+        panelModules = { Modeler, modules: [pp.BpmnPropertiesPanelModule, pp.BpmnPropertiesProviderModule, pp.CamundaPlatformPropertiesProviderModule], extensions: { camunda, owf } };
+    } catch (e) { console.warn('properties panel not loaded:', e.message); panelModules = null; }
+    return panelModules;
+}
+
+/** An element's name and description, edited on the model (bpmn-js's modeling, so undo works). */
+function editDetails(el) {
+    const box = document.getElementById('details');
+    if (!el || /^bpmn:(Process|Collaboration)$/.test(el.type) || el.type === 'label') { box.hidden = true; return; }
+    const bo = el.businessObject, modeling = modeler.get('modeling'), moddle = modeler.get('moddle');
+    box.hidden = false;
+    box.innerHTML = `<button class="x" title="Close">✕</button><span class="muted small">${esc(nice(el.type.replace('bpmn:', '').replace(/([a-z])([A-Z])/g, '$1 $2')))} · ${esc(bo.id)}</span>
+      <label class="fld"><span>Name</span><input id="d-name" value="${esc(bo.name ?? '')}"></label>
+      <label class="fld"><span>Description</span><textarea id="d-doc" rows="4">${esc(bo.documentation?.[0]?.text ?? '')}</textarea></label>`;
+    box.querySelector('.x').onclick = () => { box.hidden = true; };
+    document.getElementById('d-name').onchange = e => modeling.updateProperties(el, { name: e.target.value });
+    document.getElementById('d-doc').onchange = e => modeling.updateProperties(el, { documentation: e.target.value ? [moddle.create('bpmn:Documentation', { text: e.target.value })] : [] });
+}
+
+start();

@@ -46,7 +46,7 @@ import { asField } from './api/tasks.js';
 import { caseTimeline } from './caseTimeline.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 import { notificationsOf, modelSummary, featureScenarios } from '../index.js';
-import { rationaleSteps } from '../testing/rationale.js';
+import { rationaleSteps, itemStories } from '../testing/rationale.js';
 import { planExport, buildPackage } from './modelPackage.js';
 import { modelFeatures } from '../modelFeatures.js';
 import { MODEL_FEATURES } from '../modelFeatureCatalog.js';
@@ -70,8 +70,10 @@ export function oneScenario(source: string, name: string): string {
     const starts = lines.map((l, i) => /^\s*Scenario( Outline)?:/.test(l) ? i : -1).filter(i => i >= 0);
     if (!starts.length) return source;
     const at = starts.find(i => lines[i].replace(/^\s*Scenario( Outline)?:\s*/, '').trim() === String(name).trim()) ?? starts[0];
-    const end = starts.find(i => i > at) ?? lines.length;
-    return [...lines.slice(0, starts[0]), ...lines.slice(at, end)].join('\n');
+    // a scenario begins at its tags (@generated, @wip above it): they are its own, not the one before's
+    const begin = (i: number) => { while (i > 0 && /^\s*@/.test(lines[i - 1])) i--; return i; };
+    const next = starts.find(i => i > at);
+    return [...lines.slice(0, begin(starts[0])), ...lines.slice(begin(at), next === undefined ? lines.length : begin(next))].join('\n');
 }
 const handler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const __dirname = import.meta.dirname;
@@ -353,6 +355,8 @@ export class Ui extends Common {
                         items,
                         logs,
                         rationale: rationaleSteps(logs, items, instance.startedAt),
+                        // each item's what and why, as the case page's items show them (the pages' Simulate and items read them)
+                        stories: itemStories(rationaleSteps(logs, items, instance.startedAt), items),
                         timeline: caseTimeline({ instance, items, logs, notifications: [] }),
                         data: instance.data ?? {},
                     },

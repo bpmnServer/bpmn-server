@@ -1,7 +1,0 @@
-{
-  "case.view": { "page": "case-viewer" },
-  "case.list": { "page": "cases" },
-  "case.debug": { "url": "/dashboard/playground?instance={case}" },
-  "model.view": { "page": "catalog" },
-  "model.edit": { "page": "editor" }
-}

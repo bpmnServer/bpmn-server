@@ -1,5 +1,1 @@
-{
-  "title": "Cases",
-  "header": false,
-  "layout": { "panel": "shellPage", "module": "cases" }
-}
+{ "title": "Cases", "skin": "cases" }

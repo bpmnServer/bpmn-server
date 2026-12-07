@@ -1,5 +1,1 @@
-{
-  "title": "Model catalog",
-  "header": false,
-  "layout": { "panel": "shellPage", "module": "catalog" }
-}
+{ "title": "Model catalog", "skin": "catalog" }

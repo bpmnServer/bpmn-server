@@ -20,3 +20,6 @@
 *.otf  binary
 *.pdf  binary
 *.dcm  binary
+
+# a third party's built bundle (the page editor's bpmn-js and properties panel): its whitespace is its own
+packages/bpmn-web/ui/page/vendor/** -whitespace

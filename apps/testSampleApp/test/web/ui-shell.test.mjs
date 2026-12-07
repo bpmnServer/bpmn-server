@@ -258,7 +258,7 @@ test("the catalog's files, a model as an OWF package, and Simulate: one scenario
   const normalized = await designer.get(`/ui/data/catalog/run/${sim.body.runId}?format=json`);
   assert.equal(normalized.status, 200, why(normalized));
   const modelViewRun = JSON.parse(normalized.text);
-  assert.deepEqual(Object.keys(modelViewRun.selectedRun).sort(), ['data', 'id', 'instance', 'items', 'logs', 'rationale', 'timeline']);
+  assert.deepEqual(Object.keys(modelViewRun.selectedRun).sort(), ['data', 'id', 'instance', 'items', 'logs', 'rationale', 'stories', 'timeline']);
   assert.equal(modelViewRun.kind, 'simulation');
   assert.ok(Array.isArray(modelViewRun.selectedRun.items));
   assert.equal((await designer.get('/ui/data/catalog/run/not-a-run')).status, 404);
@@ -295,6 +295,11 @@ test('oneScenario: the lines before the first scenario, and the one named', asyn
   const source = 'Feature: F\n  Background:\n    Given x\n  Scenario: One\n    When a\n  Scenario: Two\n    When b\n';
   assert.equal(oneScenario(source, 'Two'), 'Feature: F\n  Background:\n    Given x\n  Scenario: Two\n    When b\n');
   assert.match(oneScenario(source, 'none'), /Scenario: One/, 'none named: the first');
+  // a scenario's tags are its own: the first's not in the header, the next's not left at the end (the parser refused a
+  // tag at the end of the text: the catalog's Simulate answered 500 for each tagged scenario but the last)
+  const tagged = 'Feature: F\n\n  @generated\n  Scenario: One\n    When a\n\n  @generated\n  Scenario: Two\n    When b\n';
+  assert.equal(oneScenario(tagged, 'One'), 'Feature: F\n\n  @generated\n  Scenario: One\n    When a\n');
+  assert.equal(oneScenario(tagged, 'Two'), 'Feature: F\n\n  @generated\n  Scenario: Two\n    When b\n');
 });
 
 test("Try: a site that names a catalog (CATALOG_SITE_URL) takes a model from it into its own, its tests too, and opens it", async () => {

@@ -74,6 +74,8 @@ export class Pages extends Common {
                         priority: i.priority ?? null, label: i.label ?? null, itemKey: i.itemKey ?? null, error: i.statusDetails?.error ?? null })),
                     svg: view.svg ?? null, stories: view.stories ?? {}, rationale: view.rationale ?? [], timeline: view.caseTimeline ?? null,
                     actors: view.actors ?? [], notifications: view.notifications ?? [], lastElement: view.lastItem?.name ?? view.lastItem?.elementId ?? null,
+                    // its model's XML (its diagram's details, the report)
+                    source: view.source ?? null,
                 });
             }
             catch (error: any) {
