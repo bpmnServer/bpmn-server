@@ -23,7 +23,7 @@ async function start() {
         document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href="catalog.css"]'));
     data = await (await fetch('data/catalog.json')).json();
     // the pages laid out as blocks (pages/<name>.page.json, an application's over it): read once
-    for (const name of ['cases', 'case-viewer']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+    for (const name of ['cases', 'case-viewer', 'catalog']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
     // what was edited and saved in this browser (edit.html), over the catalog's (both pages show it)
     for (const p of data.processes) if (savedEdits()[p.name]) Object.assign(p, savedEdits()[p.name], { edited: true });
     for (const i of Object.values(data.industries)) i.title = i.title.replace(/ (Model )?Pattern$/, '').replace(/ Concepts$/, '');
@@ -44,12 +44,37 @@ function chips(kind, values, on, label = v => v) {
 }
 const counts = (list, key) => [...list.reduce((m, p) => { for (const k of [].concat(key(p))) m.set(k, (m.get(k) ?? 0) + 1); return m; }, new Map())].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(b[0]));
 
+/** The Catalog page's panels, by their names (panels.json), each its markup as it was on the page. A tab's `tab`: its label. */
+const CATALOG_PANELS = {
+    pageHeader: () => ({ html: `<header class="top "><h1>${skinTitle()}</h1>${skinSwitch()}</header>` }),
+    modelFilters: ({ f }) => ({ html: `<section class="filters  ${off('filters')}">
+      <div class="searchline"><input type="search" id="q" placeholder="Search: name, purpose, tag, business object…" value="${esc(f.q ?? '')}"></div>
+      <div class="row"><span class="lbl">Topic</span>${chips('topic', counts(data.processes, x => x.category || 'Other'), f.topic)}
+        <label class="feat"><span class="lbl">BPMN feature</span><select id="feature"><option value="">Any feature</option>${counts(data.processes, x => x.features).sort((a, b) => a[0].localeCompare(b[0])).map(([v, n]) => `<option value="${esc(v)}" ${f.feature === v ? 'selected' : ''}>${esc(v)} (${n})</option>`).join('')}</select></label></div>
+    </section>` }),
+    modelList: ({ list, p }) => ({ html: `<nav class="list"><div class="listhead"><b>Processes</b> <span class="muted small">${list.length}</span></div>
+        <div id="list">${listHtml(list, p)}</div></nav>` }),
+    modelSummary: ({ p }) => p && { html: summaryHtml(p) },
+    modelDiagram: ({ p }) => p && { html: diagramHtml() },
+    scenarios: ({ p, f }) => p && { html: runs(p, f), tab: `Scenarios <span class="n">${p.scenarios.length}</span>` },
+    report: ({ p }) => p && { html: report(p), tab: 'Report' },
+    history: ({ p }) => p && { html: history(p), tab: `History <span class="n">${p.history.length}</span>` },
+};
+/** A tab's panel and the address's tab (the Catalog's own names: runs, report, history). */
+const TAB_OF = { scenarios: 'runs', report: 'report', history: 'history' };
 function draw() {
     const f = params();
     if (SW.cases) return drawCases(f);
     if (SW.single) return drawInstance(f);
     const list = shown(f);
     const p = data.processes.find(x => x.name === f.p) ?? list[0];
+    if (!EDIT) {
+        const page = PAGES.catalog;
+        if (!page?.blocks) { app.innerHTML = '<p class="note">The Catalog page has no layout (pages/catalog.page.json: blocks).</p>'; return; }
+        const at = Object.keys(TAB_OF).find(k => TAB_OF[k] === (f.tab ?? 'runs')) ?? 'scenarios';
+        drawBlocks(app, page, name => CATALOG_PANELS[name]?.({ f, list, p }) || null,
+            { tab: names => names.includes(at) ? at : names[0], onTab: name => go({ tab: TAB_OF[name] ?? name }) });
+    } else
     app.innerHTML = `
     ${EDIT ? `<header class="top fixedtop"><h1>${skinTitle()}</h1><span class="editbadge">Editing</span><a class="small" href="${skinHref('catalog')}">Open in the catalog ↗</a>${skinSwitch()}${viewMenu()}</header>`
       : `<header class="top "><h1>${skinTitle()}</h1>${skinSwitch()}</header>`}
@@ -277,18 +302,22 @@ function listHtml(list, p) {
 function wireList() { app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { stopSim(); go({ p: b.dataset.p, run: '', tab: '' }); }); }
 
 // ---- the Model View
-function view(p, f) {
-    if (EDIT) return editView(p, f);
-    const tab = f.tab ?? 'runs';
-    const ind = data.industries[p.industry];
-    return `
-    <div class="summary panel "><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
+/** A model's summary (the Catalog's modelSummary panel). */
+function summaryHtml(p) {
+    return `<div class="summary panel "><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
       <h2>${esc(p.title)}</h2>
       <p>${esc(p.purpose || p.description)}</p>
       <div class="row"><span class="lbl">Business objects</span>${p.objects.map((o, i) => `<button class="chip obj ${i ? '' : 'primary'}" data-o="${esc(o)}" title="${esc(data.concepts[o]?.description)}">${esc(data.concepts[o]?.title ?? o)}</button>`).join('')}
         ${p.objectsMissing.length ? `<span class="muted small">not in the model yet: ${esc(p.objectsMissing.join(', '))}</span>` : ''}</div>
       <div id="concept" class="concept" hidden></div>
-    </div></div>
+    </div></div>`;
+}
+function view(p, f) {
+    if (EDIT) return editView(p, f);
+    const tab = f.tab ?? 'runs';
+    const ind = data.industries[p.industry];
+    return `
+    ${summaryHtml(p)}
     ${diagramHtml()}
     <div class="tabs">${[['runs', `Scenarios <span class="n">${p.scenarios.length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history.length}</span>`]]
         .map(([t, l]) => `<button class="${tab === t ? 'on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>
