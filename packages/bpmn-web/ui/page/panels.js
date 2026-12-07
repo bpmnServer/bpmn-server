@@ -119,7 +119,9 @@ function controls(id, title, split, el) {
     const cols = COLUMN_SWITCHES.flatMap(attr => [...el.querySelectorAll(`input[data-${attr}]`)].map(i => ({ attr, key: i.dataset[attr], on: i.checked, fixed: i.disabled,
         label: i.closest('label')?.textContent.trim() ?? i.dataset[attr] })));
     const count = el.dataset.count ? `<span class="pcount">${el.dataset.count}</span>` : '';
-    return `<span class="pctl" data-for="${id}"><span class="ptitle" title="${st === 'max' ? `Click to put ${title} back` : `Click to ${st === 'folded' ? 'show' : 'hide'} ${title}; double-click to maximize it`}">${title}${count}</span>
+    // a block's bar is dragged to move it (blocks.js): onto another block, they swap places
+    const drag = el.classList.contains('blk') ? ' draggable="true"' : '';
+    return `<span class="pctl" data-for="${id}"${drag}><span class="ptitle" title="${st === 'max' ? `Click to put ${title} back` : `Click to ${st === 'folded' ? 'show' : 'hide'} ${title}; double-click to maximize it`}">${title}${count}</span>
       <span class="pstrip" title="Click to show ${title}; a click elsewhere folds it again">${title} ›</span>
       <details class="pmore"><summary title="${title}: its options">…</summary><div class="pm">
         <button data-pact="hide">${st === 'hidden' ? 'Keep open' : 'Auto-hide'}</button>
@@ -208,7 +210,7 @@ document.addEventListener('click', e => {
     if (all) {
         if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {});
             // each person's block sizes too: the page as laid out
-            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.') || k.startsWith('owf.sizes.') || k.startsWith('owf.split.')).forEach(k => localStorage.removeItem(k));
+            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.') || k.startsWith('owf.sizes.') || k.startsWith('owf.split.') || k.startsWith('owf.places.')).forEach(k => localStorage.removeItem(k));
             window.dispatchEvent(new HashChangeEvent('hashchange')); }
         if (all.dataset.pall === 'show') { const s = states(); for (const k of Object.keys(s)) if (s[k] === 'hidden') delete s[k]; keep('owf.panels', s); }
         return refresh();

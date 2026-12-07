@@ -6,8 +6,23 @@
 // which tab of a block is open (`opts.tab(names)`) and what choosing one does (`opts.onTab(name)`).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** The page's blocks, their places as numbers (a person's own widths are the columns', not the blocks': tracksOf). */
-const sized = (page, cols) => (page.blocks ?? []).map(b => ({ ...b, x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols, h: Number(b.h) || 1 }));
+/** A block's identity: its panels (never its place in the page's list). */
+const blockId = b => b.panel ?? (b.panels ?? []).join('+');
+const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** Each person's places (blocks moved by their title bar, B23), kept by the browser: { block: { x, y, w, h } }. */
+const placesKey = page => `owf.places.${page.skin ?? page.title ?? 'page'}`;
+const placesOf = page => { try { return JSON.parse(localStorage.getItem(placesKey(page)) ?? 'null'); } catch { return null; } };
+/** The page's blocks, their places as numbers: this person's places when they are the page's very blocks, each inside
+ * the grid, no two over each other; else the page's own (a layout changed since: its places, never a mix). */
+function sized(page, cols) {
+    const own = (page.blocks ?? []).map(b => ({ ...b, x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols, h: Number(b.h) || 1 }));
+    const mine = placesOf(page);
+    if (!mine || Object.keys(mine).length !== own.length || !own.every(b => mine[blockId(b)])) return own;
+    const moved = own.map(b => ({ ...b, ...mine[blockId(b)] }));
+    const fits = moved.every(b => [b.x, b.y, b.w, b.h].every(Number.isInteger) && b.x >= 0 && b.w >= 1 && b.h >= 1 && b.x + b.w <= cols)
+        && !moved.some((a, i) => moved.some((b, k) => k > i && overlap(a, b)));
+    return fits ? moved : own;
+}
 const place = (b, cols) => `grid-column:${(Number(b.x) || 0) + 1} / span ${Number(b.w) || cols}; grid-row:${(Number(b.y) || 0) + 1} / span ${Number(b.h) || 1}`;
 
 /** The page's blocks drawn into `el`. */
@@ -37,6 +52,38 @@ export function drawBlocks(el, page, draw, opts = {}) {
     el.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => opts.onTab?.(b.dataset.btab));
     setTracks(el.querySelector('.blocks'), tracksOf(page, cols));
     el.querySelectorAll('.blk-resize').forEach(h => h.onmousedown = e => resize(e, el, page, blocks, Number(h.dataset.bi), cols));
+    el._blocks = { page, blocks };
+    if (!el._moving) { el._moving = true; movable(el); }
+}
+
+/** A block's title bar dragged onto another block: the two swap places (each takes the other's place and size: the page
+ * stays whole, nothing over anything); kept for this person; the page drawn again. */
+function movable(el) {
+    let from = null;
+    const target = e => e.target.closest?.('.blocks > .blk');
+    el.addEventListener('dragstart', e => {
+        const bar = e.target.closest?.('.blk > .pctl'); if (!bar) return;
+        from = Number(bar.parentElement.dataset.block);
+        e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(from));
+        bar.parentElement.classList.add('blk-moving');
+    });
+    el.addEventListener('dragend', () => { from = null; el.querySelectorAll('.blk-moving, .blk-drop').forEach(b => b.classList.remove('blk-moving', 'blk-drop')); });
+    el.addEventListener('dragover', e => {
+        const t = target(e); if (from === null || !t || Number(t.dataset.block) === from) return;
+        e.preventDefault(); el.querySelectorAll('.blk-drop').forEach(b => b !== t && b.classList.remove('blk-drop')); t.classList.add('blk-drop');
+    });
+    el.addEventListener('dragleave', e => { const t = target(e); if (t && !t.contains(e.relatedTarget)) t.classList.remove('blk-drop'); });
+    el.addEventListener('drop', e => {
+        const t = target(e); if (from === null || !t) return;
+        e.preventDefault();
+        const to = Number(t.dataset.block), { page, blocks } = el._blocks;
+        if (to === from || !blocks[from] || !blocks[to]) return;
+        const places = Object.fromEntries(blocks.map(b => [blockId(b), { x: b.x, y: b.y, w: b.w, h: b.h }]));
+        const a = blockId(blocks[from]), b = blockId(blocks[to]);
+        [places[a], places[b]] = [places[b], places[a]];
+        try { localStorage.setItem(placesKey(page), JSON.stringify(places)); } catch { }
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
 }
 
 /** `o` starts where `b` ends, in a row `b` is in: it gives or takes the room `b` takes or gives. */

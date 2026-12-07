@@ -134,3 +134,7 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 table.cases tr.on td { background: #dbeafe; }
 table.cases tr.on td:first-child { box-shadow: inset 4px 0 0 #2563eb; }
 table.cases tr.on td b { color: #1e3a8a; }
+/* a block moved by its title bar: the one dragged faint, the one it would swap with outlined */
+.blk > .pctl[draggable="true"] { cursor: grab; }
+.blk.blk-moving { opacity: .45; }
+.blk.blk-drop { outline: 3px dashed #2563eb; outline-offset: 2px; border-radius: 8px; }
