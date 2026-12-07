@@ -123,42 +123,21 @@ tr.why .reason { color: var(--muted); margin-left: 12px; } tr.why .dec { margin:
 /* panels that auto-hide (📌 pins them): the filters show their rows on hover or while searching; the list slides out */
 .searchline { display: flex; gap: 6px; align-items: center; }
 .searchline input { flex: 1; }
-.pin { border: 1px solid transparent; background: none; cursor: pointer; border-radius: 6px; padding: 2px 6px; opacity: .45; filter: grayscale(1); }
-.pin.on { opacity: 1; filter: none; border-color: var(--line); }
-.filters.auto .row { display: none; }
-.filters.auto:hover .row, .filters.auto:focus-within .row { display: flex; }
 .listhead { position: sticky; top: 0; background: #fff; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
 .listhead .pin { margin-left: auto; }
 .handle { display: none; }
 .split { position: relative; }
-.split.auto { grid-template-columns: minmax(0, 1fr); }
-.split.auto .view { padding-left: 40px; }
-.split.auto .list { position: absolute; z-index: 20; top: 0; left: 0; bottom: 0; width: var(--listw, 300px); max-height: none; background: #fff;
-  transform: translateX(calc(-100% + 24px)); transition: transform .2s ease; box-shadow: 2px 0 12px rgba(0,0,0,.12); border-right: 1px solid var(--line); }
-.split.auto .list:hover, .split.auto .list:focus-within { transform: none; }
-.split.auto .handle { display: flex; align-items: center; justify-content: center; position: absolute; top: 0; right: 0; bottom: 0; width: 24px;
-  writing-mode: vertical-rl; font-size: 12px; color: var(--muted); background: var(--soft); border-left: 1px solid var(--line); pointer-events: none; }
-.split.auto .list:hover .handle { display: none; }
 .list { position: sticky; }
 .resizer { position: absolute; top: 0; bottom: 0; left: calc(var(--listw, 300px) - 3px); width: 7px; cursor: col-resize; z-index: 3; }
 .resizer:hover, body.resizing .resizer { background: rgba(21,101,192,.25); }
 body.resizing { cursor: col-resize; user-select: none; }
-.split.auto .resizer { display: none; }
 @media (max-width: 900px) { .resizer { display: none; } }
 /* the header, a panel of its own: auto-hiding, a strip along the top that opens on hover */
 .top { position: relative; } .top .pin { margin-left: auto; align-self: center; }
-.top.auto { max-height: 8px; padding-top: 0; padding-bottom: 0; overflow: hidden; background: var(--soft); transition: max-height .2s ease, padding .2s ease; }
-.top.auto > * { opacity: 0; transition: opacity .15s; }
-.top.auto:hover { max-height: 80px; padding-top: 12px; padding-bottom: 12px; background: #fff; }
-.top.auto:hover > * { opacity: 1; }
 /* the summary, a panel of its own: auto-hiding to one line, open on hover (and while editing in it) */
 .summary.panel { position: relative; padding-right: 36px; }
 .summary.panel > .pin { position: absolute; top: 0; right: 0; }
 .sumline { display: none; padding: 4px 0; }
-.summary.auto .sumline { display: block; }
-.summary.auto .sumbody { display: none; }
-.summary.auto:hover .sumbody, .summary.auto:focus-within .sumbody { display: block; }
-.summary.auto:hover .sumline, .summary.auto:focus-within .sumline { display: none; }
 /* edit mode: the model editor and its properties panel side by side */
 .diagram.editor .editcols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 540px; resize: vertical; overflow: hidden; min-height: 300px; }
 .diagram.editor .editcols #canvas { height: 100%; resize: none; }
@@ -306,13 +285,6 @@ table.cases th { cursor: pointer; user-select: none; }
 .caselist .list-tools button, .caselist .colsmenu summary { font: inherit; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
 .caselist .list-tools button.on { border-color: var(--blue); color: var(--blue); }
 .caselist table.cases { margin: 0; } .caselist table.cases td { white-space: normal; }
-.casesplit.listhidden { grid-template-columns: 34px minmax(0, 1fr); }
-.casesplit.listhidden .caselist { position: absolute; left: 0; top: 0; z-index: 5; width: var(--listw); transform: translateX(-110%); transition: transform .15s; box-shadow: 4px 0 18px rgba(20, 30, 40, .18); }
-.casesplit.listhidden.open-hover .list-rail:hover + .caselist, .casesplit.listhidden.open-hover .caselist:hover { transform: none; }
-.casesplit.listhidden.open-click.listopen .caselist { transform: none; }
-.casesplit.listhidden.open-click.listopen .list-rail { background: #e8effd; }
-.casesplit.listhidden #caseresizer { display: none; }
-.list-rail { position: sticky; top: 8px; height: calc(100vh - 200px); writing-mode: vertical-rl; border: 1px solid var(--line); border-radius: 8px; background: #f6f8fa; cursor: pointer; font-weight: 600; padding: 10px 0; }
 .caseview { padding: 6px 18px; }
 .idhead { display: grid; gap: 2px; margin-bottom: 10px; } .idhead h2 { margin: 0; font-weight: 500; } .idhead .idid { justify-self: end; }
 .diagpanel { padding: 10px 14px; margin-bottom: 12px; } .diagpanel .diagram { margin: 8px 0 0; }

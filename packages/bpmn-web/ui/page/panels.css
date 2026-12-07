@@ -26,7 +26,7 @@ details.pnl > summary > .pctl { top: 50%; transform: translateY(-50%); }
 /* closed: gone (Panels ▾ brings it back) */
 .pnl.p-closed { display: none !important; }
 
-/* hidden: a strip with its title; a click (or pointing, as chosen) opens it over the page */
+/* auto-hide: a strip with its title; a click opens it over the page, a click elsewhere (or Esc) folds it (as VS Code's side bar) */
 .pnl.p-hidden { min-height: 0 !important; height: auto !important; padding: 0 !important; overflow: visible; }
 .pnl.p-hidden > :not(.pctl), .pnl.p-hidden > summary ~ * { display: none !important; }
 details.pnl.p-hidden > summary { display: block !important; }
@@ -37,12 +37,12 @@ details.pnl.p-hidden > summary { display: block !important; }
 .pnl.p-hidden .pstrip:hover { background: #e2e8f0; }
 .pnl-side.p-hidden { width: 30px; }
 .pnl-side.p-hidden .pstrip { writing-mode: vertical-rl; min-height: 160px; padding: 10px 4px; }
-/* opened from its strip (or pointed at): over the page, its controls back */
-.pnl.p-hidden.p-peek, body.p-open-hover .pnl.p-hidden:hover { z-index: 40; }
-.pnl.p-hidden.p-peek > :not(.pctl), body.p-open-hover .pnl.p-hidden:hover > :not(.pctl),
-.pnl.p-hidden.p-peek > summary ~ *, body.p-open-hover .pnl.p-hidden:hover > summary ~ * { display: revert !important; }
-.pnl.p-hidden.p-peek, body.p-open-hover .pnl.p-hidden:hover { box-shadow: 0 6px 24px rgba(15, 23, 42, .22); background: #fff; border-radius: 8px; padding: 6px !important; }
-.pnl-side.p-hidden.p-peek, body.p-open-hover .pnl-side.p-hidden:hover { position: absolute; left: 0; top: 0; bottom: 0; width: var(--listw, 320px); overflow: auto; }
+/* opened from its strip: over the page */
+.pnl.p-hidden.p-peek { z-index: 40; }
+.pnl.p-hidden.p-peek > :not(.pctl) :not(.pctl),
+.pnl.p-hidden.p-peek > summary ~ * summary ~ * { display: revert !important; }
+.pnl.p-hidden.p-peek { box-shadow: 0 6px 24px rgba(15, 23, 42, .22); background: #fff; border-radius: 8px; padding: 6px !important; }
+.pnl-side.p-hidden.p-peek { position: absolute; left: 0; top: 0; bottom: 0; width: var(--listw, 320px); overflow: auto; }
 
 /* maximized: the whole window */
 .pnl.p-max { position: fixed !important; inset: 8px; z-index: 60; background: #fff; overflow: auto; border-radius: 10px; box-shadow: 0 10px 40px rgba(15, 23, 42, .3);

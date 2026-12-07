@@ -1,5 +1,5 @@
-// The panels' common controls, the same on every panel of every page: hide (to a strip; it opens on a click or on
-// pointing at it, as chosen), maximize (the whole window; Esc or ⤡ puts it back), close (Panels ▾ brings it back) and,
+// The panels' common controls, the same on every panel of every page: auto-hide (to a strip; a click on it opens the
+// panel, a click elsewhere folds it again, as VS Code's side bar), maximize (the whole window; Esc or ⤡ puts it back), close (Panels ▾ brings it back) and,
 // for a panel beside another, side by side or stacked (⇄). A panel is found by its place in the page (PANELS); the
 // controls are added whenever the page is drawn, so the pages' own code does not change. The browser remembers each
 // panel's state. Superseded: the 📌 pins and the Cases list's Auto-hide (pages-decisions.md P1–P5).
@@ -28,9 +28,8 @@ const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 /** Each panel's state: 'hidden', 'closed' or 'max' (none: shown). */
 const states = () => load('catalog.panels', {});
 const setState = (id, s) => { const all = states(); if (s) all[id] = s; else delete all[id]; keep('catalog.panels', all); };
-/** Each split's way: 'stacked' (none: side by side), and how a hidden panel opens: 'click' or 'hover'. */
+/** Each split's way: 'stacked' (none: side by side). */
 const ways = () => load('catalog.splits', {});
-const openOn = () => load('catalog.panelsOpenOn', 'click');
 
 const found = new Map(); // id -> { el, title, split, side }
 
@@ -57,7 +56,6 @@ function decorate() {
             // switched (⇄): the catalog's and the cases' splits stack; the editor's panels (stacked) go side by side
             if (split && el.parentElement) el.parentElement.classList.toggle(split === 'editor' ? 'p-row' : 'p-stacked', wy[split] === 'stacked');
         }
-    document.body.classList.toggle('p-open-hover', openOn() === 'hover');
     document.body.classList.toggle('p-anymax', Object.values(st).includes('max') && [...found.keys()].some(id => st[id] === 'max'));
     menu();
     observer.observe(app, { childList: true, subtree: true });
@@ -73,9 +71,9 @@ function controls(id, title, split, el) {
     const cols = COLUMN_SWITCHES.flatMap(attr => [...el.querySelectorAll(`input[data-${attr}]`)].map(i => ({ attr, key: i.dataset[attr], on: i.checked, fixed: i.disabled,
         label: i.closest('label')?.textContent.trim() ?? i.dataset[attr] })));
     return `<span class="pctl" data-for="${id}">
-      <span class="pstrip" title="${openOn() === 'click' ? 'Click to show' : 'Point here to show'} ${title}">${title} ›</span>
+      <span class="pstrip" title="Click to show ${title}; a click elsewhere folds it again">${title} ›</span>
       <details class="pmore"><summary title="${title}: its options">…</summary><div class="pm">
-        <button data-pact="hide">${st === 'hidden' ? 'Show' : 'Hide'}</button>
+        <button data-pact="hide">${st === 'hidden' ? 'Keep open' : 'Auto-hide'}</button>
         <button data-pact="max">${st === 'max' ? 'Restore (Esc)' : 'Maximize'}</button>
         ${split ? `<button data-pact="way">${wayLabel}</button>` : ''}
         <button data-pact="close">Close</button>
@@ -91,11 +89,8 @@ function menuBody() {
     const st = states(), here = [...found.entries()];
     const hidden = here.filter(([id]) => st[id] === 'hidden');
     return `<b>Panels</b>
-      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title}${st[id] === 'hidden' ? ' <span class="muted small">(hidden)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
-      <b>A hidden panel opens</b>
-      <label><input type="radio" name="popen" value="click" ${openOn() === 'click' ? 'checked' : ''}> on a click on its strip</label>
-      <label><input type="radio" name="popen" value="hover" ${openOn() === 'hover' ? 'checked' : ''}> on pointing at it</label>
-      ${hidden.length ? '<button class="scen-add" data-pall="show">Show the hidden ones</button>' : ''}
+      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title}${st[id] === 'hidden' ? ' <span class="muted small">(auto-hide)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
+      ${hidden.length ? '<button class="scen-add" data-pall="show">Keep them all open</button>' : ''}
       <button class="scen-add" data-pall="reset">Reset all panels</button>`;
 }
 function menu() {
@@ -148,7 +143,7 @@ document.addEventListener('click', e => {
         document.querySelectorAll('.pmore[open]').forEach(x => { if (x !== d) x.removeAttribute('open'); }); return; }
     if (!e.target.closest('.pmore')) { openMenu = null; document.querySelectorAll('.pmore[open]').forEach(x => x.removeAttribute('open')); }
     const strip = e.target.closest('.pstrip');
-    if (strip) { e.preventDefault(); e.stopPropagation(); if (openOn() === 'click') strip.closest('.pnl').classList.toggle('p-peek'); return; }
+    if (strip) { e.preventDefault(); e.stopPropagation(); strip.closest('.pnl').classList.toggle('p-peek'); return; }
     const all = e.target.closest('[data-pall]');
     if (all) {
         if (all.dataset.pall === 'reset') { keep('catalog.panels', {}); keep('catalog.splits', {}); }
@@ -166,7 +161,6 @@ document.addEventListener('change', e => {
         return;
     }
     if (e.target.dataset.pshow) { setState(e.target.dataset.pshow, e.target.checked ? null : 'closed'); refresh(); }
-    if (e.target.name === 'popen') { keep('catalog.panelsOpenOn', e.target.value); refresh(); }
 });
 document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;

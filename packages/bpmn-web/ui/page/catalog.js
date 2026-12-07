@@ -47,17 +47,14 @@ function draw() {
     const p = data.processes.find(x => x.name === f.p) ?? list[0];
     app.innerHTML = `
     ${EDIT ? `<header class="top fixedtop"><h1>${skinTitle()}</h1><span class="editbadge">Editing</span><a class="small" href="${skinHref('catalog')}">Open in the catalog ↗</a>${skinSwitch()}${viewMenu()}</header>`
-      : `<header class="top ${pinned('header') ? '' : 'auto'}"><h1>${skinTitle()}</h1>${skinSwitch()}
-      <button class="pin ${pinned('header') ? 'on' : ''}" data-pin="header" title="${pinned('header') ? 'Pinned: always shown. Click to auto-hide the header' : 'Auto-hide: the header shows on hover. Click to pin it'}">📌</button></header>`}
-    <section class="filters ${pinned('filters') ? '' : 'auto'} ${off('filters')}">
-      <div class="searchline"><input type="search" id="q" placeholder="Search: name, purpose, tag, business object…" value="${esc(f.q ?? '')}">
-        <button class="pin ${pinned('filters') ? 'on' : ''}" data-pin="filters" title="${pinned('filters') ? 'Pinned: always shown. Click to auto-hide the filters' : 'Auto-hide: the filters show on hover. Click to pin them'}">📌</button></div>
+      : `<header class="top "><h1>${skinTitle()}</h1>${skinSwitch()}</header>`}
+    <section class="filters  ${off('filters')}">
+      <div class="searchline"><input type="search" id="q" placeholder="Search: name, purpose, tag, business object…" value="${esc(f.q ?? '')}"></div>
       <div class="row"><span class="lbl">Topic</span>${chips('topic', counts(data.processes, x => x.category || 'Other'), f.topic)}
         <label class="feat"><span class="lbl">BPMN feature</span><select id="feature"><option value="">Any feature</option>${counts(data.processes, x => x.features).sort((a, b) => a[0].localeCompare(b[0])).map(([v, n]) => `<option value="${esc(v)}" ${f.feature === v ? 'selected' : ''}>${esc(v)} (${n})</option>`).join('')}</select></label></div>
     </section>
-    <div class="split ${pinned('list') ? '' : 'auto'} ${EDIT && vw().list === 'dropdown' ? 'nolist' : ''}" style="--listw:${listWidth()}px">
-      <nav class="list"><div class="listhead"><b>Processes</b> <span class="muted small">${list.length}</span>
-        <button class="pin ${pinned('list') ? 'on' : ''}" data-pin="list" title="${pinned('list') ? 'Pinned: always shown. Click to auto-hide the list' : 'Auto-hide: the list slides out on hover. Click to pin it'}">📌</button></div>
+    <div class="split  ${EDIT && vw().list === 'dropdown' ? 'nolist' : ''}" style="--listw:${listWidth()}px">
+      <nav class="list"><div class="listhead"><b>Processes</b> <span class="muted small">${list.length}</span></div>
         <div id="list">${listHtml(list, p)}</div><span class="handle" aria-hidden="true">Processes ›</span></nav><span class="resizer" title="Drag to resize the list"></span>
       <main class="view">${p ? view(p, f) : '<p class="muted pad">Choose a process.</p>'}</main>
     </div>`;
@@ -109,8 +106,7 @@ function casePrefs() {
     let v = {}; try { v = JSON.parse(localStorage.getItem('catalog.cases') || '{}'); } catch { }
     const columns = Array.isArray(v.columns) ? v.columns.filter(k => CASE_COLS[k]) : ['case', 'process', 'status', 'started'];
     // the columns in the order chosen (a heading dragged moves it); the case's own always among them
-    // auto-hidden, the list opens on a click on its strip (and stays open while read), or on pointing at it
-    return { autohide: !!v.autohide, openOn: v.openOn === 'hover' ? 'hover' : 'click', width: v.width ?? 520, columns: columns.includes('case') ? columns : ['case', ...columns], widths: v.widths ?? {} };
+    return { width: v.width ?? 520, columns: columns.includes('case') ? columns : ['case', ...columns], widths: v.widths ?? {} };
 }
 const saveCasePrefs = v => { try { localStorage.setItem('catalog.cases', JSON.stringify(v)); } catch { } };
 const allCases = () => data.processes.flatMap(p => p.scenarios.map((s, n) => ({ p, s, n, id: `${p.name}#${n + 1}` })));
@@ -132,8 +128,6 @@ function drawCases(f) {
     const sortBy = f.sort && CASE_COLS[f.sort] ? f.sort : 'started', order = f.order === 'asc' ? 'asc' : 'desc';
     const count = st => st === 'all' ? all.length : all.filter(c => caseStatus(c.s) === st).length;
     const tableW = cols.reduce((n, k) => n + (v.widths[k] ?? CASE_COLS[k].w), 0);
-    // the list hidden by the panels' common controls now (panels.js), not by its own Auto-hide
-    const hide = false;
     app.innerHTML = `<header class="top fixedtop cases-head"><h1>Cases</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}<span class="pattern">Master-Detail</span></header>
     <section class="cpanel casefilters">
       <div class="row">${CASE_STATUS.concat([['terminated', 'Ended early']]).map(([k, l]) => `<button class="chip ${(f.status || 'all') === k ? 'on' : ''}" data-cstatus="${k}">${l}${k === 'terminated' ? '' : ` <span class="n">${count(k)}</span>`}</button>`).join('')}
@@ -145,12 +139,11 @@ function drawCases(f) {
         <label class="opt"><input type="checkbox"> My cases</label><label class="opt"><input type="checkbox" checked> Test runs</label>
         ${f.q || f.process || (f.status && f.status !== 'all') ? '<button class="small" id="cclear">Clear</button>' : ''}
       </div></section>
-    <div class="casesplit ${hide ? `listhidden open-${v.openOn}` : ''}" style="--listw:${v.width}px">
-      ${hide ? `<span class="list-rail" title="${v.openOn === 'click' ? 'Click to show the cases' : 'Point here to show the cases'} (auto-hide is on)">Cases › <span class="muted">${list.length}</span></span>` : ''}
+    <div class="casesplit" style="--listw:${v.width}px">
       <div class="cpanel caselist">
         <div class="list-head"><b>${list.length} case${list.length === 1 ? '' : 's'}</b>
           <span class="list-tools"><details class="viewmenu colsmenu"><summary>Columns ▾</summary><div class="vm">${Object.entries(CASE_COLS).map(([k, c]) => `<label><input type="checkbox" data-casecol="${k}" ${cols.includes(k) ? 'checked' : ''} ${c.fixed ? 'disabled' : ''}> ${esc(c.label)}</label>`).join('')}</div></details>
-          <button class="small ${v.autohide ? 'on' : ''}" id="cautohide" title="Hide the list while a case is read; its strip shows it again">${v.autohide ? '⇤ Auto-hide on' : '⇤ Auto-hide'}</button>${v.autohide ? `<button class="small" id="copenon" title="How the hidden list opens: a click on its strip, or pointing at it">Opens on ${v.openOn} ▾</button>` : ''}</span></div>
+</span></div>
         <table class="items cases" style="width:${tableW}px"><colgroup>${cols.map(k => `<col data-ccol="${k}" style="width:${v.widths[k] ?? CASE_COLS[k].w}px">`).join('')}</colgroup>
         <thead><tr>${cols.map(k => `<th draggable="true" data-csort="${k}" title="Click to sort by ${esc(CASE_COLS[k].label)}; drag to move it; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" draggable="false" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
         <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>
@@ -158,17 +151,6 @@ function drawCases(f) {
       <main class="view single caseview">${sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>
         <div class="run">${runDetail(sel.s).replace('<div class="simbar">', `<section class="cpanel diagpanel"><div class="diaghead"><h3>Process diagram</h3><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button><button class="small" id="csim">▶ Simulate</button><a class="small btnlink" href="?skin=editor#p=${esc(sel.p.name)}&tab=runs&sc=${sel.n}&sv=play&case=${sel.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a></span></div>${diagramHtml()}</section><div class="simbar">`)}</div>` : '<p class="muted pad">Choose a case.</p>'}</main>
     </div>`;
-    document.getElementById('cautohide').onclick = () => { const p = casePrefs(); p.autohide = !p.autohide; saveCasePrefs(p); draw(); };
-    document.getElementById('copenon')?.addEventListener('click', () => { const p = casePrefs(); p.openOn = p.openOn === 'click' ? 'hover' : 'click'; saveCasePrefs(p); draw(); });
-    // opens on a click: the strip opens it; it stays open while read; a click outside it, or Esc, closes it (choosing a case draws the page again, closed)
-    const split = app.querySelector('.casesplit.open-click');
-    if (split) {
-        split.querySelector('.list-rail').onclick = e => { e.stopPropagation(); split.classList.toggle('listopen'); };
-        const close = e => { if (!split.isConnected) return document.removeEventListener('click', close);
-            if (!e.target.closest('.caselist, .list-rail')) split.classList.remove('listopen'); };
-        document.addEventListener('click', close);
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') split.classList.remove('listopen'); });
-    }
     document.getElementById('csim')?.addEventListener('click', () => document.querySelector('.simbar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     document.getElementById('ctokens')?.addEventListener('click', e => { e.target.classList.toggle('on'); document.getElementById('canvas')?.classList.toggle('notokens'); });
     // the search narrows the list only (its focus kept), as the catalog's
@@ -251,16 +233,6 @@ const FEATURES = [
     ['Forms', /formField/], ['Policies', /owf:policy=/],
 ];
 
-/** A panel pinned (always shown) or auto-hiding; this browser remembers which. Both pinned at first. */
-// the pins are superseded by the panels' common controls (panels.js): every panel shown, as pinned
-function pinned(panel) { return true; if (!SW.pins) return true; try { return localStorage.getItem(`catalog.pin.${panel}`) !== '0'; } catch { return true; } }
-document.addEventListener('click', e => {
-    const b = e.target.closest?.('[data-pin]');
-    if (!b) return;
-    try { localStorage.setItem(`catalog.pin.${b.dataset.pin}`, pinned(b.dataset.pin) ? '0' : '1'); } catch { }
-    draw();
-});
-
 /** The list's width: dragged at its right edge (180 to 640 px); this browser remembers it. */
 function listWidth() { try { const w = Number(localStorage.getItem('catalog.listWidth')); return w >= 180 && w <= 640 ? w : 300; } catch { return 300; } }
 document.addEventListener('mousedown', e => {
@@ -286,7 +258,7 @@ function view(p, f) {
     const tab = f.tab ?? 'runs';
     const ind = data.industries[p.industry];
     return `
-    <div class="summary panel ${pinned('summary') ? '' : 'auto'}"><button class="pin ${pinned('summary') ? 'on' : ''}" data-pin="summary" title="${pinned('summary') ? 'Pinned: always shown. Click to auto-hide the summary' : 'Auto-hide: one line; the summary opens on hover. Click to pin it'}">📌</button><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
+    <div class="summary panel "><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
       <h2>${esc(p.title)}</h2>
       <p>${esc(p.purpose || p.description)}</p>
       <div class="row"><span class="lbl">Business objects</span>${p.objects.map((o, i) => `<button class="chip obj ${i ? '' : 'primary'}" data-o="${esc(o)}" title="${esc(data.concepts[o]?.description)}">${esc(data.concepts[o]?.title ?? o)}</button>`).join('')}
@@ -799,7 +771,7 @@ function editView(p, f) {
       <button id="save" class="primary">Save</button><button id="discard">Discard changes</button><span id="savemsg" class="muted small">${p.edited ? 'Has changes saved in this browser' : ''}</span>
     </div>
     ${arrange({
-    summary: `<div class="summary edit panel ${pinned('summary') ? '' : 'auto'} ${off('summary')}"><button class="pin ${pinned('summary') ? 'on' : ''}" data-pin="summary" title="${pinned('summary') ? 'Pinned: always shown. Click to auto-hide the summary' : 'Auto-hide: one line; the summary opens on hover. Click to pin it'}">📌</button><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
+    summary: `<div class="summary edit panel  ${off('summary')}"><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
       <label class="fld"><span>Title</span><input id="e-title" value="${esc(p.title)}"></label>
       <label class="fld"><span>Purpose</span><textarea id="e-purpose" rows="3">${esc(p.purpose || p.description)}</textarea></label>
       <div class="fld-row"><label class="fld"><span>Topic</span><input id="e-topic" list="topics" value="${esc(p.category)}"></label>
