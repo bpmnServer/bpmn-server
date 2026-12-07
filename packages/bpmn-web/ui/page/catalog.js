@@ -112,12 +112,12 @@ const INSTANCE_PANELS = {
       ${s ? `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>${s.label ? `<b>${esc(s.label)}</b>` : ''}<span class="muted">${esc(s.name)} · ${esc(p.title)}</span>` : ''}${skinSwitch()}</header>
       ${s ? '' : `<p class="note">${p ? `No instance “${esc(f.run ?? '')}” of ${esc(p.title)}.` : `No process “${esc(f.p ?? '')}”.`} The address names one: <code>?skin=instance#p=&lt;process&gt;&amp;run=&lt;scenario&gt;</code></p>`}` }),
     diagram: ({ s }) => s && { html: diagramHtml() },
-    instanceInfo: ({ s }) => s && { html: infoCard(s) },
-    instanceData: ({ s }) => s && { html: dataCard(s) },
-    diagramActions: ({ p, n, s }) => s && { html: RUN.actions(s, { p, n }), cls: 'run' },
+    instanceInfo: ({ s }) => s && { html: infoCard(s, true) },
+    instanceData: ({ s }) => s && { html: dataCard(s, true) },
+    diagramActions: ({ p, n, s }) => s && { html: RUN.actions(s, { p, n }, true), cls: 'run' },
     runFilter: ({ s }) => s && { html: filterBar(s), cls: 'run' },
-    timeline: ({ s }) => s && { html: RUN.timeline(s), cls: 'run' },
-    items: ({ s }) => s && { html: RUN.items(s), cls: 'run' },
+    timeline: ({ s }) => s && { html: RUN.timeline(s, true), cls: 'run' },
+    items: ({ s }) => s && { html: RUN.items(s, true), cls: 'run' },
 };
 /** The Instance Details page: its page JSON's blocks (pages/case-viewer.page.json, an application's over it). */
 function drawInstance(f) {
@@ -193,13 +193,13 @@ const CASE_PANELS = {
         <thead><tr>${cols.map(k => `<th draggable="true" data-csort="${k}" title="Click to sort by ${esc(CASE_COLS[k].label)}; drag to move it; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" draggable="false" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
         <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>` }),
     instanceHead: ({ sel }) => ({ html: sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>` : '<p class="muted pad">Choose a case.</p>' }),
-    instanceInfo: ({ sel }) => sel && { html: infoCard(sel.s) },
-    instanceData: ({ sel }) => sel && { html: dataCard(sel.s) },
-    diagram: ({ sel }) => sel && { html: `<section class="cpanel diagpanel"><div class="diaghead"><h3>Process diagram</h3><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button></span></div>${diagramHtml()}</section>` },
-    diagramActions: ({ sel }) => sel && { html: RUN.actions(sel.s, sel), cls: 'run' },
+    instanceInfo: ({ sel }) => sel && { html: infoCard(sel.s, true) },
+    instanceData: ({ sel }) => sel && { html: dataCard(sel.s, true) },
+    diagram: ({ sel }) => sel && { html: `<section class="cpanel diagpanel"><div class="diaghead"><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button></span></div>${diagramHtml()}</section>` },
+    diagramActions: ({ sel }) => sel && { html: RUN.actions(sel.s, sel, true), cls: 'run' },
     runFilter: ({ sel }) => sel && { html: filterBar(sel.s), cls: 'run' },
-    timeline: ({ sel }) => sel && { html: RUN.timeline(sel.s), cls: 'run' },
-    items: ({ sel }) => sel && { html: RUN.items(sel.s), cls: 'run' },
+    timeline: ({ sel }) => sel && { html: RUN.timeline(sel.s, true), cls: 'run' },
+    items: ({ sel }) => sel && { html: RUN.items(sel.s, true), cls: 'run' },
 };
 /** The Cases page: its page JSON's blocks (pages/cases.page.json, an application's over it), each a panel above. */
 function drawCases(f) {
@@ -334,9 +334,9 @@ function runs(p, f) {
  * run to open there: `at`, its process and its number; not in the editor, where the Playground is a panel of its own),
  * the timeline, the items. */
 const RUN = {
-    actions: (sel, at = null) => {
+    actions: (sel, at = null, bare = false) => {
         const pg = at && !EDIT ? `<a class="small btnlink pglink" href="?skin=editor#p=${esc(at.p.name)}&tab=runs&sc=${at.n}&sv=play&case=${at.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a>` : '';
-        return `<div class="simbar"><b class="dahead">Diagram Actions</b><span class="dagroup"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
+        return `<div class="simbar">${bare ? '' : '<b class="dahead">Diagram Actions</b>'}<span class="dagroup"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
           <span class="speed" title="Speed"><button data-speed="-1" title="Slower">«</button><span id="speedv">${speed}×</span><button data-speed="1" title="Faster">»</button></span>
           <label class="opt"><input type="checkbox" id="optauto" ${autoStart() ? 'checked' : ''}> Auto-start</label>
           <label class="opt"><input type="checkbox" id="optdetails" checked> Show details</label><label class="opt"><input type="checkbox" id="optcloseup" checked> Show close-up</label>
@@ -344,8 +344,9 @@ const RUN = {
         <ul id="simwhy" class="simwhy"></ul>
         ${sel.error ? `<p class="note">${esc(sel.error)}</p>` : ''}`;
     },
-    timeline: sel => `<details open><summary>Timeline</summary>${timeline(sel)}</details>`,
-    items: sel => `<details open><summary>Items and their Rationale (${sel.items.filter(i => !/Flow/.test(i.type)).length})</summary>
+    timeline: (sel, bare = false) => bare ? timeline(sel) : `<details open><summary>Timeline</summary>${timeline(sel)}</details>`,
+    items: (sel, bare = false) => bare ? `<p class="muted small">Each step in order; ▸ opens what happened to it and why: who acted and with what, the decisions made there with the values they read.</p>
+          <div class="itemswrap">${itemsTable(sel)}</div>` : `<details open><summary>Items and their Rationale (${sel.items.filter(i => !/Flow/.test(i.type)).length})</summary>
           <p class="muted small">Each step in order; ▸ opens what happened to it and why: who acted and with what, the decisions made there with the values they read.</p>
           <div class="itemswrap">${itemsTable(sel)}</div></details>`,
 };
@@ -457,16 +458,16 @@ function redrawTl(s) { const box = document.getElementById('tl'); if (!box) retu
 /** A card that folds (its header a click), open or closed as it was left. */
 const cardOpen = k => { try { return localStorage.getItem(`catalog.card.${k}`) !== '0'; } catch { return true; } };
 document.addEventListener('toggle', e => { const k = e.target.dataset?.card; if (k) try { localStorage.setItem(`catalog.card.${k}`, e.target.open ? '1' : '0'); } catch { } }, true);
-const card = (k, title, body) => `<details class="card" data-card="${k}" ${cardOpen(k) ? 'open' : ''}><summary><h4>${title}</h4></summary>${body}</details>`;
-function infoCard(s) {
+const card = (k, title, body, bare = false) => bare ? `<div class="card" data-card="${k}">${body}</div>` : `<details class="card" data-card="${k}" ${cardOpen(k) ? 'open' : ''}><summary><h4>${title}</h4></summary>${body}</details>`;
+function infoCard(s, bare = false) {
     const steps = s.items.filter(i => !/Flow/.test(i.type)), lastItem = steps[steps.length - 1];
     const fmt = t => t ? new Date(t).toLocaleString() : '—';
     const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-    return card('info', 'Instance information', `<dl>${row('Status', `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>`)}${row('Label', esc(s.label ?? '—'))}${row('Scenario', esc(s.name))}${row('Started', fmt(s.startedAt))}${row('Ended', fmt(s.endedAt))}${row('Last step', esc(lastItem ? (lastItem.name || lastItem.id) : '—'))}</dl>`);
+    return card('info', 'Instance information', `<dl>${row('Status', `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>`)}${row('Label', esc(s.label ?? '—'))}${row('Scenario', esc(s.name))}${row('Started', fmt(s.startedAt))}${row('Ended', fmt(s.endedAt))}${row('Last step', esc(lastItem ? (lastItem.name || lastItem.id) : '—'))}</dl>`, bare);
 }
-function dataCard(s) {
+function dataCard(s, bare = false) {
     const entries = Object.entries(s.data ?? {});
-    return card('data', 'Instance data', `${entries.length ? `<dl>${entries.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd></div>`).join('')}</dl>` : '<p class="muted small">No data.</p>'}`);
+    return card('data', 'Instance data', `${entries.length ? `<dl>${entries.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</dd></div>`).join('')}</dl>` : '<p class="muted small">No data.</p>'}`, bare);
 }
 /** An item's row, and under it (opened by ▸) its what and why: the Rationale's rows of it, as the case page shows them. */
 /** The items' columns, as the tasklist's: which are shown (Columns ▾) and how wide (a header's right edge), remembered. */

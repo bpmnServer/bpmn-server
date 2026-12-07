@@ -110,3 +110,10 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 .blk { position: relative; }
 .blk-resize { position: absolute; top: 0; bottom: 0; right: 0; width: 7px; cursor: col-resize; z-index: 7; border-radius: 3px; }
 .blk-resize:hover, body.resizing .blk-resize { background: rgba(37, 99, 235, .28); }
+/* a hidden block alone in its columns: a narrow upright strip (its room to the blocks beside it); a click shows it */
+.blk.p-vfold { align-self: stretch; }
+.blk.p-vfold > .pctl { writing-mode: vertical-rl; flex-direction: row; height: 100%; min-height: 220px; margin: 0; padding: 10px 4px;
+  border-bottom: 0; border: 1px solid var(--line, #d5dbe1); border-radius: 8px; background: #f8fafc; }
+.blk.p-vfold > .pctl .ptitle { flex: none; }
+.blk.p-vfold > .pctl .pmore { display: none; }
+.blocks { column-gap: 10px; }

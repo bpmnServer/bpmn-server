@@ -76,6 +76,7 @@ function decorate() {
             // switched (⇄): the catalog's and the cases' splits stack; the editor's panels (stacked) go side by side
             if (split && el.parentElement) el.parentElement.classList.toggle(split === 'editor' ? 'p-row' : 'p-stacked', wy[split] === 'stacked');
         }
+    foldSideways();
     document.body.classList.toggle('p-anymax', Object.values(st).includes('max') && [...found.keys()].some(id => st[id] === 'max'));
     menu();
     observer.observe(app, { childList: true, subtree: true });
@@ -85,6 +86,27 @@ function decorate() {
  * table's own column switches, worked through: data-casecol, data-itemcol). */
 let openMenu = null;
 const COLUMN_SWITCHES = ['casecol', 'itemcol'];
+/** A hidden block alone in its columns for the rows it spans (a list down the side) folds sideways: a narrow
+ * upright strip, its columns' room given to the blocks beside it. Others fold to their title bar. */
+function foldSideways() {
+    for (const grid of app.querySelectorAll('.blocks')) {
+        const cols = Number(getComputedStyle(grid).getPropertyValue('--cols')) || 12;
+        const span = v => { const m = /(\d+)\s*\/\s*span\s*(\d+)/.exec(v); return m ? [Number(m[1]) - 1, Number(m[2])] : null; };
+        const blocks = [...grid.querySelectorAll(':scope > .blk')].map(el => ({ el, at: span(el.style.gridColumn), rows: span(el.style.gridRow) ?? [0, 1] })).filter(b => b.at);
+        const meet = (a, b) => a[0] < b[0] + b[1] && b[0] < a[0] + a[1];
+        const tracks = Array(cols).fill('minmax(0, 1fr)');
+        for (const b of blocks) {
+            const [x, w] = b.at;
+            // alone: no other block in its columns, in the rows it spans
+            const alone = !blocks.some(o => o !== b && meet(o.at, b.at) && meet(o.rows, b.rows));
+            const side = alone && b.el.classList.contains('p-folded');
+            b.el.classList.toggle('p-vfold', side);
+            if (side) for (let c = x; c < x + w; c++) tracks[c] = c === x ? '34px' : '0px';
+        }
+        grid.style.gridTemplateColumns = tracks.includes('34px') ? tracks.join(' ') : '';
+    }
+}
+
 function controls(id, title, split, el) {
     const st = states()[id], stacked = ways()[split] === 'stacked';
     const wayLabel = split === 'editor' ? (stacked ? 'Stacked' : 'Side by side') : split === 'props' ? (stacked ? 'Beside the editor' : 'Below the editor') : (stacked ? 'Side by side' : 'Stacked');
