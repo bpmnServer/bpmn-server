@@ -1,0 +1,106 @@
+# The pages: decisions made while prototyping
+
+Every UI decision the product owner made in the catalog prototype (bpmn-internal `prototypes/catalog`, 38 commits,
+2026-12-05 to 2026-12-07), as it finally stands. Where a later decision replaced an earlier one, only the later is here
+(the earlier noted). Each line: an id, the decision, the prototype commit. All **agreed**; none has an automated test
+yet. The product's pages (`packages/bpmn-web/ui/page/`) are the prototype's code, byte-identical (2026-12-07), so each
+holds there; a change to the pages is checked against this list (bpmn-internal `work/prototyping.md`).
+
+New decisions are added here as they are made.
+
+## One codebase, its skins
+
+| Id | Decision | Commit |
+|---|---|---|
+| G1 | One page, one codebase (`catalog.js`); a skin is a set of switches: Catalog, Editor, Cases, Instance Details | 78f5f9b, e6aa03d |
+| G2 | The skin and single switches are chosen on the address (`?skin=cases`, `?skin=editor&workbench=0`); no skin switcher or Switches menu on the page (both tried, then removed) | 85bcdf1 |
+| G3 | The browser remembers each person's choices: pins, the list's width, columns (shown, order, widths), the editor's layout, Simulate's speed and Auto-start | several |
+| G4 | *Under review (2026-12-07):* the switches mix positioning and function; the Workbench UI design (blocks, panels, bindings, actions) is to replace them | — |
+
+## The Catalog page (the Model View)
+
+| Id | Decision | Commit |
+|---|---|---|
+| C1 | The one catalog's processes as the Model View: a process's business objects, its diagram, its runs, Report (from its XML), History | 4aad622 |
+| C2 | One **Topic** filter (the first industry, subject and tag chips dropped) | 223d13d |
+| C3 | A **BPMN feature** filter: tasks, gateways, events, transaction, multi-instance, lanes, forms, policies… (a stand-in, read from the XML) | 427bf98 |
+| C4 | The search narrows the list only, a moment after the last key; it keeps its focus and the open process (the whole page is not redrawn) | 2939aa0 |
+| C5 | The process list auto-hides: it slides out from a strip on the left; 📌 pins it; its width dragged by its edge; both remembered | c300d8a |
+| C6 | The filters show on hover, or while searching | c300d8a |
+| C7 | The header is a panel of its own, auto-hiding to a strip along the top that opens on hover; 📌 pins it | 9dc6ad3 |
+| C8 | The summary is a panel of its own, auto-hiding to one line (title, topic, business objects); open on hover and while editing in it | 368bdd5 |
+| C9 | The diagram is a picture (an SVG OWF draws when the data is made), read only: no bpmn-js, no move cursor; a click on a step shows its details | b9723e0 |
+| C10 | The diagram fits a resizable panel, with − Fit + | 223d13d |
+| C11 | Scenarios listed, each with its ✓ (its recorded run) | 223d13d |
+| C12 | A run ends on its finished picture; no step line under Simulate | 223d13d |
+| C13 | No scrollbar on the tabs | fc99205 |
+
+## A run (a scenario's case), as the case page shows one
+
+| Id | Decision | Commit |
+|---|---|---|
+| R1 | A scenario's run as the case page shows a case: its timeline, its information and data, its items with their Rationale (what happened and why) | fc99205 |
+| R2 | The case page's filter on a run: a type, then an element of it; the timeline and the items narrow to them | 660a259 |
+| R3 | The instance's information and data at the top of a run's details; they fold | 19b70e0, 78f5f9b |
+| R4 | The case's label (the Labels add-on) in its information and in Instance Details' top line | 7840e6f |
+| R5 | The timeline as the case page's: its range and length, an axis by the hour with the days, bars by whom (waiting, working, another step), diamonds for instant steps, durations, the end (or now) line, the policies' timers, the legend; Horizontal / Vertical, By step / By person, Fit + −; a made-up clock (a scenario runs in milliseconds) | 5ee80c5 |
+| R6 | The run marked and numbered on the diagram | b9723e0 |
+
+### The items table
+
+| Id | Decision | Commit |
+|---|---|---|
+| I1 | All the case page's columns: Seq #, Element, Name (with its key and label), Started, Ended, Status (with its error), Type, User, Assignee, Candidate users, Candidate groups, Due date, Follow-up date, Priority | 129e5f4 |
+| I2 | Columns ▾ beside the table shows or hides each, and says how many are shown; the hidden ones are remembered (so a new column shows) | db918d3, fd19938, 129e5f4 |
+| I3 | A header's edge resizes its column, as the tasklist's: dividers, a wider edge that lights up | db918d3, fd19938 |
+| I4 | Columns move by dragging a header; remembered | 7840e6f |
+
+## Simulate
+
+| Id | Decision | Commit |
+|---|---|---|
+| S1 | Show details (the Rationale of each change) and Show close-up (a card beside the step played), as OWF's Simulate; both on by default | adf23e1 |
+| S2 | The close-up shows a step's form filled in as the scenario did: each field typed in, a check box ticked | 77fcbd5 |
+| S3 | Play stays on a step long enough to read its close-up, its form typed in first | 30b6629 |
+| S4 | Auto-start (a scenario chosen plays at once, or waits for Play) and the speed (« ½× to 3× », pauses and typing), remembered | d6e0ed2 |
+
+## The Editor page (`?skin=editor`)
+
+| Id | Decision | Commit |
+|---|---|---|
+| E1 | Editing is the Editor skin of the same page (first tried at its own address, `edit.html`, which now forwards) | c61d05c, 78f5f9b |
+| E2 | The summary as fields (title, purpose, topic, tags, business objects); the model editor in place of the picture; an element's name and description edited on a click; Save (kept, and the view page shows it), Discard | c61d05c |
+| E3 | The properties panel beside the model editor: bpmn-io's, Camunda's properties, OWF's `owf:` schema (built once into `vendor/modeler-panel.js` from bpmnServer4's own packages) | 94830c4 |
+| E4 | A View menu, as the tasklist's: the panels shown (filters, summary, properties, the tabs), the process list as a side panel or a drop-down, the properties beside or below the editor; Reset layout; remembered. The header is not an option | 61b1716, d9aaba1, d241d42 |
+| E5 | A toolbar with the process, Save and Discard | 61b1716 |
+| E6 | The top line (title, Editing, the view page, View) always shown, kept at the top | d241d42 |
+| E7 | Panels moved by their ⠿ grip (summary, editor, the tabs; one dragged onto another goes there); remembered | d9aaba1 |
+| E8 | A workbench's look (`workbench` switch) | e6aa03d |
+| E9 | A scenario's Run as the Catalog shows it (Simulate with details and close-up on the editor's canvas, the filter, timeline, information and data, items) beside its Gherkin; the run panel shared by both skins | 3912505 |
+| E10 | Scenarios are the model editor's **Test** panel: Run all, + New, Text (the whole file); coverage (nodes and flows tested, reached but not passed, not run; Show on diagram; Not reached, with Fill; Explore); a scenario's summary, Run and Debug, and its views: Run, Checks, Inspect (data, items, log), Gherkin. (Replaced the first list with its Gherkin beside it, 56794af) | 9f93b08 |
+| E11 | The **Playground** (the editor's Debug, ⏯): Start, Step, Continue (to the next task), Stop, Restart; what waits now, with its form; the variables changed by hand; the steps done, each "Restart here"; a log; the diagram marked as it goes | 729879b |
+| E12 | The Playground opens an existing case where it waits (its steps so far done; an ended one all done); the Cases page's Playground opens its case there | 67bd277 |
+
+## The Cases page (`?skin=cases`)
+
+| Id | Decision | Commit |
+|---|---|---|
+| K1 | As the shell's Cases page: the cases in a list, the chosen one's Instance Details beside it (Master-Detail) | ef388d6 |
+| K2 | The filter panel: status chips, Start a case…, Search, Process, Started, My cases, Test runs | 602d037 |
+| K3 | The list's columns chosen (Columns ▾), sorted by a heading, resized by its edge (the table's width with them); the list's width dragged; ⇤ Auto-hide | ef388d6, 602d037 |
+| K4 | A resize's last click is not taken for a sort | a53495a |
+| K5 | Instance Details' head and the Process diagram panel: Show tokens, Simulate, Playground | 602d037 |
+| K6 | Its layout as fixed in the product (copied back to the prototype) | 3b2d1d2 |
+
+## The Instance Details page (`?skin=instance#p=<process>&run=<scenario>`)
+
+| Id | Decision | Commit |
+|---|---|---|
+| N1 | One instance, the whole page, no catalog around it | 9eb4bcf |
+
+## Still to become real (the API layer)
+
+The prototype reads files: `data/catalog.json` (processes, runs, history), `data/diagrams/<name>.svg`, `data/owf.json`
+(the `owf:` schema, static). By the agreed process the UI calls the API; the server has `/ui/data/catalog`,
+`/ui/data/catalog/run/:id`, `/ui/data/catalog/report/:name`, `/ui/data/catalog/diagram/:name` in another shape. Run,
+Fill, Explore, Debug and the Playground walk recorded runs; Save keeps edits in the browser.
