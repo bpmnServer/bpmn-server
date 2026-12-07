@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page customizer</title>
+  <!-- every page at once, each live (the one codebase, index.html, with its switches on the address); a switch changed
+       here draws that page again; its JSON (what a page file holds) is beside it -->
+  <style>
+    body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #1f2933; background: #eef1f4; }
+    header { position: sticky; top: 0; z-index: 2; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 8px 14px; background: #fff; border-bottom: 1px solid #d5dbe1; }
+    header h1 { font-size: 17px; margin: 0 8px 0 0; }
+    header label { display: inline-flex; gap: 6px; align-items: center; }
+    select, button { font: inherit; }
+    #grid { display: grid; gap: 12px; padding: 12px; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
+    .card { background: #fff; border: 1px solid #d5dbe1; border-radius: 8px; display: flex; flex-direction: column; min-width: 0; }
+    .card.off { display: none; }
+    .bar { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #e3e7eb; }
+    .bar b { font-size: 15px; margin-right: 4px; }
+    .bar label { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
+    .bar a { margin-left: auto; font-size: 13px; }
+    .json { margin: 0; padding: 4px 10px; font: 12px ui-monospace, monospace; background: #f6f8fa; border-bottom: 1px solid #e3e7eb; cursor: copy; white-space: pre-wrap; word-break: break-all; }
+    iframe { border: 0; width: 100%; height: var(--h, 720px); border-radius: 0 0 8px 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Page customizer</h1>
+    <label>Process <select id="proc"></select></label>
+    <label>Scenario <select id="run"></select></label>
+    <label>Columns <select id="cols"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    <label>Height <select id="h"><option>520</option><option selected>720</option><option>900</option><option>1200</option></select></label>
+    <span id="show"></span>
+  </header>
+  <div id="grid"></div>
+  <script type="module" src="page-customizer.js"></script>
+</body>
+</html>

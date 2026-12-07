@@ -8,6 +8,19 @@ holds there; a change to the pages is checked against this list (bpmn-internal `
 
 New decisions are added here as they are made.
 
+## Every panel (common controls, 2026-12-07)
+
+| Id | Decision | Commit |
+|---|---|---|
+| P1 | Every panel of every page has the same controls, top right (faint until pointed at): **▁ hide**, **⤢ maximize**, **✕ close**, and **⇄** (side by side or stacked) for a panel beside another. One module (`panels.js`) adds them to whatever the page draws | 2026-12-07 |
+| P2 | **Hide**: the panel becomes a strip with its title (upright for a side panel, whose room goes back to the page). The strip opens it over the page **on a click** (default; a click outside or Esc hides it again) or **on pointing at it**, as chosen in Panels ▾ | 2026-12-07 |
+| P3 | **Maximize**: the panel fills the window; ⤡ or Esc puts it back | 2026-12-07 |
+| P4 | **Close**: the panel goes; **Panels ▾** (bottom right) lists the page's panels to show or close, how hidden ones open, Show the hidden ones, Reset all panels | 2026-12-07 |
+| P5 | **⇄**: the catalog's list and process, the cases' list and Instance Details: side by side or stacked; the editor's panels: stacked or side by side. Each panel's state and each split's way remembered by the browser. Replaces the 📌 pins (C5–C8) and the Cases list's Auto-hide (K3's ⇤, K8) | 2026-12-07 |
+
+The panels: Header, Filters, Processes, The process, Summary, Diagram; the editor's Summary, Model editor, Scenarios/Report/History;
+the Cases' Filters, Cases, Instance Details, Process diagram; a run's Information and data, Timeline, Items.
+
 ## One codebase, its skins
 
 | Id | Decision | Commit |
@@ -25,10 +38,10 @@ New decisions are added here as they are made.
 | C2 | One **Topic** filter (the first industry, subject and tag chips dropped) | 223d13d |
 | C3 | A **BPMN feature** filter: tasks, gateways, events, transaction, multi-instance, lanes, forms, policies… (a stand-in, read from the XML) | 427bf98 |
 | C4 | The search narrows the list only, a moment after the last key; it keeps its focus and the open process (the whole page is not redrawn) | 2939aa0 |
-| C5 | The process list auto-hides: it slides out from a strip on the left; 📌 pins it; its width dragged by its edge; both remembered | c300d8a |
-| C6 | The filters show on hover, or while searching | c300d8a |
-| C7 | The header is a panel of its own, auto-hiding to a strip along the top that opens on hover; 📌 pins it | 9dc6ad3 |
-| C8 | The summary is a panel of its own, auto-hiding to one line (title, topic, business objects); open on hover and while editing in it | 368bdd5 |
+| C5 | *Superseded by P1–P5 (2026-12-07).* The process list auto-hides: it slides out from a strip on the left; 📌 pins it; its width dragged by its edge; both remembered | c300d8a |
+| C6 | *Superseded by P1–P5 (2026-12-07).* The filters show on hover, or while searching | c300d8a |
+| C7 | *Superseded by P1–P5 (2026-12-07).* The header is a panel of its own, auto-hiding to a strip along the top that opens on hover; 📌 pins it | 9dc6ad3 |
+| C8 | *Superseded by P1–P5 (2026-12-07).* The summary is a panel of its own, auto-hiding to one line (title, topic, business objects); open on hover and while editing in it | 368bdd5 |
 | C9 | The diagram is a picture (an SVG OWF draws when the data is made), read only: no bpmn-js, no move cursor; a click on a step shows its details | b9723e0 |
 | C10 | The diagram fits a resizable panel, with − Fit + | 223d13d |
 | C11 | Scenarios listed, each with its ✓ (its recorded run) | 223d13d |
@@ -91,6 +104,8 @@ New decisions are added here as they are made.
 | K4 | A resize's last click is not taken for a sort | a53495a |
 | K5 | Instance Details' head and the Process diagram panel: Show tokens, Simulate, Playground | 602d037 |
 | K6 | Its layout as fixed in the product (copied back to the prototype) | 3b2d1d2 |
+| K7 | The list's columns move by dragging a heading (before or after the one dropped on, by its half), as the items' table; the order remembered, kept when a column is shown or hidden (one shown again goes at the end); a drop is not taken for a sort | 2026-12-07 |
+| K8 | *Superseded by P1–P5 the same day.* Auto-hidden, the list opens **on a click** on its strip (by default) and stays open while read; a click outside it, Esc, or choosing a case closes it. Or **on hover**, as before: "Opens on click / hover ▾" beside Auto-hide, remembered | 2026-12-07 |
 
 ## The Instance Details page (`?skin=instance#p=<process>&run=<scenario>`)
 

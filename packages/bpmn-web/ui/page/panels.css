@@ -1,0 +1,66 @@
+/* The panels' common controls (panels.js): hide, maximize, close, side by side or stacked. */
+.pnl { position: relative; }
+.pctl { position: absolute; top: 4px; right: 4px; z-index: 6; display: inline-flex; gap: 2px; align-items: center; opacity: .25; transition: opacity .12s; }
+.pnl:hover > .pctl, .pnl:hover > summary > .pctl, .pctl:focus-within { opacity: 1; }
+details.pnl > summary { position: relative; padding-right: 110px; }
+details.pnl > summary > .pctl { top: 50%; transform: translateY(-50%); }
+.pctl button { border: 1px solid var(--line, #d5dbe1); background: #fff; border-radius: 5px; width: 22px; height: 22px; padding: 0; line-height: 20px;
+  font-size: 12px; color: #475569; cursor: pointer; }
+.pctl button:hover { background: #e8effd; color: #1e3a8a; }
+.pctl .pstrip { display: none; }
+/* the old controls these replace */
+.pin, #cautohide, #copenon { display: none !important; }
+
+/* closed: gone (Panels ▾ brings it back) */
+.pnl.p-closed { display: none !important; }
+
+/* hidden: a strip with its title; a click (or pointing, as chosen) opens it over the page */
+.pnl.p-hidden { min-height: 0 !important; height: auto !important; padding: 0 !important; overflow: visible; }
+.pnl.p-hidden > :not(.pctl), .pnl.p-hidden > summary ~ * { display: none !important; }
+details.pnl.p-hidden > summary { display: block !important; }
+.pnl.p-hidden > .pctl, .pnl.p-hidden > summary > .pctl { position: static; opacity: 1; transform: none; display: flex; width: 100%; }
+.pnl.p-hidden > .pctl > button { display: none; }
+.pnl.p-hidden .pstrip { display: block; flex: 1; padding: 4px 10px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 6px;
+  font-size: 12px; font-weight: 600; color: #334155; cursor: pointer; }
+.pnl.p-hidden .pstrip:hover { background: #e2e8f0; }
+.pnl-side.p-hidden { width: 30px; }
+.pnl-side.p-hidden .pstrip { writing-mode: vertical-rl; min-height: 160px; padding: 10px 4px; }
+/* opened from its strip (or pointed at): over the page, its controls back */
+.pnl.p-hidden.p-peek, body.p-open-hover .pnl.p-hidden:hover { z-index: 40; }
+.pnl.p-hidden.p-peek > :not(.pctl), body.p-open-hover .pnl.p-hidden:hover > :not(.pctl),
+.pnl.p-hidden.p-peek > summary ~ *, body.p-open-hover .pnl.p-hidden:hover > summary ~ * { display: revert !important; }
+.pnl.p-hidden.p-peek, body.p-open-hover .pnl.p-hidden:hover { box-shadow: 0 6px 24px rgba(15, 23, 42, .22); background: #fff; border-radius: 8px; padding: 6px !important; }
+.pnl-side.p-hidden.p-peek, body.p-open-hover .pnl-side.p-hidden:hover { position: absolute; left: 0; top: 0; bottom: 0; width: var(--listw, 320px); overflow: auto; }
+
+/* maximized: the whole window */
+.pnl.p-max { position: fixed !important; inset: 8px; z-index: 60; background: #fff; overflow: auto; border-radius: 10px; box-shadow: 0 10px 40px rgba(15, 23, 42, .3);
+  padding: 12px; max-height: none !important; transform: none !important; width: auto !important; }
+.pnl.p-max > .pctl { position: fixed; top: 14px; right: 16px; opacity: 1; }
+body.p-anymax { overflow: hidden; }
+
+/* the splits: a side panel hidden or closed gives its room back; stacked, one above the other */
+.split:has(> .list.p-hidden), .split:has(> .list.p-closed) { grid-template-columns: 30px minmax(0, 1fr); }
+.split:has(> .list.p-closed) { grid-template-columns: minmax(0, 1fr); }
+.split:has(> .list.p-hidden) > .resizer, .split:has(> .list.p-closed) > .resizer { display: none; }
+.split:has(> main.view.p-closed) { grid-template-columns: minmax(0, 1fr); }
+.casesplit:has(> .caselist.p-hidden) { grid-template-columns: 30px minmax(0, 1fr); }
+.casesplit:has(> .caselist.p-closed), .casesplit:has(> .caseview.p-closed) { grid-template-columns: minmax(0, 1fr); }
+.casesplit:has(> .caselist.p-hidden) > .resizer, .casesplit:has(> .caselist.p-closed) > .resizer, .casesplit:has(> .caseview.p-closed) > .resizer { display: none; }
+.split.p-stacked, .casesplit.p-stacked { grid-template-columns: minmax(0, 1fr) !important; }
+.split.p-stacked > .resizer, .casesplit.p-stacked > .resizer { display: none; }
+.split.p-stacked > .list { position: static; transform: none; max-height: 40vh; overflow: auto; border-right: 0; border-bottom: 1px solid var(--line, #d5dbe1); }
+.casesplit.p-stacked > .caselist { max-height: 45vh; overflow: auto; margin-bottom: 10px; }
+/* the editor's panels: stacked; side by side when switched */
+.p-row:has(> .mv-panel) { display: flex; gap: 10px; align-items: flex-start; }
+.p-row > .mv-panel { flex: 1; min-width: 0; }
+
+/* Panels ▾ */
+#pmenu { position: fixed; right: 12px; bottom: 12px; z-index: 70; font: 13px system-ui, sans-serif; }
+#pmenu > summary { list-style: none; cursor: pointer; background: #1e293b; color: #fff; padding: 6px 12px; border-radius: 16px; box-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
+#pmenu > summary::-webkit-details-marker { display: none; }
+#pmenu .n { background: #f59e0b; color: #1e293b; border-radius: 9px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+#pmenu .pm { position: absolute; right: 0; bottom: 38px; width: 270px; max-height: 70vh; overflow: auto; background: #fff; border: 1px solid #d5dbe1;
+  border-radius: 10px; padding: 10px 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .2); display: grid; gap: 4px; }
+#pmenu .pm b { font-size: 11px; text-transform: uppercase; color: #64748b; margin-top: 6px; }
+#pmenu .pm label { display: flex; gap: 6px; align-items: center; }
+#pmenu .pm button { margin-top: 6px; border: 1px solid #d5dbe1; background: #fff; border-radius: 6px; padding: 4px 8px; cursor: pointer; }

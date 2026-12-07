@@ -1,7 +1,6 @@
-// OWF's pages (docs/design/pages.md), from the agreed prototype (bpmn-internal/prototypes/catalog): one codebase, a page
-// is a JSON file (ui/page/pages/<name>.page.json) naming its skin (catalog, editor, cases, instance) and its switches.
-// Its data is the server's: the site's models (/ui/data/catalog, a model's files), its scenarios run apart as they are
-// chosen (/ui/data/catalog/simulate, the run as JSON), the cases (/ui/data/cases) and a case (/ui/page/data/case/:id). Filters: search, industry, subject, tag. A process: its summary (its
+// The catalog prototype: the one catalog's processes as the agreed Model View, from one file (data/catalog.json, made by
+// scripts/generate.mjs from the catalog repository's one-catalog branch). No server: each scenario's run was recorded
+// when the data was made, and is played here. Filters: search, industry, subject, tag. A process: its summary (its
 // business objects first), its diagram (a click on an element: its details; a run selected: numbers and colours), and
 // its tabs: Runs (its scenarios, Simulate with details and the step in view), Report (a view of the XML), History.
 // Kept in the address: #p=<process>&tab=&run=&q=&industry=&subject=&tag=
@@ -15,130 +14,16 @@ const go = changes => { location.hash = new URLSearchParams(Object.entries({ ...
 const subjectOf = p => data.concepts[p.objects[0]]?.subject ?? 'unplaced';
 const nice = s => String(s ?? '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
-// ---- the server's data, as the prototype's file had it
-class SignIn extends Error { }
-async function getJson(url) {
-    const res = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' } });
-    if (res.redirected && /login/.test(res.url) || res.status === 401) throw new SignIn('Sign in to see this.');
-    if (!/json/.test(res.headers.get('content-type') ?? '')) throw new SignIn('Sign in to see this.');
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error ?? res.statusText);
-    return body;
-}
-async function postJson(url, body) {
-    const token = document.querySelector('meta[name="csrf-token"]')?.content ?? decodeURIComponent((document.cookie.match(/(?:^|; )_csrf=([^;]*)/) ?? [])[1] ?? '');
-    const res = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', accept: 'application/json', ...(token ? { 'x-csrf-token': token } : {}) }, body: JSON.stringify(body) });
-    const answer = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(answer.error ?? res.statusText);
-    return answer;
-}
-const getText = async url => { const r = await fetch(url, { credentials: 'same-origin' }); return r.ok ? r.text() : ''; };
-/** A run's item as the pages read one (an instance's: elementId, bpmn:type, userName). */
-const itemOf = i => ({ seq: i.seq, id: i.elementId ?? i.id, name: i.name ?? '', type: String(i.type ?? '').replace('bpmn:', ''), status: i.status,
-    startedAt: i.startedAt ?? null, endedAt: i.endedAt ?? null, user: i.userName ?? i.user ?? null, assignee: i.assignee ?? null,
-    candidateUsers: i.candidateUsers ?? null, candidateGroups: i.candidateGroups ?? null, dueDate: i.dueDate ?? null, followUpDate: i.followUpDate ?? null,
-    priority: i.priority ?? null, label: i.label ?? null, itemKey: i.itemKey ?? null, error: i.statusDetails?.error ?? i.error ?? null });
-async function loadData() {
-    const cat = await getJson('/ui/data/catalog');
-    return { industries: {}, concepts: {}, tryUrl: cat.tryUrl ?? null, processes: (cat.models ?? []).map(m => ({
-        name: m.name, industry: '', title: m.title || m.name, description: m.description ?? '', purpose: m.description ?? '', tags: m.keywords ?? [],
-        category: m.category ?? '', objects: [], objectsMissing: [], features: m.features ?? [], policies: m.policies ?? [], files: m.files ?? [],
-        xml: null, feature: null, history: null, scenarios: (m.scenarios ?? []).map(name => ({ name, items: [], stories: {}, data: {}, pending: true })) })) };
-}
-/** A model's own files, read when it is first shown: its XML (the report, the details, the editor) and its tests. */
-async function ensureModel(p) {
-    if (p.xml != null) return;
-    const [xml, feature] = await Promise.all([getText(`/ui/data/catalog/file/${encodeURIComponent(p.name)}.bpmn`),
-        p.files?.includes(`${p.name}.feature`) ? getText(`/ui/data/catalog/file/${encodeURIComponent(p.name)}.feature`) : Promise.resolve('')]);
-    p.xml = xml; p.feature = feature;
-    const saved = savedEdits()[p.name]; if (saved) Object.assign(p, saved, { edited: true });
-}
-/** A scenario run apart on the server (nothing kept), as a run the pages play. */
-async function ensureRun(p, s) {
-    if (!s.pending || s.running) return s.running;
-    s.running = (async () => {
-        try {
-            const r = await postJson('/ui/data/catalog/simulate', { name: p.name, scenario: s.name });
-            s.ok = !!r.ok; s.error = r.error ?? null; s.status = r.status ?? null;
-            if (r.runId) {
-                const run = (await getJson(`/ui/data/catalog/run/${encodeURIComponent(r.runId)}?format=json`)).selectedRun ?? {};
-                s.items = (run.items ?? []).filter(i => i.seq != null).sort((a, b) => a.seq - b.seq).map(itemOf);
-                s.stories = run.stories ?? {}; s.data = run.data ?? {};
-                s.startedAt = run.instance?.startedAt ?? null; s.endedAt = run.instance?.endedAt ?? null; s.status = run.instance?.status ?? s.status;
-            }
-        } catch (e) { s.ok = false; s.error = e.message; }
-        s.pending = false; s.running = null;
-    })();
-    return s.running;
-}
-/** Every scenario of a model, one after another (the server runs one at a time); the page drawn again when they are. */
-async function ensureRuns(p) {
-    if (p.runsAsked) return; p.runsAsked = true;
-    const sel = p.scenarios[Number(params().run)];
-    for (const s of [...(sel ? [sel] : []), ...p.scenarios.filter(x => x !== sel)]) {
-        await ensureRun(p, s);
-        if (current() === p && !sim?.timer) redraw();
-    }
-}
-async function ensureHistory(p) {
-    if (p.history != null) return;
-    const h = await getJson(`/ui/data/catalog/history/${encodeURIComponent(p.name)}`).catch(() => ({ commits: [] }));
-    p.history = (h.commits ?? []).map(c => ({ sha: String(c.sha ?? c.hash ?? '').slice(0, 7), author: c.author ?? '', date: c.date ?? '', subject: c.subject ?? c.message ?? '' }));
-}
-const current = () => { const f = params(); return data.processes.find(x => x.name === f.p) ?? shown(f)[0]; };
-let redrawing = null;
-const redraw = () => { clearTimeout(redrawing); redrawing = setTimeout(() => draw(), 60); };
-
-// ---- a case (Cases, Instance Details): the server's, as a run the pages play
-const cases = new Map();
-/** A case of the list, its model (by name), its run: read in full when it is shown. */
-function caseEntry(c) {
-    if (cases.has(c.id)) return cases.get(c.id);
-    const model = data.processes.find(x => x.name === c.name);
-    const s = { name: c.label || c.name, label: c.label ?? null, status: c.status === 'running' ? 'wait' : c.status, ok: c.status !== 'error',
-        startedAt: c.startedAt ?? null, endedAt: c.endedAt ?? null, items: [], stories: {}, data: {}, pending: true };
-    const p = { ...(model ?? { name: c.name, title: c.name, description: '', purpose: '', tags: [], category: '', objects: [], objectsMissing: [], features: [], policies: [], files: [] }),
-        xml: model?.xml ?? null, feature: '', history: [], scenarios: [s] };
-    const entry = { p, s, n: 0, id: c.id, test: !!c.test };
-    cases.set(c.id, entry);
-    return entry;
-}
-async function loadCase(entry) {
-    if (!entry.s.pending || entry.loading) return entry.loading;
-    entry.loading = (async () => {
-        try {
-            const d = await getJson(`/ui/page/data/case/${encodeURIComponent(entry.id)}`);
-            if (d.summaryOnly) { entry.s.error = `You see this case as a summary: ${d.summaryOnly.label || d.summaryOnly.name}`; }
-            else {
-                entry.s.items = (d.items ?? []).filter(i => i.seq != null).sort((a, b) => a.seq - b.seq).map(itemOf);
-                entry.s.stories = d.stories ?? {}; entry.s.data = d.instance?.data ?? {};
-                entry.s.status = d.instance?.status ?? entry.s.status; entry.s.label = d.instance?.label ?? entry.s.label;
-                entry.s.startedAt = d.instance?.startedAt ?? entry.s.startedAt; entry.s.endedAt = d.instance?.endedAt ?? entry.s.endedAt;
-                if (!entry.p.name && d.instance?.name) {
-                    const model = data.processes.find(x => x.name === d.instance.name);
-                    Object.assign(entry.p, model ?? {}, { name: d.instance.name, title: model?.title ?? d.instance.name, feature: '', history: [], scenarios: [entry.s] });
-                }
-                if (d.source) entry.p.xml = d.source;
-                entry.p.svg = d.svg ?? null;
-            }
-        } catch (e) { entry.s.error = e.message; }
-        entry.s.pending = false; entry.loading = null;
-    })();
-    return entry.loading;
-}
-
 async function start() {
     if (EDIT) for (const href of ['https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css', 'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css',
-        'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn-embedded.css', '/ui/page/vendor/properties-panel.css'])
-        document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href$="owf.css"]'));
-    try {
-        data = await loadData();
-        if (SW.cases || SW.single) data.cases = (await getJson('/ui/data/cases')).cases ?? [];
-    }
-    catch (e) {
-        app.innerHTML = `<p class="note pad">${esc(e.message)}${e instanceof SignIn ? ` <a href="/login?returnTo=${encodeURIComponent(location.pathname + location.search + location.hash)}">Sign in</a>` : ''}</p>`;
-        return;
-    }
+        'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn-embedded.css', 'vendor/properties-panel.css'])
+        document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href="catalog.css"]'));
+    data = await (await fetch('data/catalog.json')).json();
+    // what was edited and saved in this browser (edit.html), over the catalog's (both pages show it)
+    for (const p of data.processes) if (savedEdits()[p.name]) Object.assign(p, savedEdits()[p.name], { edited: true });
+    for (const i of Object.values(data.industries)) i.title = i.title.replace(/ (Model )?Pattern$/, '').replace(/ Concepts$/, '');
+    // the BPMN features a process uses (a stand-in, read from its XML here; the real catalog has its feature catalog)
+    for (const p of data.processes) p.features = FEATURES.filter(([, re]) => re.test(p.xml)).map(([name]) => name);
     window.addEventListener('hashchange', draw);
     draw();
 }
@@ -160,7 +45,6 @@ function draw() {
     if (SW.single) return drawInstance(f);
     const list = shown(f);
     const p = data.processes.find(x => x.name === f.p) ?? list[0];
-    if (p && p.xml == null) { app.innerHTML = '<p class="muted pad">Reading the model…</p>'; ensureModel(p).then(draw); return; }
     app.innerHTML = `
     ${EDIT ? `<header class="top fixedtop"><h1>${skinTitle()}</h1><span class="editbadge">Editing</span><a class="small" href="${skinHref('catalog')}">Open in the catalog ↗</a>${skinSwitch()}${viewMenu()}</header>`
       : `<header class="top ${pinned('header') ? '' : 'auto'}"><h1>${skinTitle()}</h1>${skinSwitch()}
@@ -190,7 +74,7 @@ function draw() {
         }, 150);
     };
     app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => go({ [b.dataset.f]: f[b.dataset.f] === b.dataset.v ? '' : b.dataset.v, p: '' }));
-    (document.getElementById('feature') ?? {}).onchange = e => go({ feature: e.target.value, p: '' });
+    document.getElementById('feature').onchange = e => go({ feature: e.target.value, p: '' });
     wireList();
     if (p) wire(p, f);
 }
@@ -198,22 +82,9 @@ function draw() {
 /** One instance's details, the whole page (the Instance Details skin): the address names it, #p=<process>&run=<scenario,
  * by its number or its name>; no catalog around it (search, list, summary, tabs, the other scenarios). */
 function drawInstance(f) {
-    // a case of the server's (?case=<id>), or a model's scenario run apart (#p=<model>&run=<scenario>)
-    const caseId = QS.get('case') ?? f.case;
-    let p, n, s;
-    if (caseId) {
-        const listed = (data.cases ?? []).find(c => c.id === caseId);
-        const entry = cases.get(caseId) ?? caseEntry(listed ?? { id: caseId, name: '' });
-        if (entry.s.pending) { app.innerHTML = '<p class="muted pad">Reading the case…</p>'; loadCase(entry).then(draw); return; }
-        ({ p, s } = entry); n = 0;
-        if (s.error && !s.items.length) { app.innerHTML = `<p class="note pad">${esc(s.error)}</p>`; return; }
-    } else {
-        p = data.processes.find(x => x.name === f.p);
-        if (p && p.xml == null) { app.innerHTML = '<p class="muted pad">Reading the model…</p>'; ensureModel(p).then(draw); return; }
-        n = p ? (/^\d+$/.test(f.run ?? '') ? Number(f.run) : p.scenarios.findIndex(x => x.name === f.run)) : -1;
-        s = p?.scenarios[n];
-        if (s?.pending) { app.innerHTML = '<p class="muted pad">Running the scenario…</p>'; ensureRun(p, s).then(draw); return; }
-    }
+    const p = data.processes.find(x => x.name === f.p);
+    const n = p ? (/^\d+$/.test(f.run ?? '') ? Number(f.run) : p.scenarios.findIndex(x => x.name === f.run)) : -1;
+    const s = p?.scenarios[n];
     app.innerHTML = `<header class="top fixedtop instance"><h1>${esc(SKINS.instance.title)}</h1>
       ${s ? `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>${s.label ? `<b>${esc(s.label)}</b>` : ''}<span class="muted">${esc(s.name)} · ${esc(p.title)}</span>` : ''}${skinSwitch()}</header>
     <main class="view single">${s ? `${diagramHtml()}<div class="run">${runDetail(s)}</div>`
@@ -236,10 +107,13 @@ const CASE_COLS = {
 };
 function casePrefs() {
     let v = {}; try { v = JSON.parse(localStorage.getItem('catalog.cases') || '{}'); } catch { }
-    return { autohide: !!v.autohide, width: v.width ?? 520, columns: Array.isArray(v.columns) ? v.columns.filter(k => CASE_COLS[k]) : ['case', 'process', 'status', 'started'], widths: v.widths ?? {} };
+    const columns = Array.isArray(v.columns) ? v.columns.filter(k => CASE_COLS[k]) : ['case', 'process', 'status', 'started'];
+    // the columns in the order chosen (a heading dragged moves it); the case's own always among them
+    // auto-hidden, the list opens on a click on its strip (and stays open while read), or on pointing at it
+    return { autohide: !!v.autohide, openOn: v.openOn === 'hover' ? 'hover' : 'click', width: v.width ?? 520, columns: columns.includes('case') ? columns : ['case', ...columns], widths: v.widths ?? {} };
 }
 const saveCasePrefs = v => { try { localStorage.setItem('catalog.cases', JSON.stringify(v)); } catch { } };
-const allCases = () => (data.cases ?? []).map(caseEntry);
+const allCases = () => data.processes.flatMap(p => p.scenarios.map((s, n) => ({ p, s, n, id: `${p.name}#${n + 1}` })));
 function shownCases(f) {
     const q = (f.q ?? '').toLowerCase(), key = CASE_COLS[f.sort]?.key ?? CASE_COLS.started.key, sign = f.order === 'asc' ? 1 : -1;
     return allCases().filter(c => (!f.status || f.status === 'all' || caseStatus(c.s) === f.status) && (!f.process || c.p.name === f.process)
@@ -247,20 +121,19 @@ function shownCases(f) {
         .sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * sign; });
 }
 function caseRows(list, sel, v) {
-    const cols = ['case', ...v.columns.filter(k => k !== 'case')];
+    const cols = v.columns;
     return list.map(c => `<tr class="${c === sel ? 'on' : ''}" data-case="${esc(c.id)}">${cols.map(k => `<td>${CASE_COLS[k].cell(c)}</td>`).join('')}</tr>`).join('')
         || `<tr><td colspan="${cols.length}" class="muted pad">No cases match.</td></tr>`;
 }
 function drawCases(f) {
     const v = casePrefs(), all = allCases(), list = shownCases(f);
     const sel = all.find(c => c.id === f.case) ?? list[0];
-    // the chosen case read in full (its steps, their stories, its model), then drawn again
-    if (sel?.s.pending) loadCase(sel).then(redraw);
-    const cols = ['case', ...v.columns.filter(k => k !== 'case')];
+    const cols = v.columns;
     const sortBy = f.sort && CASE_COLS[f.sort] ? f.sort : 'started', order = f.order === 'asc' ? 'asc' : 'desc';
     const count = st => st === 'all' ? all.length : all.filter(c => caseStatus(c.s) === st).length;
     const tableW = cols.reduce((n, k) => n + (v.widths[k] ?? CASE_COLS[k].w), 0);
-    const hide = v.autohide && !!sel;
+    // the list hidden by the panels' common controls now (panels.js), not by its own Auto-hide
+    const hide = false;
     app.innerHTML = `<header class="top fixedtop cases-head"><h1>Cases</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}<span class="pattern">Master-Detail</span></header>
     <section class="cpanel casefilters">
       <div class="row">${CASE_STATUS.concat([['terminated', 'Ended early']]).map(([k, l]) => `<button class="chip ${(f.status || 'all') === k ? 'on' : ''}" data-cstatus="${k}">${l}${k === 'terminated' ? '' : ` <span class="n">${count(k)}</span>`}</button>`).join('')}
@@ -272,20 +145,30 @@ function drawCases(f) {
         <label class="opt"><input type="checkbox"> My cases</label><label class="opt"><input type="checkbox" checked> Test runs</label>
         ${f.q || f.process || (f.status && f.status !== 'all') ? '<button class="small" id="cclear">Clear</button>' : ''}
       </div></section>
-    <div class="casesplit ${hide ? 'listhidden' : ''}" style="--listw:${v.width}px">
-      ${hide ? `<span class="list-rail" title="Show the cases (auto-hide is on)">Cases › <span class="muted">${list.length}</span></span>` : ''}
+    <div class="casesplit ${hide ? `listhidden open-${v.openOn}` : ''}" style="--listw:${v.width}px">
+      ${hide ? `<span class="list-rail" title="${v.openOn === 'click' ? 'Click to show the cases' : 'Point here to show the cases'} (auto-hide is on)">Cases › <span class="muted">${list.length}</span></span>` : ''}
       <div class="cpanel caselist">
         <div class="list-head"><b>${list.length} case${list.length === 1 ? '' : 's'}</b>
           <span class="list-tools"><details class="viewmenu colsmenu"><summary>Columns ▾</summary><div class="vm">${Object.entries(CASE_COLS).map(([k, c]) => `<label><input type="checkbox" data-casecol="${k}" ${cols.includes(k) ? 'checked' : ''} ${c.fixed ? 'disabled' : ''}> ${esc(c.label)}</label>`).join('')}</div></details>
-          <button class="small ${v.autohide ? 'on' : ''}" id="cautohide" title="Hide the list while a case is read; point at its edge to show it">${v.autohide ? '⇤ Auto-hide on' : '⇤ Auto-hide'}</button></span></div>
+          <button class="small ${v.autohide ? 'on' : ''}" id="cautohide" title="Hide the list while a case is read; its strip shows it again">${v.autohide ? '⇤ Auto-hide on' : '⇤ Auto-hide'}</button>${v.autohide ? `<button class="small" id="copenon" title="How the hidden list opens: a click on its strip, or pointing at it">Opens on ${v.openOn} ▾</button>` : ''}</span></div>
         <table class="items cases" style="width:${tableW}px"><colgroup>${cols.map(k => `<col data-ccol="${k}" style="width:${v.widths[k] ?? CASE_COLS[k].w}px">`).join('')}</colgroup>
-        <thead><tr>${cols.map(k => `<th data-csort="${k}" title="Sort by ${esc(CASE_COLS[k].label)}; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
+        <thead><tr>${cols.map(k => `<th draggable="true" data-csort="${k}" title="Click to sort by ${esc(CASE_COLS[k].label)}; drag to move it; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" draggable="false" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
         <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>
       <span class="resizer" id="caseresizer" title="Drag to resize the list"></span>
       <main class="view single caseview">${sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>
         <div class="run">${runDetail(sel.s).replace('<div class="simbar">', `<section class="cpanel diagpanel"><div class="diaghead"><h3>Process diagram</h3><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button><button class="small" id="csim">▶ Simulate</button><a class="small btnlink" href="?skin=editor#p=${esc(sel.p.name)}&tab=runs&sc=${sel.n}&sv=play&case=${sel.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a></span></div>${diagramHtml()}</section><div class="simbar">`)}</div>` : '<p class="muted pad">Choose a case.</p>'}</main>
     </div>`;
     document.getElementById('cautohide').onclick = () => { const p = casePrefs(); p.autohide = !p.autohide; saveCasePrefs(p); draw(); };
+    document.getElementById('copenon')?.addEventListener('click', () => { const p = casePrefs(); p.openOn = p.openOn === 'click' ? 'hover' : 'click'; saveCasePrefs(p); draw(); });
+    // opens on a click: the strip opens it; it stays open while read; a click outside it, or Esc, closes it (choosing a case draws the page again, closed)
+    const split = app.querySelector('.casesplit.open-click');
+    if (split) {
+        split.querySelector('.list-rail').onclick = e => { e.stopPropagation(); split.classList.toggle('listopen'); };
+        const close = e => { if (!split.isConnected) return document.removeEventListener('click', close);
+            if (!e.target.closest('.caselist, .list-rail')) split.classList.remove('listopen'); };
+        document.addEventListener('click', close);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') split.classList.remove('listopen'); });
+    }
     document.getElementById('csim')?.addEventListener('click', () => document.querySelector('.simbar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     document.getElementById('ctokens')?.addEventListener('click', e => { e.target.classList.toggle('on'); document.getElementById('canvas')?.classList.toggle('notokens'); });
     // the search narrows the list only (its focus kept), as the catalog's
@@ -296,14 +179,37 @@ function drawCases(f) {
         document.getElementById('caserows').innerHTML = caseRows(shownCases(now), sel, casePrefs()); wireCaseRows();
     }, 150); };
     app.querySelectorAll('[data-cstatus]').forEach(b => b.onclick = () => go({ status: b.dataset.cstatus === 'all' ? '' : b.dataset.cstatus }));
-    (document.getElementById('cproc') ?? {}).onchange = e => go({ process: e.target.value });
+    document.getElementById('cproc').onchange = e => go({ process: e.target.value });
     document.getElementById('cclear')?.addEventListener('click', () => go({ q: '', process: '', status: '' }));
     // a heading's click sorts; the click that ends a resize (its mouseup on the heading) does not
     let resized = 0;
     app.querySelectorAll('[data-csort]').forEach(th => th.onclick = () => Date.now() - resized < 300 ? null : go({ sort: th.dataset.csort, order: sortBy === th.dataset.csort && order === 'desc' ? 'asc' : sortBy === th.dataset.csort ? 'desc' : (['started', 'ended', 'steps'].includes(th.dataset.csort) ? 'desc' : 'asc') }));
     app.querySelectorAll('[data-casecol]').forEach(c => c.onchange = () => {
-        const p = casePrefs(); p.columns = Object.keys(CASE_COLS).filter(k => k === c.dataset.casecol ? c.checked : p.columns.includes(k) || k === 'case');
+        const p = casePrefs(), k = c.dataset.casecol;
+        p.columns = c.checked ? [...p.columns.filter(x => x !== k), k] : p.columns.filter(x => x !== k);
         saveCasePrefs(p); draw();
+    });
+    // a heading dragged onto another moves it there, before or after it by its half (as the items' table); remembered
+    let dragged = null;
+    const heads = () => app.querySelectorAll('th[data-csort]');
+    heads().forEach(th => {
+        th.ondragstart = e => { dragged = th.dataset.csort; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragged); th.classList.add('dragging'); };
+        th.ondragend = () => { dragged = null; resized = Date.now(); heads().forEach(x => x.classList.remove('dragging', 'drop-before', 'drop-after')); };
+        th.ondragover = e => {
+            if (!dragged || dragged === th.dataset.csort) return;
+            e.preventDefault();
+            const after = e.clientX > th.getBoundingClientRect().left + th.offsetWidth / 2;
+            heads().forEach(x => x.classList.remove('drop-before', 'drop-after'));
+            th.classList.add(after ? 'drop-after' : 'drop-before');
+        };
+        th.ondrop = e => {
+            e.preventDefault();
+            if (!dragged || dragged === th.dataset.csort) return;
+            const after = e.clientX > th.getBoundingClientRect().left + th.offsetWidth / 2;
+            const p = casePrefs(), cols = p.columns.filter(k => k !== dragged);
+            cols.splice(cols.indexOf(th.dataset.csort) + (after ? 1 : 0), 0, dragged);
+            p.columns = cols; saveCasePrefs(p); resized = Date.now(); draw();
+        };
     });
     // a heading's edge: its width; the list's edge: the list's width
     app.querySelectorAll('[data-ccolresize]').forEach(h => {
@@ -346,7 +252,8 @@ const FEATURES = [
 ];
 
 /** A panel pinned (always shown) or auto-hiding; this browser remembers which. Both pinned at first. */
-function pinned(panel) { if (!SW.pins) return true; try { return localStorage.getItem(`catalog.pin.${panel}`) !== '0'; } catch { return true; } }
+// the pins are superseded by the panels' common controls (panels.js): every panel shown, as pinned
+function pinned(panel) { return true; if (!SW.pins) return true; try { return localStorage.getItem(`catalog.pin.${panel}`) !== '0'; } catch { return true; } }
 document.addEventListener('click', e => {
     const b = e.target.closest?.('[data-pin]');
     if (!b) return;
@@ -387,18 +294,16 @@ function view(p, f) {
       <div id="concept" class="concept" hidden></div>
     </div></div>
     ${diagramHtml()}
-    <div class="tabs">${[['runs', `Scenarios <span class="n">${p.scenarios.length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history?.length ?? ""}</span>`]]
+    <div class="tabs">${[['runs', `Scenarios <span class="n">${p.scenarios.length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history.length}</span>`]]
         .map(([t, l]) => `<button class="${tab === t ? 'on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>
     <div class="tab">${tab === 'report' ? report(p) : tab === 'history' ? history(p) : runs(p, f)}</div>`;
 }
 
-const markOf = s => s.pending ? `<span class="mark new" title="${s.running ? 'running' : 'not run yet'}">${s.running ? '…' : '○'}</span>`
-    : `<span class="mark ${s.ok ? 'ok' : 'bad'}" title="${s.ok ? 'passes' : esc(s.error ?? 'fails')}">${s.ok ? '✓' : '✗'}</span>`;
 function runs(p, f) {
     const sel = SW.simulate ? p.scenarios[Number(f.run)] : null;
     return `<div class="runs">
-      <ol class="scen">${p.scenarios.map((s, i) => `<li><button class="${sel === s ? 'on' : ''}" data-run="${i}">${markOf(s)} ${esc(s.name)}</button></li>`).join('') || '<li class="muted">No scenarios.</li>'}</ol>
-      <div class="run">${sel ? (sel.pending ? '<p class="muted pad">Running the scenario on the server (apart: nothing kept)…</p>' : runDetail(sel)) : '<p class="muted pad">Choose a scenario to see its run on the diagram.</p>'}</div></div>`;
+      <ol class="scen">${p.scenarios.map((s, i) => `<li><button class="${sel === s ? 'on' : ''}" data-run="${i}"><span class="mark ${s.ok ? 'ok' : 'bad'}" title="${s.ok ? 'passes' : 'fails'}">${s.ok ? '✓' : '✗'}</span> ${esc(s.name)}</button></li>`).join('') || '<li class="muted">No scenarios.</li>'}</ol>
+      <div class="run">${sel ? runDetail(sel) : '<p class="muted pad">Choose a scenario to see its run on the diagram.</p>'}</div></div>`;
 }
 /** A scenario's recorded run: Simulate (its controls, details, close-up), the filter, the timeline, its information and
  * data, its items with their Rationale. Both skins show it. */
@@ -660,14 +565,11 @@ function report(p) {
 }
 
 function history(p) {
-    if (p.history == null) { ensureHistory(p).then(redraw); return '<p class="muted pad">Reading its history…</p>'; }
     return p.history.length ? `<table class="items"><thead><tr><th>Date</th><th>Who</th><th>Change</th></tr></thead><tbody>${p.history.map(h => `<tr><td>${esc(h.date)}</td><td>${esc(h.author)}</td><td>${esc(h.subject)} <span class="muted small">${esc(h.sha)}</span></td></tr>`).join('')}</tbody></table>` : '<p class="muted pad">No history.</p>';
 }
 
 // ---- the diagram, its details, the run on it
 async function wire(p, f) {
-    // its scenarios run on the server as the page shows them (the catalog, the editor)
-    if (!SW.cases && !SW.single) ensureRuns(p);
     if (EDIT) return wireEdit(p, f);
     app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go({ tab: b.dataset.tab }));
     app.querySelectorAll('[data-run]').forEach(b => b.onclick = () => { stopSim(); go({ run: f.run === b.dataset.run ? '' : b.dataset.run, tab: 'runs' }); });
@@ -679,8 +581,8 @@ async function wire(p, f) {
     app.querySelectorAll('tr[data-el], .report section[data-el], .tl-row[data-el]').forEach(r => r.onclick = () => focus(r.dataset.el));
     const canvas = document.getElementById('canvas');
     // the diagram: a picture drawn when the data was made (data/diagrams/<name>.svg): read only, no viewer
-    const res = p.svg ? null : await fetch(`/ui/data/catalog/diagram/${encodeURIComponent(p.name)}`, { credentials: 'same-origin' }).catch(() => null);
-    canvas.innerHTML = p.svg ?? (res?.ok ? await res.text() : '<p class="muted pad">No diagram.</p>');
+    const res = await fetch(`data/diagrams/${encodeURIComponent(p.name)}.svg`).catch(() => null);
+    canvas.innerHTML = res?.ok ? await res.text() : '<p class="muted pad">No diagram.</p>';
     viewer = canvas.querySelector('svg');
     // its size: fitted to the panel (which the reader can resize), then − Fit +
     if (viewer) {
@@ -710,7 +612,7 @@ function wireRun(s) {
         sim = { s, at: 0, timer: null };
         app.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => ({ back, step, play, stop: () => { stopSim(); paintAll(); } })[b.dataset.sim]());
         paintAll();
-        (document.getElementById('optauto') ?? {}).onchange = e => { try { localStorage.setItem('catalog.autoStart', e.target.checked ? '1' : '0'); } catch { } };
+        document.getElementById('optauto').onchange = e => { try { localStorage.setItem('catalog.autoStart', e.target.checked ? '1' : '0'); } catch { } };
         app.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
             const k = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed) + Number(b.dataset.speed)));
             speed = SPEEDS[k]; document.getElementById('speedv').textContent = `${speed}×`;
@@ -875,16 +777,13 @@ const SKINS = {
     instance: { title: 'Instance Details', switches: { cases: false, single: true, edit: false, workbench: false, simulate: true, pins: false } },
 };
 const QS = new URLSearchParams(location.search);
-const PAGE = (() => { try { return JSON.parse(document.getElementById('page-json')?.textContent ?? '{}'); } catch { return {}; } })();
-const SKIN = SKINS[QS.get('skin')] ? QS.get('skin') : SKINS[PAGE.skin] ? PAGE.skin : 'catalog';
-if (PAGE.title) SKINS[SKIN].title = PAGE.title;
-const SW = { ...SKINS[SKIN].switches, ...(PAGE.switches ?? {}), ...Object.fromEntries(SWITCHES.filter(k => QS.has(k)).map(k => [k, !['0', 'false', 'off'].includes(QS.get(k))])) };
+const SKIN = SKINS[QS.get('skin')] ? QS.get('skin') : 'catalog';
+const SW = { ...SKINS[SKIN].switches, ...Object.fromEntries(SWITCHES.filter(k => QS.has(k)).map(k => [k, !['0', 'false', 'off'].includes(QS.get(k))])) };
 const EDIT = SW.edit && !SW.single && !SW.cases;
 document.body.dataset.skin = SW.workbench ? 'editor' : 'catalog';
 document.body.classList.toggle('nopins', !SW.pins);
 const skinTitle = () => EDIT ? SKINS.editor.title : SKINS.catalog.title;
-/** Another skin's page (routes/pages.ts): the catalog, the editor, the cases, a case. */
-const skinHref = skin => `/ui/page/${{ catalog: 'catalog', editor: 'editor', cases: 'cases', instance: 'case-viewer' }[skin] ?? 'catalog'}${location.hash}`;
+const skinHref = skin => `?skin=${skin}${location.hash}`;
 const skinSwitch = () => '';
 function savedEdits() { try { return JSON.parse(localStorage.getItem('catalog.edits') || '{}'); } catch { return {}; } }
 let modeler = null;
@@ -910,7 +809,7 @@ function editView(p, f) {
         <select id="e-addobj"><option value="">+ add a business object…</option>${concepts.map(([k, c]) => `<option value="${esc(k)}">${esc(c.title)} (${esc(nice(c.subject))})</option>`).join('')}</select></div>
     </div></div>`,
     editor: `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} ${v.props === false ? 'noprops' : ''}"><div id="canvas"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`,
-    tabs: v.tabs === false ? '' : `<div class="tabs">${[['runs', `Scenarios <span class="n">${(p.feature.match(/^\s*Scenario/gm) ?? []).length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history?.length ?? ""}</span>`]]
+    tabs: v.tabs === false ? '' : `<div class="tabs">${[['runs', `Scenarios <span class="n">${(p.feature.match(/^\s*Scenario/gm) ?? []).length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history.length}</span>`]]
         .map(([t, l]) => `<button class="${tab === t ? 'on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>
     <div class="tab">${tab === 'report' ? report(p) : tab === 'history' ? history(p) : scenEditor(p, f)}</div>`,
     })}`;
@@ -1187,7 +1086,7 @@ async function wireEdit(p, f) {
         app.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { p.objects.splice(Number(b.dataset.rm), 1); objs(); changed(); });
     };
     objs();
-    document.getElementById('e-addobj')?.addEventListener('change', e => { if (e.target.value && !p.objects.includes(e.target.value)) { p.objects.push(e.target.value); objs(); changed(); } e.target.value = ''; });
+    document.getElementById('e-addobj').onchange = e => { if (e.target.value && !p.objects.includes(e.target.value)) { p.objects.push(e.target.value); objs(); changed(); } e.target.value = ''; };
     document.getElementById('save').onclick = async () => {
         if (modeler) p.xml = (await modeler.saveXML({ format: true })).xml;
         const all = savedEdits();
@@ -1237,7 +1136,7 @@ async function propertiesPanel() {
     if (panelModules !== undefined) return panelModules;
     try {
         // built once from OWF's own bpmn-js and properties panel (vendor/modeler-panel.js: one copy of everything)
-        const [pp, owf] = await Promise.all([import('./vendor/modeler-panel.js'), fetch('/ui/page/vendor/owf.json').then(r => r.json())]);
+        const [pp, owf] = await Promise.all([import('./vendor/modeler-panel.js'), fetch('data/owf.json').then(r => r.json())]);
         const Modeler = pp.Modeler, camunda = pp.camunda;
         panelModules = { Modeler, modules: [pp.BpmnPropertiesPanelModule, pp.BpmnPropertiesProviderModule, pp.CamundaPlatformPropertiesProviderModule], extensions: { camunda, owf } };
     } catch (e) { console.warn('properties panel not loaded:', e.message); panelModules = null; }

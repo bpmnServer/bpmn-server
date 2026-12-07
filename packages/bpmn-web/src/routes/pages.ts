@@ -84,6 +84,9 @@ export class Pages extends Common {
             }
         });
 
+        // the prototype's data (catalog.json, diagrams/, owf.json), from the application's pages folder: data/
+        router.use('/data', (req, res, next) => express.static(path.join(APP_PAGES(), 'data'))(req, res, next));
+
         router.get('/:file', (req: any, res, next) => {
             const file = String(req.params.file);
             const json = file.endsWith('.json');

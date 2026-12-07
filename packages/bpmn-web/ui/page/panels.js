@@ -1,0 +1,136 @@
+// The panels' common controls, the same on every panel of every page: hide (to a strip; it opens on a click or on
+// pointing at it, as chosen), maximize (the whole window; Esc or ⤡ puts it back), close (Panels ▾ brings it back) and,
+// for a panel beside another, side by side or stacked (⇄). A panel is found by its place in the page (PANELS); the
+// controls are added whenever the page is drawn, so the pages' own code does not change. The browser remembers each
+// panel's state. Superseded: the 📌 pins and the Cases list's Auto-hide (pages-decisions.md P1–P5).
+const app = document.getElementById('app');
+
+/** Where each panel is: [selector, id, title, its split (for ⇄), a side panel (its strip is upright)]. */
+const PANELS = [
+    ['header.top:not(.fixedtop)', 'header', 'Header'],
+    ['section.filters', 'filters', 'Filters'],
+    ['.split > nav.list', 'list', 'Processes', 'catalog', true],
+    ['.split > main.view', 'view', 'The process', 'catalog'],
+    ['.summary.panel', 'summary', 'Summary'],
+    ['.view > .diagram, main.single > .diagram', 'diagram', 'Diagram'],
+    ['.mv-panel[data-panel]', el => 'ed-' + el.dataset.panel, el => ({ summary: 'Summary', editor: 'Model editor', tabs: 'Scenarios, Report, History' })[el.dataset.panel] ?? el.dataset.panel, 'editor'],
+    ['.casefilters', 'casefilters', 'Filters'],
+    ['.casesplit > .caselist', 'cases', 'Cases', 'cases', true],
+    ['.casesplit > .caseview', 'casedetails', 'Instance Details', 'cases'],
+    ['.diagpanel', 'casediagram', 'Process diagram'],
+    ['.run > .cards', 'info', 'Information and data'],
+    ['.run > details', el => 'run-' + (/timeline/i.test(el.querySelector('summary')?.textContent ?? '') ? 'timeline' : 'items'), el => el.querySelector('summary')?.textContent.replace(/\s*\(.*$/, '').trim()],
+];
+
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null') ?? d; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+/** Each panel's state: 'hidden', 'closed' or 'max' (none: shown). */
+const states = () => load('catalog.panels', {});
+const setState = (id, s) => { const all = states(); if (s) all[id] = s; else delete all[id]; keep('catalog.panels', all); };
+/** Each split's way: 'stacked' (none: side by side), and how a hidden panel opens: 'click' or 'hover'. */
+const ways = () => load('catalog.splits', {});
+const openOn = () => load('catalog.panelsOpenOn', 'click');
+
+const found = new Map(); // id -> { el, title, split, side }
+
+function decorate() {
+    observer.disconnect();
+    found.clear();
+    const st = states(), wy = ways();
+    for (const [sel, idOf, titleOf, split, side] of PANELS)
+        for (const el of app.querySelectorAll(sel)) {
+            const id = typeof idOf === 'function' ? idOf(el) : idOf, title = typeof titleOf === 'function' ? titleOf(el) : titleOf;
+            if (!id || found.has(id)) continue;
+            found.set(id, { el, title, split, side });
+            el.classList.add('pnl');
+            el.dataset.pnl = id;
+            el.classList.toggle('pnl-side', !!side);
+            el.classList.toggle('p-hidden', st[id] === 'hidden');
+            el.classList.toggle('p-closed', st[id] === 'closed');
+            el.classList.toggle('p-max', st[id] === 'max');
+            if (!el.querySelector(':scope > .pctl, :scope > summary > .pctl')) {
+                const where = el.tagName === 'DETAILS' ? el.querySelector('summary') : el;
+                where.insertAdjacentHTML(el.tagName === 'DETAILS' ? 'beforeend' : 'afterbegin', controls(id, title, split));
+            }
+            // switched (⇄): the catalog's and the cases' splits stack; the editor's panels (stacked) go side by side
+            if (split && el.parentElement) el.parentElement.classList.toggle(split === 'editor' ? 'p-row' : 'p-stacked', wy[split] === 'stacked');
+        }
+    document.body.classList.toggle('p-open-hover', openOn() === 'hover');
+    document.body.classList.toggle('p-anymax', Object.values(st).includes('max') && [...found.keys()].some(id => st[id] === 'max'));
+    menu();
+    observer.observe(app, { childList: true, subtree: true });
+}
+
+function controls(id, title, split) {
+    const st = states()[id];
+    return `<span class="pctl" data-for="${id}">
+      <span class="pstrip" title="${openOn() === 'click' ? 'Click to show' : 'Point here to show'} ${title}">${title} ›</span>
+      <button data-pact="hide" title="Hide ${title}: a strip that opens it">▁</button>
+      ${split ? `<button data-pact="way" title="Side by side, or stacked">⇄</button>` : ''}
+      <button data-pact="max" title="${st === 'max' ? 'Back to its place (Esc)' : 'Maximize'}">${st === 'max' ? '⤡' : '⤢'}</button>
+      <button data-pact="close" title="Close ${title} (Panels ▾ brings it back)">✕</button></span>`;
+}
+
+/** Panels ▾: the closed and hidden ones brought back, how hidden ones open, all reset. */
+function menu() {
+    let m = document.getElementById('pmenu');
+    if (!m) { m = document.createElement('details'); m.id = 'pmenu'; document.body.appendChild(m); }
+    const st = states(), here = [...found.entries()];
+    const closed = here.filter(([id]) => st[id] === 'closed'), hidden = here.filter(([id]) => st[id] === 'hidden');
+    const open = m.open;
+    m.innerHTML = `<summary title="The panels of this page">Panels ▾${closed.length ? ` <span class="n">${closed.length} closed</span>` : ''}</summary><div class="pm">
+      <b>This page's panels</b>
+      ${here.map(([id, p]) => `<label><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title}${st[id] === 'hidden' ? ' <span class="muted">(hidden)</span>' : ''}</label>`).join('')}
+      <b>A hidden panel opens</b>
+      <label><input type="radio" name="popen" value="click" ${openOn() === 'click' ? 'checked' : ''}> on a click on its strip</label>
+      <label><input type="radio" name="popen" value="hover" ${openOn() === 'hover' ? 'checked' : ''}> on pointing at it</label>
+      ${hidden.length ? '<button data-pall="show">Show the hidden ones</button>' : ''}
+      <button data-pall="reset">Reset all panels</button></div>`;
+    m.open = open;
+}
+
+function act(id, what) {
+    const p = found.get(id), now = states()[id];
+    if (!p) return;
+    if (what === 'hide') setState(id, now === 'hidden' ? null : 'hidden');
+    if (what === 'max') setState(id, now === 'max' ? null : 'max');
+    if (what === 'close') setState(id, 'closed');
+    if (what === 'way' && p.split) { const w = ways(); w[p.split] = w[p.split] === 'stacked' ? undefined : 'stacked'; keep('catalog.splits', w); }
+    refresh();
+}
+/** The controls drawn again with the states (a page's own drawing is left as it is). */
+function refresh() {
+    observer.disconnect();
+    app.querySelectorAll('.pctl').forEach(c => c.remove());
+    decorate();
+}
+
+document.addEventListener('click', e => {
+    const b = e.target.closest('[data-pact]');
+    if (b) { e.preventDefault(); e.stopPropagation(); return act(b.closest('.pctl').dataset.for, b.dataset.pact); }
+    const strip = e.target.closest('.pstrip');
+    if (strip) { e.preventDefault(); e.stopPropagation(); if (openOn() === 'click') strip.closest('.pnl').classList.toggle('p-peek'); return; }
+    const all = e.target.closest('[data-pall]');
+    if (all) {
+        if (all.dataset.pall === 'reset') { keep('catalog.panels', {}); keep('catalog.splits', {}); }
+        if (all.dataset.pall === 'show') { const s = states(); for (const k of Object.keys(s)) if (s[k] === 'hidden') delete s[k]; keep('catalog.panels', s); }
+        return refresh();
+    }
+    // a click outside a panel opened from its strip hides it again
+    app.querySelectorAll('.p-peek').forEach(p => { if (!p.contains(e.target)) p.classList.remove('p-peek'); });
+}, true);
+document.addEventListener('change', e => {
+    if (e.target.dataset.pshow) { setState(e.target.dataset.pshow, e.target.checked ? null : 'closed'); refresh(); }
+    if (e.target.name === 'popen') { keep('catalog.panelsOpenOn', e.target.value); refresh(); }
+});
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    app.querySelectorAll('.p-peek').forEach(p => p.classList.remove('p-peek'));
+    const s = states(); let changed = false;
+    for (const k of Object.keys(s)) if (s[k] === 'max') { delete s[k]; changed = true; }
+    if (changed) { keep('catalog.panels', s); refresh(); }
+});
+
+const observer = new MutationObserver(() => { clearTimeout(observer.t); observer.t = setTimeout(decorate, 30); });
+observer.observe(app, { childList: true, subtree: true });
+decorate();

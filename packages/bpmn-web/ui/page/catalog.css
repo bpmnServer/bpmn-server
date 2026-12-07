@@ -308,7 +308,9 @@ table.cases th { cursor: pointer; user-select: none; }
 .caselist table.cases { margin: 0; } .caselist table.cases td { white-space: normal; }
 .casesplit.listhidden { grid-template-columns: 34px minmax(0, 1fr); }
 .casesplit.listhidden .caselist { position: absolute; left: 0; top: 0; z-index: 5; width: var(--listw); transform: translateX(-110%); transition: transform .15s; box-shadow: 4px 0 18px rgba(20, 30, 40, .18); }
-.casesplit.listhidden .list-rail:hover + .caselist, .casesplit.listhidden .caselist:hover { transform: none; }
+.casesplit.listhidden.open-hover .list-rail:hover + .caselist, .casesplit.listhidden.open-hover .caselist:hover { transform: none; }
+.casesplit.listhidden.open-click.listopen .caselist { transform: none; }
+.casesplit.listhidden.open-click.listopen .list-rail { background: #e8effd; }
 .casesplit.listhidden #caseresizer { display: none; }
 .list-rail { position: sticky; top: 8px; height: calc(100vh - 200px); writing-mode: vertical-rl; border: 1px solid var(--line); border-radius: 8px; background: #f6f8fa; cursor: pointer; font-weight: 600; padding: 10px 0; }
 .caseview { padding: 6px 18px; }
@@ -350,9 +352,8 @@ table.cases th { cursor: pointer; user-select: none; }
 @media (max-width: 900px) { .pg-cols { grid-template-columns: 1fr; } }
 .pg-open { font-size: 12px; color: var(--muted); } .pg-open select { font: inherit; font-size: 12px; max-width: 340px; }
 .diagtools .btnlink { font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; background: #f6f8fa; color: inherit; text-decoration: none; }
-/* the page never scrolls sideways (a step kept in view scrolls its own panel, not the page) */
-html, body { overflow-x: clip; }
-.casesplit > main, .casesplit > .caselist { min-width: 0; }
-/* the cases list's edge is a column of its grid, not placed over it as the catalog list's is */
+/* the cases list's edge is a column of its grid; the case beside it fills its column (as the product's, ui/page/owf.css) */
 .casesplit > #caseresizer { position: static; left: auto; width: auto; align-self: stretch; }
 .casesplit > main.caseview { margin: 0; max-width: none; justify-self: stretch; }
+.casesplit > main, .casesplit > .caselist { min-width: 0; }
+html, body { overflow-x: clip; }
