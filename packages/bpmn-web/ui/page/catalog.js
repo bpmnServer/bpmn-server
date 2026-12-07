@@ -128,7 +128,7 @@ function drawCases(f) {
     const sortBy = f.sort && CASE_COLS[f.sort] ? f.sort : 'started', order = f.order === 'asc' ? 'asc' : 'desc';
     const count = st => st === 'all' ? all.length : all.filter(c => caseStatus(c.s) === st).length;
     const tableW = cols.reduce((n, k) => n + (v.widths[k] ?? CASE_COLS[k].w), 0);
-    app.innerHTML = `<header class="top fixedtop cases-head"><h1>Cases</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}<span class="pattern">Master-Detail</span></header>
+    app.innerHTML = `<header class="top fixedtop cases-head"><h1>Cases</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}</header>
     <section class="cpanel casefilters">
       <div class="row">${CASE_STATUS.concat([['terminated', 'Ended early']]).map(([k, l]) => `<button class="chip ${(f.status || 'all') === k ? 'on' : ''}" data-cstatus="${k}">${l}${k === 'terminated' ? '' : ` <span class="n">${count(k)}</span>`}</button>`).join('')}
         <button class="primary startcase" title="A prototype: nothing starts here">Start a case…</button></div>

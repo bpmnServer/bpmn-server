@@ -106,6 +106,7 @@ the Cases' Filters, Cases, Instance Details, Process diagram; a run's Informatio
 | K2 | The filter panel: status chips, Start a case…, Search, Process, Started, My cases, Test runs | 602d037 |
 | K3 | The list's columns chosen (Columns ▾), sorted by a heading, resized by its edge (the table's width with them); the list's width dragged; ⇤ Auto-hide | ef388d6, 602d037 |
 | K4 | A resize's last click is not taken for a sort | a53495a |
+| K9 | The Cases page's header has no "Master-Detail" pattern label | 2026-12-07 |
 | K5 | *Simulate and Playground moved to Diagram Actions (P9).* Instance Details' head and the Process diagram panel: Show tokens, Simulate, Playground | 602d037 |
 | K6 | Its layout as fixed in the product (copied back to the prototype) | 3b2d1d2 |
 | K7 | The list's columns move by dragging a heading (before or after the one dropped on, by its half), as the items' table; the order remembered, kept when a column is shown or hidden (one shown again goes at the end); a drop is not taken for a sort | 2026-12-07 |
