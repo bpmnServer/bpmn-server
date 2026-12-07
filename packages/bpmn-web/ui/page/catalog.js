@@ -808,7 +808,7 @@ function editView(p, f) {
       <div class="row"><span class="lbl">Business objects</span><span id="e-objs">${objChips(p.objects)}</span>
         <select id="e-addobj"><option value="">+ add a business object…</option>${concepts.map(([k, c]) => `<option value="${esc(k)}">${esc(c.title)} (${esc(nice(c.subject))})</option>`).join('')}</select></div>
     </div></div>`,
-    editor: `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} ${v.props === false ? 'noprops' : ''}"><div id="canvas"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`,
+    editor: `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} "><div id="canvas"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`,
     tabs: v.tabs === false ? '' : `<div class="tabs">${[['runs', `Scenarios <span class="n">${(p.feature.match(/^\s*Scenario/gm) ?? []).length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history.length}</span>`]]
         .map(([t, l]) => `<button class="${tab === t ? 'on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>
     <div class="tab">${tab === 'report' ? report(p) : tab === 'history' ? history(p) : scenEditor(p, f)}</div>`,
@@ -821,7 +821,7 @@ function viewMenu() {
     const radio = (k, val, label) => `<label><input type="radio" name="vw-${k}" data-vw="${k}" value="${val}" ${v[k] === val ? 'checked' : ''}> ${label}</label>`;
     return `
       <details class="viewmenu" ${vmOpen ? 'open' : ''}><summary>View ▾</summary><div class="vm">
-        <b>Panels</b>${check('filters', 'Filters')}${check('summary', 'Summary')}${check('props', 'Properties')}${check('tabs', 'Scenarios, Report, History')}
+        <div class="pview"></div>
         <b>Process list</b>${radio('list', 'side', 'Side panel')}${radio('list', 'dropdown', 'Drop-down')}
         <b>Properties</b>${radio('propsAt', 'beside', 'Beside the editor')}${radio('propsAt', 'below', 'Below the editor')}
         <button id="vm-reset" class="scen-add">Reset layout</button>
@@ -1023,7 +1023,8 @@ function scenEditor(p, f) {
  * the editor; this browser remembers it. */
 const VIEW_DEFAULT = { header: true, filters: true, summary: true, props: true, tabs: true, list: 'side', propsAt: 'beside' };
 function vw() { try { return { ...VIEW_DEFAULT, ...JSON.parse(localStorage.getItem('catalog.editView') || '{}') }; } catch { return { ...VIEW_DEFAULT }; } }
-const off = part => EDIT && vw()[part] === false ? 'off' : '';
+// a panel on or off is the panels' common controls' now (View ▾, panels.js): the View menu's old switches no longer hide one
+const off = part => '';
 let vmOpen = false;
 const objChips = objs => objs.map((o, i) => `<span class="chip obj ${i ? '' : 'primary'}" title="${esc(data.concepts[o]?.description)}">${esc(data.concepts[o]?.title ?? o)} <button class="rm" data-rm="${i}" title="Remove">×</button></span>`).join('') || '<span class="muted small">none yet: a process acts on business objects</span>';
 

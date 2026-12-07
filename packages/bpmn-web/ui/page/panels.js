@@ -14,6 +14,7 @@ const PANELS = [
     ['.summary.panel', 'summary', 'Summary'],
     ['.view > .diagram, main.single > .diagram', 'diagram', 'Diagram'],
     ['.mv-panel[data-panel]', el => 'ed-' + el.dataset.panel, el => ({ summary: 'Summary', editor: 'Model editor', tabs: 'Scenarios, Report, History' })[el.dataset.panel] ?? el.dataset.panel, 'editor'],
+    ['.editcols > #props', 'ed-props', 'Properties', 'props', true],
     ['.casefilters', 'casefilters', 'Filters'],
     ['.casesplit > .caselist', 'cases', 'Cases', 'cases', true],
     ['.casesplit > .caseview', 'casedetails', 'Instance Details', 'cases'],
@@ -71,21 +72,40 @@ function controls(id, title, split) {
       <button data-pact="close" title="Close ${title} (Panels ▾ brings it back)">✕</button></span>`;
 }
 
-/** Panels ▾: the closed and hidden ones brought back, how hidden ones open, all reset. */
-function menu() {
-    let m = document.getElementById('pmenu');
-    if (!m) { m = document.createElement('details'); m.id = 'pmenu'; document.body.appendChild(m); }
+/** View ▾: every panel of the page, on or off; how a hidden one opens; the hidden ones shown; all reset. In the page's
+ * top line: the editor's View menu (its layout options kept), or a View ▾ of its own in the header; when the header is
+ * itself hidden or closed, at the bottom right. */
+function menuBody() {
     const st = states(), here = [...found.entries()];
-    const closed = here.filter(([id]) => st[id] === 'closed'), hidden = here.filter(([id]) => st[id] === 'hidden');
-    const open = m.open;
-    m.innerHTML = `<summary title="The panels of this page">Panels ▾${closed.length ? ` <span class="n">${closed.length} closed</span>` : ''}</summary><div class="pm">
-      <b>This page's panels</b>
-      ${here.map(([id, p]) => `<label><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title}${st[id] === 'hidden' ? ' <span class="muted">(hidden)</span>' : ''}</label>`).join('')}
+    const hidden = here.filter(([id]) => st[id] === 'hidden');
+    return `<b>Panels</b>
+      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title}${st[id] === 'hidden' ? ' <span class="muted small">(hidden)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
       <b>A hidden panel opens</b>
       <label><input type="radio" name="popen" value="click" ${openOn() === 'click' ? 'checked' : ''}> on a click on its strip</label>
       <label><input type="radio" name="popen" value="hover" ${openOn() === 'hover' ? 'checked' : ''}> on pointing at it</label>
-      ${hidden.length ? '<button data-pall="show">Show the hidden ones</button>' : ''}
-      <button data-pall="reset">Reset all panels</button></div>`;
+      ${hidden.length ? '<button class="scen-add" data-pall="show">Show the hidden ones</button>' : ''}
+      <button class="scen-add" data-pall="reset">Reset all panels</button>`;
+}
+function menu() {
+    const st = states();
+    const editorMenu = document.querySelector('header.top .viewmenu:not(.pviewmenu) .pview');
+    const header = app.querySelector('header.top');
+    const headerOk = header && !['hidden', 'closed'].includes(st[header.dataset.pnl]);
+    const floating = document.getElementById('pmenu');
+    if (editorMenu) { editorMenu.innerHTML = menuBody(); floating?.remove(); return; }
+    if (headerOk) {
+        let m = header.querySelector(':scope > .pviewmenu');
+        if (!m) { m = document.createElement('details'); m.className = 'viewmenu pviewmenu'; header.appendChild(m); }
+        const open = m.open;
+        m.innerHTML = `<summary title="The panels of this page: on or off">View ▾</summary><div class="vm">${menuBody()}</div>`;
+        m.open = open;
+        floating?.remove();
+        return;
+    }
+    let m = floating;
+    if (!m) { m = document.createElement('details'); m.id = 'pmenu'; document.body.appendChild(m); }
+    const open = m.open;
+    m.innerHTML = `<summary title="The panels of this page: on or off">View ▾</summary><div class="pm">${menuBody()}</div>`;
     m.open = open;
 }
 

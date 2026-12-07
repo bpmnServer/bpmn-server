@@ -17,6 +17,7 @@ New decisions are added here as they are made.
 | P3 | **Maximize**: the panel fills the window; ⤡ or Esc puts it back | 2026-12-07 |
 | P4 | **Close**: the panel goes; **Panels ▾** (bottom right) lists the page's panels to show or close, how hidden ones open, Show the hidden ones, Reset all panels | 2026-12-07 |
 | P5 | **⇄**: the catalog's list and process, the cases' list and Instance Details: side by side or stacked; the editor's panels: stacked or side by side. Each panel's state and each split's way remembered by the browser. Replaces the 📌 pins (C5–C8) and the Cases list's Auto-hide (K3's ⇤, K8) | 2026-12-07 |
+| P6 | **View ▾** in every page's top line lists all its panels, each on or off (ticked: shown; unticked: closed), marked hidden or maximized; how a hidden panel opens; Show the hidden ones; Reset all panels. The editor's View menu holds the same list in place of its own four switches (its layout options kept). With the header itself hidden or closed, View ▾ is at the bottom right. The editor's Properties is a panel too (⇄: beside or below) | 2026-12-07 |
 
 The panels: Header, Filters, Processes, The process, Summary, Diagram; the editor's Summary, Model editor, Scenarios/Report/History;
 the Cases' Filters, Cases, Instance Details, Process diagram; a run's Information and data, Timeline, Items.
@@ -84,7 +85,7 @@ the Cases' Filters, Cases, Instance Details, Process diagram; a run's Informatio
 | E1 | Editing is the Editor skin of the same page (first tried at its own address, `edit.html`, which now forwards) | c61d05c, 78f5f9b |
 | E2 | The summary as fields (title, purpose, topic, tags, business objects); the model editor in place of the picture; an element's name and description edited on a click; Save (kept, and the view page shows it), Discard | c61d05c |
 | E3 | The properties panel beside the model editor: bpmn-io's, Camunda's properties, OWF's `owf:` schema (built once into `vendor/modeler-panel.js` from bpmnServer4's own packages) | 94830c4 |
-| E4 | A View menu, as the tasklist's: the panels shown (filters, summary, properties, the tabs), the process list as a side panel or a drop-down, the properties beside or below the editor; Reset layout; remembered. The header is not an option | 61b1716, d9aaba1, d241d42 |
+| E4 | *Its Panels switches replaced by P6's list (2026-12-07).* A View menu, as the tasklist's: the panels shown (filters, summary, properties, the tabs), the process list as a side panel or a drop-down, the properties beside or below the editor; Reset layout; remembered. The header is not an option | 61b1716, d9aaba1, d241d42 |
 | E5 | A toolbar with the process, Save and Discard | 61b1716 |
 | E6 | The top line (title, Editing, the view page, View) always shown, kept at the top | d241d42 |
 | E7 | Panels moved by their ⠿ grip (summary, editor, the tabs; one dragged onto another goes there); remembered | d9aaba1 |
