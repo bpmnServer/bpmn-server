@@ -796,7 +796,8 @@ function dwell(cur) {
 // Simulate's speed (« »: ½× to 3×) and whether choosing a scenario plays it at once (Auto-start); this browser remembers them
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2, 3];
 let speed = (() => { try { const v = Number(localStorage.getItem('catalog.speed')); return SPEEDS.includes(v) ? v : 1; } catch { return 1; } })();
-function autoStart() { try { return localStorage.getItem('catalog.autoStart') !== '0'; } catch { return true; } }
+// off by default: a scenario chosen waits for Play, unless this person turned Auto-start on (S4, 2026-12-07)
+function autoStart() { try { return localStorage.getItem('catalog.autoStart') === '1'; } catch { return false; } }
 function play() { if (!sim) return; stop(); if (sim.at >= sim.s.items.length) sim.at = 0; const tick = () => { if (step()) sim.timer = setTimeout(tick, dwell(sim.s.items[sim.at - 1])); }; tick(); }
 function stop() { if (sim?.timer) clearTimeout(sim.timer); if (sim) sim.timer = null; }
 function stopSim() { stop(); sim = null; }

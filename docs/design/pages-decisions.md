@@ -107,7 +107,7 @@ the Cases' Filters, Cases, Instance Details, Process diagram; a run's Informatio
 | S1 | Show details (the Rationale of each change) and Show close-up (a card beside the step played), as OWF's Simulate; both on by default | adf23e1 |
 | S2 | The close-up shows a step's form filled in as the scenario did: each field typed in, a check box ticked | 77fcbd5 |
 | S3 | Play stays on a step long enough to read its close-up, its form typed in first | 30b6629 |
-| S4 | Auto-start (a scenario chosen plays at once, or waits for Play) and the speed (« ½× to 3× », pauses and typing), remembered | d6e0ed2 |
+| S4 | *Off by default since 2026-12-07 (a scenario chosen waits for Play until Auto-start is ticked).* Auto-start (a scenario chosen plays at once, or waits for Play) and the speed (« ½× to 3× », pauses and typing), remembered | d6e0ed2 |
 
 ## The Editor page (`?skin=editor`)
 
