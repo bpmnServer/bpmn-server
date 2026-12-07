@@ -84,3 +84,6 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 #pmenu .pm b { font-size: 11px; text-transform: uppercase; color: #64748b; margin-top: 6px; }
 #pmenu .pm label { display: flex; gap: 6px; align-items: center; }
 #pmenu .pm button { margin-top: 6px; border: 1px solid #d5dbe1; background: #fff; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+
+/* View ▾: a panel's canonical name (panels.json) beside its title */
+.pname { margin-left: auto; font: 11px ui-monospace, monospace; color: #64748b; background: #f1f5f9; border-radius: 4px; padding: 0 4px; }

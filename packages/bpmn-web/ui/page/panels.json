@@ -1,0 +1,34 @@
+{
+  "about": "OWF's panels: the one name each panel has on every page, in a page's JSON (layout, panels), in View ▾ and in the browser's saved layout. Names OWF already had (the pages design's panels, 2026-12-07: since: owf) are kept as they are; the others were added 2026-12-07 (since: 3.9). type: the Workbench UI design's panel types. block: a container of panels, not a panel (it has a place and a size, not content of its own).",
+  "panels": {
+    "pageHeader":      { "title": "Page header", "type": "Header", "since": "3.9", "about": "The page's title line: its name, View ▾" },
+    "modelFilters":    { "title": "Model filters", "type": "Search", "since": "owf", "about": "Search, topic and BPMN-feature filters over the models" },
+    "modelList":       { "title": "Model list", "type": "Explorer", "since": "owf", "about": "The models, by topic; one chosen" },
+    "modelSummary":    { "title": "Model summary", "type": "Properties", "since": "owf", "about": "A model's title, purpose, topic, tags and business objects; edited in the editor" },
+    "modelDiagram":    { "title": "Model diagram", "type": "Document Viewer", "since": "owf", "about": "A model's diagram as a picture: a step's details on a click, a run marked on it" },
+    "modelFeatures":   { "title": "Model features", "type": "List", "since": "owf", "about": "The BPMN features a model uses (not on a page yet)" },
+    "modeler":         { "title": "Model editor", "type": "Editor", "since": "owf", "about": "The BPMN modeler (a plugin): the model edited in place" },
+    "modelProperties": { "title": "Model properties", "type": "Properties", "since": "3.9", "about": "The chosen element's properties: bpmn-io's, Camunda's, OWF's owf: schema (a plugin)" },
+    "scenarios":       { "title": "Scenarios", "type": "List", "since": "owf", "about": "A model's scenarios and their runs; in the editor its Test panel: Run all, coverage, checks, Inspect" },
+    "playground":      { "title": "Playground", "type": "Actions", "since": "3.9", "about": "A case run a step at a time: what waits, its form, the variables, Restart here" },
+    "report":          { "title": "Report", "type": "Document Viewer", "since": "owf", "about": "How the process goes, from its model" },
+    "history":         { "title": "History", "type": "History", "since": "owf", "about": "A model's changes: who, when, what" },
+    "caseFilters":     { "title": "Case filters", "type": "Search", "since": "3.9", "about": "The cases' status chips, search, process, started, my cases, test runs; Start a case" },
+    "caseList":        { "title": "Case list", "type": "Table", "since": "owf", "about": "The cases: columns chosen, moved, resized and sorted; one chosen" },
+    "instanceHead":    { "title": "Instance head", "type": "Header", "since": "owf", "about": "A case's top line: its status, label, process and id" },
+    "instanceInfo":    { "title": "Instance information", "type": "Properties", "since": "owf", "about": "A case's information: started, ended, status, its last step" },
+    "instanceData":    { "title": "Instance data", "type": "Properties", "since": "owf", "about": "A case's data" },
+    "diagram":         { "title": "Instance diagram", "type": "Document Viewer", "since": "owf", "about": "A case's diagram: its tokens, Simulate, the Playground" },
+    "simulate":        { "title": "Simulate", "type": "Actions", "since": "owf", "about": "A case played step by step on its diagram: details, close-ups, speed" },
+    "runFilter":       { "title": "Run filter", "type": "Search", "since": "owf", "about": "A case's steps narrowed by type and element (the timeline and the items with them)" },
+    "timeline":        { "title": "Timeline", "type": "Gantt", "since": "owf", "about": "A case's steps in time: by step or by person, its timers" },
+    "items":           { "title": "Items", "type": "Table", "since": "owf", "about": "A case's steps with their Rationale: columns chosen, moved, resized" },
+    "shellPage":       { "title": "Shell page", "type": "Document Viewer", "since": "owf", "about": "One of the shell's own pages, whole (not on these pages)" },
+    "frame":           { "title": "Frame", "type": "Document Viewer", "since": "owf", "about": "A page of the server's, framed (not on these pages)" }
+  },
+  "blocks": {
+    "modelView":       { "title": "The model", "since": "3.9", "about": "Beside the model list: a model's summary, diagram and tabs" },
+    "modelTabs":       { "title": "Scenarios, Report, History", "since": "3.9", "about": "The tabs holding scenarios, report and history" },
+    "instanceView":    { "title": "Instance Details", "since": "3.9", "about": "Beside the case list: a case's panels" }
+  }
+}

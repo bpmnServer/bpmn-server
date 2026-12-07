@@ -5,31 +5,46 @@
 // panel's state. Superseded: the 📌 pins and the Cases list's Auto-hide (pages-decisions.md P1–P5).
 const app = document.getElementById('app');
 
-/** Where each panel is: [selector, id, title, its split (for ⇄), a side panel (its strip is upright)]. */
+/** The panels' canonical names (panels.json: the one name each has on every page, in a page's JSON and here). */
+const REGISTRY = await fetch(new URL('panels.json', import.meta.url)).then(r => r.json()).catch(() => ({ panels: {}, blocks: {} }));
+const titleOf = name => REGISTRY.panels[name]?.title ?? REGISTRY.blocks[name]?.title ?? name;
+const isBlock = name => !!REGISTRY.blocks[name];
+/** The tab open in the model's tabs: its panel's name. */
+const tabName = el => ({ runs: 'scenarios', report: 'report', history: 'history' })[el.parentElement?.querySelector('.tabs button.on')?.dataset.tab] ?? 'scenarios';
+/** Where each panel and block is on these pages: [selector, its name (or how to tell it), its split (for ⇄), a side panel
+ * (its strip upright)]. The first place found for a name is its place; the names are panels.json's, never others. */
 const PANELS = [
-    ['header.top:not(.fixedtop)', 'header', 'Header'],
-    ['section.filters', 'filters', 'Filters'],
-    ['.split > nav.list', 'list', 'Processes', 'catalog', true],
-    ['.split > main.view', 'view', 'The process', 'catalog'],
-    ['.summary.panel', 'summary', 'Summary'],
-    ['.view > .diagram, main.single > .diagram', 'diagram', 'Diagram'],
-    ['.mv-panel[data-panel]', el => 'ed-' + el.dataset.panel, el => ({ summary: 'Summary', editor: 'Model editor', tabs: 'Scenarios, Report, History' })[el.dataset.panel] ?? el.dataset.panel, 'editor'],
-    ['.editcols > #props', 'ed-props', 'Properties', 'props', true],
-    ['.casefilters', 'casefilters', 'Filters'],
-    ['.casesplit > .caselist', 'cases', 'Cases', 'cases', true],
-    ['.casesplit > .caseview', 'casedetails', 'Instance Details', 'cases'],
-    ['.diagpanel', 'casediagram', 'Process diagram'],
-    ['.run > .cards', 'info', 'Information and data'],
-    ['.run > details', el => 'run-' + (/timeline/i.test(el.querySelector('summary')?.textContent ?? '') ? 'timeline' : 'items'), el => el.querySelector('summary')?.textContent.replace(/\s*\(.*$/, '').trim()],
+    ['header.top:not(.fixedtop)', 'pageHeader'],
+    ['header.top.instance', 'instanceHead'],
+    ['section.filters', 'modelFilters'],
+    ['.split > nav.list', 'modelList', 'catalog', true],
+    ['.split > main.view', 'modelView', 'catalog'],
+    ['.mv-panel[data-panel]', el => ({ summary: 'modelSummary', editor: 'modeler', tabs: 'modelTabs' })[el.dataset.panel], 'editor'],
+    ['.summary.panel', 'modelSummary'],
+    ['.view > .diagram', 'modelDiagram'],
+    ['.editcols > #props', 'modelProperties', 'props', true],
+    ['.tab', tabName],
+    ['.playground', 'playground'],
+    ['.casefilters', 'caseFilters'],
+    ['.casesplit > .caselist', 'caseList', 'cases', true],
+    ['.casesplit > .caseview', 'instanceView', 'cases'],
+    ['.caseview .idhead', 'instanceHead'],
+    ['details.card[data-card="info"]', 'instanceInfo'],
+    ['details.card[data-card="data"]', 'instanceData'],
+    ['.diagpanel', 'diagram'],
+    ['main.single > .diagram', 'diagram'],
+    ['.run > .simbar', 'simulate'],
+    ['.run > .ifilter', 'runFilter'],
+    ['.run > details', el => /timeline/i.test(el.querySelector('summary')?.textContent ?? '') ? 'timeline' : 'items'],
 ];
 
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k) ?? 'null') ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 /** Each panel's state: 'hidden', 'closed' or 'max' (none: shown). */
-const states = () => load('catalog.panels', {});
-const setState = (id, s) => { const all = states(); if (s) all[id] = s; else delete all[id]; keep('catalog.panels', all); };
+const states = () => load('owf.panels', {});
+const setState = (id, s) => { const all = states(); if (s) all[id] = s; else delete all[id]; keep('owf.panels', all); };
 /** Each split's way: 'stacked' (none: side by side). */
-const ways = () => load('catalog.splits', {});
+const ways = () => load('owf.splits', {});
 
 const found = new Map(); // id -> { el, title, split, side }
 
@@ -37,9 +52,9 @@ function decorate() {
     observer.disconnect();
     found.clear();
     const st = states(), wy = ways();
-    for (const [sel, idOf, titleOf, split, side] of PANELS)
+    for (const [sel, nameOf, split, side] of PANELS)
         for (const el of app.querySelectorAll(sel)) {
-            const id = typeof idOf === 'function' ? idOf(el) : idOf, title = typeof titleOf === 'function' ? titleOf(el) : titleOf;
+            const id = typeof nameOf === 'function' ? nameOf(el) : nameOf, title = titleOf(id);
             if (!id || found.has(id)) continue;
             found.set(id, { el, title, split, side });
             el.classList.add('pnl');
@@ -86,10 +101,10 @@ function controls(id, title, split, el) {
  * top line: the editor's View menu (its layout options kept), or a View ▾ of its own in the header; when the header is
  * itself hidden or closed, at the bottom right. */
 function menuBody() {
-    const st = states(), here = [...found.entries()];
+    const st = states(), here = [...found.entries()].filter(([id]) => !isBlock(id));
     const hidden = here.filter(([id]) => st[id] === 'hidden');
     return `<b>Panels</b>
-      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title}${st[id] === 'hidden' ? ' <span class="muted small">(auto-hide)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
+      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title} <code class="pname">${id}</code>${st[id] === 'hidden' ? ' <span class="muted small">(auto-hide)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
       ${hidden.length ? '<button class="scen-add" data-pall="show">Keep them all open</button>' : ''}
       <button class="scen-add" data-pall="reset">Reset all panels</button>`;
 }
@@ -122,7 +137,7 @@ function act(id, what) {
     if (what === 'hide') setState(id, now === 'hidden' ? null : 'hidden');
     if (what === 'max') setState(id, now === 'max' ? null : 'max');
     if (what === 'close') setState(id, 'closed');
-    if (what === 'way' && p.split) { const w = ways(); w[p.split] = w[p.split] === 'stacked' ? undefined : 'stacked'; keep('catalog.splits', w); }
+    if (what === 'way' && p.split) { const w = ways(); w[p.split] = w[p.split] === 'stacked' ? undefined : 'stacked'; keep('owf.splits', w); }
     refresh();
 }
 /** The controls drawn again with the states (a page's own drawing is left as it is). */
@@ -146,8 +161,8 @@ document.addEventListener('click', e => {
     if (strip) { e.preventDefault(); e.stopPropagation(); strip.closest('.pnl').classList.toggle('p-peek'); return; }
     const all = e.target.closest('[data-pall]');
     if (all) {
-        if (all.dataset.pall === 'reset') { keep('catalog.panels', {}); keep('catalog.splits', {}); }
-        if (all.dataset.pall === 'show') { const s = states(); for (const k of Object.keys(s)) if (s[k] === 'hidden') delete s[k]; keep('catalog.panels', s); }
+        if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {}); }
+        if (all.dataset.pall === 'show') { const s = states(); for (const k of Object.keys(s)) if (s[k] === 'hidden') delete s[k]; keep('owf.panels', s); }
         return refresh();
     }
     // a click outside a panel opened from its strip hides it again
@@ -167,7 +182,7 @@ document.addEventListener('keydown', e => {
     app.querySelectorAll('.p-peek').forEach(p => p.classList.remove('p-peek'));
     const s = states(); let changed = false;
     for (const k of Object.keys(s)) if (s[k] === 'max') { delete s[k]; changed = true; }
-    if (changed) { keep('catalog.panels', s); refresh(); }
+    if (changed) { keep('owf.panels', s); refresh(); }
 });
 
 const observer = new MutationObserver(() => { clearTimeout(observer.t); observer.t = setTimeout(decorate, 30); });
