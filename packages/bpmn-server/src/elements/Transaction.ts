@@ -42,6 +42,16 @@ class Transaction extends SubProcess {
      *  
      * @param item
      */
+    /** A completed item compensated: its compensation boundary events fired (their handlers run). Whether it had one. */
+    static async compensateItem(item: Item): Promise<boolean> {
+        const toFire = [];
+        (item.node.attachments ?? []).forEach(event => { if (event.subType == NODE_SUBTYPE.compensate) toFire.push(event); });
+        for (const event of toFire) {
+            const newToken = await Token.startNewToken(TOKEN_TYPE.BoundaryEvent, item.token.execution, event, null, item.token, item, null);
+            await newToken.execution.signalItem(newToken.currentItem.id, null);
+        }
+        return toFire.length > 0;
+    }
     static async Compensate(transItem) {
 
         try {

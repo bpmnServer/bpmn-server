@@ -9,6 +9,15 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **A terminate end event in a sub-process ends that sub-process only** (BPMN 10.5.3): its other paths are cancelled,
+  it completes and the flow after it goes on; the steps beside it go on. It ended the whole case.
+- **The model check: a prefix used and never declared** (`namespace-not-declared`, warning): `camunda:` without
+  `xmlns:camunda` (or any prefix): the parser ignored what carried it, silently (a loop's collection, a form, a policy).
+- **Compensation outside a transaction**: a compensate throw event that names an activity compensates that activity's
+  completed runs; one that names none compensates every completed activity of its scope that has a compensation handler,
+  the latest done first. Only a transaction was compensated: a throw naming another activity did nothing, one naming
+  none threw a TypeError (caught, printed). A compensation boundary event no longer interrupts (its activity is done):
+  the throw was cancelled and the case never reached its end.
 - **Conditional events** (3.9, `elements/behaviours/Conditional.ts`, docs/docs/conditional-events.md): an event that waits
   until a condition on the case's data becomes true: an intermediate catch event (already true when reached, it passes
   at once), a boundary event (interrupting: cancels its task; non-interrupting: fires on each change to true, not while

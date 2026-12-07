@@ -2,7 +2,7 @@ import { Node } from './Node.js';
 import { Behaviour_names } from './behaviours/BehaviourLoader.js';
 import { Loop } from '../engine/Loop.js';
 import { TOKEN_TYPE } from '../engine/Token.js';
-import { NODE_ACTION } from '../interfaces/Enums.js';
+import { NODE_ACTION, NODE_SUBTYPE } from '../interfaces/Enums.js';
 import { Item } from "../engine/Item.js";
 import { ITEM_STATUS, TOKEN_STATUS } from '../interfaces/Enums.js';
 
@@ -130,7 +130,8 @@ class BoundaryEvent extends Event {
         //    return;   why would I call run if am cancelling?
         var ret=await super.run(item);
 
-        if (this.isCancelling) {
+        // a compensation boundary event never interrupts: its activity is done; it runs the activity's handler
+        if (this.isCancelling && this.subType !== NODE_SUBTYPE.compensate) {
             
             item.token.status=TOKEN_STATUS.terminated;
             await Event.terminate(item);
