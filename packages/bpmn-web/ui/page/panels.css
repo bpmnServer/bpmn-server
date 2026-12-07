@@ -117,3 +117,10 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 .blk.p-vfold > .pctl .ptitle { flex: none; }
 .blk.p-vfold > .pctl .pmore { display: none; }
 .blocks { column-gap: 10px; }
+/* panels together in one block: side by side */
+.blk-together > .together { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+/* the block bar, thinner (B14) */
+.blk > .pctl { padding-top: 0; padding-bottom: 0; margin-bottom: 2px; min-height: 20px; line-height: 18px; }
+.blk > .pctl .pmore > summary { height: 16px; line-height: 12px; padding: 0 6px; }
+/* a folded block is not resized (its strip or bar would push its neighbours) */
+.blk.p-folded > .blk-resize { display: none; }

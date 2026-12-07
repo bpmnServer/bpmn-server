@@ -56,7 +56,9 @@ function decorate() {
     const st = states(), wy = ways();
     for (const [sel, nameOf, split, side] of PANELS)
         for (const el of app.querySelectorAll(sel)) {
-            const id = typeof nameOf === 'function' ? nameOf(el) : nameOf, title = titleOf(id);
+            const id = typeof nameOf === 'function' ? nameOf(el) : nameOf;
+            // a block of panels together: their titles together
+            const title = el.classList.contains('blk-together') ? el.dataset.panels.split(' ').map(titleOf).join(' · ') : titleOf(id);
             if (!id || found.has(id)) continue;
             found.set(id, { el, title, split, side });
             el.classList.add('pnl');
@@ -193,7 +195,7 @@ document.addEventListener('click', e => {
     if (all) {
         if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {});
             // each person's block sizes too: the page as laid out
-            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.')).forEach(k => localStorage.removeItem(k));
+            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.') || k.startsWith('owf.sizes.')).forEach(k => localStorage.removeItem(k));
             window.dispatchEvent(new HashChangeEvent('hashchange')); }
         if (all.dataset.pall === 'show') { const s = states(); for (const k of Object.keys(s)) if (s[k] === 'hidden') delete s[k]; keep('owf.panels', s); }
         return refresh();

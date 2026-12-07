@@ -20,7 +20,7 @@
     "instanceData":    { "title": "Instance data", "type": "Properties", "since": "owf", "about": "A case's data" },
     "diagram":         { "title": "Instance diagram", "type": "Document Viewer", "since": "owf", "about": "A case's diagram: its tokens, Simulate, the Playground" },
     "diagramActions":  { "title": "Diagram Actions", "type": "Actions", "since": "3.9", "replaces": ["simulate"], "about": "What acts on a diagram: Simulate (a case played step by step on it: details, close-ups, speed) and, where there is a case or run to open there, the Playground (not in the editor, where the Playground is a panel of its own)" },
-    "runFilter":       { "title": "Run filter", "type": "Search", "since": "owf", "about": "A case's steps narrowed by type and element (the timeline and the items with them)" },
+    "runFilter":       { "title": "Items Filter", "type": "Search", "since": "owf", "about": "A case's steps narrowed by type and element (the timeline and the items with them)" },
     "timeline":        { "title": "Timeline", "type": "Gantt", "since": "owf", "about": "A case's steps in time: by step or by person, its timers" },
     "items":           { "title": "Items", "type": "Table", "since": "owf", "about": "A case's steps with their Rationale: columns chosen, moved, resized" },
     "shellPage":       { "title": "Shell page", "type": "Document Viewer", "since": "owf", "about": "One of the shell's own pages, whole (not on these pages)" },

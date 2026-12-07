@@ -5,8 +5,7 @@
   "blocks": [
     { "panel": "instanceHead", "x": 0, "y": 0, "w": 12 },
     { "panel": "diagram", "x": 0, "y": 1, "w": 12 },
-    { "panel": "instanceInfo", "x": 0, "y": 2, "w": 6 },
-    { "panel": "instanceData", "x": 6, "y": 2, "w": 6 },
+    { "panels": ["instanceInfo", "instanceData"], "together": true, "x": 0, "y": 2, "w": 12 },
     { "panel": "diagramActions", "x": 0, "y": 3, "w": 12 },
     { "panel": "runFilter", "x": 0, "y": 4, "w": 12 },
     { "panel": "timeline", "x": 0, "y": 5, "w": 12 },
