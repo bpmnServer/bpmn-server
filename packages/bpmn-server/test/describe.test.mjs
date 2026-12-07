@@ -115,7 +115,7 @@ test('events say what they throw or catch, by its kind', async () => {
   assert.ok(says(of('OnAnyError'), 'Error', "catches error 'any'"), 'no code: any');
   assert.ok(says(of('RaiseLate'), 'Escalation', "throws escalation 'Late'"));
   assert.ok(says(of('OnLate'), 'Escalation', "catches escalation 'Late'"));
-  assert.ok(says(of('Stop'), '', 'Terminates all active nodes'));
+  assert.ok(says(of('Stop'), '', 'Terminates everything of its scope: the case, or the sub-process it is in'));
   assert.ok(says(of('Undo'), 'Compensate', ''));
   assert.ok(says(of('CancelIt'), 'CancelTransaction', ''));
   await server.shutdown();

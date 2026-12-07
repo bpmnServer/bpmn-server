@@ -118,6 +118,21 @@ test('timers need a valid duration, cycle or date', async () => {
   assert.deepEqual(failed, ['timer-invalid:badDate', 'timer-invalid:badDuration', 'timer-not-defined:none']);
 });
 
+test('a prefix used and never declared is warned about: what carries it is ignored', async () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="t"><bpmn:process id="P" isExecutable="true">
+  <bpmn:startEvent id="s" /><bpmn:userTask id="u" camunda:assignee="ann" /><bpmn:endEvent id="e" />
+  <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="u" /><bpmn:sequenceFlow id="f2" sourceRef="u" targetRef="e" />
+</bpmn:process></bpmn:definitions>`;
+  const result = await verifyModel(xml);
+  const found = result.issues.filter(i => i.code === 'namespace-not-declared');
+  assert.equal(found.length, 1);
+  assert.match(found[0].message, /camunda: used but not declared/);
+  // declared: nothing said
+  const ok = await verifyModel(xml.replace('id="D"', 'xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="D"'));
+  assert.equal(ok.issues.filter(i => i.code === 'namespace-not-declared').length, 0);
+});
+
 test('loop collections compile, and appServices references are checked against the application', async () => {
   // the test delegate takes the services' own properties (an application's class instance keeps its methods too)
   const { server } = await makeServer({ services: { rules: { A: [] }, async getApprovers(stage) { return []; } } });

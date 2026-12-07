@@ -9,6 +9,36 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **A terminate end event in a sub-process ends that sub-process only** (BPMN 10.5.3): its other paths are cancelled,
+  it completes and the flow after it goes on; the steps beside it go on. It ended the whole case.
+- **The model check: a prefix used and never declared** (`namespace-not-declared`, warning): `camunda:` without
+  `xmlns:camunda` (or any prefix): the parser ignored what carried it, silently (a loop's collection, a form, a policy).
+- **Compensation outside a transaction**: a compensate throw event that names an activity compensates that activity's
+  completed runs; one that names none compensates every completed activity of its scope that has a compensation handler,
+  the latest done first. Only a transaction was compensated: a throw naming another activity did nothing, one naming
+  none threw a TypeError (caught, printed). A compensation boundary event no longer interrupts (its activity is done):
+  the throw was cancelled and the case never reached its end.
+- **Conditional events** (3.9, `elements/behaviours/Conditional.ts`, docs/docs/conditional-events.md): an event that waits
+  until a condition on the case's data becomes true: an intermediate catch event (already true when reached, it passes
+  at once), a boundary event (interrupting: cancels its task; non-interrupting: fires on each change to true, not while
+  it stays true) and an event sub-process start; after an event-based gateway, the first to fire cancels the others.
+  Checked when a step's data is applied and at the end of each operation, before the case is saved: nothing polls;
+  what one fires can make another hold, up to 10 rounds. A condition is evaluated as a flow's; one that throws does not
+  fire. `engine.updateData(query, data)`: a case's data changed without invoking a step, its conditions checked. Model
+  check: `condition-not-defined` (error), `condition-reads-time` (warning). Not yet: a process's own conditional start
+  event (`evaluateConditions`, phase 2).
+- **`modelSummary(source)`** (3.9, `engine/ModelNeeds.ts`): what a catalog shows of a model, from its text: its process's name
+  and documentation, and `owf:category` and `owf:keywords` on its process.
+- **`IAppDelegate.mayViewWorkload`** (3.9, optional): whether a person may see another's or a team's workload (bpmn-web's GET /api/v3/workload).
+- **Crash tests** (`test/crash.test.mjs`, `test/crash/child.mjs`): a server in its own process on a SQLite file, killed between steps, before and after an outbox delivery, and in the middle of a service's work, then started again; a mock external service (an HTTP courier) applies each key once. What each crash leaves, and how it is recovered, is in the messaging docs.
+- **An outbox entry carries the request it was made in** (3.9, `IOutboxEntry.correlation`: id and trace id): delivered under it, by a later pass too, so what its handler sends on has the same `traceparent` / `X-Correlation-Id`; its status row names it (`correlationId`).
+- **A service sends by the case's outbox** (3.9, `context.outbox.add(kind, data, key?)` in a step's context): kept in the case, saved with the step's state, delivered after the save by the host's handler for the kind (`registrations.addOutboxHandler`), at least once; a step that fails (`Node.failed`) sends nothing it added.
+- **`Outbox.statusOf(instanceId)`** (3.9): how an instance's entries went (`wf_outbox_status`), newest first; the Playground's record of a case.
+- **The Playground's `this`** (3.9): the step chosen as a model's script has it: its fields (`assignee`, `candidateGroups`, `candidateUsers`, `dueDate`, `priority`, `itemKey`, `input`, `output`, `vars`…) and `this.data`, the working copy itself (a change to it is a change to `data`); with no step, the case.
+- **The Playground's evaluation** (`engine/Playground.ts`, 3.9): `evaluateInPlayground({ expression, language, kind, data |
+  instance, itemId })`: a JavaScript or FEEL expression, or a JavaScript script, on a copy of data given, a case's or one of
+  its items' (the scope chain); its value, what a script would change (not applied), the services it called (not called),
+  the names it could read; statements asked as an expression run as a script; `data` with a case is a working copy in place of its stored data, `result.data` the data after a change; `result.logs` what `console.log`, `log`, `alert` and `debug` said. JavaScript in the sandbox (QuickJS, a time limit), whatever the server's script handler.
 - **Camunda 8's ad hoc sub-processes** (`elements/Tasks.ts`): one with a job of its own (`zeebe:taskDefinition`, an AI
   agent) runs the job first, its answer the item's output; the elements its answer activates (a Camunda job result's
   `activateElements`, each an id or `{ elementId, variables }`) run, then the job again, until it activates none or says

@@ -62,21 +62,23 @@ class CompensateEventBehaviour extends Behaviour {
         }
         else {  // throw a message
             item.log("Compensate Event");
-            var nodeId = this.TransactionId;
-            // challenge: find the item for a node, assuming there is only one item
-            var transItem;
-            item.token.execution.tokens.forEach(t => {
-                t.path.forEach(i => {
-                    if (i.node.id == this.TransactionId) {
-                        transItem = i;
-                        //console.log(" transItem", transItem);
-                    }
-
-                });
-            });
-            //console.log("--- calling Compensate");
-            await Transaction.Compensate(transItem);
-            //console.log("---- called Compensate");
+            const exec = item.token.execution;
+            const ref = this.TransactionId;
+            const done = (i: Item) => i.status == ITEM_STATUS.end && i !== item && (i.node?.attachments ?? []).some(e => e.subType == NODE_SUBTYPE.compensate);
+            // what it compensates (BPMN 10.5.6): the activity it names (a transaction: its steps, as before; another
+            // activity: its own completed runs); naming none, every completed activity of its own scope that can be,
+            // the latest done first
+            let targets: Item[];
+            const named = ref ? (exec.getItems() as Item[]).filter(i => i.node?.id == ref) : [];
+            const transaction = named.find(i => (i.node as any)?.isTransaction === true);
+            if (transaction) { await Transaction.Compensate(transaction); return NODE_ACTION.continue; }
+            if (ref) targets = named.filter(done);
+            else targets = (exec.getItems() as Item[]).filter(i => done(i) && i.node.process === item.node.process);
+            targets.sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0));
+            item.token.decision({ seq: item.seq, element: item.node.name ? `'${item.node.name}' (${item.node.id})` : item.node.id,
+                action: targets.length ? 'compensates' : 'compensates nothing',
+                why: [ref ? `the activity it names: ${ref}` : 'every completed activity of its scope', targets.length ? `compensated: ${targets.map(i => i.node.name || i.node.id).join(', ')}` : 'none was completed with a compensation handler'] });
+            for (const target of targets) await Transaction.compensateItem(target);
 
             return NODE_ACTION.continue;
         }
