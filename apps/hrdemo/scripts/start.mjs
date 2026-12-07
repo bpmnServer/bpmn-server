@@ -11,7 +11,8 @@ const bin = name => path.join(root, 'node_modules', '.bin', process.platform ===
 // node:sqlite is still marked experimental, so Node warns about it in every process that loads it: the server, and
 // the build (vite.config.js imports the HR API for its dev server). The warning says nothing anyone can act on;
 // every other kind still shows.
-const QUIET = { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --no-warnings=ExperimentalWarning`.trim() };
+// OWF's packages from this checkout's source (bpmn-server, bpmn-web: the bpmn-source export condition), never a build
+const QUIET = { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --no-warnings=ExperimentalWarning --conditions=bpmn-source`.trim() };
 const run = (name, args, env = {}) => spawn(bin(name), args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, ...QUIET, ...env } });
 
 // the pages first, so the server has them from its first answer

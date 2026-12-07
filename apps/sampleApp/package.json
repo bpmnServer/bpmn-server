@@ -6,11 +6,11 @@
   "type": "module",
   "scripts": {
     "build": "node -e \"console.log('nothing to build')\"",
-    "start": "tsx index.ts",
-    "dev": "tsx watch index.ts",
+    "start": "tsx --conditions=bpmn-source index.ts",
+    "dev": "tsx watch --conditions=bpmn-source index.ts",
     "test": "tsx test/features.ts",
-    "setup": "bpmn-server setup && tsx index.ts --setup",
-    "cli": "tsx index.ts --cli",
+    "setup": "bpmn-server setup && tsx --conditions=bpmn-source index.ts --setup",
+    "cli": "tsx --conditions=bpmn-source index.ts --cli",
     "mcp": "bpmn-mcp",
     "verify": "bpmn-server verify processes"
   },

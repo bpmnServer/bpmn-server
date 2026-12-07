@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node -e \"console.log('nothing to build')\"",
-    "start": "node --import tsx index.ts",
+    "start": "node --conditions=bpmn-source --import tsx index.ts",
     "dev": "node --watch --conditions=bpmn-source --import tsx index.ts",
     "test": "npm run test:unit && npm run test:client && npm run test:engine && npm run test:web && npm run test:custom && npm run test:examples && npm run test:issues && npm run test:scenarios && npm run test:features",
     "prestart": "npm run build:modeler -w bpmn-web",
