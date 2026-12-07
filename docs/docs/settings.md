@@ -48,6 +48,11 @@ by `npm run features`: edit the schema, not these tables.
 | `SSL_CERT_PATH` | With `HTTPS=true`: the certificate file |
 | `SSL_KEY_PATH` | With `HTTPS=true`: the certificate's private key file |
 | `UI_SHELL` | The application's place in the new shell (/ui/): a JSON file of its brand, home, sections of pages and whether today's pages are offered (`classic`). Unset, `ui-shell.json` in the application's folder; none there, the shell is OWF's alone |
+| `GUEST_ACCESS` | A visitor not signed in: `true` (a catalog site): the model catalog only; `designer` (a try site): a designer, who makes, changes and runs models (administration and settings still ask to sign in). Unset: everyone signs in |
+| `TRY_URL` | A catalog site's try site (https://…): a model's Try opens it there, which takes the model from this catalog. Unset: no Try |
+| `CATALOG_SITE_URL` | A try site's catalog (https://…): the catalog it takes models from; its model editor then has Install and Add to catalog. Unset: neither |
+| `CATALOG_REPO_URL` | The catalog's repository on GitHub (https://github.com/<owner>/<repo>): Contribute opens a pull request there by GitHub's upload page. Unset: Contribute says how without a link |
+| `PAGES_DIR` | The application's pages (/ui/page, docs/design/pages.md): a folder of <name>.page.json files, each changing the product's page of that name (merged by panel) or a page of the application's own. Unset, `pages` in the application's folder; none there, the product's pages as they are |
 
 ### The database *(host and engine)*
 
