@@ -4,6 +4,8 @@
 // sample (fixtures/tasklist.json) and keeps what is done in memory, as the prototype. Saved views go to localStorage.
 
 import { Collaboration } from './collaboration.js';
+// the one dynamic form (pages-decisions T24): its fields drawn as the server's form draws them, its lists and lookups
+import { formHtml, wireForm, formValues, checkForm } from '../form.js';
 
 // a person's own views (the built-in ones are the queues); v2: views and filters are one
 const STORE = 'owf-tasklist-prototype-views-v6';
@@ -748,13 +750,8 @@ function renderTask() {
   const vals = t.status === 'end' ? (t.data || {}) : (S.vals[t.id] || {});
   const errors = S.errors[t.id] || {};
   const off = !mine ? 'disabled' : '';
-  const fields = t.form.fields.map(f => {
-    const id = `f-${t.id}-${f.id}`, required = (f.validation || []).some(v => v.name === 'required'), err = errors[f.id];
-    const input = f.type === 'enum'
-      ? `<select id="${id}" data-act="field" data-id="${f.id}" ${off} class="${err ? 'bad' : ''}"><option value="">Choose…</option>${(f.values || []).map(o => `<option value="${esc(o.id)}" ${vals[f.id] === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>`
-      : `<textarea id="${id}" rows="3" data-act="field" data-id="${f.id}" ${off} class="${err ? 'bad' : ''}">${esc(vals[f.id] || '')}</textarea>`;
-    return `<div class="form-field"><label for="${id}">${esc(f.label)}${required ? ' <span class="req">*</span>' : ''}</label>${input}${err ? `<span class="error">${esc(err)}</span>` : ''}</div>`;
-  }).join('');
+  // the one dynamic form (../form.js): read only when it is not this person's to fill in, or done
+  const fields = t.form.fields.length ? formHtml({ task: t.id, fields: t.form.fields, values: vals, locked: !mine }) : '';
   const primaryView = renderPrimaryView(t);
   const tRef = taskRef(t), cRef = caseRef(t);
   const shares = S.collab.relations(tRef, 'share'), followers = S.collab.relations(tRef, 'follow');
@@ -803,7 +800,7 @@ function renderTask() {
   return `${head}
     <div class="instructions"><div class="label">What to do</div>${esc(t.instructions)}</div>
     ${primaryView}
-    <form class="task-form" onsubmit="return false">
+    <form class="task-form" data-act="field" novalidate onsubmit="return false">
       ${t.status === 'wait' && !mine && !shared && t.form.fields.length ? '<p class="muted small">Assign the task to yourself to fill in its form.</p>' : ''}
       ${fields || '<p class="muted">This task has no form.</p>'}
       ${t.status === 'end' ? `<p class="done">Completed by ${esc(nameOf(t.completedBy))} · ${ago(t.endedAt)}. Read-only.</p>` : ''}
@@ -1419,6 +1416,7 @@ function render() {
   paintDiagram();
   placeCaseTimeline();
   renderGuide();
+  wireForm(app.querySelector('.task-form'));
 }
 
 // ---------- dragging a panel ----------
@@ -1550,11 +1548,11 @@ const actions = {
   },
   unassign: () => { const t = task(); t.assignee = null; caseOf(t).trail.push({ at: stamp(), by: S.data.user.name, text: 'Unassigned' }); say('info', 'Unassigned: it is back in Unassigned.'); },
   complete: () => {
-    const t = task(), vals = S.vals[t.id] || {}, errors = {};
-    for (const f of t.form.fields)
-      if ((f.validation || []).some(v => v.name === 'required') && !String(vals[f.id] || '').trim()) errors[f.id] = `${f.label} is required.`;
-    S.errors[t.id] = errors;
-    if (Object.keys(errors).length) { say('warn', 'Not completed: fill in the fields marked in the task.'); return; }
+    const t = task(), form = app.querySelector('.task-form');
+    // each field's rules (the form's own check), each broken one said beside it
+    if (form && !checkForm(form)) { say('warn', 'Not completed: fill in the fields marked in the task.'); return false; }
+    const vals = form ? formValues(form) : (S.vals[t.id] || {});
+    S.vals[t.id] = vals; S.errors[t.id] = {};
     const before = list().map(x => x.id);
     Object.assign(t, { status: 'end', endedAt: stamp(), completedBy: me(), data: { ...vals } });
     if (FIXTURE) advance(t, vals);
@@ -1892,7 +1890,8 @@ const changes = {
   },
   'col-add': el => { if (el.value) S.cur.columns.push(el.value); },
   'view-panel': el => { (el.checked ? actions.show : actions.hide)(el); },
-  field: el => { const t = task(); (S.vals[t.id] ||= {})[el.dataset.id] = el.value; if (S.errors[t.id]) delete S.errors[t.id][el.dataset.id]; },
+  // the form (data-act on it): its values kept as they are typed or chosen
+  field: el => { const t = task(); if (el.tagName === 'FORM') S.vals[t.id] = formValues(el); else (S.vals[t.id] ||= {})[el.dataset.id] = el.value; if (S.errors[t.id]) delete S.errors[t.id][el.dataset.id]; return false; },
   'auto-next': el => { S.autoNext = el.checked; return false; },
   attach: el => {
     const file = el.files?.[0];

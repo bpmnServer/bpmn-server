@@ -1,0 +1,26 @@
+/* The one dynamic form (ui/form.js): its fields, a broken one, read-only ones; in place, or as a pop-up over the page. */
+.owf-form .form-field, .task-form .form-field { display: flex; flex-direction: column; gap: 5px; max-width: 480px; margin-bottom: 10px; }
+.task-form .form-field label { font-size: 13px; }
+.task-form .form-field input:not([type=hidden]), .task-form .form-field select {
+  border: 1px solid #cbd6e0; border-radius: 6px; padding: 8px 10px; min-height: 40px; background: #fff; font: inherit; }
+.task-form .form-field input[readonly], .task-form .form-field select:disabled { background: #f7fafc; color: #3b5268; }
+.task-form .form-field.bad input:not([type=hidden]), .task-form .form-field.bad select { border-color: #a32929; }
+.task-form .form-field .error { color: #a32929; font-size: 12px; min-height: 0; }
+.task-form .form-field .error:empty { display: none; }
+.task-form .req { color: #a32929; }
+.choices-failed { border-color: #b45309 !important; }
+
+/* as a pop-up over the page */
+.owf-form-popup { position: fixed; inset: 0; z-index: 200; background: rgba(15, 23, 42, .35); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
+.owf-form-dialog { width: min(560px, 94vw); max-height: 84vh; overflow: auto; background: #fff; border-radius: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3);
+  font: 14px/1.4 system-ui, sans-serif; color: #1f2933; }
+.owf-form-dialog > header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #e3e7eb; }
+.owf-form-dialog > header b { flex: 1; font-size: 15px; }
+.owf-form-dialog .owf-form-x { border: 0; background: none; font-size: 16px; cursor: pointer; color: #64748b; }
+.owf-form-dialog .instructions { margin: 12px 16px 0; padding: 8px 10px; background: #f8fafc; border-left: 3px solid #2563eb; border-radius: 4px; }
+.owf-form-dialog .instructions .label { font-size: 11px; text-transform: uppercase; color: #64748b; }
+.owf-form-dialog form { padding: 12px 16px; }
+.owf-form-dialog > footer { display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 10px 16px; border-top: 1px solid #e3e7eb; }
+.owf-form-dialog > footer .owf-form-msg { flex: 1; }
+.owf-form-dialog > footer button { font: inherit; padding: 6px 14px; border: 1px solid #cbd6e0; border-radius: 6px; background: #fff; cursor: pointer; }
+.owf-form-dialog > footer button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }

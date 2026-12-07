@@ -115,10 +115,12 @@
         input.addEventListener('change', pick);
     }
 
-    function start() {
-        document.querySelectorAll('select[data-choices-url]').forEach(list);
-        document.querySelectorAll('input[data-choices-url]').forEach(lookup);
+    // each list and lookup in `root` (the page, or a form drawn later: ui/form.js), each once
+    function start(root) {
+        (root || document).querySelectorAll('select[data-choices-url]:not([data-choices-wired])').forEach(function (e) { e.setAttribute('data-choices-wired', ''); list(e); });
+        (root || document).querySelectorAll('input[data-choices-url]:not([data-choices-wired])').forEach(function (e) { e.setAttribute('data-choices-wired', ''); lookup(e); });
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    window.owfFormLookup = { start: start };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { start(); });
     else start();
 })();

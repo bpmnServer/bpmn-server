@@ -562,6 +562,9 @@ export class Ui extends Common {
                 text: `${i.name || i.elementId} ${i.status === 'end' ? 'done' : i.status === 'wait' ? 'waiting' : i.status}`,
                 state: i.status === 'end' ? 'done' : i.status === 'wait' ? 'wait' : undefined })),
         });
+        // who a task is offered to, always a list: a model's camunda:candidateGroups="staff" (or "HR, Manager") is text;
+        // the Tasklist reads lists (a text broke it: "groups.some is not a function")
+        const asList = (v: any): string[] => Array.isArray(v) ? v : v == null || v === '' ? [] : String(v).split(',').map(x => x.trim()).filter(Boolean);
         router.get('/tasks/data/tasklist.json', handler(async (req: any, res) => {
             const api: any = await pageApi(req, server);
             const waiting: any[] = await api.waiting(200);
@@ -581,7 +584,7 @@ export class Ui extends Common {
                 processes[t.processName] ??= { doc: { about: '', elements: {} } };
                 tasks.push({ id: t.id, instanceId: t.instanceId, processName: t.processName, elementId: t.elementId, name: t.name || t.elementId, status: 'wait',
                     ownLabel: t.name || t.elementId, caseLabel: `${t.processName} · ${String(t.instanceId).slice(0, 8)}`,
-                    assignee: t.assignee ?? null, candidateGroups: t.candidateGroups ?? [], candidateUsers: t.candidateUsers ?? [],
+                    assignee: t.assignee ?? null, candidateGroups: asList(t.candidateGroups), candidateUsers: asList(t.candidateUsers),
                     startedAt: t.startedAt, dueDate: t.dueDate ?? null, priority: t.priority ?? 'Normal',
                     instructions: page?.instructions ?? '', form: { fields: (page?.fields ?? []).map(asField) }, ...(scopeKey ? { scopeKey } : {}) });
             }
@@ -590,7 +593,7 @@ export class Ui extends Common {
                 cases[t.instanceId] ??= { status: 'end', startedAt: t.startedAt, data: [], trail: [] };
                 tasks.push({ id: t.id, instanceId: t.instanceId, processName: t.processName, elementId: t.elementId, name: t.name || t.elementId, status: 'end',
                     ownLabel: t.name || t.elementId, caseLabel: `${t.processName} · ${String(t.instanceId).slice(0, 8)}`, assignee: t.assignee ?? t.completedBy ?? null,
-                    candidateGroups: t.candidateGroups ?? [], startedAt: t.startedAt, endedAt: t.endedAt, completedBy: t.completedBy ?? req.user.userName,
+                    candidateGroups: asList(t.candidateGroups), startedAt: t.startedAt, endedAt: t.endedAt, completedBy: t.completedBy ?? req.user.userName,
                     priority: t.priority ?? 'Normal', form: { fields: [] } });
             }
             const own = ownUsers(this.webApp.userManager);

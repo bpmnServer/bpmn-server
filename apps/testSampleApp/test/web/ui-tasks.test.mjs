@@ -44,6 +44,9 @@ test('start, then its first task: its form; claimed and completed on the server'
   let task = (await data()).tasks.find(t => t.instanceId === instanceId && t.status === 'wait');
   assert.ok(task, 'its first task is the person\'s to do');
   assert.ok(Array.isArray(task.form.fields), 'with its form');
+  // offered to the model's camunda:candidateGroups="staff": a list, as the Tasklist reads it (a text broke its page)
+  assert.deepEqual(task.candidateGroups, ['staff']);
+  assert.ok(Array.isArray(task.candidateUsers));
   assert.ok((await data()).cases[instanceId], 'and its case');
 
   const claimed = await post(`tasks/${task.id}/assign`, { assignee: 'staff' });

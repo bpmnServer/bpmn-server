@@ -14,6 +14,11 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **One dynamic form for a task** (`ui/form.js`, `ui/form.css`): its fields as API v3 gives them, drawn as the server's
+  own form draws them (a list or a lookup filled by `formLookup.js`, an enum, a date, text; the fields' rules as the
+  inputs' attributes; read only when not the person's), checked before it is sent, completed as the person; in place
+  (the Task List's Task tab, where it replaces the simpler form) or as a pop-up over any page (`openFormPopup`).
+  `formLookup.js` wires a form drawn after the page loaded (`window.owfFormLookup.start(root)`).
 - **The page designer** (administrators): a page's layout of blocks, each holding a panel by its canonical name
   (`ui/page/panels.json`), saved for everyone as the application's `pages/<name>.page.json`: `PUT /ui/page/<name>.json`
   (only known panels, each once, inside the grid, no two blocks over each other: 400 otherwise), `DELETE` takes the page
@@ -85,6 +90,9 @@ and here
   the policies' marks in time order under its day, who had it and how long it waited and was worked on, a click saying
   its step, following the page's filter; the browser keeps the choice.
 ### Fixed
+- The Task List could not read its tasks at all when one was offered to a group the model names
+  (`camunda:candidateGroups="staff"`): the group came as text, the page wanted a list ("groups.some is not a function").
+  Its data sends candidate groups and users as lists.
 - **A model laid out with sub-processes draws them open, their steps inside** (3.9, `layoutModel`: a model saved
   without a diagram, through API v3 or the editor): a sub-process, a transaction or an ad-hoc sub-process. Their steps
   were drawn over the process's own, at the same places.
