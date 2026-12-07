@@ -23,7 +23,7 @@ async function start() {
         document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href="catalog.css"]'));
     data = await (await fetch('data/catalog.json')).json();
     // the pages laid out as blocks (pages/<name>.page.json, an application's over it): read once
-    for (const name of ['cases', 'case-viewer', 'catalog']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+    for (const name of ['cases', 'case-viewer', 'catalog', 'editor']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
     // what was edited and saved in this browser (edit.html), over the catalog's (both pages show it)
     for (const p of data.processes) if (savedEdits()[p.name]) Object.assign(p, savedEdits()[p.name], { edited: true });
     for (const i of Object.values(data.industries)) i.title = i.title.replace(/ (Model )?Pattern$/, '').replace(/ Concepts$/, '');
@@ -60,6 +60,17 @@ const CATALOG_PANELS = {
     report: ({ p }) => p && { html: report(p), tab: 'Report' },
     history: ({ p }) => p && { html: history(p), tab: `History <span class="n">${p.history.length}</span>` },
 };
+/** The Editor page's panels, by their names (panels.json), each its markup as it was on the page. */
+const EDITOR_PANELS = {
+    pageHeader: ({ f, p }) => ({ html: `<header class="top fixedtop"><h1>${skinTitle()}</h1><span class="editbadge">Editing</span><a class="small" href="${skinHref('catalog')}">Open in the catalog ↗</a>${skinSwitch()}${viewMenu()}</header>${p ? editToolsHtml(p, f) : ''}` }),
+    modelFilters: c => CATALOG_PANELS.modelFilters(c),
+    modelList: c => CATALOG_PANELS.modelList(c),
+    modelSummary: ({ p }) => p && { html: editSummaryHtml(p) },
+    modeler: ({ p }) => p && { html: modelerHtml() },
+    scenarios: ({ p, f }) => p && { html: scenEditor(p, f), tab: `Scenarios <span class="n">${(p.feature.match(/^\s*Scenario/gm) ?? []).length}</span>` },
+    report: ({ p }) => p && { html: report(p), tab: 'Report' },
+    history: ({ p }) => p && { html: history(p), tab: `History <span class="n">${p.history.length}</span>` },
+};
 /** A tab's panel and the address's tab (the Catalog's own names: runs, report, history). */
 const TAB_OF = { scenarios: 'runs', report: 'report', history: 'history' };
 function draw() {
@@ -68,26 +79,13 @@ function draw() {
     if (SW.single) return drawInstance(f);
     const list = shown(f);
     const p = data.processes.find(x => x.name === f.p) ?? list[0];
-    if (!EDIT) {
-        const page = PAGES.catalog;
-        if (!page?.blocks) { app.innerHTML = '<p class="note">The Catalog page has no layout (pages/catalog.page.json: blocks).</p>'; return; }
+    {
+        const page = EDIT ? PAGES.editor : PAGES.catalog, panels = EDIT ? EDITOR_PANELS : CATALOG_PANELS;
+        if (!page?.blocks) { app.innerHTML = `<p class="note">This page has no layout (pages/${EDIT ? 'editor' : 'catalog'}.page.json: blocks).</p>`; return; }
         const at = Object.keys(TAB_OF).find(k => TAB_OF[k] === (f.tab ?? 'runs')) ?? 'scenarios';
-        drawBlocks(app, page, name => CATALOG_PANELS[name]?.({ f, list, p }) || null,
+        drawBlocks(app, page, name => panels[name]?.({ f, list, p }) || null,
             { tab: names => names.includes(at) ? at : names[0], onTab: name => go({ tab: TAB_OF[name] ?? name }) });
-    } else
-    app.innerHTML = `
-    ${EDIT ? `<header class="top fixedtop"><h1>${skinTitle()}</h1><span class="editbadge">Editing</span><a class="small" href="${skinHref('catalog')}">Open in the catalog ↗</a>${skinSwitch()}${viewMenu()}</header>`
-      : `<header class="top "><h1>${skinTitle()}</h1>${skinSwitch()}</header>`}
-    <section class="filters  ${off('filters')}">
-      <div class="searchline"><input type="search" id="q" placeholder="Search: name, purpose, tag, business object…" value="${esc(f.q ?? '')}"></div>
-      <div class="row"><span class="lbl">Topic</span>${chips('topic', counts(data.processes, x => x.category || 'Other'), f.topic)}
-        <label class="feat"><span class="lbl">BPMN feature</span><select id="feature"><option value="">Any feature</option>${counts(data.processes, x => x.features).sort((a, b) => a[0].localeCompare(b[0])).map(([v, n]) => `<option value="${esc(v)}" ${f.feature === v ? 'selected' : ''}>${esc(v)} (${n})</option>`).join('')}</select></label></div>
-    </section>
-    <div class="split  ${EDIT && vw().list === 'dropdown' ? 'nolist' : ''}" style="--listw:${listWidth()}px">
-      <nav class="list"><div class="listhead"><b>Processes</b> <span class="muted small">${list.length}</span></div>
-        <div id="list">${listHtml(list, p)}</div><span class="handle" aria-hidden="true">Processes ›</span></nav><span class="resizer" title="Drag to resize the list"></span>
-      <main class="view">${p ? view(p, f) : '<p class="muted pad">Choose a process.</p>'}</main>
-    </div>`;
+    }
     const q = document.getElementById('q');
     // typing narrows the list only (a moment after the last key): the search keeps its focus, the process stays open
     let wait = null;
@@ -827,6 +825,33 @@ const skinSwitch = () => '';
 function savedEdits() { try { return JSON.parse(localStorage.getItem('catalog.edits') || '{}'); } catch { return {}; } }
 let modeler = null;
 
+/** The editor's toolbar: the process, Save, Discard (E5). */
+function editToolsHtml(p, f) {
+    const v = vw();
+    return `<div class="edittools">
+      ${v.list === 'dropdown' ? `<select id="pick" title="The process to edit">${shown(f).map(x => `<option value="${esc(x.name)}" ${x === p ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>` : `<b>${esc(p.title)}</b>`}
+      <button id="save" class="primary">Save</button><button id="discard">Discard changes</button><span id="savemsg" class="muted small">${p.edited ? 'Has changes saved in this browser' : ''}</span>
+    </div>`;
+}
+/** A model's summary as fields (the Editor's modelSummary panel). */
+function editSummaryHtml(p) {
+    const topics = [...new Set(data.processes.map(x => x.category).filter(Boolean))].sort();
+    const concepts = Object.entries(data.concepts).sort((a, b) => a[1].title.localeCompare(b[1].title));
+    return `<div class="summary edit panel  ${off('summary')}"><div class="sumline"><b>${esc(p.title)}</b> <span class="muted small">· ${esc(p.category || 'no topic')} · ${p.objects.length} business object${p.objects.length === 1 ? '' : 's'}</span></div><div class="sumbody">
+      <label class="fld"><span>Title</span><input id="e-title" value="${esc(p.title)}"></label>
+      <label class="fld"><span>Purpose</span><textarea id="e-purpose" rows="3">${esc(p.purpose || p.description)}</textarea></label>
+      <div class="fld-row"><label class="fld"><span>Topic</span><input id="e-topic" list="topics" value="${esc(p.category)}"></label>
+        <datalist id="topics">${topics.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+        <label class="fld"><span>Tags</span><input id="e-tags" value="${esc(p.tags.join(', '))}" placeholder="comma separated"></label></div>
+      <div class="row"><span class="lbl">Business objects</span><span id="e-objs">${objChips(p.objects)}</span>
+        <select id="e-addobj"><option value="">+ add a business object…</option>${concepts.map(([k, c]) => `<option value="${esc(k)}">${esc(c.title)} (${esc(nice(c.subject))})</option>`).join('')}</select></div>
+    </div></div>`;
+}
+/** The model editor with its properties (the Editor's modeler panel; modelProperties inside it). */
+function modelerHtml() {
+    const v = vw();
+    return `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} "><div id="canvas"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`;
+}
 function editView(p, f) {
     const tab = f.tab ?? 'runs';
     const topics = [...new Set(data.processes.map(x => x.category).filter(Boolean))].sort();
@@ -861,7 +886,6 @@ function viewMenu() {
     return `
       <details class="viewmenu" ${vmOpen ? 'open' : ''}><summary>View ▾</summary><div class="vm">
         <div class="pview"></div>
-        <b>Process list</b>${radio('list', 'side', 'Side panel')}${radio('list', 'dropdown', 'Drop-down')}
         <b>Properties</b>${radio('propsAt', 'beside', 'Beside the editor')}${radio('propsAt', 'below', 'Below the editor')}
         <button id="vm-reset" class="scen-add">Reset layout</button>
       </div></details>

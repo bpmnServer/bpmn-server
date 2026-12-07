@@ -17,6 +17,7 @@ New decisions are added here as they are made.
 | B3 | A layout designer (next): administrators only; places any panel in any page's blocks; saves the page as the application's `pages/<name>.page.json` | 2026-12-07 |
 | B6 | **A block may hold several panels, as tabs**: `{ "panels": ["scenarios", "report", "history"], ... }`; the page says which is open (the Catalog: its `tab` on the address, as before) | 2026-12-07 |
 | B7 | The Catalog page as blocks (pages/catalog.page.json): pageHeader, modelFilters, modelList down the side, modelSummary, modelDiagram, and Scenarios, Report, History as tabs | 2026-12-07 |
+| B8 | The Editor as blocks (pages/editor.page.json): pageHeader (with its toolbar: the process, Save, Discard), modelFilters, modelList down the side, modelSummary (its fields), modeler (with modelProperties inside it), and Scenarios (the Test panel, the Playground), Report, History as tabs. All four pages are blocks now | 2026-12-07 |
 | B5 | Instance Details as blocks (pages/case-viewer.page.json): instanceHead, diagram, instanceInfo and instanceData side by side, diagramActions, runFilter, timeline, items. A block holding a header (its type, Header) has no title bar | 2026-12-07 |
 | B4 | The Cases page first: its 11 panels as blocks (pageHeader, caseFilters, caseList, instanceHead, instanceInfo, instanceData, diagram, diagramActions, runFilter, timeline, items). The list's width is its block's width now (K3's dragged width: by the designer) | 2026-12-07 |
 
@@ -100,10 +101,10 @@ the Cases' Filters, Cases, Instance Details, Process diagram; a run's Informatio
 | E1 | Editing is the Editor skin of the same page (first tried at its own address, `edit.html`, which now forwards) | c61d05c, 78f5f9b |
 | E2 | The summary as fields (title, purpose, topic, tags, business objects); the model editor in place of the picture; an element's name and description edited on a click; Save (kept, and the view page shows it), Discard | c61d05c |
 | E3 | The properties panel beside the model editor: bpmn-io's, Camunda's properties, OWF's `owf:` schema (built once into `vendor/modeler-panel.js` from bpmnServer4's own packages) | 94830c4 |
-| E4 | *Its Panels switches replaced by P6's list (2026-12-07).* A View menu, as the tasklist's: the panels shown (filters, summary, properties, the tabs), the process list as a side panel or a drop-down, the properties beside or below the editor; Reset layout; remembered. The header is not an option | 61b1716, d9aaba1, d241d42 |
+| E4 | *Its Panels switches replaced by P6's list; the process list's place (side panel or drop-down) is the layout's now (B8) (2026-12-07).* A View menu, as the tasklist's: the panels shown (filters, summary, properties, the tabs), the process list as a side panel or a drop-down, the properties beside or below the editor; Reset layout; remembered. The header is not an option | 61b1716, d9aaba1, d241d42 |
 | E5 | A toolbar with the process, Save and Discard | 61b1716 |
 | E6 | The top line (title, Editing, the view page, View) always shown, kept at the top | d241d42 |
-| E7 | Panels moved by their ⠿ grip (summary, editor, the tabs; one dragged onto another goes there); remembered | d9aaba1 |
+| E7 | *Superseded by the blocks (B1, B8): a panel's place is the page's layout, the designer's to change (2026-12-07).* Panels moved by their ⠿ grip (summary, editor, the tabs; one dragged onto another goes there); remembered | d9aaba1 |
 | E8 | A workbench's look (`workbench` switch) | e6aa03d |
 | E9 | A scenario's Run as the Catalog shows it (Simulate with details and close-up on the editor's canvas, the filter, timeline, information and data, items) beside its Gherkin; the run panel shared by both skins | 3912505 |
 | E10 | Scenarios are the model editor's **Test** panel: Run all, + New, Text (the whole file); coverage (nodes and flows tested, reached but not passed, not run; Show on diagram; Not reached, with Fill; Explore); a scenario's summary, Run and Debug, and its views: Run, Checks, Inspect (data, items, log), Gherkin. (Replaced the first list with its Gherkin beside it, 56794af) | 9f93b08 |
