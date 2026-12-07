@@ -1,6 +1,6 @@
 # The policy language
 
-**Status:** agreed 2026-12-01; built on the `policies` branch (`packages/bpmn-web/src/addons/policies/rules/notation.ts`, `vocabulary.ts`); who does what at run time: [policy-architecture.md](policy-architecture.md). It replaces the plain-English sentences of the first Policies
+**Status:** agreed 2026-12-01; built on the `policies` branch (`packages/bpmn-web/src/addons/policies/rules/notation.ts`, `vocabulary.ts`); who does what at run time: [policy-architecture.md](policy-architecture.md). Proposed next (2026-12-06, parked): types, term roles and operations: [policy-vocabulary.md](policy-vocabulary.md). It replaces the plain-English sentences of the first Policies
 ([docs/docs/add-ons/policies.md](../docs/add-ons/policies.md)) with a notation where every element is marked by what it
 is and who owns it. The worked examples: the artifact *Policy Notation Examples*. This page is the reference the parser,
 the vocabulary, the Design page's viewer and the editor's help are built from.
@@ -283,3 +283,5 @@ The routes: `GET /model/rules-policy-vocabulary?policy=` (the vocabulary and its
 - Action first (`<remind> ${task.assignee} at 1 working day before <due date>`) is not in the language; event first is.
 - The `vocabulary` section's exact format, and whether properties may be used without being declared (no: §7).
 - A migration of the first Policies' sentences (testSampleApp's four) to this notation.
+- Typed terms and operations (basic types with money and times; input, concept, who, action, preference; operations
+  apart from operands): proposed in [policy-vocabulary.md](policy-vocabulary.md).
