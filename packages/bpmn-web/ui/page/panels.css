@@ -97,11 +97,13 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 .blk > .pctl .ptitle { display: block; flex: 1; font-weight: 600; }
 .blk > .pctl .pmore > summary { height: 18px; line-height: 14px; font-size: 13px; }
 .blk.p-hidden > .pctl .ptitle { display: none; }
-/* the page header keeps its line: its … at the end of it, no title bar */
-.blk.blk-header > .pctl { position: absolute; right: 6px; top: 10px; border: 0; margin: 0; padding: 0; opacity: .3; }
-.blk.blk-header:hover > .pctl { opacity: 1; }
-.blk.blk-header > .pctl .ptitle { display: none; }
-.blk.blk-header .pviewmenu { margin-right: 34px; }
+/* a click on a block's title bar folds its panel away (the bar stays); again, shows it */
+.blk > .pctl { cursor: pointer; user-select: none; }
+.blk > .pctl:hover { background: #f8fafc; }
+.blk > .pctl .ptitle::before { content: '▾ '; color: #94a3b8; }
+.blk.p-folded > .pctl .ptitle::before { content: '▸ '; }
+.blk.p-folded > :not(.pctl):not(.blk-resize) { display: none !important; }
+.blk.p-folded { max-height: none !important; }
 /* a list beside other blocks: its own height, scrolled, kept in view */
 .blk[data-panel="caseList"], .blk[data-panel="modelList"] { max-height: calc(100vh - 150px); overflow: auto; position: sticky; top: 8px; }
 /* a block's right edge: drag it to make the block wider or narrower (its neighbour the other way) */

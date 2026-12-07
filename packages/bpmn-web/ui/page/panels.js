@@ -67,6 +67,7 @@ function decorate() {
             el.classList.toggle('p-hidden', st[id] === 'hidden');
             el.classList.toggle('p-closed', st[id] === 'closed');
             el.classList.toggle('p-max', st[id] === 'max');
+            el.classList.toggle('p-folded', st[id] === 'folded');
             if (!el.querySelector(':scope > .pctl, :scope > summary > .pctl')) {
                 const where = el.tagName === 'DETAILS' ? el.querySelector('summary') : el;
                 where.insertAdjacentHTML(el.tagName === 'DETAILS' ? 'beforeend' : 'afterbegin', controls(id, title, split, el));
@@ -89,7 +90,7 @@ function controls(id, title, split, el) {
     const wayLabel = split === 'editor' ? (stacked ? 'Stacked' : 'Side by side') : split === 'props' ? (stacked ? 'Beside the editor' : 'Below the editor') : (stacked ? 'Side by side' : 'Stacked');
     const cols = COLUMN_SWITCHES.flatMap(attr => [...el.querySelectorAll(`input[data-${attr}]`)].map(i => ({ attr, key: i.dataset[attr], on: i.checked, fixed: i.disabled,
         label: i.closest('label')?.textContent.trim() ?? i.dataset[attr] })));
-    return `<span class="pctl" data-for="${id}"><span class="ptitle">${title}</span>
+    return `<span class="pctl" data-for="${id}"><span class="ptitle" title="Click to ${st === 'folded' ? 'show' : 'hide'} ${title}">${title}</span>
       <span class="pstrip" title="Click to show ${title}; a click elsewhere folds it again">${title} ›</span>
       <details class="pmore"><summary title="${title}: its options">…</summary><div class="pm">
         <button data-pact="hide">${st === 'hidden' ? 'Keep open' : 'Auto-hide'}</button>
@@ -108,7 +109,7 @@ function menuBody() {
     const st = states(), here = [...found.entries()].filter(([id]) => !isBlock(id));
     const hidden = here.filter(([id]) => st[id] === 'hidden');
     return `<b>Panels</b>
-      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title} <code class="pname">${id}</code>${st[id] === 'hidden' ? ' <span class="muted small">(auto-hide)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
+      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title} <code class="pname">${id}</code>${st[id] === 'hidden' ? ' <span class="muted small">(auto-hide)</span>' : st[id] === 'folded' ? ' <span class="muted small">(hidden)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
       ${hidden.length ? '<button class="scen-add" data-pall="show">Keep them all open</button>' : ''}
       <button class="scen-add" data-pall="reset">Reset all panels</button>`;
 }
@@ -154,6 +155,9 @@ function refresh() {
 document.addEventListener('click', e => {
     const b = e.target.closest('[data-pact]');
     if (b) { e.preventDefault(); e.stopPropagation(); openMenu = null; return act(b.closest('.pctl').dataset.for, b.dataset.pact); }
+    const bar = e.target.closest('.blk > .pctl');
+    if (bar && !e.target.closest('.pmore')) { e.preventDefault(); e.stopPropagation(); const id = bar.dataset.for;
+        setState(id, states()[id] === 'folded' ? null : 'folded'); return refresh(); }
     const own = e.target.closest('[data-pown]');
     if (own) { e.preventDefault(); e.stopPropagation(); const id = own.closest('.pctl').dataset.for; openMenu = id;
         found.get(id)?.el.querySelector(own.dataset.pown)?.click(); return; }
