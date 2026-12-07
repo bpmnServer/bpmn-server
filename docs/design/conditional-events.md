@@ -1,8 +1,11 @@
 # Conditional events
 
-Status: **agreed** (2026-12-06), on the roadmap for the next release (3.9); open questions settled as proposed. Not built. Today OWF loads a conditional event as a plain node that never fires, and
-the model editor's Problems warns: *Conditional event is not supported by bpmn-server; the event never triggers*
-(`modeler/src/problems/unsupported.js`). `docs/docs/features.md` lists it as not supported.
+Status: **phase 1 built** (2026-12-07): `elements/behaviours/Conditional.ts`, `Execution.checkConditions`,
+`engine.updateData`, the model check; user docs: [docs/docs/conditional-events.md](../docs/conditional-events.md).
+One change from this design: conditions are also checked when a step's data is applied (`Token.signal`), not only at
+the operation's end, so a case that ends in the same operation does not cancel an event its own data fired. Not yet:
+`updateData` in API v3, the Report showing a condition, `camunda:variableName` narrowing the check, the catalog sample,
+and phase 2. Agreed 2026-12-06; open questions settled as proposed.
 
 ## What a conditional event is
 

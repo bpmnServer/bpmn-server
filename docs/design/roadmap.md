@@ -4,6 +4,12 @@ Work agreed and deferred: what it is, why it waits, where it starts. A design no
 
 ## Conditional events (next release: 3.9)
 
+**Phase 1 built 2026-12-07** (bpmn-server; user docs: [conditional-events.md](../docs/conditional-events.md)): the
+intermediate, boundary (both kinds) and event sub-process start events, checked when a step's data is applied and at
+the end of each operation; `engine.updateData`; the model check (`condition-not-defined`, `condition-reads-time`); the
+editor's warning dropped; tests. Still to do of phase 1: `updateData` in API v3 (the service key and administrators),
+the Report showing a condition, `camunda:variableName` narrowing the check, the catalog's *Order on Hold* sample.
+
 **Agreed 2026-12-06** ([conditional-events.md](conditional-events.md)). An event that fires when a condition on the
 case's data becomes true: an intermediate wait, a boundary (interrupting or not), an event sub-process start. Checked
 inside each operation that changes the case, before it is saved: no polling, safe with several servers. Today such an
@@ -12,6 +18,13 @@ event loads and never fires (the editor warns). Phase 1, about 3 to 4 days: thos
 docs, the tests the design lists, and the catalog's *Order on Hold* sample. A condition without a language follows a
 flow condition's rule. Phase 2, about 1 day: a process's conditional start (`engine.evaluateConditions`, API v3
 `POST /conditions/evaluate`).
+
+## Pages as JSON (3.9)
+
+**Built 2026-12-07** ([pages.md](pages.md); user docs: [pages.md](../docs/pages.md)): the agreed prototype's pages as one
+codebase on the server's data (catalog, editor, cases, a case), each a JSON file; an application changes or adds pages
+by file; HRDemo uses them. Next: the editor's Save to the server; Run, Fill, Explore and the Playground running for
+real; a handoff opening a page; the shell's own places opening these pages.
 
 ## Task templates (element templates)
 

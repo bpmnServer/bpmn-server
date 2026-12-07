@@ -154,6 +154,7 @@ nav:
   - A process explained: process-guide.md
   - Timers: timers.md
   - Conditional events: conditional-events.md
+  - Pages: pages.md
   - BPMN by example:
     - Overview: examples.md
     - Service task: examples/serviceTask.md
