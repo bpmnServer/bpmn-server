@@ -32,7 +32,8 @@ enum NODE_SUBTYPE {
     escalation = 'escalation',
     cancel = 'cancel',
 
-    compensate = 'compensate'
+    compensate = 'compensate',
+    conditional = 'conditional'
 }
 /*
  * ALL events 

@@ -48,7 +48,7 @@ class ReentrantCallError extends Error {
 /** The instances held by the engine call running now, and by the calls it was made from. */
 const held = new AsyncLocalStorage<Set<string>>();
 /** The engine's calls: each runs with the instances its callers hold, and adds those it locks. */
-const CALLS = ['start', 'restart', 'get', 'cancel', 'assign', 'invoke', 'startRepeatTimerEvent', 'startEvent', 'upgrade'];
+const CALLS = ['start', 'restart', 'get', 'cancel', 'assign', 'invoke', 'updateData', 'startRepeatTimerEvent', 'startEvent', 'upgrade'];
 
 /** An invoke of an item that has already ended (completed, terminated, cancelled, discarded). */
 class ItemNotWaitingError extends Error {
@@ -298,6 +298,37 @@ class Engine extends ServerComponent implements IEngine{
 				await execution.save();
 			}
 			this.cache.remove(execution.id);
+			await this.release(execution);
+			return execution;
+		}
+		catch (exc) {
+			return await this.exception(exc, execution);
+		}
+		finally {
+			this.runningCounter--;
+			if (execution && execution.isLocked)
+				await this.release(execution);
+		}
+	}
+	/**
+	 * A case's data changed, no step invoked: merged into its data, its conditional events checked (one that becomes
+	 * true fires, in this call), saved. A running case only.
+	 *
+	 * @param instanceQuery		criteria to fetch the instance, as for `get`
+	 * @param data				what to merge into its data
+	 */
+	async updateData(instanceQuery, data = {}, userName: string = null, options = {}): Promise<Execution> {
+		this.assertOpen();
+		this.logger.log(`^Action:engine.updateData`);
+		let execution;
+		this.runningCounter++;
+		this.callsCounter++;
+		try {
+			const instance = await this.dataStore.findInstance(instanceQuery, 'summary');
+			execution = await this.restore(instance.id);
+			if (execution.instance.status === EXECUTION_STATUS.end || execution.instance.status === EXECUTION_STATUS.terminated)
+				throw new Error(`Instance ${instance.id} has ended (${execution.instance.status}): its data is not changed`);
+			await execution.updateData(this.sanitizeData(data), userName, options);
 			await this.release(execution);
 			return execution;
 		}

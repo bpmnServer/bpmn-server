@@ -214,11 +214,13 @@ features:
   - id: conditional-event
     area: modeling
     name: "Conditional event"
-    what: "An event that happens when a condition on the data holds."
+    what: "An event that happens when a condition on the data becomes true: an intermediate catch event (already true when reached, it passes at once), a boundary event (interrupting: cancels its task; non-interrupting: fires on each change to true, not while it stays true) and an event sub-process start. Checked at the end of each operation that changed the case, before it is saved: nothing polls; what one fires can make another hold, up to 10 rounds. engine.updateData changes a case's data without invoking a step. A condition is evaluated as a flow's (JavaScript or FEEL, in the sandbox when it is on); one that throws does not fire."
     xml: ["bpmn:conditionalEventDefinition"]
-    status: not-supported
-    note: "Loaded as a plain node. Problems should say so."
-    code: [packages/bpmn-server/src/elements/NodeLoader.ts]
+    status: partial
+    note: "A process's own conditional start event (started from outside, evaluateConditions) is phase 2; camunda:variableName is read, not yet used to narrow the check."
+    docs: [docs/docs/conditional-events.md, docs/design/conditional-events.md]
+    code: [packages/bpmn-server/src/elements/behaviours/Conditional.ts, packages/bpmn-server/src/engine/Execution.ts, packages/bpmn-server/src/server/Engine.ts, packages/bpmn-server/src/elements/verifyModel.ts]
+    tests: [packages/bpmn-server/test/conditional-events.test.mjs]
   - id: link-event
     area: modeling
     name: "Link events"

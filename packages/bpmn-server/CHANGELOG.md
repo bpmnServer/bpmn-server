@@ -9,6 +9,15 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Conditional events** (3.9, `elements/behaviours/Conditional.ts`, docs/docs/conditional-events.md): an event that waits
+  until a condition on the case's data becomes true: an intermediate catch event (already true when reached, it passes
+  at once), a boundary event (interrupting: cancels its task; non-interrupting: fires on each change to true, not while
+  it stays true) and an event sub-process start; after an event-based gateway, the first to fire cancels the others.
+  Checked when a step's data is applied and at the end of each operation, before the case is saved: nothing polls;
+  what one fires can make another hold, up to 10 rounds. A condition is evaluated as a flow's; one that throws does not
+  fire. `engine.updateData(query, data)`: a case's data changed without invoking a step, its conditions checked. Model
+  check: `condition-not-defined` (error), `condition-reads-time` (warning). Not yet: a process's own conditional start
+  event (`evaluateConditions`, phase 2).
 - **`modelSummary(source)`** (3.9, `engine/ModelNeeds.ts`): what a catalog shows of a model, from its text: its process's name
   and documentation, and `owf:category` and `owf:keywords` on its process.
 - **`IAppDelegate.mayViewWorkload`** (3.9, optional): whether a person may see another's or a team's workload (bpmn-web's GET /api/v3/workload).

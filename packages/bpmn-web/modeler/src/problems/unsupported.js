@@ -90,8 +90,6 @@ function checkElement(bo, add) {
         for (const [property, label] of [['camunda:class', 'Java class'], ['camunda:expression', 'Expression implementation'], ['camunda:delegateExpression', 'Service on a message event']])
             if (isSet(definition, property))
                 add('warning', bo, label, NOT_RUN);
-        if (is(definition, 'bpmn:ConditionalEventDefinition'))
-            add('warning', bo, 'Conditional event', 'is not supported by bpmn-server; the event never triggers');
     }
     checkExtensions(bo, add);
 }

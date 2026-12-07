@@ -150,6 +150,7 @@ and here
   prompt, and the OWF pages an application shows) and Install, one tab each (`/ai/key?for=<section>`; `?level=` still
   works). A section's link is offered only at a level `AI_ACCESS` allows.
 ### Added
+- **Conditional events run** (bpmn-server 3.9): the model editor no longer warns that they are not supported.
 - **Pages as JSON** (3.9, `/ui/page/<name>`, docs/design/pages.md): the agreed prototype's pages as one codebase
   (`ui/page/owf.js`) on the server's data, each page a JSON file (`ui/page/pages/<name>.page.json`) naming its skin:
   `catalog` (filters, a model, its diagram, Scenarios run apart with Simulate, the timeline and the items, Report,

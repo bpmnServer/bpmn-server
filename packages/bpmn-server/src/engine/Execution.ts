@@ -89,6 +89,71 @@ class Execution extends ServerComponent implements IExecution {
     public getToken(id: number): Token {
         return this.tokens.get(id);
     }
+    /**
+     * The conditional events waiting in this case (elements/behaviours/Conditional.ts), checked at the end of an
+     * operation, before the case is saved: each whose condition went from false to true fires, in this operation.
+     * What one fires can make another hold: checked again until nothing more fires, at most 10 rounds (a loop is
+     * logged and stopped). A condition that cannot be evaluated does not fire, and says why.
+     */
+    /** The conditional events checked now, in the middle of an operation (a step's input applied): not the step's own item. */
+    public async checkConditionsNow(skip?: Item) { await this.checkConditions(skip); }
+    private async checkConditions(skip?: Item) {
+        const label = (el): string => el?.name ? `'${el.name}' (${el.id})` : String(el?.id ?? '?');
+        for (let round = 1; round <= 10; round++) {
+            const waiting = this.getItems().filter(i => i.status === ITEM_STATUS.wait && (i.node as any)?.conditionalEvent);
+            if (!waiting.length) return;
+            let fired = 0;
+            for (const item of waiting) {
+                if (item.status !== ITEM_STATUS.wait || item === skip) continue;      // cancelled by one fired before it; the step being completed
+                const cond = (item.node as any).conditionalEvent;
+                let holds: boolean;
+                try { holds = await cond.holds(item); }
+                catch (error) {
+                    item.token.decision({ seq: item.seq, element: label(item.node), action: 'does not fire',
+                        why: ['condition', [cond.expression], `it could not be evaluated: ${error?.message ?? error}`] });
+                    continue;
+                }
+                const was = item.conditionHeld === true;
+                item.conditionHeld = holds;
+                if (!holds || was) continue;
+                item.token.decision({ seq: item.seq, element: label(item.node), action: 'fires: its condition became true',
+                    why: ['condition', [cond.expression], cond.explain(item, holds)] });
+                const node = item.node, again = cond.repeats, parent = item.token.parentToken ?? item.token;
+                await item.token.signal(null);
+                fired++;
+                // a boundary that does not interrupt waits again, as a repeating timer's: holding true until false again
+                if (again && parent.status !== TOKEN_STATUS.end && parent.status !== TOKEN_STATUS.terminated
+                    && parent.currentItem?.status === ITEM_STATUS.wait && parent.currentItem.node === node.attachedTo)
+                    await Token.startNewToken(TOKEN_TYPE.BoundaryEvent, this, node, null, item.token, item, null);
+                await Promise.all(this.promises);
+            }
+            if (!fired) return;
+        }
+        this.log('conditional events: still firing after 10 rounds (a loop): stopped');
+    }
+    /**
+     * A data-only change (docs/design/conditional-events.md): the case's data merged with `data`, no step invoked; its
+     * conditional events checked, then saved. How an application changes what a case knows without completing a task.
+     */
+    public async updateData(inputData: any, userName?: string, options = {}): Promise<IExecution> {
+        this.log('Execution(' + this.name + ').updateData: ' + JSON.stringify(inputData));
+        this.operation = 'updateData';
+        this.process = this.tokens.get(0)?.path[0]?.node.process ?? this.process;
+        this.userName = userName;
+        this.options = options;
+        this.servicesProvider = await this.appDelegate.getServicesProvider();
+        this.appendData(inputData, null);
+        this.decision({ seq: null, element: 'the case', action: `data updated${userName ? ` by ${userName}` : ''}`, why: [`fields: ${Object.keys(inputData ?? {}).join(', ') || 'none'}`] });
+        await this.settle();
+        await this.save();
+        return this;
+    }
+    /** An operation's end: its conditional events checked (they may run on), then whether the case ended. */
+    private async settle() {
+        await this.checkConditions();
+        await Promise.all(this.promises);
+        await this.checkEnd();
+    }
     private async checkEnd() {
         let active = 0;
         this.tokens.forEach(t => { 
@@ -198,6 +263,7 @@ class Execution extends ServerComponent implements IExecution {
         // Deferred tokens (e.g. cross-pool message-flow delivery) settle in this.promises
         // AFTER the checkEnd() above, so re-check completion before saving.
         await this.checkEnd();
+        await this.settle();
         await this.save();
 
     }
@@ -234,6 +300,7 @@ class Execution extends ServerComponent implements IExecution {
         await this.item.node.validate(this.item);
         this.info(`Task ${this.item.node.name} -${this.item.node.id} Assigned by ${this.userName} to:${JSON.stringify(assignment)}`
             + (reassigning ? ` (it was ${JSON.stringify(before)})` : ''));
+        await this.settle();
         await this.save();
         this.log('Execution('+this.name+').assign: finished!');
     }
@@ -328,6 +395,7 @@ class Execution extends ServerComponent implements IExecution {
         // branch) can end the last tokens AFTER the checkEnd() above: checked again before saving, as execute() does.
         // A recall's signal stopped the shipping branch and every token ended, and the case stayed running.
         await this.checkEnd();
+        await this.settle();
         await this.save();
         this.log('Execution('+this.name+').signalItem: finished!');
 
@@ -369,6 +437,7 @@ class Execution extends ServerComponent implements IExecution {
         // branch) can end the last tokens AFTER the checkEnd() above: checked again before saving, as execute() does.
         // A recall's signal stopped the shipping branch and every token ended, and the case stayed running.
         await this.checkEnd();
+        await this.settle();
         await this.save();
         this.log('Execution('+this.name+').signalItem: finished!');
 
@@ -410,6 +479,7 @@ public async raiseError(itemId, errorCode: string, userName?: string, options: {
     await this.checkEnd();
     await Promise.all(this.promises);
     this.report();
+    await this.settle();
     await this.save();
     return this;
 }
@@ -431,6 +501,7 @@ public async retry(itemId, userName?: string) :Promise<IExecution>  {
     await this.checkEnd();
     await Promise.all(this.promises);
     this.report();
+    await this.settle();
     await this.save();
     return this;
 }
@@ -544,6 +615,7 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
 
         this.log('Execution('+this.name+').signal: returning .. waiting for promises status:' + this.instance.status + " id: " + executionId);
         await Promise.all(this.promises);
+        await this.settle();
         await this.save();
         this.log('Execution('+this.name+').signalEvent: finished!');
 
@@ -580,6 +652,7 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
 
         this.log('Execution('+this.name+').signal: returned process  status:' + this.instance.status + " id: " + executionId);
 
+        await this.settle();
         await this.save();
         this.log('Execution('+this.name+').signal: finished!');
 

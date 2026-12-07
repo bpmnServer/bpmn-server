@@ -118,6 +118,19 @@ test('timers need a valid duration, cycle or date', async () => {
   assert.deepEqual(failed, ['timer-invalid:badDate', 'timer-invalid:badDuration', 'timer-not-defined:none']);
 });
 
+test('a conditional event needs its condition; one that reads the time is warned about', async () => {
+  const cond = (id, expr) => `<bpmn:intermediateCatchEvent id="${id}"><bpmn:conditionalEventDefinition>${expr === null ? '' : `<bpmn:condition xsi:type="bpmn:tFormalExpression">${expr}</bpmn:condition>`}</bpmn:conditionalEventDefinition></bpmn:intermediateCatchEvent>`;
+  const result = await verifyModel(model(`
+    <bpmn:startEvent id="s" />
+    ${cond('ok', '${data.stock >= data.quantity}')}${cond('none', null)}${cond('time', '${new Date() > data.deadline}')}
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="ok" /><bpmn:sequenceFlow id="f2" sourceRef="ok" targetRef="none" />
+    <bpmn:sequenceFlow id="f3" sourceRef="none" targetRef="time" /><bpmn:sequenceFlow id="f4" sourceRef="time" targetRef="e" />`));
+  const of = sev => result.issues.filter(i => i.severity === sev && /^condition-/.test(i.code)).map(i => `${i.code}:${i.elementId}`).sort();
+  assert.deepEqual(of('error'), ['condition-not-defined:none']);
+  assert.deepEqual(of('warning'), ['condition-reads-time:time']);
+});
+
 test('loop collections compile, and appServices references are checked against the application', async () => {
   // the test delegate takes the services' own properties (an application's class instance keeps its methods too)
   const { server } = await makeServer({ services: { rules: { A: [] }, async getApprovers(stage) { return []; } } });

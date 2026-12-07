@@ -387,6 +387,14 @@ class ModelVerifier {
         for (const def of event.eventDefinitions || []) {
             if (is(def, 'bpmn:TimerEventDefinition') && !def.timeDuration && !def.timeCycle && !def.timeDate)
                 this.add('error', 'timer-not-defined', 'Timer event has no duration, cycle or date.', event);
+            // a conditional event (docs/design/conditional-events.md): its condition, checked when the case's data changes
+            if (is(def, 'bpmn:ConditionalEventDefinition')) {
+                const condition = typeof def.condition === 'string' ? def.condition : def.condition?.body;
+                if (!condition || !String(condition).trim())
+                    this.add('error', 'condition-not-defined', 'Conditional event has no condition.', event);
+                else if (/\bnew Date\b|\bDate\.now\b|\bnow\(\)/.test(condition))
+                    this.add('warning', 'condition-reads-time', 'Conditional event\'s condition reads the time: it is checked when the case\'s data changes, not as time passes (a timer waits for a time).', event);
+            }
         }
     }
 

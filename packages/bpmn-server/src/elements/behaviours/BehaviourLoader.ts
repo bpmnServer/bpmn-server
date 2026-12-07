@@ -12,6 +12,7 @@ import { ScriptBehaviour } from "./Script.js";
 import { CancelEventBehaviour, CompensateEventBehaviour } from "./TransEvents.js";
 import { EscalationEventBehaviour } from "./Escalation.js";
 import { ErrorEventBehaviour } from './Error.js';
+import { ConditionalEventBehaviour } from './Conditional.js';
 
 
 import * as duration from 'iso8601-duration';
@@ -30,6 +31,7 @@ const Behaviour_names = {
     EscalationEventDefinition: 'bpmn:EscalationEventDefinition',
     CancelEventDefinition: 'bpmn:CancelEventDefinition',
     CompensateEventDefinition: 'bpmn:CompensateEventDefinition',
+    ConditionalEventDefinition: 'bpmn:ConditionalEventDefinition',
     CamundaFormData: 'camunda:formData',
     CamundaScript: 'camunda:script',
     CamundaScript2: 'camunda:executionListener',
@@ -87,6 +89,11 @@ class BehaviourLoader {
             name: Behaviour_names.ErrorEventDefinition, funct: function (node, def) {
 
                 return new ErrorEventBehaviour(node, def);
+            }
+        },
+        {
+            name: Behaviour_names.ConditionalEventDefinition, funct: function (node, def) {
+                return new ConditionalEventBehaviour(node, def);
             }
         },
         {

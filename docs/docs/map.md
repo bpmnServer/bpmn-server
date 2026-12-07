@@ -61,6 +61,7 @@ Every page of these docs, as the menu has them. Generated from `mkdocs.yml` by `
 - [Lists and lookups in forms](form-lookups.md): A form field can offer choices from your application: a drop-down of departments, or a search for an employee.
 - [A process explained](process-guide.md): Every process has a guide for the people who work in it: How this process goes, at /guide/<process>.
 - [Timers](timers.md): All Timers are persisted, therefore, if the Node.js session is restared timers will pickup where they left ## Timer Types
+- [Conditional events](conditional-events.md): An event that waits until a condition on the case's data becomes true: checked as the data changes, nothing polls.
 - **BPMN by example**
   - [Overview](examples.md): Each page here takes one BPMN element or pattern: what it does in OmniWorkflow, the model's XML for it, and what the engine does when it runs.
   - [Service task](examples/serviceTask.md): A service task is a step the process does by itself, with no person involved.

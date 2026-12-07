@@ -50,6 +50,8 @@ class Item implements IItem {
     }
     // timer
     timeDue: Date;
+    /** a conditional event's: whether its condition held at the last check (elements/behaviours/Conditional.ts) */
+    conditionHeld?: boolean;
     timerCount;
 
     messageId;
@@ -85,6 +87,7 @@ class Item implements IItem {
             dueDate:this.dueDate,
             followUpDate:this.followUpDate,
             timerCount: this.timerCount, timerRepeat: this['timerRepeat'],
+            ...(this.conditionHeld !== undefined ? { conditionHeld: this.conditionHeld } : {}),
             priority:this.priority
         };
 
@@ -102,6 +105,7 @@ class Item implements IItem {
         // how far a repeating timer has got, for the server that recovers it
         item.timerCount = dataObject.timerCount;
         item['timerRepeat'] = dataObject.timerRepeat;
+        item.conditionHeld = (dataObject as any).conditionHeld;
         item.statusDetails = dataObject.statusDetails;
         item.messageId= dataObject.messageId;
         item.signalId= dataObject.signalId;

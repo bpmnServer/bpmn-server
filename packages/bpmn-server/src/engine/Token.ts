@@ -594,6 +594,10 @@ class Token implements IToken {
         const before = completing ? cloneData(this.data) : null;
 
         await this.currentNode.setInput(item, data);
+        // the data a step brings in may make a conditional event true: checked now, before the step goes on (a case it
+        // ends must not cancel an event its own data fired); the operation's end checks again (Execution.settle)
+        if (!restart && data && typeof data === 'object' && Object.keys(data).length)
+            await (this.execution as any).checkConditionsNow?.(item);
         
         if (restart) { // case when in restart mode  
             if (item.status==ITEM_STATUS.wait)
