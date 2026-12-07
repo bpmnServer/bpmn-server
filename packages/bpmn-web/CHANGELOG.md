@@ -14,6 +14,11 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **The pages' Cases and Instance Details on the server's cases** (`/ui/page/index.html?skin=cases`,
+  `?skin=instance#case=<id>`): the cases the person may see, the chosen one read through API v3 (its information,
+  data, steps with what happened and why, its diagram, Simulate on it, its timeline); a waiting task's Action:
+  Complete… (its form as a pop-up) when it is the person's, Assign…; `GET /ui/tasks/data/tasks/:id`, a task's form and
+  instructions as the person sees them.
 - **API v3: who has a task.** `POST /api/v3/tasks/{id}/assign`: a person (`{ assignee }`), or groups or people offered
   it with no one holding it (`{ assignee: null, candidateGroups, candidateUsers }`); `POST /api/v3/tasks/{id}/release`:
   no one has it. The case's security policy decides; a request saying no one, or not names, is refused (400,

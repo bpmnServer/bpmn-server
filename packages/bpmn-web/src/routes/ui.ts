@@ -14,6 +14,7 @@
  *                                   waiting and completed, each with its form, instructions and case; its sample file is
  *                                   ui/tasks/fixtures/tasklist.json (?fixture)
  *   POST /ui/tasks/data/tasks/:id/complete | /assign, /ui/tasks/data/start   what is done there, as the person
+ *   GET  /ui/tasks/data/tasks/:id   a task's form and instructions, as the person sees them (ui/form.js: its pop-up)
  *   GET  /ui/tasks/data/directory   whom a task may be given to (ui/assign.js: the assignment's pop-up on any page)
  *   GET  /ui/tasks/data/diagrams/:process.svg   a process's diagram, as its guide shows it
  *   GET  /ui/data/catalog           the models, read only: each one's name, category, keywords, description, test scenarios
@@ -617,6 +618,11 @@ export class Ui extends Common {
             try { res.json(await fn(await pageApi(req, server), req) ?? {}); }
             catch (error) { res.status(error?.status ?? 400).json({ error: error?.message ?? String(error) }); }
         });
+        // a task's form and instructions, as the person sees them (the form's pop-up on any page: ui/form.js)
+        router.get('/tasks/data/tasks/:id', answer(async (api, req) => {
+            const page: any = await api.taskPage(req.params.id);
+            return { id: req.params.id, instructions: page?.instructions ?? '', fields: (page?.fields ?? []).map(asField) };
+        }));
         router.post('/tasks/data/tasks/:id/complete', answer((api, req) => api.complete(req.params.id, req.body?.data ?? {})));
         router.post('/tasks/data/tasks/:id/assign', answer((api, req) => {
             const { assignee, candidateGroups, candidateUsers } = req.body ?? {};

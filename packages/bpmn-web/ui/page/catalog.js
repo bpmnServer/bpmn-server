@@ -1,4 +1,7 @@
 import { drawBlocks } from './blocks.js';
+// the one form and the one assignment (pages-decisions T24, T25), as pop-ups on a server case's waiting tasks
+import { openFormPopup } from '../form.js';
+import { openAssignPopup } from '../assign.js';
 // The catalog prototype: the one catalog's processes as the agreed Model View, from one file (data/catalog.json, made by
 // scripts/generate.mjs from the catalog repository's one-catalog branch). No server: each scenario's run was recorded
 // when the data was made, and is played here. Filters: search, industry, subject, tag. A process: its summary (its
@@ -22,6 +25,7 @@ async function start() {
         'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn-embedded.css', 'vendor/properties-panel.css'])
         document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href="catalog.css"]'));
     data = await (await fetch('data/catalog.json')).json();
+    if (SW.cases || SW.single) await loadServerCases();
     // the pages laid out as blocks (pages/<name>.page.json, an application's over it): read once
     for (const name of ['cases', 'case-viewer', 'catalog', 'editor']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
     // what was edited and saved in this browser (edit.html), over the catalog's (both pages show it)
@@ -149,13 +153,17 @@ const INSTANCE_PANELS = {
 };
 /** The Instance Details page: its page JSON's blocks (pages/case-viewer.page.json, an application's over it). */
 function drawInstance(f) {
-    const p = data.processes.find(x => x.name === f.p);
-    const n = p ? (/^\d+$/.test(f.run ?? '') ? Number(f.run) : p.scenarios.findIndex(x => x.name === f.run)) : -1;
-    const s = p?.scenarios[n];
+    // a server case (#case=<id>, B28), else a recorded run (#p=<process>&run=<scenario>)
+    const one = SERVER.on && f.case ? serverCase(f.case) : null;
+    if (SERVER.on && f.case && !one) { app.innerHTML = '<p class="muted pad">Reading the case…</p>'; return; }
+    if (one?.error) { app.innerHTML = `<p class="note">${esc(one.error)}</p>`; return; }
+    const p = one ? one.p : data.processes.find(x => x.name === f.p);
+    const n = one ? null : p ? (/^\d+$/.test(f.run ?? '') ? Number(f.run) : p.scenarios.findIndex(x => x.name === f.run)) : -1;
+    const s = one ? one.s : p?.scenarios[n];
     const page = PAGES['case-viewer'];
     if (!page?.blocks) { app.innerHTML = '<p class="note">Instance Details has no layout (pages/case-viewer.page.json: blocks).</p>'; return; }
     drawBlocks(app, page, name => INSTANCE_PANELS[name]?.({ f, p, n, s }) || null);
-    if (s) wire(p, { ...f, run: String(n), tab: 'runs' });
+    if (s) wire(p, one ? { ...f, tab: 'runs', serverRun: s, svg: one.svg } : { ...f, run: String(n), tab: 'runs' });
 }
 /** The Cases page (the shell's, ui/pages/cases.js): the filters across the top (the status as chips, a search, the
  * process), the cases as a list (its columns chosen, sorted by a heading, resized by its edge; its width dragged), the
@@ -168,7 +176,7 @@ const CASE_COLS = {
     status: { label: 'Status', cell: c => `<span class="st ${caseStatus(c.s) === 'end' ? 'end' : caseStatus(c.s) === 'error' ? 'cancelled' : 'wait'}">${esc(CASE_STATUS.find(x => x[0] === caseStatus(c.s))[1])}</span>`, key: c => caseStatus(c.s), w: 100 },
     started: { label: 'Started', cell: c => when(c.s.startedAt), key: c => c.s.startedAt ?? '', w: 130 },
     ended: { label: 'Ended', cell: c => when(c.s.endedAt), key: c => c.s.endedAt ?? '', w: 130 },
-    steps: { label: 'Steps', cell: c => String(c.s.items.filter(i => !/Flow/.test(i.type)).length), key: c => c.s.items.length, w: 60 },
+    steps: { label: 'Steps', cell: c => c.server ? '' : String(c.s.items.filter(i => !/Flow/.test(i.type)).length), key: c => c.s.items.length, w: 60 },
     id: { label: 'Id', cell: c => `<code>${esc(c.id)}</code>`, key: c => c.id, w: 160 },
 };
 function casePrefs() {
@@ -178,7 +186,62 @@ function casePrefs() {
     return { width: v.width ?? 520, columns: columns.includes('case') ? columns : ['case', ...columns], widths: v.widths ?? {} };
 }
 const saveCasePrefs = v => { try { localStorage.setItem('catalog.cases', JSON.stringify(v)); } catch { } };
-const allCases = () => data.processes.flatMap(p => p.scenarios.map((s, n) => ({ p, s, n, id: `${p.name}#${n + 1}` })));
+/**
+ * The server's cases (B28): the Cases and Instance Details pages read them through the server, as the person may see
+ * them (GET /ui/data/cases: the list; GET /ui/page/data/case/:id: one, its steps, their stories, its diagram; API v3
+ * underneath), in the pages' shape: { id, p: its process, s: its run (status, steps, data, stories) }. Where no server
+ * answers (the prototype's own files), the recorded runs, as before.
+ */
+const SERVER = { on: false, list: [], processes: [], cases: {}, loading: {} };
+async function loadServerCases() {
+    try {
+        const res = await fetch('/ui/data/cases', { credentials: 'same-origin' });
+        if (!res.ok || !/json/.test(res.headers.get('content-type') ?? '')) return;
+        const answer = await res.json();
+        SERVER.on = true; SERVER.processes = answer.processes ?? [];
+        SERVER.me ??= await fetch('data/me', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}).then(m => m.user ?? null).catch(() => null);
+        SERVER.list = (answer.cases ?? []).map(c => ({ id: c.id, server: true, p: { name: c.name, title: c.name, scenarios: [] },
+            s: { name: c.label || c.name, label: c.label, status: c.status, ok: c.status !== 'error', startedAt: c.startedAt, endedAt: c.endedAt, items: [] } }));
+    } catch { }
+}
+/** One server case, read once: null while it is being read (the page drawn again when it is), or { error }. */
+function serverCase(id) {
+    if (SERVER.cases[id]) return SERVER.cases[id];
+    SERVER.loading[id] ??= fetch(`data/case/${encodeURIComponent(id)}`, { credentials: 'same-origin' }).then(r => r.json())
+        .then(d => { SERVER.cases[id] = fromServer(d); }).catch(e => { SERVER.cases[id] = { error: e.message }; }).then(() => draw());
+    return null;
+}
+/** A case as the server gives it (routes/pages.ts), in the pages' shape: a step's element its id, its user its user. */
+function fromServer(d) {
+    if (!d?.instance) return { error: d?.error ?? (d?.summaryOnly ? 'Only a summary of this case is yours to see' : 'The case could not be read') };
+    const i = d.instance;
+    return { id: i.id, server: true, svg: d.svg ?? null, p: { name: i.name, title: i.name, scenarios: [] },
+        s: { name: i.label || i.name, label: i.label, status: i.status, ok: i.status !== 'error', startedAt: i.startedAt, endedAt: i.endedAt,
+            data: i.data ?? {}, stories: d.stories ?? {}, items: (d.items ?? []).map(x => ({ ...x, itemId: x.id, id: x.elementId, user: x.userName ?? null })) } };
+}
+/**
+ * What one may do on a step of a server case (B27: only where it applies): a waiting user task's Complete… (it is the
+ * person's: the form, as a pop-up) and Assign… (the assignment, as a pop-up; the server decides who may). After either,
+ * the case is read again.
+ */
+function itemActions(i) {
+    if (!i.itemId || i.status !== 'wait' || !/UserTask/.test(i.type ?? '')) return '';
+    const mine = SERVER.me && i.assignee === SERVER.me;
+    return `${mine ? `<button class="small iact" data-iact="complete" data-item="${esc(i.itemId)}" data-name="${esc(i.name || i.id)}">Complete…</button>` : ''}
+        <button class="small iact" data-iact="assign" data-item="${esc(i.itemId)}" data-name="${esc(i.name || i.id)}">Assign…</button>`;
+}
+document.addEventListener('click', async e => {
+    const b = e.target.closest?.('[data-iact]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = b.dataset.item, title = b.dataset.name;
+    const again = () => { SERVER.cases = {}; SERVER.loading = {}; loadServerCases().then(draw); };
+    if (b.dataset.iact === 'assign') return openAssignPopup({ tasks: [{ id, label: title }], onDone: again });
+    const res = await fetch(`/ui/tasks/data/tasks/${encodeURIComponent(id)}`, { credentials: 'same-origin' });
+    const task = await res.json().catch(() => ({}));
+    if (!res.ok) return alert(`The task's form could not be read: ${task.error ?? res.status}`);
+    openFormPopup({ task: id, title, instructions: task.instructions, fields: task.fields ?? [], onDone: again });
+}, true);
+const allCases = () => SERVER.on ? SERVER.list : data.processes.flatMap(p => p.scenarios.map((s, n) => ({ p, s, n, id: `${p.name}#${n + 1}` })));
 function shownCases(f) {
     const q = (f.q ?? '').toLowerCase(), key = CASE_COLS[f.sort]?.key ?? CASE_COLS.started.key, sign = f.order === 'asc' ? 1 : -1;
     return allCases().filter(c => (!f.status || f.status === 'all' || caseStatus(c.s) === f.status) && (!f.process || c.p.name === f.process)
@@ -187,18 +250,20 @@ function shownCases(f) {
 }
 function caseRows(list, sel, v) {
     const cols = v.columns;
-    return list.map(c => `<tr class="${c === sel ? 'on' : ''}" data-case="${esc(c.id)}">${cols.map(k => `<td>${CASE_COLS[k].cell(c)}</td>`).join('')}</tr>`).join('')
+    return list.map(c => `<tr class="${c.id === sel?.id ? 'on' : ''}" data-case="${esc(c.id)}">${cols.map(k => `<td>${CASE_COLS[k].cell(c)}</td>`).join('')}</tr>`).join('')
         || `<tr><td colspan="${cols.length}" class="muted pad">No cases match.</td></tr>`;
 }
 /** The Cases page's context: what its panels draw from (the cases, the one chosen, the list's columns and order). */
 function casesContext(f) {
     const v = casePrefs(), all = allCases(), list = shownCases(f);
-    const sel = all.find(c => c.id === f.case) ?? list[0];
+    const selRow = all.find(c => c.id === f.case) ?? list[0];
+    const read = selRow?.server ? serverCase(selRow.id) : selRow;
+    const sel = read && !read.error ? read : null, note = selRow?.server && !read ? 'Reading the case…' : read?.error ?? null;
     const cols = v.columns;
     const sortBy = f.sort && CASE_COLS[f.sort] ? f.sort : 'started', order = f.order === 'asc' ? 'asc' : 'desc';
     const count = st => st === 'all' ? all.length : all.filter(c => caseStatus(c.s) === st).length;
     const tableW = cols.reduce((n, k) => n + (v.widths[k] ?? CASE_COLS[k].w), 0);
-    return { f, v, all, list, sel, cols, sortBy, order, count, tableW };
+    return { f, v, all, list, sel, selRow, note, cols, sortBy, order, count, tableW };
 }
 /** The Cases page's panels, by their names (panels.json), each its markup as it was on the page: drawn from the context. */
 const CASE_PANELS = {
@@ -208,19 +273,19 @@ const CASE_PANELS = {
         <button class="primary startcase" title="A prototype: nothing starts here">Start a case…</button></div>
       <div class="row fields">
         <label class="fld grow"><span>Search</span><input type="search" id="cq" placeholder="Name, label or id" value="${esc(f.q ?? '')}"></label>
-        <label class="fld"><span>Process</span><select id="cproc"><option value="">Any process</option>${data.processes.map(p => `<option value="${esc(p.name)}" ${f.process === p.name ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>
+        <label class="fld"><span>Process</span><select id="cproc"><option value="">Any process</option>${(SERVER.on ? SERVER.processes.map(n => ({ name: n, title: n })) : data.processes).map(p => `<option value="${esc(p.name)}" ${f.process === p.name ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>
         <label class="fld"><span>Started</span><select><option>Any time</option><option>Today</option><option>Last 7 days</option><option>Last 30 days</option><option>Last 90 days</option></select></label>
         <label class="opt"><input type="checkbox"> My cases</label><label class="opt"><input type="checkbox" checked> Test runs</label>
         ${f.q || f.process || (f.status && f.status !== 'all') ? '<button class="small" id="cclear">Clear</button>' : ''}
       </div></section>` }),
-    caseList: ({ list, sel, v, cols, sortBy, order, tableW }) => ({ html: `<div class="cpanel caselist">
+    caseList: ({ list, selRow: sel, v, cols, sortBy, order, tableW }) => ({ html: `<div class="cpanel caselist">
         <div class="list-head">
           <span class="list-tools"><details class="viewmenu colsmenu"><summary>Columns ▾</summary><div class="vm">${Object.entries(CASE_COLS).map(([k, c]) => `<label><input type="checkbox" data-casecol="${k}" ${cols.includes(k) ? 'checked' : ''} ${c.fixed ? 'disabled' : ''}> ${esc(c.label)}</label>`).join('')}</div></details>
 </span></div>
         <table class="items cases" style="width:${tableW}px"><colgroup>${cols.map(k => `<col data-ccol="${k}" style="width:${v.widths[k] ?? CASE_COLS[k].w}px">`).join('')}</colgroup>
         <thead><tr>${cols.map(k => `<th draggable="true" data-csort="${k}" title="Click to sort by ${esc(CASE_COLS[k].label)}; drag to move it; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" draggable="false" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
         <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>`, count: list.length }),
-    instanceHead: ({ sel }) => ({ html: sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>` : '<p class="muted pad">Choose a case.</p>' }),
+    instanceHead: ({ sel, note }) => ({ html: sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>` : `<p class="muted pad">${esc(note ?? 'Choose a case.')}</p>` }),
     instanceInfo: ({ sel }) => sel && { html: infoCard(sel.s, true) },
     instanceData: ({ sel }) => sel && { html: dataCard(sel.s, true) },
     diagram: ({ sel }) => sel && { html: `<section class="cpanel diagpanel">${diagramHtml()}</section>` },
@@ -240,7 +305,7 @@ function drawCases(f) {
         const now = { ...params(), q: q.value };
         window.history.replaceState(null, '', '#' + new URLSearchParams(Object.entries(now).filter(([, x]) => x)).toString());
         const found = shownCases(now);
-        document.getElementById('caserows').innerHTML = caseRows(found, sel, casePrefs()); wireCaseRows();
+        document.getElementById('caserows').innerHTML = caseRows(found, c.selRow, casePrefs()); wireCaseRows();
         const n = document.querySelector('.blk[data-panel="caseList"] .pcount'); if (n) n.textContent = found.length;
     }, 150); };
     app.querySelectorAll('[data-cstatus]').forEach(b => b.onclick = () => go({ status: b.dataset.cstatus === 'all' ? '' : b.dataset.cstatus }));
@@ -290,7 +355,7 @@ function drawCases(f) {
         };
     });
     wireCaseRows();
-    if (sel) wire(sel.p, { ...f, run: String(sel.n), tab: 'runs' });
+    if (sel) wire(sel.p, sel.server ? { ...f, tab: 'runs', serverRun: sel.s, svg: sel.svg } : { ...f, run: String(sel.n), tab: 'runs' });
 }
 function wireCaseRows() { app.querySelectorAll('tr[data-case]').forEach(r => r.onclick = () => { stopSim(); go({ case: r.dataset.case }); }); }
 
@@ -364,7 +429,7 @@ function runs(p, f) {
  * the timeline, the items. */
 const RUN = {
     actions: (sel, at = null, bare = false) => {
-        const pg = at && !EDIT ? `<a class="small btnlink pglink" href="?skin=editor#p=${esc(at.p.name)}&tab=runs&sc=${at.n}&sv=play&case=${at.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a>` : '';
+        const pg = at && !EDIT && at.n != null ? `<a class="small btnlink pglink" href="?skin=editor#p=${esc(at.p.name)}&tab=runs&sc=${at.n}&sv=play&case=${at.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a>` : '';
         return `<div class="simbar">${bare ? '' : '<b class="dahead">Diagram Actions</b>'}<span class="dagroup"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
           <span class="speed" title="Speed"><button data-speed="-1" title="Slower">«</button><span id="speedv">${speed}×</span><button data-speed="1" title="Faster">»</button></span>
           <label class="opt"><input type="checkbox" id="optauto" ${autoStart() ? 'checked' : ''}> Auto-start</label>
@@ -502,7 +567,8 @@ function dataCard(s, bare = false) {
 /** The items' columns, as the tasklist's: which are shown (Columns ▾) and how wide (a header's right edge), remembered. */
 const list = v => esc([].concat(v ?? []).join(', '));
 const when = t => t ? esc(new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })) : '';
-const ITEM_COLS = {      // the case page's, in its order (InstanceDetails.pug); its Action has nothing to act on here
+const ITEM_COLS = {      // the case page's, in its order (InstanceDetails.pug); its Action on a server case's waiting tasks (B28)
+    action: { name: 'Action', w: 170, cell: i => itemActions(i) },
     seq: { name: 'Seq #', w: 56, cell: i => String(i.seq) },
     id: { name: 'Element', w: 150, cell: i => `<span class="muted small">${esc(i.id)}</span>` },
     name: { name: 'Name', w: 220, cell: i => `${esc(i.name)}${i.itemKey ? ` <span class="muted small">[${esc(i.itemKey)}]</span>` : ''}${i.label ? `<div class="item-label">${esc(i.label)}</div>` : ''}` },
@@ -646,10 +712,11 @@ async function wire(p, f) {
     app.querySelectorAll('tr[data-el], .report section[data-el], .tl-row[data-el]').forEach(r => r.onclick = () => focus(r.dataset.el));
     const canvas = document.getElementById('canvas');
     // a page laid out without a diagram (its blocks): nothing to draw it in
-    if (!canvas) { const s0 = SW.simulate ? p.scenarios[Number(f.run)] : null; if (s0 && (f.tab ?? 'runs') === 'runs' && document.getElementById('simtext')) wireRun(s0); return; }
+    if (!canvas) { const s0 = f.serverRun ?? (SW.simulate ? p.scenarios[Number(f.run)] : null); if (s0 && (f.tab ?? 'runs') === 'runs' && document.getElementById('simtext')) wireRun(s0); return; }
     // the diagram: a picture drawn when the data was made (data/diagrams/<name>.svg): read only, no viewer
-    const res = await fetch(`data/diagrams/${encodeURIComponent(p.name)}.svg`).catch(() => null);
-    canvas.innerHTML = res?.ok ? await res.text() : '<p class="muted pad">No diagram.</p>';
+    // a server case's own diagram (B28), else the picture drawn when the data was made
+    const res = f.svg ? null : await fetch(`data/diagrams/${encodeURIComponent(p.name)}.svg`).catch(() => null);
+    canvas.innerHTML = f.svg ? f.svg : res?.ok ? await res.text() : '<p class="muted pad">No diagram.</p>';
     viewer = canvas.querySelector('svg');
     // its size: fitted to the panel (which the reader can resize), then − Fit +
     if (viewer) {
@@ -663,7 +730,7 @@ async function wire(p, f) {
         app.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => { const z = Number(b.dataset.zoom); if (!z) fit(); else { scale = Math.max(0.2, Math.min(3, scale * (z > 0 ? 1.25 : 0.8))); size(); } });
     }
     canvas.onclick = e => { const g = e.target.closest?.('.djs-element[data-element-id]'); details(p, f, g?.getAttribute('data-element-id')); };
-    const s = SW.simulate ? p.scenarios[Number(f.run)] : null;
+    const s = f.serverRun ?? (SW.simulate ? p.scenarios[Number(f.run)] : null);
     if (s && (f.tab ?? 'runs') === 'runs') wireRun(s);
 }
 
