@@ -19,6 +19,16 @@ docs, the tests the design lists, and the catalog's *Order on Hold* sample. A co
 flow condition's rule. Phase 2, about 1 day: a process's conditional start (`engine.evaluateConditions`, API v3
 `POST /conditions/evaluate`).
 
+## Stop and continue: pausing a case or a branch (for discussion)
+
+**Proposed 2026-12-07** ([stop-continue.md](stop-continue.md)), to be discussed in full before anything is built. A case,
+or one branch of it, paused where it is (not ended, not cancelled) and later continued from exactly there: a task cannot
+be completed while stopped, timers wait, a join waits for the stopped branch, a read back keeps it stopped. The engine
+has the start of it (`Execution.stop`, `Token.stop`, `Token.continue`), never finished. Open: the name, what it is for
+(an administrator's hold, a legal hold, a supplier on hold, the Playground's stepping), its scope (a branch, a case, a
+process, called cases), messages while stopped (dropped or held), the clock for due dates and escalation, work already
+handed out (the outbox, callbacks), who may, the tasklist. Then specs and probes first, the engine, API v3, the UI.
+
 ## Pages as JSON (3.9)
 
 **Built 2026-12-07** ([pages.md](pages.md); user docs: [pages.md](../docs/pages.md)): the agreed prototype's pages as one
