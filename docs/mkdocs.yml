@@ -221,6 +221,7 @@ nav:
 
 - Reference:
   - Features: features.md
+  - Specs: specs.md
   - "Settings (.env)": settings.md
   - API v3: api-v3.md
   - Engine and client classes: api/readme.md

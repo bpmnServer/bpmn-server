@@ -29,7 +29,7 @@ async function setUp(boundary) {
   return { server, id, calledId: called.id };
 }
 
-test('an interrupting message on a call activity: the call cancelled, the case it called cancelled, out through the event', async () => {
+test('an interrupting message on a call activity: the call cancelled, the case it called cancelled, out through the event @spec:call-boundary-events @never:call-boundary-events', async () => {
   const { server, id, calledId } = await setUp('<bpmn:boundaryEvent id="Ev" attachedToRef="Call"><bpmn:messageEventDefinition messageRef="M" /></bpmn:boundaryEvent>');
   let caller = await server.dataStore.findInstance({ id }, 'full');
   assert.equal(st(caller, 'Ev'), 'wait', 'its boundary event started');
@@ -44,7 +44,7 @@ test('an interrupting message on a call activity: the call cancelled, the case i
   await server.shutdown();
 });
 
-test('a non-interrupting timer on a call activity: it fires, the call and the case it called go on; the call then ends normally', async () => {
+test('a non-interrupting timer on a call activity: it fires, the call and the case it called go on; the call then ends normally @spec:call-boundary-events @never:call-boundary-events', async () => {
   const { server, id, calledId } = await setUp('<bpmn:boundaryEvent id="Ev" attachedToRef="Call" cancelActivity="false"><bpmn:timerEventDefinition><bpmn:timeDuration>PT1H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>');
   let caller = await server.dataStore.findInstance({ id }, 'full');
   await server.engine.invoke({ id, 'items.id': caller.items.find(i => i.elementId === 'Ev').id }, {});
@@ -58,7 +58,7 @@ test('a non-interrupting timer on a call activity: it fires, the call and the ca
   await server.shutdown();
 });
 
-test('a call activity that completes: its boundary timer cancelled', async () => {
+test('a call activity that completes: its boundary timer cancelled @spec:call-boundary-events @never:call-boundary-events', async () => {
   const { server, id, calledId } = await setUp('<bpmn:boundaryEvent id="Ev" attachedToRef="Call"><bpmn:timerEventDefinition><bpmn:timeDuration>PT1H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>');
   await server.engine.invoke({ id: calledId, 'items.elementId': 'Work' }, {});
   const caller = await server.dataStore.findInstance({ id }, 'full');
@@ -68,7 +68,7 @@ test('a call activity that completes: its boundary timer cancelled', async () =>
   await server.shutdown();
 });
 
-test('the calling case cancelled: the case it called cancelled too', async () => {
+test('the calling case cancelled: the case it called cancelled too @spec:call-cancelled-with-caller @never:call-cancelled-with-caller', async () => {
   const { server, id, calledId } = await setUp('<bpmn:boundaryEvent id="Ev" attachedToRef="Call"><bpmn:timerEventDefinition><bpmn:timeDuration>P30D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>');
   await server.engine.cancel({ id });
   const called = await server.dataStore.findInstance({ id: calledId }, 'full');

@@ -25,7 +25,7 @@ const RECALL = `<?xml version="1.0" encoding="UTF-8"?>
   ${flow('f7', 'Ship', 'Shipped')}${flow('f8', 'Stop', 'Hold')}${flow('f9', 'Hold', 'Held')}
 </bpmn:process></bpmn:definitions>`;
 
-test('a signal thrown on one branch interrupts the other; the last branch ends: the case ends', async () => {
+test('a signal thrown on one branch interrupts the other; the last branch ends: the case ends @spec:signal-interrupts-branch @never:signal-interrupts-branch', async () => {
   const dir = definitionsFolder();
   fs.writeFileSync(path.join(dir, 'Recall.bpmn'), RECALL);
   const { server } = await makeServer({ dir });
@@ -40,7 +40,7 @@ test('a signal thrown on one branch interrupts the other; the last branch ends: 
   await server.shutdown();
 });
 
-test('no recall: the shipping branch still waits, the case runs on', async () => {
+test('no recall: the shipping branch still waits, the case runs on @spec:signal-interrupts-branch', async () => {
   const dir = definitionsFolder();
   fs.writeFileSync(path.join(dir, 'Recall.bpmn'), RECALL);
   const { server } = await makeServer({ dir });

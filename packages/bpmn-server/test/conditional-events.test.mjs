@@ -33,7 +33,7 @@ const STOCK = model('Stock', `
   <bpmn:userTask id="Ship" /><bpmn:endEvent id="E" />
   ${flow('f1', 'S', 'Count')}${flow('f2', 'Count', 'Available')}${flow('f3', 'Available', 'Ship')}${flow('f4', 'Ship', 'E')}`);
 
-test('an intermediate condition already true when reached passes at once', async () => {
+test('an intermediate condition already true when reached passes at once @spec:conditional-intermediate', async () => {
   const server = await serverWith({ Stock: STOCK });
   const { id } = await server.engine.start('Stock', { quantity: 5 });
   await server.engine.invoke(waiting(id, 'Count'), { stock: 10 });
@@ -43,7 +43,7 @@ test('an intermediate condition already true when reached passes at once', async
   await server.shutdown();
 });
 
-test('an intermediate condition false waits; the invoke that makes it true fires it, in the same operation', async () => {
+test('an intermediate condition false waits; the invoke that makes it true fires it, in the same operation @spec:conditional-intermediate', async () => {
   const server = await serverWith({ Stock: STOCK });
   const { id } = await server.engine.start('Stock', { quantity: 5 });
   await server.engine.invoke(waiting(id, 'Count'), { stock: 2 });
@@ -67,7 +67,7 @@ const ORDER = model('Order', `
   <bpmn:endEvent id="Stopped" /><bpmn:endEvent id="ToldEnd" />
   ${flow('f1', 'S', 'Pick')}${flow('f2', 'Pick', 'Done')}${flow('f3', 'Cancelled', 'Stopped')}${flow('f4', 'Late', 'Tell')}${flow('f5', 'Tell', 'ToldEnd')}`);
 
-test('an interrupting boundary: its condition true cancels the task and takes its path', async () => {
+test('an interrupting boundary: its condition true cancels the task and takes its path @spec:conditional-boundary', async () => {
   const server = await serverWith({ Order: ORDER });
   const { id } = await server.engine.start('Order', {});
   let inst = await read(server, id);
@@ -81,7 +81,7 @@ test('an interrupting boundary: its condition true cancels the task and takes it
   await server.shutdown();
 });
 
-test('a non-interrupting boundary fires on each change to true, not while it stays true', async () => {
+test('a non-interrupting boundary fires on each change to true, not while it stays true @spec:conditional-boundary @never:conditional-boundary', async () => {
   const server = await serverWith({ Order: ORDER });
   const { id } = await server.engine.start('Order', {});
   // the data changes, no step invoked: delayDays rises past 3, stays, falls, rises again
@@ -106,7 +106,7 @@ test('a non-interrupting boundary fires on each change to true, not while it sta
   await server.shutdown();
 });
 
-test('an event sub-process starts on its condition, in any step of the case', async () => {
+test('an event sub-process starts on its condition, in any step of the case @spec:conditional-event-subprocess', async () => {
   const server = await serverWith({ Cancel: model('Cancel', `
     <bpmn:startEvent id="S" /><bpmn:userTask id="A" /><bpmn:userTask id="B" /><bpmn:endEvent id="E" />
     ${flow('f1', 'S', 'A')}${flow('f2', 'A', 'B')}${flow('f3', 'B', 'E')}
@@ -127,7 +127,7 @@ test('an event sub-process starts on its condition, in any step of the case', as
   await server.shutdown();
 });
 
-test('after an event-based gateway: the condition fires first, the timer is cancelled', async () => {
+test('after an event-based gateway: the condition fires first, the timer is cancelled @spec:conditional-after-gateway @never:conditional-after-gateway', async () => {
   const server = await serverWith({ Gate: model('Gate', `
     <bpmn:startEvent id="S" /><bpmn:userTask id="Order" /><bpmn:eventBasedGateway id="G" />
     <bpmn:intermediateCatchEvent id="Ready">${cond('${data.ready === true}')}</bpmn:intermediateCatchEvent>
@@ -143,7 +143,7 @@ test('after an event-based gateway: the condition fires first, the timer is canc
   await server.shutdown();
 });
 
-test('a cascade settles in one operation: what one event\'s path sets fires the next', async () => {
+test('a cascade settles in one operation: what one event\'s path sets fires the next @spec:conditional-cascade', async () => {
   const server = await serverWith({ Chain: model('Chain', `
     <bpmn:startEvent id="S" /><bpmn:parallelGateway id="P" /><bpmn:userTask id="T" />
     <bpmn:intermediateCatchEvent id="A">${cond('${data.a === true}')}</bpmn:intermediateCatchEvent>
@@ -161,7 +161,7 @@ test('a cascade settles in one operation: what one event\'s path sets fires the 
   await server.shutdown();
 });
 
-test('a condition that cannot be evaluated does not fire, and the case goes on', async () => {
+test('a condition that cannot be evaluated does not fire, and the case goes on @spec:conditional-cannot-evaluate @never:conditional-cannot-evaluate', async () => {
   const server = await serverWith({ Bad: model('Bad', `
     <bpmn:startEvent id="S" /><bpmn:userTask id="T" />
     <bpmn:boundaryEvent id="Broken" attachedToRef="T" cancelActivity="false">${cond('${data.x.y.z > 1}')}</bpmn:boundaryEvent>
@@ -183,7 +183,7 @@ test('a conditional event is described by its condition', async () => {
   await server.shutdown();
 });
 
-test('updateData: a data-only change, no step invoked; refused on a case that has ended', async () => {
+test('updateData: a data-only change, no step invoked; refused on a case that has ended @spec:update-data @never:update-data', async () => {
   const server = await serverWith({ Stock: STOCK });
   const { id } = await server.engine.start('Stock', { quantity: 5 });
   await server.engine.updateData({ id }, { note: 'checked' });

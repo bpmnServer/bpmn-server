@@ -9,6 +9,17 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Added
+- **Specs: the rules the engine follows, and the tests that verify them** (`docs/specs.yaml`, the page `docs/docs/specs.md`,
+  `npm run specs`). Each rule names its features; a test names the rule in its title, `@spec:<id>` (it holds) and
+  `@never:<id>` (what it forbids does not happen). 82 rules to start, from the engine-semantics review: its probes are in
+  the suite now (`test/specs-*.test.mjs`); the seven rules still to decide run as todo. Probing round 6 (transactions,
+  tokens: `specs-6-transactions`, `specs-7-tokens`) and tests already there named as specs: 118 rules.
+### Fixed
+- **A cancelled transaction compensates the latest done first** (BPMN 10.6.4), as a compensate throw in a scope does
+  since 3.9; and a compensate throw naming a completed transaction the same. It compensated in the order the steps were
+  done. A transaction's end is awaited (it was not).
+- The crash tests close what they opened (a server process, the courier) when one fails, and check a dead server's lock
+  only while it cannot be stale yet: under the full suite's load a failure left a server running and the run never ended.
 - **A terminate end event in a sub-process ends that sub-process only** (BPMN 10.5.3): its other paths are cancelled,
   it completes and the flow after it goes on; the steps beside it go on. It ended the whole case.
 - **The model check: a prefix used and never declared** (`namespace-not-declared`, warning): `camunda:` without

@@ -30,7 +30,7 @@ const MODEL = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmn:process>
 </bpmn:definitions>`;
 
-test('a sub-process done within its start goes on once: the gateway after it takes its default, once', async () => {
+test('a sub-process done within its start goes on once: the gateway after it takes its default, once @spec:sub-immediate-once @never:sub-immediate-once', async () => {
   const dir = definitionsFolder();
   fs.writeFileSync(path.join(dir, 'SubThenChoice.bpmn'), MODEL);
   const { server } = await makeServer({ dir });
@@ -50,7 +50,7 @@ test('a sub-process done within its start goes on once: the gateway after it tak
   await server.shutdown();
 });
 
-test('the condition met: the other way, also once', async () => {
+test('the condition met: the other way, also once @spec:sub-immediate-once @never:sub-immediate-once', async () => {
   const dir = definitionsFolder();
   fs.writeFileSync(path.join(dir, 'SubThenChoice.bpmn'), MODEL);
   const { server } = await makeServer({ dir });
@@ -80,7 +80,7 @@ const SPLIT = `<?xml version="1.0" encoding="UTF-8"?>
     <bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="Sub" /><bpmn:sequenceFlow id="f2" sourceRef="Sub" targetRef="After" />
   </bpmn:process></bpmn:definitions>`;
 
-test('a sub-process whose parallel branches run at once, to a join inside it: the join once, the sub-process once, After once', async () => {
+test('a sub-process whose parallel branches run at once, to a join inside it: the join once, the sub-process once, After once @spec:sub-join-automatic @never:sub-join-automatic', async () => {
   const dir = definitionsFolder();
   fs.writeFileSync(path.join(dir, 'SubSplit.bpmn'), SPLIT);
   const { server } = await makeServer({ dir });

@@ -42,7 +42,7 @@ async function serverWith(models) {
 const read = (server, id) => server.dataStore.findInstance({ id }, 'full');
 const statuses = (inst, el) => inst.items.filter(i => i.elementId === el).map(i => i.status);
 
-test('a branch that reaches the exclusive merge only through the join is not cancelled: it is waited for there', async () => {
+test('a branch that reaches the exclusive merge only through the join is not cancelled: it is waited for there @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
   const server = await serverWith({ Checks: CHECKS });
   const { id } = await server.engine.start('Checks', { critical: false });
   let inst = await read(server, id);
@@ -55,7 +55,7 @@ test('a branch that reaches the exclusive merge only through the join is not can
   await server.shutdown();
 });
 
-test('through the correction loop: the second pass waits for the call-back again', async () => {
+test('through the correction loop: the second pass waits for the call-back again @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
   const server = await serverWith({ Checks: CHECKS });
   const { id } = await server.engine.start('Checks', { critical: false });
   await server.engine.invoke({ id, 'items.elementId': 'Callback', 'items.status': 'wait' }, { bankOk: false });
@@ -68,7 +68,7 @@ test('through the correction loop: the second pass waits for the call-back again
   await server.shutdown();
 });
 
-test('branches racing to an exclusive merge: the first goes on, the other is cancelled (unchanged)', async () => {
+test('branches racing to an exclusive merge: the first goes on, the other is cancelled (unchanged) @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
   const server = await serverWith({ Race: RACE });
   const { id } = await server.engine.start('Race', {});
   await server.engine.invoke({ id, 'items.elementId': 'A' }, {});
@@ -87,7 +87,7 @@ const STAGES = `${head}<bpmn:process id="Stages" isExecutable="true">
   ${flow('f6', 'F1', 'PairJoin')}${flow('f7', 'F2', 'PairJoin')}${flow('f8', 'PairJoin', 'First')}${flow('f9', 'Exec', 'First')}${flow('f10', 'First', 'Next')}
 </bpmn:process></bpmn:definitions>`;
 
-test('a racing branch with a join of its own before the merge is still racing: the first to arrive cancels it', async () => {
+test('a racing branch with a join of its own before the merge is still racing: the first to arrive cancels it @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
   const server = await serverWith({ Stages: STAGES });
   const { id } = await server.engine.start('Stages', {});
   await server.engine.invoke({ id, 'items.elementId': 'Exec' }, {});

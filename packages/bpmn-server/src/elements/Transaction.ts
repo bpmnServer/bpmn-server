@@ -14,10 +14,8 @@ import { SubProcess } from './Tasks.js';
 class Transaction extends SubProcess {
     get requiresWait() { return true; }       
 
-    async end(item,cancel:Boolean=false) {
-        //console.log('trans ending');
-        super.end(item,cancel);
-
+    async end(item, cancel: Boolean = false) {
+        await super.end(item, cancel);
     }
     get isTransaction() { return true;}
     /**
@@ -52,47 +50,20 @@ class Transaction extends SubProcess {
         }
         return toFire.length > 0;
     }
+    /** Compensate a transaction: each step it completed, the latest done first (BPMN 10.6.4), its compensation handlers run. */
     static async Compensate(transItem) {
-
         try {
-
-        if (transItem.node.isTransaction!==true)
-            return;
-        
-        let trans = transItem.node as Transaction;
-        let items = trans.getItems(transItem);
-
-
-        for (let i = 0; i < items.length; i++) {
-            let item: Item = items[i];
-            //console.log(" checking item ", item.elementId, item.status);
-            if (item.status == ITEM_STATUS.end) {
-
-                let evnts = item.node.attachments;
-                let toFire = [];
-                if (evnts) {
-                    evnts.forEach((event, key) => {
-                        //console.log(item.elementId, 'event', event.subType);
-                        if (event.subType == NODE_SUBTYPE.compensate) {
-                            //console.log("--- firing event", event.id);
-                            toFire.push(event);
-                        }
-                    });
-                    for (let ev = 0; ev < toFire.length; ev++) {
-                        //console.log(ev);
-                        let newToken=await Token.startNewToken(TOKEN_TYPE.BoundaryEvent, item.token.execution, toFire[ev], null, item.token, item, null);
-                        //console.log('New Token', newToken.status, newToken.currentItem.id, newToken.currentItem.status);
-                        await newToken.execution.signalItem(newToken.currentItem.id,null);
-                    }
-
-                }
-            }
+            if (transItem.node.isTransaction !== true)
+                return;
+            const trans = transItem.node as Transaction;
+            const done = trans.getItems(transItem).filter((item: Item) => item.status == ITEM_STATUS.end)
+                .sort((a: Item, b: Item) => b.seq - a.seq);
+            for (const item of done)
+                await Transaction.compensateItem(item);
         }
-        }
-        catch(exc) {
+        catch (exc) {
             console.log(exc);
         }
-
     }
     getNodes() {
         return this.childProcess.childrenNodes;

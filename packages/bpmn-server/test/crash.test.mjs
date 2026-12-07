@@ -5,7 +5,7 @@
 // asked to. What a case saved goes on from there; what it sent is delivered at least once, with the same key; what a
 // killed step left half done is shown (status start, a hung step), its lock goes stale, and it is recovered as Administration
 // does it.
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -41,12 +41,23 @@ async function mockCourier() {
     });
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
-  return { url: `http://127.0.0.1:${server.address().port}/book`, requests, applied, close: () => new Promise(r => server.close(r)) };
+  const close = () => new Promise(r => { server.closeAllConnections?.(); server.close(() => r()); });
+  opened.add(close);
+  return { url: `http://127.0.0.1:${server.address().port}/book`, requests, applied, close };
 }
+
+// what a test opened (servers, couriers): closed after it, also when it fails (a server left running holds the run open)
+const opened = new Set();
+afterEach(async () => {
+  for (const close of opened) await close().catch(() => {});
+  opened.clear();
+});
 
 /** A server in its own process on `db`: send(cmd, args) answers its result; it may die on the way (answers { died }). */
 async function serverProcess(db, dir, courier) {
   const child = fork(CHILD, [db, dir, courier.url], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+  const killNow = async () => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); };
+  opened.add(killNow);
   let stderr = '';
   child.stderr.on('data', d => { stderr += d; });
   const waiting = new Map();
@@ -160,14 +171,17 @@ test('killed in the middle of the service\'s work: the step is left as it was sa
   const { id } = await server.call('start', { name: 'Parcel', data: { parcel: 'P-4' } });
   await server.call('crashAt', { point: 'in-service' });
   assert.notEqual((await server.call('invoke', { id, elementId: 'Prepare' })).died, undefined, 'killed');
+  const killedAt = Date.now();
   server = await open();
   const saved = await server.call('get', { id });
   // saved before the work (Node.perform): the step started, nothing after it, nothing to send
   assert.deepEqual(saved.items, ['S:end', 'Prepare:end', 'Book:start'], JSON.stringify(saved.items));
   assert.deepEqual(saved.outbox, []);
   assert.equal(courier.requests.length, 0);
-  // the killed server held the case's lock: nothing touches the case until the lock goes stale (its holder stopped renewing it)
-  await assert.rejects(server.call('recover', { id, elementId: 'Book' }), /failed to lock instance/);
+  // the killed server held the case's lock: nothing touches the case until the lock goes stale (its holder stopped
+  // renewing it). Checked while it cannot be stale yet: under load the restart alone may take longer than that
+  if (Date.now() - killedAt < Number(process.env.CRASH_STALE_MS) - 1000)
+    await assert.rejects(server.call('recover', { id, elementId: 'Book' }), /failed to lock instance/);
   await recoverWhenFree(server, { id, elementId: 'Book' });
   const after = await server.call('get', { id });
   assert.deepEqual(after.items, ['S:end', 'Prepare:end', 'Book:end', 'Confirm:wait'], JSON.stringify(after.items));

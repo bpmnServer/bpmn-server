@@ -29,7 +29,7 @@ async function serverWith(models) {
 }
 const st = (inst, el) => inst.items.filter(i => i.elementId === el).map(i => i.status).join(',');
 
-test('a terminate end event in a sub-process ends that sub-process only: the flow after it goes on, the steps beside it wait', async () => {
+test('a terminate end event in a sub-process ends that sub-process only: the flow after it goes on, the steps beside it wait @spec:terminate-subprocess @never:terminate-subprocess', async () => {
   const server = await serverWith({ Term: TERM });
   const { id } = await server.engine.start('Term', {});
   let inst = await server.dataStore.findInstance({ id }, 'full');
@@ -44,7 +44,7 @@ test('a terminate end event in a sub-process ends that sub-process only: the flo
   await server.shutdown();
 });
 
-test('a terminate end event in the process ends the case: what waits beside it is cancelled', async () => {
+test('a terminate end event in the process ends the case: what waits beside it is cancelled @spec:terminate-process @never:terminate-process', async () => {
   const server = await serverWith({ Top: TOP });
   const { id } = await server.engine.start('Top', {});
   const inst = await server.dataStore.findInstance({ id }, 'full');

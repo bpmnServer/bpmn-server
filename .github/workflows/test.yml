@@ -29,6 +29,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node scripts/features.mjs --check
+      - run: node scripts/specs.mjs --check
       - name: The engine, on memory and MongoDB
         run: npm test -w bpmn-server
       - name: The engine, on SQLite

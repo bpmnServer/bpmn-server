@@ -14,7 +14,8 @@ Mandatory pre-commit/pre-push requirements:
 3. Add or update automated regression tests for behavioral changes.
 4. Update relevant documentation/examples and affected package `CHANGELOG.md` files.
 5. Maintain `docs/features.yaml`; run `npm run features` to regenerate `docs/docs/features.md` and test tags; do not hand-edit generated page.
-6. Run `npm run build`, `npm test`, `npm run features -- --check`, `git diff --check`; inspect results and diff.
+   A change to how the engine behaves goes in `docs/specs.yaml` (one rule each), its tests named by `@spec:<id>` (the rule holds) and `@never:<id>` (what it forbids does not happen); run `npm run specs`.
+6. Run `npm run build`, `npm test`, `npm run features -- --check`, `npm run specs -- --check`, `git diff --check`; inspect results and diff.
 7. Report actual PASS/FAIL/NOT RUN checks, compatibility implications and outstanding risks. Do not claim unrun tests passed or invented functionality exists.
 8. Commit and push only after required gates pass; when blocked, disclose the blocker and seek review rather than silently skipping checks.
 

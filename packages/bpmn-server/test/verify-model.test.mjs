@@ -118,7 +118,7 @@ test('timers need a valid duration, cycle or date', async () => {
   assert.deepEqual(failed, ['timer-invalid:badDate', 'timer-invalid:badDuration', 'timer-not-defined:none']);
 });
 
-test('a prefix used and never declared is warned about: what carries it is ignored', async () => {
+test('a prefix used and never declared is warned about: what carries it is ignored @spec:namespace-not-declared @never:namespace-not-declared', async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="t"><bpmn:process id="P" isExecutable="true">
   <bpmn:startEvent id="s" /><bpmn:userTask id="u" camunda:assignee="ann" /><bpmn:endEvent id="e" />

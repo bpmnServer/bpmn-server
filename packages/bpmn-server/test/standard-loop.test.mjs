@@ -29,7 +29,7 @@ async function start(source, data = {}) {
 const read = async (server, id) => server.dataStore.findInstance({ id }, 'full');
 const count = (inst, id) => inst.items.filter(i => i.elementId === id).length;
 
-test('a loop of automatic steps ends when its condition no longer holds: the rounds share the case\'s data; After once', async () => {
+test('a loop of automatic steps ends when its condition no longer holds: the rounds share the case\'s data; After once @spec:loop-condition @never:loop-condition', async () => {
   const { server, id } = await start(model(scriptStep, until('${data.n &lt; 3}')));
   const inst = await read(server, id);
   assert.equal(inst.data.n, 3);
@@ -39,7 +39,7 @@ test('a loop of automatic steps ends when its condition no longer holds: the rou
   await server.shutdown();
 });
 
-test('loopMaximum: at most that many rounds, whatever the condition says', async () => {
+test('loopMaximum: at most that many rounds, whatever the condition says @spec:loop-condition @never:loop-condition', async () => {
   const { server, id } = await start(model(scriptStep, until('${true}', ' loopMaximum="4"')));
   const inst = await read(server, id);
   assert.equal(inst.data.n, 4);
@@ -47,7 +47,7 @@ test('loopMaximum: at most that many rounds, whatever the condition says', async
   await server.shutdown();
 });
 
-test('a loop of a user task: another round while the condition holds, read back by a new server between rounds', async () => {
+test('a loop of a user task: another round while the condition holds, read back by a new server between rounds @spec:loop-condition @never:loop-condition @spec:readback-loop', async () => {
   const { server, store, dir, id } = await start(model(userStep, until('${data.again == true}')), { again: true });
   await server.engine.invoke({ id, 'items.elementId': 'W', 'items.status': 'wait' }, { again: true });
   await server.shutdown();
@@ -62,7 +62,7 @@ test('a loop of a user task: another round while the condition holds, read back 
   await second.shutdown();
 });
 
-test('with no condition, end() still ends it (as before 3.9)', async () => {
+test('with no condition, end() still ends it (as before 3.9) @spec:loop-condition @never:loop-condition', async () => {
   const step = () => `<bpmn:scriptTask id="W" scriptFormat="JavaScript"><bpmn:standardLoopCharacteristics /><bpmn:script>data.n = (data.n||0) + 1; if (data.n == 2) this.token.loop.end();</bpmn:script></bpmn:scriptTask>`;
   const { server, id } = await start(model(step, ''));
   const inst = await read(server, id);

@@ -45,7 +45,7 @@ const booking = model(`
   <bpmn:endEvent id="done" />
   <bpmn:endEvent id="sorry" />`);
 
-test('a transaction that finishes goes on the normal way; its compensation does not run', async () => {
+test('a transaction that finishes goes on the normal way; its compensation does not run @spec:transaction-complete-no-compensation @never:transaction-complete-no-compensation', async () => {
   const { server } = await serverWith(booking);
   const { instance } = await server.engine.start('m', {});
   assert.deepEqual(status(instance, 'decide'), ['wait']);
@@ -57,7 +57,7 @@ test('a transaction that finishes goes on the normal way; its compensation does 
   await server.shutdown();
 });
 
-test('a cancel end event undoes what completed and leaves through the cancel boundary event', async () => {
+test('a cancel end event undoes what completed and leaves through the cancel boundary event @spec:transaction-cancel-completed-only', async () => {
   const { server } = await serverWith(booking);
   const { instance } = await server.engine.start('m', {});
   const { instance: after } = await task(server, instance, 'decide', { cancel: true });
@@ -69,7 +69,7 @@ test('a cancel end event undoes what completed and leaves through the cancel bou
   await server.shutdown();
 });
 
-test('a cancelled transaction ends its instance', async () => {
+test('a cancelled transaction ends its instance @spec:transaction-cancel-ends-instance', async () => {
   const { server } = await serverWith(booking);
   const { instance } = await server.engine.start('m', {});
   const { instance: after } = await task(server, instance, 'decide', { cancel: true });
@@ -77,7 +77,7 @@ test('a cancelled transaction ends its instance', async () => {
   assert.equal(after.status, 'end');
 });
 
-test('a cancelled transaction inside a sub-process: the sub-process finishes, and what comes after it runs', async () => {
+test('a cancelled transaction inside a sub-process: the sub-process finishes, and what comes after it runs @spec:transaction-in-subprocess', async () => {
   const { server } = await serverWith(model(`
     <bpmn:startEvent id="start" />
     <bpmn:sequenceFlow id="f0" sourceRef="start" targetRef="outer" />
@@ -112,7 +112,7 @@ test('a cancelled transaction inside a sub-process: the sub-process finishes, an
   await server.shutdown();
 });
 
-test('a compensate throw event names an activity: its compensation runs, and the flow goes on', async () => {
+test('a compensate throw event names an activity: its compensation runs, and the flow goes on @spec:compensate-activity', async () => {
   const { server } = await serverWith(model(`
     <bpmn:startEvent id="start" />
     <bpmn:sequenceFlow id="f0" sourceRef="start" targetRef="trans" />
