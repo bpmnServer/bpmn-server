@@ -44,6 +44,29 @@ function chips(kind, values, on, label = v => v) {
 }
 const counts = (list, key) => [...list.reduce((m, p) => { for (const k of [].concat(key(p))) m.set(k, (m.get(k) ?? 0) + 1); return m; }, new Map())].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(b[0]));
 
+/** The run open on the Catalog (a scenario chosen, its Scenarios tab) or the Editor (a scenario, its Run view): its
+ * pieces are blocks of their own, as on Cases and Instance Details (B24). { s: the run, at: for the Playground link } */
+function openRun(p, f) {
+    if (!p || !SW.simulate) return null;
+    if (EDIT) {
+        const { blocks } = splitFeature(p.feature);
+        const sel = f.sc === 'all' ? 'all' : Math.min(Number(f.sc ?? 0) || 0, Math.max(0, blocks.length - 1));
+        const run = typeof sel === 'number' && blocks[sel] ? p.scenarios.find(x => x.name === blocks[sel].name) : null;
+        const sv = run ? (['run', 'play', 'checks', 'inspect', 'text'].includes(f.sv) ? f.sv : 'run') : 'text';
+        return run && sv === 'run' ? { s: run, at: null } : null;
+    }
+    const n = Number(f.run), s = p.scenarios[n];
+    return (f.tab ?? 'runs') === 'runs' && s ? { s, at: { p, n } } : null;
+}
+/** A run's panels (the same as Cases' and Instance Details'), on the Catalog and the Editor: nothing (false) with no run. */
+const RUN_PANELS = {
+    instanceInfo: ({ run }) => run ? { html: infoCard(run.s, true) } : false,
+    instanceData: ({ run }) => run ? { html: dataCard(run.s, true) } : false,
+    diagramActions: ({ run }) => run ? { html: RUN.actions(run.s, run.at, true), cls: 'run' } : false,
+    runFilter: ({ run }) => run ? { html: filterBar(run.s), cls: 'run' } : false,
+    timeline: ({ run }) => run ? { html: RUN.timeline(run.s, true), cls: 'run' } : false,
+    items: ({ run }) => run ? { html: RUN.items(run.s, true), cls: 'run', count: run.s.items.filter(i => !/Flow/.test(i.type)).length } : false,
+};
 /** The Catalog page's panels, by their names (panels.json), each its markup as it was on the page. A tab's `tab`: its label. */
 const CATALOG_PANELS = {
     pageHeader: () => ({ html: `<header class="top "><h1>${skinTitle()}</h1>${skinSwitch()}</header>` }),
@@ -59,6 +82,7 @@ const CATALOG_PANELS = {
     scenarios: ({ p, f }) => p && { html: runs(p, f), tab: `Scenarios <span class="n">${p.scenarios.length}</span>` },
     report: ({ p }) => p && { html: report(p), tab: 'Report' },
     history: ({ p }) => p && { html: history(p), tab: `History <span class="n">${p.history.length}</span>` },
+    ...RUN_PANELS,
 };
 /** The Editor page's panels, by their names (panels.json), each its markup as it was on the page. */
 const EDITOR_PANELS = {
@@ -70,6 +94,7 @@ const EDITOR_PANELS = {
     scenarios: ({ p, f }) => p && { html: scenEditor(p, f), tab: `Scenarios <span class="n">${(p.feature.match(/^\s*Scenario/gm) ?? []).length}</span>` },
     report: ({ p }) => p && { html: report(p), tab: 'Report' },
     history: ({ p }) => p && { html: history(p), tab: `History <span class="n">${p.history.length}</span>` },
+    ...RUN_PANELS,
 };
 /** A tab's panel and the address's tab (the Catalog's own names: runs, report, history). */
 const TAB_OF = { scenarios: 'runs', report: 'report', history: 'history' };
@@ -83,7 +108,8 @@ function draw() {
         const page = EDIT ? PAGES.editor : PAGES.catalog, panels = EDIT ? EDITOR_PANELS : CATALOG_PANELS;
         if (!page?.blocks) { app.innerHTML = `<p class="note">This page has no layout (pages/${EDIT ? 'editor' : 'catalog'}.page.json: blocks).</p>`; return; }
         const at = Object.keys(TAB_OF).find(k => TAB_OF[k] === (f.tab ?? 'runs')) ?? 'scenarios';
-        drawBlocks(app, page, name => name !== 'pageHeader' && panels[name]?.({ f, list, p }) || null,
+        const ctx = { f, list, p, run: openRun(p, f) };
+        drawBlocks(app, page, name => name === 'pageHeader' || !panels[name] ? null : panels[name](ctx) || false,
             { header: panels.pageHeader({ f, list, p }).html, tab: names => names.includes(at) ? at : names[0], onTab: name => go({ tab: TAB_OF[name] ?? name }) });
     }
     const q = document.getElementById('q');
@@ -329,7 +355,7 @@ function runs(p, f) {
     const sel = SW.simulate ? p.scenarios[Number(f.run)] : null;
     return `<div class="runs">
       <ol class="scen">${p.scenarios.map((s, i) => `<li><button class="${sel === s ? 'on' : ''}" data-run="${i}"><span class="mark ${s.ok ? 'ok' : 'bad'}" title="${s.ok ? 'passes' : 'fails'}">${s.ok ? '✓' : '✗'}</span> ${esc(s.name)}</button></li>`).join('') || '<li class="muted">No scenarios.</li>'}</ol>
-      <div class="run">${sel ? runDetail(sel, { p, n: Number(f.run) }) : '<p class="muted pad">Choose a scenario to see its run on the diagram.</p>'}</div></div>`;
+      <div class="run">${sel ? '' : '<p class="muted pad">Choose a scenario to see its run on the diagram.</p>'}</div></div>`;
 }
 /** A scenario's recorded run: Simulate (its controls, details, close-up), the filter, the timeline, its information and
  * data, its items with their Rationale. Both skins show it. */
@@ -1063,7 +1089,7 @@ function scenEditor(p, f) {
     const checks = b ? checksOf(b) : [];
     const steps = run ? run.items.filter(i => !/Flow/.test(i.type)).length : 0;
     const tab = (k, l) => `<button class="${sv === k ? 'on' : ''}" data-sv="${k}">${l}</button>`;
-    const view = !b ? '' : sv === 'run' ? `<div class="run">${runDetail(run)}</div>`
+    const view = !b ? '' : sv === 'run' ? ''
         : sv === 'play' ? playground(p, run)
         : sv === 'checks' ? `<ul class="checks">${checks.map((c, i) => { const bad = !run.ok && i === checks.length - 1; return `<li class="${bad ? 'bad' : 'ok'}"><span class="mark ${bad ? 'bad' : 'ok'}">${bad ? '✗' : '✓'}</span> <code>${esc(c)}</code>${bad && run.error ? `<div class="item-error">${esc(run.error)}</div>` : ''}</li>`; }).join('') || '<li class="muted">No checks: a scenario says what it expects with Then … (@check).</li>'}</ul>`
         : sv === 'inspect' ? `<details class="insp" open><summary>Data</summary><pre class="json">${esc(JSON.stringify(run.data ?? {}, null, 2))}</pre></details>

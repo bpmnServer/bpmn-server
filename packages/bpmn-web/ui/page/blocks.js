@@ -35,7 +35,9 @@ export function drawBlocks(el, page, draw, opts = {}) {
         // its right edge resizes it, when another block is beside it
         const edge = blocks.some(o => o !== b && rightNeighbour(b, o)) ? `<span class="blk-resize" data-bi="${i}" title="Drag to make it wider or narrower"></span>` : '';
         const names = Array.isArray(b.panels) ? b.panels : [b.panel];
-        const drawn = names.map(n => [n, draw(n)]).filter(([, p]) => p);
+        const all = names.map(n => [n, draw(n)]), drawn = all.filter(([, p]) => p);
+        // a panel with nothing to show now (false: no run chosen) leaves no block; one this page has no code for says so
+        if (!drawn.length && all.every(([, p]) => p === false)) return '';
         if (!drawn.length) return `<section class="blk blk-missing" data-panel="${esc(names[0])}" data-block="${i}" style="${at}"><p class="muted pad">No panel <code>${esc(names.join(', '))}</code> on this page.</p></section>`;
         if (drawn.length === 1 && !Array.isArray(b.panels)) { const [n, p] = drawn[0];
             return `<section class="blk ${p.cls ?? ''}" data-panel="${esc(n)}" data-block="${i}" ${p.count != null ? `data-count="${esc(p.count)}"` : ''} style="${at}">${p.html}${edge}</section>`; }
