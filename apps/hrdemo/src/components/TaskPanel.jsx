@@ -138,7 +138,7 @@ export default function TaskPanel({ onToggle, onCount }) {
               {done.length
                 ? <ul>{done.map(t => (
                     <li key={t.id}>
-                      <button className="task-item task-done" onClick={() => go(`/workflow/instanceDetails?id=${encodeURIComponent(t.instanceId)}`)}
+                      <button className="task-item task-done" onClick={() => go(`/workflow/ui/page/case-viewer?case=${encodeURIComponent(t.instanceId)}`)}
                         title="Open its instance: where it went after">
                         <span className="task-name">{t.name || t.elementId}</span>
                         <span className="task-meta">{t.processName} · {waited(t.endedAt)} ago</span>

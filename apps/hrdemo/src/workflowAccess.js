@@ -10,6 +10,8 @@ export function mayOpenWorkflow(path, may) {
   if (/^\/dashboard\/admin\b/.test(at)) return may.administer;
   if (/^\/dashboard\/(integration|settings)\b/.test(at)) return may.design || may.administer;
   if (/^\/dashboard\/(design|catalog|playground)\b/.test(at) || /^\/model\//.test(at)) return may.design;
+  // the pages built from JSON (/ui/page): the catalog and the editor for designers; a case and the cases everyone's
+  if (/^\/ui\/page\/(catalog|editor)\b/.test(at)) return may.design;
   if (/^\/ai\b/.test(at)) return !!may.aiLink;
   return true;
 }

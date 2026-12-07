@@ -6,7 +6,7 @@
 // fixtures/cases.json with ?fixture), a page at a time; the search, the date and the order are this page's. The list's
 // width, columns and auto-hide are the browser's.
 import { esc, chip, load, ago, fixtureMode } from '../lib.js';
-import { go, route } from '../shell.js';
+import { go, route } from '../route.js';
 
 export const title = 'Cases';
 const STATUSES = [['all', 'All'], ['running', 'Running'], ['end', 'Completed'], ['error', 'Failed'], ['terminated', 'Ended early']];

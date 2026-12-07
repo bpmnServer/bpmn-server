@@ -114,7 +114,7 @@ export default function Workload() {
                       <tbody>
                         {load.oldest.map(t => (
                           <tr key={t.id}>
-                            <td><a href={`/hr/workflow/instanceDetails?id=${t.instanceId}`}>{t.name}</a></td>
+                            <td><a href={`/hr/workflow/ui/page/case-viewer?case=${encodeURIComponent(t.instanceId)}`}>{t.name}</a></td>
                             <td>{t.processName}</td>
                             <td>{t.held === 'claimed' ? (load.user ? 'assigned' : memberName(t.assignee)) : 'offered'}</td>
                             <td>{t.waitingDays === 0 ? 'today' : `${t.waitingDays} days`}</td>

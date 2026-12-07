@@ -255,6 +255,12 @@ test("the catalog's files, a model as an OWF package, and Simulate: one scenario
   assert.match(page.text, /id="startSimulation"/);
   assert.match(page.text, /nothing kept/);
   assert.doesNotMatch(page.text, /href="\/guide\//, 'a guest of the catalog cannot open the guide');
+  const normalized = await designer.get(`/ui/data/catalog/run/${sim.body.runId}?format=json`);
+  assert.equal(normalized.status, 200, why(normalized));
+  const modelViewRun = JSON.parse(normalized.text);
+  assert.deepEqual(Object.keys(modelViewRun.selectedRun).sort(), ['data', 'id', 'instance', 'items', 'logs', 'rationale', 'timeline']);
+  assert.equal(modelViewRun.kind, 'simulation');
+  assert.ok(Array.isArray(modelViewRun.selectedRun.items));
   assert.equal((await designer.get('/ui/data/catalog/run/not-a-run')).status, 404);
   // the Report tab: the editor's report of the model; the History tab: its commits (none here: not a git folder of its own)
   const report = await designer.get('/ui/data/catalog/report/Catalogued');

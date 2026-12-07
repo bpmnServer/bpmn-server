@@ -2,7 +2,7 @@
 // Documentation, Reviews (next). The tree's node is the scope of the view: its tests shown, and run. Its data:
 // GET /ui/data/workbench (fixtures/workbench.json with ?fixture), its runs: POST /ui/data/workbench/run.
 import { esc, chip, load, post, ago, toast, drawer, tree, fixtureMode } from '../lib.js';
-import { go, route } from '../shell.js';
+import { go, route } from '../route.js';
 
 export const title = 'Design Workbench';
 const VIEWS = [['lifecycle', 'Lifecycle'], ['testing', 'Testing'], ['docs', 'Documentation'], ['reviews', 'Reviews']];

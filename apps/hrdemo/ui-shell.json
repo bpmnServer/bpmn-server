@@ -23,6 +23,11 @@
     ] },
     { "title": "HR Administration", "pages": [
       { "label": "Users", "to": "/hr/users", "groups": ["ADMIN"] }
+    ] },
+    { "title": "Pages", "pages": [
+      { "label": "Cases", "to": "/ui/page/cases" },
+      { "label": "Model catalog", "to": "/ui/page/catalog", "may": "design" },
+      { "label": "Model editor", "to": "/ui/page/editor", "may": "design" }
     ] }
   ]
 }

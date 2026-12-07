@@ -14,6 +14,7 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **Shared Model View shell in the Catalog** (3.9, `ui/model-view.js`): the Catalog now presents Scenarios, Report and History through a reusable model/run layout; a selected catalog simulation is normalized as JSON for its items, rationale, timeline, data and optional logs. The existing case-view route remains available for compatibility.
 - **Taking a model** (3.9, `/ui/data/catalog/take/<name>`, views/takeModel.pug): Download (its package for an install
   you have, or a new install), Install (`npx @omniworkflow/owf init`, the older `npx bpmn-server init` too; where its
   files go; how to run it), Contribute (a new model, or a change to this one: a pull request by GitHub's upload page on
@@ -149,6 +150,14 @@ and here
   prompt, and the OWF pages an application shows) and Install, one tab each (`/ai/key?for=<section>`; `?level=` still
   works). A section's link is offered only at a level `AI_ACCESS` allows.
 ### Added
+- **Pages as JSON** (3.9, `/ui/page/<name>`, docs/design/pages.md): one builder in the browser (`ui/page`) draws a
+  page from its JSON (`ui/page/pages/<name>.page.json`): its data, its layout (stacked, side by side and resizable,
+  tabs, a page included) and its panels. Four pages: `catalog` and `cases` (today's shell pages, as they are: their
+  modules route by `ui/route.js` now, not shell.js), `case-viewer` (today's case page) and `editor` (today's model
+  editor beside the models); finer panels (a case's parts, the models' parts) for an application's own pages. An application changes a page by its own
+  `pages/<name>.page.json` (`PAGES_DIR`), merged by panel, or adds its own. A panel opens another page by an action
+  (`ui/page/actions.json`). `GET /ui/page/data/case/:id`: a case as API v3 lets the person read it; the pug case page
+  and the viewer gather it the same way (`instanceView`).
 - **A mail server of its own**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` (runtime/mailer.ts). Sign-up and account emails and
   the delegate's `sendEmail` go through one mailer; with no `SMTP_HOST`, Gmail as before.
 ### Fixed

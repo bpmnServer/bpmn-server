@@ -1,3 +1,4 @@
+// @features: page-json
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mayOpenWorkflow } from './workflowAccess.js';
@@ -30,4 +31,13 @@ test('My Work and Notifications are everyone\'s; Administration the administrato
   assert.equal(mayOpenWorkflow('/workflow/dashboard/playground', employee), false);
   assert.equal(mayOpenWorkflow('/workflow/dashboard/playground?instance=1', designer), true);
   assert.equal(mayOpenWorkflow('/workflow', employee), false);
+});
+
+test('the pages built from JSON: a case and the cases everyone\'s, the catalog and the editor the designers\'', () => {
+  assert.equal(mayOpenWorkflow('/workflow/ui/page/case-viewer?case=1', employee), true);
+  assert.equal(mayOpenWorkflow('/workflow/ui/page/cases', employee), true);
+  assert.equal(mayOpenWorkflow('/workflow/ui/page/catalog', employee), false);
+  assert.equal(mayOpenWorkflow('/workflow/ui/page/catalog?model=x', designer), true);
+  assert.equal(mayOpenWorkflow('/workflow/ui/page/editor', employee), false);
+  assert.equal(mayOpenWorkflow('/workflow/ui/page/editor', designer), true);
 });

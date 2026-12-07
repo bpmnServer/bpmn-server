@@ -640,6 +640,15 @@ async function instanceDetails(request,response,instanceId,version) {
  * read-only, with the scenario it ran and the model it ran against.
  */
 export async function renderInstance(request, response, instance, version?, testCase: any = null, person: { rationale: any[] } | null = null) {
+    const view = await instanceView(request, instance, version, testCase, person);
+    response.render('InstanceDetails', { ...view, request, framed: !!person || !!response.locals.framed });
+}
+
+/**
+ * What a case's page shows, gathered once: the pug page (renderInstance) and the page builder's case viewer (routes/
+ * pages.ts, as JSON) draw the same. A test case's (`testCase`) or a handed-off person's (`person`) as above.
+ */
+export async function instanceView(request, instance, version?, testCase: any = null, person: { rationale: any[] } | null = null) {
     // a person an application handed here (routes/embed.ts) is themself, whatever REQUIRE_AUTHENTICATION says of the pages' sign-in
     let user = person && request.embedUser ? request.embedUser : getSecureUser(request);
     await labelInstances(serverOf(request), [instance]).catch(() => { });
@@ -694,9 +703,8 @@ export async function renderInstance(request, response, instance, version?, test
 
     // the run step by step (Simulate reads it), and each item's what and why (the Items), from it
     const rationale = person ? person.rationale : rationaleSteps(logs, items, instance.startedAt);
-    response.render('InstanceDetails',
-        {
-            instance, vars, actors, notifications, request, user, person: !!person, embed: !!person, framed: !!person || !!response.locals.framed,
+    return {
+            instance, vars, actors, notifications, user, person: !!person, embed: !!person,
             accessRules: def.accessRules,
             title: 'Instance Details',
             logs,items:items, svg,
@@ -712,6 +720,6 @@ export async function renderInstance(request, response, instance, version?, test
             accessDetails: worksOnModels(request.user),
             // the model as the Report shows it (report/view.js): the instance's own source, else the model's
             modelJson: JSON.stringify(source).replace(/</g, '\\u003c'),
-        });
-
+            source,
+        };
 }//export default router;

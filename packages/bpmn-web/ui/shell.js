@@ -2,6 +2,7 @@
 // a module with title, render(params) and, optionally, act(name, element). Places not in the shell yet open today's
 // pages, which stay as they are until their page here replaces them.
 import { esc, load, fixtureMode } from './lib.js';
+import { go, setRouteResolver } from './route.js';
 import * as workbench from './pages/workbench.js';
 import * as admin from './pages/admin.js';
 import * as frame from './pages/frame.js';
@@ -53,11 +54,8 @@ export function route() {
   const fallback = me.shell?.places && !me.shell.places.includes('workbench') ? home().split('?')[0] : 'workbench';
   return { name: PAGES[name] ? name : PAGES[fallback] ? fallback : 'workbench', params: Object.fromEntries(new URLSearchParams(query ?? '')) };
 }
-/** Goes to a page with its params (replacing them). */
-export function go(name, params = {}) {
-  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== '')).toString();
-  location.hash = name + (q ? '?' + q : '');
-}
+setRouteResolver(route);
+export { go };
 
 async function render() {
   const { name, params } = route();

@@ -20,6 +20,7 @@
  *   GET  /ui/data/catalog/diagram/:name   a model's diagram (SVG)
  *   POST /ui/data/catalog/simulate  a scenario run apart, nothing kept: its steps and `runId`
  *   GET  /ui/data/catalog/run/:id   that run, as a case's page shows one (Simulate, a step's details), read-only
+ *                                   `?format=json` returns the Model View's normalized selected-run data
  *   GET  /ui/data/catalog/report/:name    a model's report (the editor's Report tab's)
  *   GET  /ui/data/catalog/history/:name   the commits that changed a model or its tests (the models folder's git)
  *   GET  /ui/data/catalog/take/:name?part=download|install|contribute   taking a model: its package, installing OWF, the catalog's PR
@@ -45,6 +46,7 @@ import { asField } from './api/tasks.js';
 import { caseTimeline } from './caseTimeline.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 import { notificationsOf, modelSummary, featureScenarios } from '../index.js';
+import { rationaleSteps } from '../testing/rationale.js';
 import { planExport, buildPackage } from './modelPackage.js';
 import { modelFeatures } from '../modelFeatures.js';
 import { MODEL_FEATURES } from '../modelFeatureCatalog.js';
@@ -335,6 +337,27 @@ export class Ui extends Common {
         router.get('/data/catalog/run/:id', catalogReaders, handler(async (req: any, res) => {
             const run = runs.get(String(req.params.id));
             if (!run) return res.status(404).send('This run is no longer kept: simulate it again.');
+            if (req.query.format === 'json') {
+                const instance = structuredClone(run.instance);
+                const items = instance.items ?? [];
+                const logs = instance.logs ?? [];
+                return res.json({
+                    id: String(req.params.id),
+                    label: run.testCase?.scenario ?? run.testCase?.name ?? instance.name,
+                    kind: 'simulation',
+                    status: instance.status ?? 'unknown',
+                    ...(run.testCase?.ok == null ? {} : { passed: !!run.testCase.ok }),
+                    selectedRun: {
+                        id: String(req.params.id),
+                        instance,
+                        items,
+                        logs,
+                        rationale: rationaleSteps(logs, items, instance.startedAt),
+                        timeline: caseTimeline({ instance, items, logs, notifications: [] }),
+                        data: instance.data ?? {},
+                    },
+                });
+            }
             const { renderInstance } = await import('./workflow.js');
             return renderInstance(req, res, structuredClone(run.instance), undefined, run.testCase);
         }));

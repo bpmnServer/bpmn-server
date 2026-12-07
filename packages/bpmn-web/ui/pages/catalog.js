@@ -8,10 +8,13 @@
 // address (#catalog?q=&category=&keyword=&feature=&model=&tab=). Its data: GET /ui/data/catalog (fixtures/catalog.json
 // with ?fixture).
 import { esc, load, post, fixtureMode } from '../lib.js';
-import { go, route } from '../shell.js';
+import { go, route } from '../route.js';
+import { normalizeModelView, renderModelView } from '../model-view.js';
 
 export const title = 'Model catalog';
 let main = null, data = null, sim = null;
+let reportFrame = null, reportFrameName = '', reportFrameReady = null;
+let elementDialog = null, elementDialogKeydown = null, elementDetailRequest = 0;
 
 const filtersOf = p => ({ q: p.q ?? '', category: p.category ?? '', keyword: p.keyword ?? '', feature: p.feature ?? '', model: p.model ?? '' });
 const words = m => `${m.title} ${m.name} ${m.description} ${m.category ?? ''} ${m.keywords.join(' ')} ${(m.features ?? []).join(' ')} ${(m.policies ?? []).join(' ')}`.toLowerCase();
@@ -33,6 +36,7 @@ export async function render(el, params) {
 }
 
 function draw(params = route().params) {
+  closeElementDetails();
   const f = filtersOf(params);
   const shown = shownOf(f);
   const chosen = shown.find(m => m.name === f.model) ?? shown[0] ?? null;
@@ -87,6 +91,7 @@ function draw(params = route().params) {
     diagram(chosen);
     if (tabOf(params) === 'history') history(chosen);
     main.querySelectorAll('iframe.catalog-frame').forEach(fit);
+    loadSelectedRun(sim);
   }
 }
 
@@ -94,6 +99,27 @@ const TABS = [['scenarios', 'Scenarios'], ['report', 'Report'], ['history', 'His
 const tabOf = p => TABS.some(([t]) => t === p.tab) ? p.tab : 'scenarios';
 
 function detail(m, f) {
+  const tab = tabOf(route().params);
+  const running = sim?.model === m.name ? sim : null;
+  const take = ['download', 'install', 'contribute'].includes(route().params.take) ? route().params.take : '';
+  return `<div class="pad">
+      <div class="catalog-title"><h2>${esc(m.title)}</h2>${m.category ? `<button class="chip" data-act="category" data-id="${esc(m.category)}">${esc(m.category)}</button>` : ''}
+        <span class="catalog-actions">
+          ${fixtureMode ? '' : `<button class="btn primary ${take === 'download' ? 'on' : ''}" data-act="take" data-id="download">Download</button>`}
+          ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener">Try it</a>` : ''}
+          ${fixtureMode ? '' : `<button class="btn ${take === 'install' ? 'on' : ''}" data-act="take" data-id="install">Install</button>
+          <button class="btn ${take === 'contribute' ? 'on' : ''}" data-act="take" data-id="contribute">Contribute</button>`}</span></div>
+      ${take && !fixtureMode ? `<div class="catalog-take"><div class="row"><span class="muted small">${esc(take)}</span><button class="btn small" data-act="take" data-id="">Close</button></div>
+        <iframe class="catalog-frame" title="${esc(take)}" src="data/catalog/take/${encodeURIComponent(m.name)}?part=${take}${take === 'contribute' ? '&yours' : ''}"></iframe></div>` : ''}
+      ${m.description ? `<p class="catalog-text">${esc(m.description)}</p>` : '<p class="muted">No description.</p>'}
+      ${m.policies.length ? `<div class="row chips-row catalog-policies"><span class="muted small">Policies</span>${m.policies.map(x => `<button class="chip policy" data-act="policy" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
+      ${m.keywords.length ? `<div class="row chips-row">${m.keywords.map(k => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
+      ${catalogView(m, f, running, tab)}
+      ${m.features.length ? `<div class="row chips-row catalog-features"><span class="muted small">Uses</span>${m.features.map(x => `<button class="chip ${f.feature === x ? 'on' : ''}" data-act="feature" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
+    </div>`;
+}
+
+function legacyDetail(m, f) {
   const tab = tabOf(route().params);
   const running = sim?.model === m.name ? sim : null;
   const take = ['download', 'install', 'contribute'].includes(route().params.take) ? route().params.take : '';
@@ -116,6 +142,28 @@ function detail(m, f) {
     </div>`;
 }
 
+/** Catalog's host view: the shared shell owns the diagram/tabs/run layout; Catalog owns scenario actions. */
+function catalogView(m, f, running, tab) {
+  const selectedId = running?.result?.runId;
+  const runs = m.scenarios.map(s => {
+    const selected = running?.scenario === s && selectedId;
+    return { id: selected ? selectedId : `scenario:${s}`, label: s, kind: selected ? 'simulation' : 'scenario',
+      status: selected ? (running.result.ok ? 'passed' : 'failed') : 'not-run', ...(selected ? { passed: !!running.result.ok } : {}) };
+  });
+  const view = normalizeModelView({ model: { name: m.name, xml: '', frontMatter: { title: m.title, description: m.description, tags: m.keywords } }, runs,
+    selectedRun: running?.selectedRun ? { id: selectedId, ...running.selectedRun } : undefined });
+  const runList = runs.length ? `<ol class="model-view-scenarios">${runs.map(run => {
+    const selected = running?.scenario === run.label;
+    return `<li><button class="model-view-run ${selected ? 'on' : ''}" data-act="simulate" data-id="${esc(run.label)}"><span>${esc(run.label)}</span><span class="chip ${run.passed == null ? '' : run.passed ? 'ok' : 'bad'}">${run.passed == null ? 'not run' : run.passed ? 'passed' : 'failed'}</span></button></li>`;
+  }).join('')}</ol>` : '<p class="pad muted">No scenarios.</p>';
+  const selected = running ? runView(running) : `<div class="pad model-view-empty"><p>Select a scenario to simulate it. Catalog simulations are read-only and kept temporarily.</p>
+    <h3>Files</h3><ul class="catalog-files">${m.files.map(x => `<li><a href="${file(x)}" download>${esc(x.replace(/^policies\//, ''))}</a> <span class="muted small">${x.endsWith('.bpmn') ? 'the model' : x.endsWith('.rules') ? 'a policy it attaches' : x.endsWith('.rules.feature') ? "the policy's tests" : x.endsWith('.feature') ? 'its tests (Gherkin)' : 'its diagram'}</span></li>`).join('')}</ul></div>`;
+  const diagramText = fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : '<p class="muted">Drawing...</p>';
+  return renderModelView({ view, tab: tab === 'scenarios' ? 'runs' : tab, runLabel: 'Scenarios', showSummary: false,
+    diagram: `<div class="catalog-figure" id="catalog-figure">${diagramText}</div>`, runList, selected,
+    report: report(m), history: '<div id="catalog-history"><p class="muted">Reading its history...</p></div>' });
+}
+
 /** The Scenarios tab: its tests' scenarios, each to Simulate; its files. */
 function scenarios(m) {
   return `<div class="cols catalog-cols">
@@ -134,8 +182,92 @@ function report(m) {
   return `<iframe class="catalog-frame" title="The model report" src="data/catalog/report/${encodeURIComponent(m.name)}"></iframe>`;
 }
 
-/** A scenario's run (Simulate): the case page's view of it (Simulate, a step's details, its items, its logs), framed; or its state. */
+function instanceDate(value) {
+  if (!value) return '';
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+function instanceValue(value) {
+  if (value == null) return '';
+  if (typeof value === 'object') {
+    try { return JSON.stringify(value); } catch { return String(value); }
+  }
+  return String(value);
+}
+
+function instanceSummary(r) {
+  const selected = r.selectedRun ?? {};
+  const instance = selected.instance ?? {};
+  const items = selected.items ?? instance.items ?? [];
+  const lastItem = items.length ? items[items.length - 1] : null;
+  const failedItem = items.find(item => item.status === 'error');
+  const lastAt = lastItem && (lastItem.endedAt || lastItem.startedAt);
+  const status = failedItem
+    ? `<span class="status-badge status-error"${failedItem.statusDetails?.error ? ` title="${esc(failedItem.statusDetails.error)}"` : ''}>failed at ${esc(failedItem.name || failedItem.elementId || 'step')}</span>`
+    : `<span class="status-badge ${lastItem?.status === 'wait' ? 'status-wait' : 'status-end'}">${esc(lastItem?.status || 'Unknown')}</span>`;
+  const data = selected.data ?? instance.data ?? {};
+  const vars = Object.entries(data).map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(instanceValue(value))}</dd></div>`).join('');
+  const actors = Object.entries(instance.actors ?? {})
+    .filter(([, who]) => who != null && !(Array.isArray(who) && !who.length))
+    .map(([name, who]) => `<div data-actor="${esc(name)}"><dt>${esc(name)}</dt><dd>${esc(Array.isArray(who) ? who.join(', ') : instanceValue(who))}</dd></div>`).join('');
+  return `<div class="instance-summary-grid">
+      <section class="instance-card" aria-labelledby="catalog-instance-info-heading">
+        <h2 id="catalog-instance-info-heading">Instance information</h2>
+        <dl class="instance-facts">
+          <div><dt>Model</dt><dd>${esc(instance.name || '—')}</dd></div>
+          <div><dt>Status</dt><dd>${status}</dd></div>
+          <div><dt>Started</dt><dd>${esc(instanceDate(instance.startedAt) || '—')}</dd></div>
+          <div><dt>Ended</dt><dd>${esc(instanceDate(instance.endedAt) || '—')}</dd></div>
+          <div><dt>Last activity</dt><dd>${esc(instanceDate(lastAt) || '—')}</dd></div>
+          <div><dt>Last element</dt><dd>${esc(lastItem?.elementId || '—')}</dd></div>
+        </dl>
+      </section>
+      <section class="instance-card" aria-labelledby="catalog-instance-data-heading">
+        <h2 id="catalog-instance-data-heading">Instance data</h2>
+        ${vars ? `<dl class="instance-facts instance-data">${vars}</dl>` : '<p class="instance-empty">No instance data.</p>'}
+        ${actors ? `<h3 class="instance-subheading" id="catalog-instance-actors-heading">Actors</h3>
+          <dl class="instance-facts instance-data" aria-labelledby="catalog-instance-actors-heading">${actors}</dl>` : ''}
+      </section>
+    </div>`;
+}
+
+/** The normalized selected run. The compatibility case page remains linked below for comparison during the migration. */
 function runView(r) {
+  const close = '<button class="btn small" data-act="close-run">Close</button>';
+  if (r.running) return `<div class="panel catalog-run"><div class="pad muted">Simulating ${esc(r.scenario)}...</div></div>`;
+  if (!r.result?.runId) return `<div class="panel catalog-run"><div class="pad"><div class="row"><b>${esc(r.scenario)}</b> <span class="chip bad">failed</span> ${close}</div><p class="note">${esc(r.result?.error ?? 'It did not run.')}</p></div></div>`;
+  if (!r.selectedRun) return `<div class="catalog-run"><div class="row"><b>${esc(r.result.scenario)}</b> <span class="chip ${r.result.ok ? 'ok' : 'bad'}">${r.result.ok ? 'passed' : 'failed'}</span>
+      <span class="muted small">nothing kept</span>${close}</div><p class="pad muted">Reading the selected run...</p>
+      <p class="pad small"><a href="data/catalog/run/${encodeURIComponent(r.result.runId)}?simulate" target="_blank" rel="noopener">Open full run details</a></p></div>`;
+  const items = r.selectedRun.items ?? [];
+  const cursor = Math.max(0, Math.min(r.cursor ?? items.length, items.length));
+  const shown = items.map((item, index) => {
+    const status = index < cursor || item.status === 'end' ? 'done' : item.status === 'wait' ? 'waiting' : 'started';
+    return `<li class="model-view-item item-${status} ${index === cursor - 1 ? 'current' : ''}" data-run-item="${index}"><span class="item-number">${item.seq ?? index + 1}</span><span>${esc(item.name || item.elementId || 'Step')}</span><span class="chip ${status === 'done' ? 'ok' : status === 'waiting' ? 'warn' : 'info'}">${status}</span></li>`;
+  }).join('');
+  const current = items[cursor - 1];
+  const controls = `<div class="model-view-controls" role="group" aria-label="Simulation controls">
+    <button class="btn small" data-act="run-control" data-id="back" ${cursor < 2 ? 'disabled' : ''}>Back</button>
+    <button class="btn small" data-act="run-control" data-id="step" ${cursor >= items.length ? 'disabled' : ''}>Step</button>
+    <button class="btn small" data-act="run-control" data-id="${r.playing ? 'pause' : 'play'}">${r.playing ? 'Pause' : 'Play'}</button>
+    <button class="btn small" data-act="run-control" data-id="stop">Stop</button>
+    <label class="model-view-toggle"><input type="checkbox" data-act="run-option" data-id="details" ${r.details ? 'checked' : ''}> Show details</label>
+    <label class="model-view-toggle"><input type="checkbox" data-act="run-option" data-id="close-up" ${r.closeUp ? 'checked' : ''}> Close-up</label>
+    ${close}</div>`;
+  return `<div class="catalog-run model-view-run-detail"><div class="row"><span class="muted small">nothing kept</span></div>${controls}
+    <p class="model-view-status" role="status">${cursor ? `${cursor} of ${items.length}: ${esc(current?.name || current?.elementId || 'Step')}` : 'Paused before the first step.'}</p>
+    <ol class="model-view-items" aria-label="Items">${shown || '<li class="muted">No items.</li>'}</ol>
+    ${instanceSummary(r)}
+    ${r.details ? `<details open><summary>Rationale and timeline</summary><pre class="model-view-data">${esc(JSON.stringify({ rationale: r.selectedRun.rationale, timeline: r.selectedRun.timeline }, null, 2))}</pre></details>` : ''}
+    ${r.selectedRun.logs?.length ? `<details><summary>Logs (${r.selectedRun.logs.length})</summary><pre class="model-view-data">${esc(JSON.stringify(r.selectedRun.logs, null, 2))}</pre></details>` : ''}</div>`;
+}
+
+/** Compatibility rendering retained while callers migrate from the old embedded case page. */
+function legacyRunView(r) {
   const close = '<button class="btn small" data-act="close-run" title="Back to the model\'s diagram">✕ Close</button>';
   if (r.running) return `<div class="panel catalog-run"><div class="pad muted">Simulating “${esc(r.scenario)}”…</div></div>`;
   if (!r.result?.runId) return `<div class="panel catalog-run"><div class="pad"><div class="row"><b>${esc(r.scenario)}</b> <span class="chip bad">failed</span> ${close}</div><p class="note">${esc(r.result?.error ?? 'It did not run.')}</p></div></div>`;
@@ -153,8 +285,90 @@ async function diagram(m) {
     const res = await fetch(`data/catalog/diagram/${encodeURIComponent(m.name)}`, { credentials: 'same-origin' });
     box.innerHTML = res.ok ? await res.text() : '<p class="muted">No diagram.</p>';
     const svg = box.querySelector('svg');
-    if (svg) { svg.removeAttribute('width'); svg.removeAttribute('height'); svg.classList.add('catalog-diagram'); }
+    if (svg) {
+      svg.removeAttribute('width'); svg.removeAttribute('height'); svg.classList.add('catalog-diagram');
+      svg.addEventListener('click', event => {
+        const shape = event.target.closest?.('.djs-element[data-element-id]');
+        const rawId = shape?.getAttribute('data-element-id');
+        const id = rawId?.replace(/_label$/, '');
+        if (id) showElementDetails(m.name, id);
+      });
+    }
   } catch { box.innerHTML = '<p class="muted">No diagram.</p>'; }
+}
+
+function closeElementDetails() {
+  elementDetailRequest++;
+  elementDialog?.remove();
+  elementDialog = null;
+  if (elementDialogKeydown) document.removeEventListener('keydown', elementDialogKeydown);
+  elementDialogKeydown = null;
+}
+
+function reportFrameFor(name) {
+  const visible = main?.querySelector('iframe.catalog-frame[title="The model report"]');
+  if (visible) return Promise.resolve(visible);
+  if (reportFrame?.isConnected && reportFrameName === name) return reportFrameReady;
+  reportFrame?.remove();
+  reportFrameName = name;
+  const frame = document.createElement('iframe');
+  reportFrame = frame;
+  frame.className = 'catalog-report-source';
+  frame.title = 'Model report source';
+  frame.hidden = true;
+  reportFrameReady = new Promise(resolve => {
+    frame.addEventListener('load', () => resolve(frame), { once: true });
+    frame.addEventListener('error', () => resolve(null), { once: true });
+  });
+  frame.src = `data/catalog/report/${encodeURIComponent(name)}`;
+  main?.append(frame);
+  return reportFrameReady;
+}
+
+async function reportSection(name, id) {
+  const frame = await reportFrameFor(name);
+  if (!frame) return null;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    let section = null;
+    try { section = frame.contentDocument?.querySelector(`#model-report [data-element-id="${CSS.escape(id)}"]`); } catch { /* invalid or unavailable report */ }
+    if (section) return section;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  return null;
+}
+
+async function showElementDetails(name, id) {
+  const request = ++elementDetailRequest;
+  const section = await reportSection(name, id);
+  if (request !== elementDetailRequest) return;
+  const copy = section?.cloneNode(true) ?? document.createElement('p');
+  if (!section) copy.textContent = `No report details are available for ${id}.`;
+  copy.querySelectorAll?.('.report-element, .report-flow').forEach(nested => nested.remove());
+  copy.querySelectorAll?.('[id]').forEach(element => element.removeAttribute('id'));
+  const heading = copy.querySelector?.('.report-head, h2, h3')?.textContent?.trim() || id;
+  if (!document.querySelector('link[data-catalog-report-styles]')) {
+    const styles = document.createElement('link');
+    styles.rel = 'stylesheet';
+    styles.dataset.catalogReportStyles = '';
+    styles.href = new URL('../modeler/report.css', document.baseURI).href;
+    document.head.append(styles);
+  }
+  const backdrop = document.createElement('div');
+  backdrop.className = 'catalog-node-dialog-backdrop';
+  backdrop.innerHTML = `<section class="catalog-node-dialog" role="dialog" aria-modal="true" aria-labelledby="catalog-node-dialog-title">
+    <header class="catalog-node-dialog-head"><h2 id="catalog-node-dialog-title"></h2><button type="button" class="btn small" data-close>Close</button></header>
+    <div class="catalog-node-dialog-body"></div>
+  </section>`;
+  backdrop.querySelector('#catalog-node-dialog-title').textContent = heading;
+  backdrop.querySelector('.catalog-node-dialog-body').append(copy);
+  backdrop.addEventListener('click', event => {
+    if (event.target === backdrop || event.target.closest?.('[data-close]')) closeElementDetails();
+  });
+  elementDialogKeydown = event => { if (event.key === 'Escape') closeElementDetails(); };
+  document.addEventListener('keydown', elementDialogKeydown);
+  main.append(backdrop);
+  elementDialog = backdrop;
+  backdrop.querySelector('[data-close]')?.focus();
 }
 
 /** The History tab: the commits that changed the model or its tests (the catalog repository's), newest first. */
@@ -180,6 +394,43 @@ function fit(frame) {
   });
 }
 
+async function loadSelectedRun(r) {
+  if (fixtureMode || !r?.result?.runId || r.selectedRun || r.loading) return;
+  r.loading = true;
+  try {
+    const res = await fetch(`data/catalog/run/${encodeURIComponent(r.result.runId)}?format=json`, { credentials: 'same-origin', headers: { accept: 'application/json' } });
+    if (res.ok) {
+      const data = await res.json();
+      r.selectedRun = data.selectedRun;
+    }
+  }
+  catch { /* the compatibility link remains available */ }
+  finally {
+    r.loading = false;
+    if (sim === r) draw();
+  }
+}
+
+function runControl(action) {
+  if (!sim?.selectedRun) return;
+  const total = sim.selectedRun.items?.length ?? 0;
+  if (action === 'back') sim.cursor = Math.max(0, (sim.cursor ?? total) - 1);
+  else if (action === 'step') sim.cursor = Math.min(total, (sim.cursor ?? 0) + 1);
+  else if (action === 'stop') { sim.playing = false; sim.cursor = 0; clearInterval(sim.timer); }
+  else if (action === 'pause') { sim.playing = false; clearInterval(sim.timer); }
+  else if (action === 'play') {
+    sim.playing = true;
+    clearInterval(sim.timer);
+    sim.timer = setInterval(() => {
+      if (!sim?.selectedRun || sim.cursor >= (sim.selectedRun.items?.length ?? 0)) { sim.playing = false; clearInterval(sim?.timer); }
+      else sim.cursor = (sim.cursor ?? 0) + 1;
+      draw();
+    }, 450);
+  }
+  draw();
+  if (sim.closeUp) requestAnimationFrame(() => main.querySelector('.model-view-item.current')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+}
+
 async function simulate(name, scenario) {
   sim = { model: name, scenario, running: true };
   set({ model: name, tab: 'scenarios' });
@@ -203,8 +454,13 @@ export function act(name, el) {
   else if (name === 'feature') set({ feature: f.feature === id ? '' : id, model: '' });
   else if (name === 'simulate') simulate(shownOf(f).find(m => m.name === f.model)?.name ?? shownOf(f)[0]?.name, id);
   else if (name === 'tab') set({ tab: id });
+  else if (name === 'model-view-tab') set({ tab: id === 'runs' ? 'scenarios' : id });
+  else if (name === 'run-control') runControl(id);
+  else if (name === 'run-option') {
+    if (sim) { if (id === 'details') sim.details = el.checked; if (id === 'close-up') sim.closeUp = el.checked; draw(); }
+  }
   else if (name === 'take') set({ take: route().params.take === id ? '' : id });
   else if (name === 'policy') go('catalog', { q: id });
-  else if (name === 'close-run') { sim = null; draw(); }
+  else if (name === 'close-run') { clearInterval(sim?.timer); sim = null; draw(); }
   else if (name === 'clear') go('catalog', {});
 }
