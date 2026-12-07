@@ -8,6 +8,15 @@ holds there; a change to the pages is checked against this list (bpmn-internal `
 
 New decisions are added here as they are made.
 
+## Open: layers (2026-12-07, the product owner's thinking; nothing decided)
+
+Three layers, perhaps: **the layout** (blocks, panels: where things are), **the view** on top of it (the filter: what is
+asked), and **the data** (the results of the filter). The results acted on as **static** (a set taken as it was) or
+**dynamic** (the filter run again); and **the results of a filter taken to another page, another layout**. Separating
+them is useful, but confusing without all the data: to wait and see. Raised by the task list joining the blocks (its saved
+views hold filter, sort, columns and the panel layout together). Until it is settled the task list keeps its views as they
+are.
+
 ## A page is blocks (2026-12-07)
 
 | Id | Decision | Commit |
