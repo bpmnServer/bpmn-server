@@ -70,7 +70,7 @@ async function host({ services = {}, timers = {} } = {}) {
 const statuses = (instance, elementId) => instance.items.filter(i => i.elementId === elementId).map(i => i.status);
 const waiting = instance => instance.items.filter(i => i.status === 'wait').map(i => i.elementId).sort();
 
-test('a process stopped at each step goes on from there, with its data, each step once', async t => {
+test('a process stopped at each step goes on from there, with its data, each step once @spec:restart-each-step @never:restart-each-step', async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('steps', { order: 7 });
@@ -88,7 +88,7 @@ test('a process stopped at each step goes on from there, with its data, each ste
   for (const element of ['A', 'Add', 'B', 'C']) assert.deepEqual(statuses(done, element), ['end'], element);
 });
 
-test('parallel branches: one done before the stop, one after; the join goes on once', async t => {
+test('parallel branches: one done before the stop, one after; the join goes on once @spec:restart-parallel @never:restart-parallel', async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('parallel', {});
@@ -103,7 +103,7 @@ test('parallel branches: one done before the stop, one after; the join goes on o
   assert.equal((await h.saved(id)).status, 'end');
 });
 
-test('an inclusive gateway\'s join waits, after a restart, only for the branches taken', async t => {
+test('an inclusive gateway\'s join waits, after a restart, only for the branches taken @spec:restart-parallel @never:restart-parallel', async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('inclusive', { a: true, b: true, never: false });
@@ -114,7 +114,7 @@ test('an inclusive gateway\'s join waits, after a restart, only for the branches
   assert.deepEqual(statuses(await h.saved(id), 'After'), ['wait']);
 });
 
-test('inside a sub-process: it goes on inside, then out of it', async t => {
+test('inside a sub-process: it goes on inside, then out of it @spec:restart-subprocess', async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('sub', {});
@@ -128,7 +128,7 @@ test('inside a sub-process: it goes on inside, then out of it', async t => {
   assert.deepEqual(statuses(after, 'After'), ['wait']);
 });
 
-test('a called process stopped halfway: it finishes, and its caller goes on with what it gave back', async t => {
+test('a called process stopped halfway: it finishes, and its caller goes on with what it gave back @spec:restart-called', async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('caller', {});
@@ -144,7 +144,7 @@ test('a called process stopped halfway: it finishes, and its caller goes on with
 });
 
 for (const [name, what] of [['votes', 'parallel'], ['rounds', 'sequential']])
-  test(`a ${what} multi-instance stopped between its rounds: each round once, then on`, async t => {
+  test(`a ${what} multi-instance stopped between its rounds: each round once, then on @spec:restart-mi-loop @never:restart-mi-loop`, async t => {
     const h = await host();
     t.after(() => h.stop());
     const { id } = await h.engine.start(name, { voters: [{ name: 'ann' }, { name: 'bob' }, { name: 'cy' }] });
@@ -158,7 +158,7 @@ for (const [name, what] of [['votes', 'parallel'], ['rounds', 'sequential']])
     assert.deepEqual(statuses(after, 'Done'), ['wait'], 'on, once');
   });
 
-test('a loop stopped in its second time round: it counts on from there', async t => {
+test('a loop stopped in its second time round: it counts on from there @spec:restart-mi-loop @never:restart-mi-loop', async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('loop', {});
@@ -170,7 +170,7 @@ test('a loop stopped in its second time round: it counts on from there', async t
   assert.deepEqual(statuses(after, 'Draft'), ['end', 'end']);
 });
 
-test('a process waiting for a message hears it after a restart', async t => {
+test('a process waiting for a message hears it after a restart @spec:restart-waits', async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('message', {});
@@ -181,7 +181,7 @@ test('a process waiting for a message hears it after a restart', async t => {
   assert.deepEqual(statuses(after, 'After'), ['wait']);
 });
 
-test('an event-based gateway after a restart: the message wins, and its timer is gone', async t => {
+test('an event-based gateway after a restart: the message wins, and its timer is gone @spec:restart-waits @never:restart-waits', async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('either', {});
@@ -193,7 +193,7 @@ test('an event-based gateway after a restart: the message wins, and its timer is
   assert.ok(!statuses(after, 'ByTime').includes('wait'), 'the other way is closed');
 });
 
-test('a deadline on a task: it fires after a restart if it falls due, and interrupts the task', { timeout: 20000 }, async t => {
+test('a deadline on a task: it fires after a restart if it falls due, and interrupts the task @spec:restart-waits', { timeout: 20000 }, async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('deadline', {});
@@ -204,7 +204,7 @@ test('a deadline on a task: it fires after a restart if it falls due, and interr
   assert.deepEqual(statuses(after, 'Normal'), []);
 });
 
-test('a deadline on a task done after a restart does not fire', { timeout: 20000 }, async t => {
+test('a deadline on a task done after a restart does not fire @spec:restart-waits @never:restart-waits', { timeout: 20000 }, async t => {
   const h = await host();
   t.after(() => h.stop());
   const { id } = await h.engine.start('deadline', {});
@@ -216,7 +216,7 @@ test('a deadline on a task done after a restart does not fire', { timeout: 20000
   assert.deepEqual(statuses(after, 'Escalated'), []);
 });
 
-test('many processes at different points all go on', async t => {
+test('many processes at different points all go on @spec:restart-many', async t => {
   const h = await host();
   t.after(() => h.stop());
   const started = [];
@@ -236,7 +236,7 @@ test('many processes at different points all go on', async t => {
   assert.deepEqual(instances.map(i => i.data.added), started.map(() => 1));
 });
 
-test('what is running when the server is asked to stop finishes and is saved, and new work is refused', { timeout: 20000 }, async t => {
+test('what is running when the server is asked to stop finishes and is saved, and new work is refused @spec:shutdown-finishes @never:shutdown-finishes', { timeout: 20000 }, async t => {
   let calls = 0;
   const services = { slowWork: async () => { calls++; await sleep(600); return { worked: true }; } };
   const h = await host({ services });

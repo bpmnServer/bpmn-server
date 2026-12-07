@@ -15,6 +15,7 @@ Read [AI contributor instructions](AI-CONTRIBUTING.md) before using an AI assist
 | Work requests: one doc per M/L request (not published) | `docs/work/` |
 | Designs spanning releases (not published) | `docs/design/` |
 | Feature catalog (source of truth) | `docs/features.yaml` |
+| Specs catalog (the engine's rules and their tests) | `docs/specs.yaml` |
 | Generated feature reference | `docs/docs/features.md` |
 | Feature catalog generator/check | `scripts/features.mjs` |
 | Examples and end-to-end tests | `apps/testSampleApp/` |

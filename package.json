@@ -17,6 +17,7 @@
     "docs": "cd docs && npm run start",
     "dev:host": "node scripts/dev-host.mjs",
     "features": "node scripts/features.mjs",
+    "specs": "node scripts/specs.mjs",
     "api-docs": "node scripts/api-docs.mjs",
     "test:coverage": "node scripts/coverage.mjs"
   },

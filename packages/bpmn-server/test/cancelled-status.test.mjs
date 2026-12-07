@@ -56,7 +56,7 @@ test('the end event inside a sub-process ran: end, with its time; the boundary e
   await server.shutdown();
 });
 
-test('an error end event caught outside: it ran (end); out through the boundary event, not the normal way', async () => {
+test('an error end event caught outside: it ran (end); out through the boundary event, not the normal way @spec:error-caught-outside @never:error-caught-outside', async () => {
   const { server, execution } = await start({ fail: true });
   const { instance } = execution;
   assert.equal(one(instance, 'Fail').status, 'end');

@@ -16,7 +16,7 @@ const summary = inst => inst.items.map(i => `${i.elementId}:${i.status}`).join('
 const st = (inst, id) => inst.items.filter(i => i.elementId === id).map(i => i.status).join(',');
 
 for (const handler of ['ScriptHandler', 'SandboxScriptHandler'])
-  test(`an output parameter is in the data before the gateway after the task reads it (${handler})`, async () => {
+  test(`an output parameter is in the data before the gateway after the task reads it (${handler}) @spec:output-before-gateway @never:output-before-gateway`, async () => {
     const dir = definitionsFolder();
     fs.writeFileSync(path.join(dir, 'Ordering Output.bpmn'), `${head}<bpmn:process id="OrderingOutput" isExecutable="true">
       <bpmn:startEvent id="S" />
@@ -34,7 +34,7 @@ for (const handler of ['ScriptHandler', 'SandboxScriptHandler'])
     await server.shutdown();
   });
 
-test('an interrupting event on a sub-process cancels everything in it, two levels down, before the case is saved', async () => {
+test('an interrupting event on a sub-process cancels everything in it, two levels down, before the case is saved @spec:sub-interrupt-nested @never:sub-interrupt-nested', async () => {
   const inner = id => `<bpmn:subProcess id="${id}"><bpmn:startEvent id="${id}S" /><bpmn:parallelGateway id="${id}G" /><bpmn:userTask id="${id}A" /><bpmn:userTask id="${id}B" />
     ${flow(id + 'f1', id + 'S', id + 'G')}${flow(id + 'f2', id + 'G', id + 'A')}${flow(id + 'f3', id + 'G', id + 'B')}</bpmn:subProcess>`;
   const dir = definitionsFolder();

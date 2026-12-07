@@ -36,7 +36,7 @@ async function run(throwDef) {
 }
 const st = (inst, el) => inst.items.filter(i => i.elementId === el).map(i => i.status).join(',');
 
-test('a compensate throw naming no activity compensates every completed one of its scope, the latest first, and goes on', async () => {
+test('a compensate throw naming no activity compensates every completed one of its scope, the latest first, and goes on @spec:compensate-scope @never:compensate-scope', async () => {
   const inst = await run('');
   assert.deepEqual(inst.data.undone, ['Hotel', 'Flight'], 'both, the latest done first');
   assert.equal(st(inst, 'Undo'), 'end', 'the throw is not cancelled');
@@ -44,7 +44,7 @@ test('a compensate throw naming no activity compensates every completed one of i
   assert.equal(inst.status, 'end');
 });
 
-test('a compensate throw naming an activity compensates that one only', async () => {
+test('a compensate throw naming an activity compensates that one only @spec:compensate-activity @never:compensate-activity', async () => {
   const inst = await run('activityRef="Flight"');
   assert.deepEqual(inst.data.undone, ['Flight']);
   assert.equal(st(inst, 'CancelHotel'), '', 'the hotel is kept');
@@ -52,7 +52,7 @@ test('a compensate throw naming an activity compensates that one only', async ()
   assert.equal(inst.status, 'end');
 });
 
-test('a compensate throw with nothing to compensate says so, and goes on', async () => {
+test('a compensate throw with nothing to compensate says so, and goes on @spec:compensate-nothing', async () => {
   const inst = await run('activityRef="Note"');
   assert.equal(inst.data.undone, undefined);
   assert.equal(st(inst, 'E'), 'end');

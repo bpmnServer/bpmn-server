@@ -1,0 +1,862 @@
+# BPMN Server specs: the rules the engine follows, one behaviour each, and the tests that verify them.
+# Features (docs/features.yaml) say WHAT the server does; specs say HOW it behaves, rule by rule. scripts/specs.mjs
+# checks this catalog against the tests and writes docs/docs/specs.md.
+#
+#   npm run specs               # check, write the page
+#   npm run specs -- --check    # check only (fails on a broken reference, or a test naming no spec)
+#
+# A test names the spec it verifies in its title:
+#   @spec:<id>    it shows the rule holding (the positive test)
+#   @never:<id>   it shows what the rule forbids does not happen (the negative test); one test may carry both
+# A spec that `holds` needs a positive test, and a negative one when it says `never`; the page lists what is missing.
+#
+# status: holds     the engine follows the rule, its tests pass
+#         decision  the rule is proposed, the engine does otherwise today: for the product owner (`question`); its
+#                   tests are marked todo until it is decided
+#         open      a finding not yet settled, or a rule not yet verified
+# feature: the features (docs/features.yaml ids) the rule belongs to.
+# from: where the rule came from (a review round's probe id, P/Q/R/T, or a fault); fixed: the commit that made it hold.
+# bpmn: where OWF's rule and BPMN's differ, or BPMN leaves it to the engine.
+
+areas:
+  scopes: Sub-processes and call activities — completing, ending once, terminate
+  interrupt: Boundary events and event sub-processes — interrupting and not
+  gateways: Gateways — splits, joins and merges
+  loops: Loops and multi-instance
+  errors: Errors, escalations and failures
+  compensation: Compensation and transactions
+  timers: Timers
+  messages: Messages and signals
+  data: Data and its scope
+  durability: Read back by another server, two actions at once
+  calls: Calls on a case — start, invoke, without waiting
+  conditional: Conditional events
+  model: The model check
+
+specs:
+# ------------------------------------------------------------------------------------------------------------ scopes
+  - id: sub-immediate-once
+    area: scopes
+    feature: [sub-process]
+    rule: "A sub-process whose steps all finish within its own start goes on once, by the flow its gateway chooses."
+    never: "The flow after it is taken twice."
+    status: holds
+    from: F01
+  - id: sub-nested-automatic
+    area: scopes
+    feature: [sub-process]
+    rule: "A sub-process inside a sub-process, all of it automatic, ends once and the step after it runs once."
+    never: "The step after it runs twice."
+    status: holds
+    from: Q9
+  - id: sub-join-automatic
+    area: scopes
+    feature: [sub-process, parallel-gateway]
+    rule: "A sub-process whose parallel branches all run at once, to a join inside it, joins once and goes on once."
+    never: "The join fails, or fires twice."
+    status: holds
+    from: Q8
+    fixed: 2216c520
+  - id: sub-separate-ends
+    area: scopes
+    feature: [sub-process, end-events]
+    rule: "A sub-process whose branches end in separate end events completes when its last branch ends, as a process does."
+    status: decision
+    question: "Today the first end event reached ends the sub-process and cancels the other branches (at process level the case waits for all). Make the sub-process wait for every branch, as BPMN has it?"
+    from: P3, F05
+  - id: process-separate-ends
+    area: scopes
+    feature: [end-events]
+    rule: "A process whose branches end in separate end events ends when its last branch ends."
+    never: "The case ends while a branch still waits."
+    status: holds
+    from: P3b
+  - id: terminate-process
+    area: scopes
+    feature: [end-events]
+    rule: "A terminate end event in the process ends the case; what waits beside it is cancelled."
+    never: "A step beside it goes on."
+    status: holds
+    from: P11
+  - id: terminate-subprocess
+    area: scopes
+    feature: [end-events, sub-process]
+    rule: "A terminate end event in a sub-process ends that sub-process only (its scope is where it is drawn); its other branches are cancelled and the flow after it goes on."
+    never: "The whole case ends."
+    status: holds
+    from: P25
+    fixed: d33b6a7c
+  - id: call-ends-at-once
+    area: scopes
+    feature: [call-activity]
+    rule: "A call activity whose called case ends within its start (scripts only, or one service) ends once."
+    never: "The step after it runs twice, or the service is called twice."
+    status: holds
+    from: Q1, Q2
+  - id: call-boundary-events
+    area: scopes
+    feature: [call-activity, boundary-events]
+    rule: "A call activity's boundary events work: an interrupting one cancels the call and the case it called; a non-interrupting one leaves both going; a call that completes cancels its timers."
+    never: "A boundary event on a call activity does nothing, or the called case runs on after the call is cancelled."
+    status: holds
+    from: P22
+    fixed: 74914852
+  - id: call-cancelled-with-caller
+    area: scopes
+    feature: [call-activity]
+    rule: "A calling case cancelled cancels the case it called."
+    never: "The called case runs on alone."
+    status: holds
+    from: P22
+    fixed: 74914852
+  - id: adhoc-services-once
+    area: scopes
+    feature: [ad-hoc-sub-process]
+    rule: "An ad hoc sub-process of services runs each once and goes on once."
+    never: "An activity runs twice, or the sub-process goes on twice."
+    status: holds
+    from: Q10
+# --------------------------------------------------------------------------------------------------------- interrupt
+  - id: sub-interrupt-message
+    area: interrupt
+    feature: [boundary-events, sub-process]
+    rule: "An interrupting message on a sub-process cancels every branch inside it and the sub-process, and the flow goes out through the event."
+    never: "The flow goes out twice, or a branch inside goes on waiting."
+    status: holds
+    from: P1
+  - id: sub-interrupt-timer
+    area: interrupt
+    feature: [boundary-events, timers, sub-process]
+    rule: "An interrupting timer on a sub-process cancels the task inside and goes out through the timer."
+    never: "The flow goes out twice."
+    status: holds
+    from: P13
+  - id: sub-interrupt-nested
+    area: interrupt
+    feature: [boundary-events, sub-process]
+    rule: "An interrupting event on a sub-process cancels everything inside it, two levels down, before the case is saved."
+    never: "A step inside is still waiting when the case is saved."
+    status: holds
+    from: P19, F04
+    fixed: 74914852
+  - id: boundary-timer-cancelled-on-complete
+    area: interrupt
+    feature: [boundary-events, timers]
+    rule: "A task that completes cancels its boundary timer."
+    never: "The timer is still due after the task completed."
+    status: holds
+    from: P7
+  - id: boundary-timer-noninterrupting
+    area: interrupt
+    feature: [boundary-events, timers]
+    rule: "A non-interrupting boundary timer fires and the task goes on waiting."
+    never: "The task is cancelled."
+    status: holds
+    from: P8
+  - id: boundary-two-timers
+    area: interrupt
+    feature: [boundary-events, timers]
+    rule: "Of two boundary timers on a task, one fires and the other is cancelled."
+    never: "A timer is left due."
+    status: holds
+    from: P26
+  - id: boundary-timer-and-message
+    area: interrupt
+    feature: [boundary-events, timers]
+    rule: "A task with a non-interrupting timer and an interrupting message: the message cancels the timer."
+    never: "The timer fires after the message."
+    status: holds
+    from: P27
+  - id: event-subprocess-interrupting
+    area: interrupt
+    feature: [event-sub-process]
+    rule: "An interrupting event sub-process (message, timer, signal), BPMN's default, cancels the scope's main flow when it starts."
+    status: decision
+    question: "The engine never reads isInterrupting: an event sub-process runs beside the main flow, whatever the model says. Implement interruption (a model wanting today's behaviour says isInterrupting=\"false\")? A behaviour change for existing models."
+    from: P12
+  - id: event-subprocess-error-interrupts
+    area: interrupt
+    feature: [event-sub-process, errors-escalations]
+    rule: "An error caught by an event sub-process cancels the scope's other branches (an error start always interrupts)."
+    status: decision
+    question: "Today the parallel branch goes on. Decided with event-subprocess-interrupting."
+    from: P15
+  - id: event-subprocess-noninterrupting-automatic
+    area: interrupt
+    feature: [event-sub-process]
+    rule: "A non-interrupting event sub-process of scripts only runs once; the main flow waits on."
+    never: "It runs twice, or the main flow is cancelled."
+    status: holds
+    from: Q7
+# ---------------------------------------------------------------------------------------------------------- gateways
+  - id: parallel-join
+    area: gateways
+    feature: [parallel-gateway]
+    rule: "A parallel join of three goes on once, after the third arrives."
+    never: "It goes on before the last, or twice."
+    status: holds
+    from: P10
+  - id: parallel-complete-at-once
+    area: gateways
+    feature: [parallel-gateway]
+    rule: "Two parallel tasks completed at the same moment: the join fires once, both values kept."
+    never: "The join fires twice, or a value is lost."
+    status: holds
+    from: Q12
+  - id: inclusive-join
+    area: gateways
+    feature: [inclusive-gateway]
+    rule: "An inclusive join waits only for the branches its split took, then goes on once."
+    never: "It waits for a branch not taken, or goes on twice."
+    status: holds
+    from: P9
+  - id: exclusive-merge-racing
+    area: gateways
+    feature: [exclusive-gateway]
+    rule: "An exclusive merge cancels only the branches racing to it (reaching it without passing anything after it); a branch that reaches it only through the steps after it is waited for."
+    never: "A branch that comes on a later pass is cancelled."
+    status: holds
+    from: Q29
+    fixed: 2216c520
+  - id: exclusive-merge-loop
+    area: gateways
+    feature: [exclusive-gateway]
+    rule: "An exclusive merge of two exclusive branches, with a loop back before the split, passes each pass once."
+    never: "A pass goes on twice."
+    status: holds
+    from: Q31
+  - id: parallel-in-loop
+    area: gateways
+    feature: [parallel-gateway]
+    rule: "A parallel split and join inside a rework loop joins once a pass."
+    never: "A pass joins twice."
+    status: holds
+    from: Q30
+  - id: exclusive-no-way-out
+    area: gateways
+    feature: [exclusive-gateway]
+    rule: "An exclusive gateway with no flow that holds and no default fails as a step does (error, retriable after a fix)."
+    status: decision
+    question: "Today the case ends `end`, silently but for its log; the model check warns. BPMN raises an exception. Decide with uncaught-bpmn-error."
+    from: P18
+  - id: condition-cannot-evaluate
+    area: gateways
+    feature: [exclusive-gateway, expressions]
+    rule: "A gateway condition that cannot be evaluated fails the call with the reason."
+    never: "A flow is taken by mistake."
+    status: holds
+    from: R8
+  - id: event-gateway-message-first
+    area: gateways
+    feature: [event-based-gateway]
+    rule: "An event-based gateway: the first event (a message) goes on; the timer is cancelled."
+    never: "Both ways are taken."
+    status: holds
+    from: P21
+  - id: event-gateway-timer-first
+    area: gateways
+    feature: [event-based-gateway, timers]
+    rule: "An event-based gateway, the timer first: the message wait is cancelled."
+    never: "A later message changes anything."
+    status: holds
+    from: T8
+# ------------------------------------------------------------------------------------------------------------- loops
+  - id: loop-condition
+    area: loops
+    feature: [standard-loop]
+    rule: "A standard loop reads loopMaximum, then loopCondition, after each round; the rounds work on the case's data; the flow after it runs once."
+    never: "It loops for ever, or the flow after it runs twice."
+    status: holds
+    from: Q6, P6
+    fixed: 2216c520
+  - id: mi-sequential-subprocess
+    area: loops
+    feature: [multi-instance, sub-process]
+    rule: "A sequential multi-instance sub-process runs each round once, then the step after it once."
+    never: "A round, or the step after it, runs twice."
+    status: holds
+    from: P4, Q3
+  - id: mi-parallel-subprocess
+    area: loops
+    feature: [multi-instance, sub-process]
+    rule: "A parallel multi-instance sub-process goes on once, after all its rounds."
+    never: "It goes on before the last round, or twice."
+    status: holds
+    from: P4b, Q4
+  - id: mi-parallel-service
+    area: loops
+    feature: [multi-instance, service-task]
+    rule: "A parallel multi-instance service task calls its service once a round."
+    never: "A round calls it twice, or the step after runs twice."
+    status: holds
+    from: Q5
+  - id: mi-parallel-interrupted
+    area: loops
+    feature: [multi-instance, boundary-events]
+    rule: "An interrupting timer on a parallel multi-instance task cancels every round and goes out once."
+    never: "A round goes on waiting."
+    status: holds
+    from: P24
+# ------------------------------------------------------------------------------------------------------------ errors
+  - id: service-fails-stops
+    area: errors
+    feature: [failed-retry]
+    rule: "A service that throws, nothing catching it: the step is `error` with its reason, and the case stops there."
+    never: "A step after it runs."
+    status: holds
+    from: R1
+  - id: retry-once
+    area: errors
+    feature: [failed-retry]
+    rule: "A failed step retried after its cause is fixed runs again, and the case goes on once."
+    never: "It goes on twice."
+    status: holds
+    from: R2
+  - id: exceptions-as-errors
+    area: errors
+    feature: [errors-escalations]
+    rule: "With owf:exceptionsAsErrors, an exception is caught by its code at an error boundary."
+    never: "The normal path is taken."
+    status: holds
+    from: R3
+  - id: error-end-uncaught
+    area: errors
+    feature: [errors-escalations, end-events]
+    rule: "An error end event at the top, nothing catching it, ends the case."
+    never: "The other branch runs on."
+    status: holds
+    from: R5
+  - id: error-caught-outside
+    area: errors
+    feature: [errors-escalations, sub-process]
+    rule: "An error end event in a sub-process caught on its boundary: the end event ran (`end`); the flow goes out through the boundary event."
+    never: "The normal way is taken."
+    status: holds
+    from: P2
+  - id: error-subprocess-immediate
+    area: errors
+    feature: [errors-escalations, sub-process]
+    rule: "A sub-process cut short by an error, its steps all run at once, is `cancelled`, and ended once."
+    never: "It is recorded `end`, or its end listeners run twice."
+    status: holds
+    from: P2
+    fixed: f9ff73f2
+  - id: error-nested-caught
+    area: errors
+    feature: [errors-escalations, sub-process]
+    rule: "An error two levels down, caught on the outer sub-process: both are cancelled and the handler runs once."
+    never: "The handler runs twice."
+    status: holds
+    from: R6
+  - id: call-error-to-caller
+    area: errors
+    feature: [call-activity, errors-escalations]
+    rule: "An error a called case does not catch is raised in its caller, where the call's error boundary takes it, or it goes on up."
+    never: "The caller goes on as if the call had succeeded."
+    status: holds
+    from: R7
+    fixed: 0d2d90b6
+  - id: mi-error-once
+    area: errors
+    feature: [multi-instance, errors-escalations]
+    rule: "One round of a parallel multi-instance service raising an error: the boundary's handler runs once."
+    never: "The normal path is taken, or the handler runs twice."
+    status: holds
+    from: R9
+  - id: uncaught-bpmn-error
+    area: errors
+    feature: [errors-escalations, failed-retry]
+    rule: "A BPMN error nothing catches leaves the step `error` with the error's code, retriable after a fix."
+    status: decision
+    question: "Today the case ends `end`, as if it had finished; only the log says why. Camunda 7 ended the process; Camunda 8 raises an incident. Decide with exclusive-no-way-out."
+    from: R4
+  - id: failed-step-data
+    area: errors
+    feature: [failed-retry]
+    rule: "A step that fails leaves the case's data as it was before the step, so a retry runs as the first try did."
+    status: decision
+    question: "Today a script that changes data and then throws keeps its change. Undo it? A script that writes its error into the data before throwing would have to return it instead."
+    from: R11
+  - id: node-end-failure
+    area: errors
+    feature: [failed-retry]
+    rule: "A failure while ending a node stops the case as failed."
+    status: decision
+    question: "Token.end logs such a failure and goes on as normal. Not reached by the probes on the normal path (an end listener's failure fails the call). Continue, or stop the case as failed?"
+    from: F06
+  - id: error-code-first
+    area: errors
+    feature: [errors-escalations, boundary-events]
+    rule: "An error with a code is taken by the boundary event for that code before one for any error."
+    never: "The catch-all takes it when a boundary names its code."
+    status: holds
+    from: C1
+  - id: error-catch-all
+    area: errors
+    feature: [errors-escalations, boundary-events]
+    rule: "An error whose code no boundary names is taken by the boundary for any error (no errorRef)."
+    status: holds
+    from: C2
+  - id: catch-by-kind
+    area: errors
+    feature: [errors-escalations, boundary-events]
+    rule: "A catch event takes only its own kind: an escalation is taken by an escalation boundary, never by an error boundary."
+    never: "An error boundary takes an escalation."
+    status: holds
+    from: C3
+  - id: error-up-to-scope
+    area: errors
+    feature: [errors-escalations, sub-process]
+    rule: "An error a step's own boundaries do not catch goes up to the enclosing sub-process's boundary for its code, which cancels the sub-process."
+    never: "A step's boundary for another code takes it, or the normal way is taken."
+    status: holds
+    from: C4
+  - id: escalation-uncaught
+    area: errors
+    feature: [errors-escalations]
+    rule: "An escalation nothing catches: the case goes on."
+    never: "The case stops."
+    status: holds
+    bpmn: "As BPMN has it."
+    from: R10
+  - id: escalation-noninterrupting
+    area: errors
+    feature: [errors-escalations, boundary-events]
+    rule: "An escalation from inside a sub-process to a non-interrupting boundary: the handler runs and the sub-process goes on."
+    never: "The sub-process is cancelled."
+    status: holds
+    from: P16
+  - id: escalation-interrupting
+    area: errors
+    feature: [errors-escalations, boundary-events]
+    rule: "An escalation from inside a sub-process to an interrupting boundary cancels the sub-process."
+    never: "The sub-process goes on."
+    status: holds
+    from: P17
+  - id: escalation-race-error
+    area: errors
+    feature: [errors-escalations]
+    rule: "An escalation thrown while a parallel branch raises an error ends the same way whatever the timing."
+    status: open
+    question: "Round 5: whether the case ends `end` or `cancelled` depends on which comes first. A rule to write, then a probe."
+    from: round 5
+# ------------------------------------------------------------------------------------------------------ compensation
+  - id: compensate-activity
+    area: compensation
+    feature: [transaction]
+    rule: "A compensate throw naming an activity compensates its completed runs, that one only, inside a transaction or not."
+    never: "Nothing is compensated outside a transaction."
+    status: holds
+    from: round 5
+    fixed: d33b6a7c
+  - id: compensate-scope
+    area: compensation
+    feature: [transaction]
+    rule: "A compensate throw naming no activity compensates every completed one of its scope, the latest first, and goes on."
+    never: "The throw stops the flow (a compensation boundary event does not interrupt)."
+    status: holds
+    from: round 5
+    fixed: d33b6a7c
+  - id: compensate-nothing
+    area: compensation
+    feature: [transaction]
+    rule: "A compensate throw with nothing to compensate says so, and goes on."
+    status: holds
+    from: round 5
+  - id: transaction-end-before-next
+    area: compensation
+    feature: [transaction, input-output]
+    rule: "A transaction that completes has ended (its output parameters in the data) before the step after it runs."
+    never: "The gateway after it reads the data without them."
+    status: holds
+    from: X1
+  - id: transaction-cancel-waiting
+    area: compensation
+    feature: [transaction]
+    rule: "A cancel end event cancels a branch still waiting inside the transaction, and the flow goes out by the cancel boundary event once."
+    never: "A step inside goes on waiting, or the normal way is taken."
+    status: holds
+    from: X2
+  - id: transaction-cancel-order
+    area: compensation
+    feature: [transaction]
+    rule: "A cancelled transaction compensates what it completed, the latest done first."
+    status: holds
+    bpmn: "BPMN 10.6.4: compensation in the reverse order of completion."
+    from: X3
+    fixed: round 6
+  - id: transaction-cancel-completed-only
+    area: compensation
+    feature: [transaction]
+    rule: "A cancelled transaction compensates only the steps that completed."
+    never: "A step not reached is undone."
+    status: holds
+    from: X4
+  - id: transaction-cancel-readback
+    area: compensation
+    feature: [transaction]
+    rule: "A transaction read back by a new server, then cancelled, compensates what it completed before the read back."
+    status: holds
+    from: X5
+  - id: transaction-complete-no-compensation
+    area: compensation
+    feature: [transaction]
+    rule: "A transaction that completes runs no compensation, and goes on the normal way."
+    never: "A compensation handler runs, or the cancel boundary is taken."
+    status: holds
+    from: X6
+  - id: transaction-compensated-after
+    area: compensation
+    feature: [transaction]
+    rule: "A compensate throw naming a completed transaction compensates the steps it completed, the latest first, and goes on."
+    status: holds
+    from: X7
+    fixed: round 6
+# ------------------------------------------------------------------------------------------------------------ timers
+  - id: timer-interrupting
+    area: timers
+    feature: [timers, boundary-events]
+    rule: "An interrupting boundary timer comes due: the task is cancelled, the flow goes out by the timer once."
+    never: "Out twice."
+    status: holds
+    from: T1
+  - id: timer-after-done
+    area: timers
+    feature: [timers]
+    rule: "A task done before its timer: the timer never fires."
+    status: holds
+    from: T2
+  - id: timer-while-down
+    area: timers
+    feature: [timers]
+    rule: "A timer that came due while no server ran is fired once by the next server to start."
+    never: "It fires twice."
+    status: holds
+    from: T3
+  - id: timer-two-servers
+    area: timers
+    feature: [timers, locking]
+    rule: "Two servers on one database, both scheduling: a timer fires once."
+    never: "It fires on both."
+    status: holds
+    from: T4
+  - id: timer-repeating
+    area: timers
+    feature: [timers]
+    rule: "A non-interrupting repeating timer (R2/…) fires its count, then stops; the task waits on."
+    never: "It fires a third time, or the task is cancelled."
+    status: holds
+    from: T5
+  - id: timer-intermediate
+    area: timers
+    feature: [timers]
+    rule: "An intermediate timer in sequence comes due, then the next step runs once."
+    status: holds
+    from: T6
+  - id: timer-subprocess
+    area: timers
+    feature: [timers, sub-process]
+    rule: "A timer on a sub-process comes due: its waiting task and the sub-process are cancelled, out by the timer once."
+    status: holds
+    from: T7
+# ---------------------------------------------------------------------------------------------------------- messages
+  - id: message-by-id
+    area: messages
+    feature: [messages-signals]
+    rule: "A message thrown to one case of two waiting (by its id) moves only that one."
+    never: "The other case moves."
+    status: holds
+    from: Q20
+  - id: message-uncorrelated-one
+    area: messages
+    feature: [messages-signals]
+    rule: "A message thrown with no correlation moves one waiting case."
+    never: "It moves both (a signal is for all)."
+    status: holds
+    from: Q20b
+  - id: message-start
+    area: messages
+    feature: [messages-signals, start-events]
+    rule: "A message start event starts a case with the message's data."
+    status: holds
+    from: Q21
+  - id: message-not-buffered
+    area: messages
+    feature: [messages-signals]
+    rule: "A message for a case not yet waiting for it changes nothing; it is not kept."
+    never: "A catch is started early."
+    status: holds
+    bpmn: "BPMN keeps no message either."
+    from: Q22
+  - id: signal-all
+    area: messages
+    feature: [messages-signals]
+    rule: "A signal reaches every case waiting for it."
+    status: holds
+    from: Q23
+  - id: message-twice-at-once
+    area: messages
+    feature: [messages-signals]
+    rule: "A message thrown twice at the same moment to one waiting catch is caught once."
+    never: "The step after it runs twice."
+    status: holds
+    from: Q13, Q24
+# -------------------------------------------------------------------------------------------------------------- data
+  - id: output-before-gateway
+    area: data
+    feature: [input-output]
+    rule: "A task's output parameters are in the data before the gateway after it reads them."
+    never: "The gateway reads the data without them and takes the wrong flow."
+    status: holds
+    from: P20
+    fixed: 74914852
+  - id: mi-element-own
+    area: data
+    feature: [multi-instance, input-output]
+    rule: "Each multi-instance round's element is its own (data.<step>.<key>); the case's own value of that name is untouched."
+    never: "A round sees another's element."
+    status: holds
+    from: Q25, Q27, Q28
+  - id: call-io
+    area: data
+    feature: [call-activity, input-output]
+    rule: "A call activity's input parameter reaches the called case; only its output parameters come back."
+    status: holds
+    from: Q26
+  - id: subprocess-data-readback
+    area: data
+    feature: [sub-process]
+    rule: "Data set inside a sub-process survives a read back; the gateway after it sees it."
+    status: holds
+    from: Q19
+  - id: script-on-task
+    area: data
+    feature: [listeners, script-task]
+    rule: "A script on a task runs once, its change in the data the next step sees."
+    status: holds
+    from: P5
+# -------------------------------------------------------------------------------------------------------- durability
+  - id: complete-twice-at-once
+    area: durability
+    feature: [locking]
+    rule: "The same task completed twice at the same moment: one completes it, the next step runs once."
+    never: "The next step runs twice."
+    status: holds
+    from: Q11
+  - id: readback-inside-subprocess
+    area: durability
+    feature: [sub-process]
+    rule: "A case saved inside a sub-process, read back by a new server, completes; the step after runs once."
+    status: holds
+    from: P14, Q17
+  - id: readback-join-half
+    area: durability
+    feature: [parallel-gateway]
+    rule: "A parallel join half done, read back by a new server, goes on once after the second."
+    status: holds
+    from: P23
+  - id: readback-mi
+    area: durability
+    feature: [multi-instance]
+    rule: "A multi-instance task half done, read back by a new server, runs the rest and goes on once."
+    status: holds
+    from: Q14, Q15
+  - id: readback-loop
+    area: durability
+    feature: [standard-loop]
+    rule: "A standard loop read back between rounds ends by its condition and goes on once."
+    status: holds
+    from: Q16
+  - id: readback-boundary-timer
+    area: durability
+    feature: [timers, boundary-events]
+    rule: "A boundary timer fired after the case was read back cancels the task, out once."
+    status: holds
+    from: Q18
+  - id: readback-retry
+    area: durability
+    feature: [failed-retry]
+    rule: "A failed step read back by a new server and retried runs once more; the case goes on once."
+    status: holds
+    from: R12
+# ------------------------------------------------------------------------------------------------------------- calls
+  - id: invoke-nowait
+    area: calls
+    feature: [engine-api]
+    rule: "A step invoked without waiting (noWait): the call returns; the case goes on in the background once, is saved, and its lock released."
+    never: "The step after it runs twice, or the lock is kept."
+    status: holds
+    from: N1
+  - id: invoke-nowait-then-call
+    area: calls
+    feature: [engine-api, locking]
+    rule: "While a step invoked without waiting runs on, a call on another waiting step of the case waits for it; both apply, a join after them once."
+    never: "A change is lost, or the join fires twice."
+    status: holds
+    from: N2
+  - id: start-nowait
+    area: calls
+    feature: [engine-api]
+    rule: "A case started without waiting runs to its first wait in the background and is saved."
+    status: holds
+    from: N3
+# ---------------------------------------------------------------------------------------- adopted: tests that were there
+  - id: restart-each-step
+    area: durability
+    feature: [restart-rewind]
+    rule: "A case stopped at any step goes on from there after a restart, with its data, each step once."
+    never: "A step runs twice."
+    status: holds
+    from: existing tests
+  - id: restart-parallel
+    area: durability
+    feature: [restart-rewind, parallel-gateway]
+    rule: "Parallel branches, one done before a restart and one after: the join goes on once."
+    never: "The join fires twice."
+    status: holds
+    from: existing tests
+  - id: restart-subprocess
+    area: durability
+    feature: [restart-rewind, sub-process]
+    rule: "A case stopped inside a sub-process goes on inside after a restart, then out of it."
+    status: holds
+    from: existing tests
+  - id: restart-called
+    area: durability
+    feature: [restart-rewind, call-activity]
+    rule: "A called case stopped halfway finishes after a restart, and its caller goes on with what it gave back."
+    status: holds
+    from: existing tests
+  - id: restart-mi-loop
+    area: durability
+    feature: [restart-rewind, multi-instance, standard-loop]
+    rule: "A multi-instance or a loop stopped between its rounds counts on from there after a restart, each round once."
+    never: "A round runs twice."
+    status: holds
+    from: existing tests
+  - id: restart-waits
+    area: durability
+    feature: [restart-rewind, messages-signals, timers]
+    rule: "What a case waits for survives a restart: a message is heard; an event-based gateway's message wins and its timer is gone; a task's deadline fires if it falls due."
+    never: "A deadline fires on a task already done."
+    status: holds
+    from: existing tests
+  - id: restart-many
+    area: durability
+    feature: [restart-rewind]
+    rule: "Many cases at different points all go on after a restart."
+    status: holds
+    from: existing tests
+  - id: shutdown-finishes
+    area: durability
+    feature: [health-operations]
+    rule: "A server asked to stop finishes and saves what is running, and refuses new work."
+    never: "New work starts while it stops."
+    status: holds
+    from: existing tests
+  - id: conditional-intermediate
+    area: conditional
+    feature: [conditional-event]
+    rule: "An intermediate conditional event passes at once when its condition is already true; otherwise it waits, and the invoke that makes it true fires it in the same operation."
+    status: holds
+    from: existing tests
+  - id: conditional-boundary
+    area: conditional
+    feature: [conditional-event, boundary-events]
+    rule: "A conditional boundary event: interrupting, its condition becoming true cancels the task and takes its path; non-interrupting, it fires on each change to true."
+    never: "It fires again while the condition stays true."
+    status: holds
+    from: existing tests
+  - id: conditional-event-subprocess
+    area: conditional
+    feature: [conditional-event, event-sub-process]
+    rule: "A conditional event sub-process starts when its condition becomes true, in any step of the case."
+    status: holds
+    from: existing tests
+  - id: conditional-after-gateway
+    area: conditional
+    feature: [conditional-event, event-based-gateway]
+    rule: "After an event-based gateway, a condition becoming true fires first and the others are cancelled."
+    never: "The timer fires after it."
+    status: holds
+    from: existing tests
+  - id: conditional-cascade
+    area: conditional
+    feature: [conditional-event]
+    rule: "Conditions that one event's data makes true settle in the same operation (up to 10 rounds)."
+    status: holds
+    from: existing tests
+  - id: conditional-cannot-evaluate
+    area: conditional
+    feature: [conditional-event, expressions]
+    rule: "A condition that cannot be evaluated does not fire, and the case goes on."
+    never: "It fires, or the case stops."
+    status: holds
+    from: existing tests
+  - id: update-data
+    area: conditional
+    feature: [conditional-event, engine-api]
+    rule: "updateData changes a case's data without invoking a step; it is refused on a case that has ended."
+    never: "An ended case is changed."
+    status: holds
+    from: existing tests
+  - id: signal-interrupts-branch
+    area: messages
+    feature: [messages-signals, boundary-events]
+    rule: "A signal thrown on one branch interrupts the other where a boundary catches it; when the last branch ends, the case ends."
+    never: "The case stays running with every branch ended."
+    status: holds
+    from: existing tests
+  - id: message-starts-process
+    area: messages
+    feature: [messages-signals, start-events]
+    rule: "A message thrown starts the process whose start event catches it."
+    status: holds
+    from: existing tests
+  - id: message-uncaught-delegate
+    area: messages
+    feature: [messages-signals, app-delegate]
+    rule: "A message nobody catches goes to the application's delegate."
+    status: holds
+    from: existing tests
+  - id: signal-thrown-all
+    area: messages
+    feature: [messages-signals]
+    rule: "A signal thrown reaches every case waiting for it and starts the processes whose start event catches it; one nobody waits for is issued all the same."
+    status: holds
+    from: existing tests
+  - id: throw-nothing-named
+    area: messages
+    feature: [messages-signals]
+    rule: "A throw event that names no message or signal does nothing."
+    never: "It reaches a waiting case."
+    status: holds
+    from: existing tests
+  - id: transaction-cancel-ends-instance
+    area: compensation
+    feature: [transaction]
+    rule: "A cancelled transaction at the top, its cancel boundary's path done, ends the case."
+    status: holds
+    from: existing tests
+  - id: transaction-in-subprocess
+    area: compensation
+    feature: [transaction, sub-process]
+    rule: "A cancelled transaction inside a sub-process: the sub-process finishes, and what comes after it runs."
+    status: holds
+    from: existing tests
+# ------------------------------------------------------------------------------------------------------------- model
+  - id: namespace-not-declared
+    area: model
+    feature: [verify-model]
+    rule: "The model check warns of a prefix used and never declared."
+    never: "The attribute is dropped without a word."
+    status: holds
+    from: round 5
+    fixed: d33b6a7c
+  - id: duplicate-id-said
+    area: model
+    feature: [verify-model]
+    rule: "Two elements sharing an id (the definitions and a process) are reported as such."
+    status: open
+    question: "Today the model fails to load with a bare TypeError. Found by round 4 (T6)."
+    from: T6

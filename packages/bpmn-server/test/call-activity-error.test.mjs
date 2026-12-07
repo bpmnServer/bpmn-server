@@ -32,7 +32,7 @@ async function serverWith(callerSource, childSource) {
 const read = (server, id) => server.dataStore.findInstance({ id }, 'full');
 const count = (inst, el) => inst.items.filter(i => i.elementId === el).length;
 
-test('the called case fails at once: the caller\'s error boundary takes it, not its normal path', async () => {
+test('the called case fails at once: the caller\'s error boundary takes it, not its normal path @spec:call-error-to-caller @never:call-error-to-caller', async () => {
   const server = await serverWith(caller(), child(false));
   const { id } = await server.engine.start('Caller', {});
   const inst = await read(server, id);
@@ -41,7 +41,7 @@ test('the called case fails at once: the caller\'s error boundary takes it, not 
   await server.shutdown();
 });
 
-test('the called case fails later, after a task of its own: the caller\'s error boundary takes it then', async () => {
+test('the called case fails later, after a task of its own: the caller\'s error boundary takes it then @spec:call-error-to-caller @never:call-error-to-caller', async () => {
   const server = await serverWith(caller(), child(true));
   const { id } = await server.engine.start('Caller', {});
   const [called] = await server.dataStore.findInstances({ name: 'Child' }, 'summary');
@@ -53,7 +53,7 @@ test('the called case fails later, after a task of its own: the caller\'s error 
   await server.shutdown();
 });
 
-test('no boundary on the call: the error goes on up, and the caller ends as by an uncaught error, not on its normal path', async () => {
+test('no boundary on the call: the error goes on up, and the caller ends as by an uncaught error, not on its normal path @spec:call-error-to-caller @never:call-error-to-caller', async () => {
   const server = await serverWith(caller(false), child(false));
   const { id } = await server.engine.start('Caller', {});
   const inst = await read(server, id);
