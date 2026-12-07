@@ -96,3 +96,16 @@ test('a case\'s timeline: the data the case page draws, for any page (the Taskli
   assert.ok((await staff.get('/ui/data/cases/no-such-case/timeline')).status >= 400);
   assert.equal((await staff.get('/modeler/timeline.js')).status, 200, 'the timeline any page draws');
 });
+
+test('whom a task may be given to (the assignment\'s pop-up on any page); offered to people, no one holding it (T25)', async () => {
+  const dir = JSON.parse((await staff.get('/ui/tasks/data/directory')).text);
+  assert.equal(dir.me.userName, 'staff');
+  assert.ok(Array.isArray(dir.people) && Array.isArray(dir.groups) && Array.isArray(dir.teams));
+  const started = await post('start', { processName: MODEL, startNodeId: 'Requested' });
+  const task = (await data()).tasks.find(t => t.instanceId === JSON.parse(started.text).instance?.id && t.status === 'wait');
+  const offered = await post(`tasks/${task.id}/assign`, { assignee: null, candidateUsers: ['staff', 'sam'] });
+  assert.equal(offered.status, 200, why(offered));
+  const item = (await web.bpmnServer.dataStore.findItems({ 'items.id': task.id }))[0];
+  assert.equal(item.assignee ?? null, null, 'no one holds it');
+  assert.deepEqual([].concat(item.candidateUsers), ['staff', 'sam'], 'offered to them');
+});

@@ -380,6 +380,27 @@ export class TaskOperations {
      * Gives the task to someone else (its assignee, candidates, due dates), with this data: the engine's execution.
      * The case's policy decides whether this user may, and whether it allows the new assignee (CaseAccess.requireAssignment).
      */
+    /**
+     * Who has the task, or is offered it (docs/design/pages-decisions.md T25): a person ({ assignee }); groups or people
+     * offered it, no one holding it ({ assignee: null, candidateGroups, candidateUsers }); released ({ assignee: null }).
+     * The case's security policy decides (assign). The task as it is now: { task }, read as the engine has it (whoever it
+     * went to, the one who gave it may no longer see it).
+     */
+    async reassign(user: SecureUser, id: string, assignment: Record<string, any>) {
+        const a = assignment ?? {};
+        if (a.assignee !== undefined && a.assignee !== null && (typeof a.assignee !== 'string' || !a.assignee.trim()))
+            throw new TaskError(400, 'assignee is a user name, or null (no one has it)', 'BAD_ASSIGNMENT');
+        for (const k of ['candidateGroups', 'candidateUsers'])
+            if (a[k] !== undefined && !(Array.isArray(a[k]) && a[k].every(x => typeof x === 'string' && x.trim())))
+                throw new TaskError(400, `${k} is a list of names`, 'BAD_ASSIGNMENT');
+        if (!('assignee' in a) && a.candidateGroups === undefined && a.candidateUsers === undefined)
+            throw new TaskError(400, 'say whom: assignee, candidateGroups or candidateUsers', 'BAD_ASSIGNMENT');
+        const clean = { ...('assignee' in a ? { assignee: a.assignee ?? null } : {}), ...(a.candidateGroups ? { candidateGroups: a.candidateGroups } : {}), ...(a.candidateUsers ? { candidateUsers: a.candidateUsers } : {}) };
+        await this.assign(user, id, clean);
+        const [item] = await this.server.dataStore.findItems({ 'items.id': id });
+        return { task: asTask(item) };
+    }
+
     async assign(user: SecureUser, id: string, assignment: Record<string, any>, data = {}) {
         assertData(data);
         const item = await this.find(id, user);

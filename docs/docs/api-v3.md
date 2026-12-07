@@ -28,6 +28,8 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [GET /tasks/{id}](#get-tasksid) | One task, with its instance's data and its form |
 | [POST /tasks/{id}/choices/{field}](#post-tasksidchoicesfield) | A field of a task form with a list or a lookup (&lt;owf:list>, &lt;owf:lookup>): its choices, from the source the model names |
 | [POST /tasks/{id}/claim](#post-tasksidclaim) | The task becomes this user's |
+| [POST /tasks/{id}/assign](#post-tasksidassign) | Who has the task, or is offered it: a person (assignee); groups or people offered it with no one holding it (assignee null, candidateGroups, candidateUsers). The security policy of its case decides |
+| [POST /tasks/{id}/release](#post-tasksidrelease) | No one has the task: back to those it is offered to |
 | [POST /tasks/{id}/complete](#post-tasksidcomplete) | Complete the task, recording this user |
 | [GET /instances](#get-instances) | The instances this user may see, newest first |
 | [GET /instances/{id}](#get-instancesid) | One instance: its data and items |
@@ -236,6 +238,47 @@ The task becomes this user's.
 |---|---|---|
 | 200 | The task | { task: [Task](#task) } |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+| 409 | It is not waiting, or it is someone else's | [Error](#error) |
+
+### POST /tasks/{id}/assign
+
+Who has the task, or is offered it: a person (assignee); groups or people offered it with no one holding it (assignee null, candidateGroups, candidateUsers). The security policy of its case decides.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `id` | path | string | yes | The task |
+
+Body (JSON):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `assignee` | string or null |  | The user who has it; null: no one does |
+| `candidateGroups` | list of string |  | The groups it is offered to |
+| `candidateUsers` | list of string |  | The people it is offered to |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The task as it is now | { task: [Task](#task) } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+| 409 | It is not waiting, or it is someone else's | [Error](#error) |
+
+### POST /tasks/{id}/release
+
+No one has the task: back to those it is offered to.
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `id` | path | string | yes | The task |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The task as it is now | { task: [Task](#task) } |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
 | 409 | It is not waiting, or it is someone else's | [Error](#error) |
 

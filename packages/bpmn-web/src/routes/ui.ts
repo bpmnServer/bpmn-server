@@ -14,6 +14,7 @@
  *                                   waiting and completed, each with its form, instructions and case; its sample file is
  *                                   ui/tasks/fixtures/tasklist.json (?fixture)
  *   POST /ui/tasks/data/tasks/:id/complete | /assign, /ui/tasks/data/start   what is done there, as the person
+ *   GET  /ui/tasks/data/directory   whom a task may be given to (ui/assign.js: the assignment's pop-up on any page)
  *   GET  /ui/tasks/data/diagrams/:process.svg   a process's diagram, as its guide shows it
  *   GET  /ui/data/catalog           the models, read only: each one's name, category, keywords, description, test scenarios
  *                                   and files (designers; on a site without sign-in, every visitor)
@@ -618,8 +619,15 @@ export class Ui extends Common {
         });
         router.post('/tasks/data/tasks/:id/complete', answer((api, req) => api.complete(req.params.id, req.body?.data ?? {})));
         router.post('/tasks/data/tasks/:id/assign', answer((api, req) => {
-            const { assignee, candidateGroups } = req.body ?? {};
-            return api.assign(req.params.id, { assignee: assignee ?? null, ...(Array.isArray(candidateGroups) ? { candidateGroups } : {}) }, {});
+            const { assignee, candidateGroups, candidateUsers } = req.body ?? {};
+            return api.assign(req.params.id, { assignee: assignee ?? null, ...(Array.isArray(candidateGroups) ? { candidateGroups } : {}), ...(Array.isArray(candidateUsers) ? { candidateUsers } : {}) }, {});
+        }));
+        // whom a task may be given to, for the assignment's pop-up on any page (ui/assign.js): the person, the people, groups, teams
+        router.get('/tasks/data/directory', handler(async (req: any, res) => {
+            const own = ownUsers(this.webApp.userManager);
+            const people = own ? (await own.listUsers()).map((u: any) => ({ id: u.userName, name: u.name || u.userName, groups: u.userGroups ?? [] }))
+                : [{ id: req.user.userName, name: req.user.userName, groups: req.user.userGroups ?? [] }];
+            res.json({ me: { userName: req.user.userName, name: req.user.name || req.user.userName }, people, groups: [...new Set(people.flatMap(p => p.groups))], teams: [] });
         }));
         router.post('/tasks/data/start', answer((api, req) => api.start(String(req.body?.processName ?? ''), { startNodeId: req.body?.startNodeId || undefined, data: req.body?.data ?? {} })));
         router.get('/tasks/data/diagrams/:file', handler(async (req: any, res) => {

@@ -177,6 +177,9 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     // a form field with a list or a lookup: its choices, for { text, data } (docs/design/form-lookups.md)
     router.post('/tasks/:id/choices/:field', handler(async (req, user) => tasks.choices(user, req.params.id, req.params.field, req.body ?? {})));
     router.post('/tasks/:id/claim', handler(async (req, user) => ({ task: await oneTask((await tasks.claim(user, req.params.id)).task) })));
+    // who has it, or is offered it: a person; groups or people, no one holding it; released (pages-decisions.md T25)
+    router.post('/tasks/:id/assign', handler(async (req, user) => ({ task: await oneTask((await tasks.reassign(user, req.params.id, req.body ?? {})).task) })));
+    router.post('/tasks/:id/release', handler(async (req, user) => ({ task: await oneTask((await tasks.reassign(user, req.params.id, { assignee: null })).task) })));
     router.post('/tasks/:id/complete', handler(async (req, user) => {
         const { task, instance, confirmation } = await tasks.complete(user, req.params.id, req.body?.data ?? {});
         return { task: await oneTask(task), instance: (await labeledInstances(server, [instance]))[0], ...(confirmation ? { confirmation } : {}) };

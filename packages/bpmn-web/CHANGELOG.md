@@ -14,6 +14,13 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **API v3: who has a task.** `POST /api/v3/tasks/{id}/assign`: a person (`{ assignee }`), or groups or people offered
+  it with no one holding it (`{ assignee: null, candidateGroups, candidateUsers }`); `POST /api/v3/tasks/{id}/release`:
+  no one has it. The case's security policy decides; a request saying no one, or not names, is refused (400,
+  `BAD_ASSIGNMENT`); someone with no part in the task gets 404.
+- **One assignment** (`ui/assign.js`): the Task List's Assign to… choices (you, people, groups, teams), in its menu there
+  and as a pop-up over any page (Assign to me, Assign, Release); `GET /ui/tasks/data/directory` gives a page whom a task
+  may go to; the Task List's assign route also offers a task to people (`candidateUsers`).
 - **One dynamic form for a task** (`ui/form.js`, `ui/form.css`): its fields as API v3 gives them, drawn as the server's
   own form draws them (a list or a lookup filled by `formLookup.js`, an enum, a date, text; the fields' rules as the
   inputs' attributes; read only when not the person's), checked before it is sent, completed as the person; in place

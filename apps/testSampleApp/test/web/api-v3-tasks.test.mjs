@@ -144,3 +144,38 @@ test('a task says what decided who works on it: its policy and rule; a claim kee
   const manual = (await v3('GET', '/tasks?limit=200', sam)).body.items.find(t => t.elementId === 'Submit');
   assert.equal(manual?.assignedBy, undefined, 'no policy decided: none');
 });
+
+test('who has a task: assigned to a person, offered to a group with no one holding it, claimed then released (T25)', async () => {
+  const started = await v3('POST', '/processes/leave-request/start', sam, { data: { requestedBy: 'sam' } });
+  assert.equal(started.status, 201, why(started));
+  const submitted = await v3('POST', `/tasks/${started.body.task.id}/complete`, sam, { data: { days: 6, reason: 'move' } });
+  assert.equal(submitted.status, 200, why(submitted));
+  const listed = (await v3('GET', '/tasks?limit=200', mia)).body.items;
+  const approve = listed.find(t => t.instanceId === started.body.instance.id);
+  assert.ok(approve, `the approval among mia's ${listed.length} tasks`);
+  assert.equal(approve?.elementId, 'Approve');
+
+  const toMax = await v3('POST', `/tasks/${approve.id}/assign`, mia, { assignee: 'max' });
+  assert.equal(toMax.status, 200, why(toMax));
+  assert.equal(toMax.body.task.assignee, 'max', 'a person has it');
+
+  const offered = await v3('POST', `/tasks/${approve.id}/assign`, mia, { assignee: null, candidateGroups: ['manager'] });
+  assert.equal(offered.status, 200, why(offered));
+  assert.equal(offered.body.task.assignee ?? null, null, 'no one holds it');
+  assert.deepEqual([].concat(offered.body.task.candidateGroups), ['manager'], 'offered to the group');
+
+  const claimed = await v3('POST', `/tasks/${approve.id}/claim`, mia);
+  assert.equal(claimed.body.task.assignee, 'mia');
+  const released = await v3('POST', `/tasks/${approve.id}/release`, mia);
+  assert.equal(released.status, 200, why(released));
+  assert.equal(released.body.task.assignee ?? null, null, 'released: no one has it');
+
+  // refused: nothing said of whom; a name that is not one; someone with no part in the task
+  for (const bad of [{}, { assignee: 5 }, { candidateGroups: 'manager' }]) {
+    const res = await v3('POST', `/tasks/${approve.id}/assign`, mia, bad);
+    assert.equal(res.status, 400, why(res));
+    assert.equal(res.body.error.code, 'BAD_ASSIGNMENT');
+  }
+  const notHers = await v3('POST', `/tasks/${approve.id}/assign`, sam, { assignee: 'sam' });
+  assert.equal(notHers.status, 404, 'staff have no part in the approval');
+});

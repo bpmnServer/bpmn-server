@@ -6,6 +6,8 @@
 import { Collaboration } from './collaboration.js';
 // the one dynamic form (pages-decisions T24): its fields drawn as the server's form draws them, its lists and lookups
 import { formHtml, wireForm, formValues, checkForm } from '../form.js';
+// the one assignment's choices (pages-decisions T25): the same here and in its pop-up on any page
+import { assignChoicesHtml } from '../assign.js';
 
 // a person's own views (the built-in ones are the queues); v2: views and filters are one
 const STORE = 'owf-tasklist-prototype-views-v6';
@@ -521,15 +523,10 @@ function columnsMenu() {
  * task (`task:<id>`) or the ticked ones (`bulk`).
  */
 function assignPicker(target) {
-  const people = S.data.directory.people.filter(p => p.id !== me());
   return `
     <div class="menu stays assign-menu" role="dialog" aria-label="Assign to">
       <label class="field">Assign to
-        <select id="assign-who-${esc(target)}" data-act="noop">
-          <optgroup label="People"><option value="user:${esc(me())}">${esc(S.data.user.name)} (you)</option>${people.map(p => `<option value="user:${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>
-          <optgroup label="Groups">${S.data.directory.groups.map(g => `<option value="group:${esc(g)}">${esc(g)}</option>`).join('')}</optgroup>
-          <optgroup label="Teams">${(S.data.directory.teams || []).map(team => `<option value="team:${esc(team.id)}">${esc(team.name)} (${team.members.length})</option>`).join('')}</optgroup>
-        </select>
+        ${assignChoicesHtml({ id: `assign-who-${target}`, me: me(), meName: S.data.user.name, directory: S.data.directory })}
       </label>
       <p class="muted small">A person has it; a group or a team is offered it: one of them claims it.</p>
       <div class="row">

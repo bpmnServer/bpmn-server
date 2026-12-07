@@ -796,7 +796,7 @@ features:
     name: "Doing a task in the browser"
     what: "Execute a user task with its form; assign it; force a waiting event."
     docs: [docs/docs/bpmn-web.md]
-    code: [packages/bpmn-web/src/routes/workflow.ts, packages/bpmn-web/ui/form.js, packages/bpmn-web/ui/form.css, packages/bpmn-web/public/javascripts/formLookup.js]
+    code: [packages/bpmn-web/src/routes/workflow.ts, packages/bpmn-web/ui/form.js, packages/bpmn-web/ui/form.css, packages/bpmn-web/public/javascripts/formLookup.js, packages/bpmn-web/ui/assign.js]
     tests: [apps/testSampleApp/test/web/workflow.test.mjs]
   - id: users
     area: pages
