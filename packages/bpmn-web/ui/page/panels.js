@@ -62,6 +62,8 @@ function decorate() {
             el.classList.add('pnl');
             el.dataset.pnl = id;
             el.classList.toggle('pnl-side', !!side);
+            // a block holding a header (its type, panels.json) keeps its own line: no title bar
+            el.classList.toggle('blk-header', el.classList.contains('blk') && REGISTRY.panels[id]?.type === 'Header');
             el.classList.toggle('p-hidden', st[id] === 'hidden');
             el.classList.toggle('p-closed', st[id] === 'closed');
             el.classList.toggle('p-max', st[id] === 'max');

@@ -98,9 +98,9 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 .blk > .pctl .pmore > summary { height: 18px; line-height: 14px; font-size: 13px; }
 .blk.p-hidden > .pctl .ptitle { display: none; }
 /* the page header keeps its line: its … at the end of it, no title bar */
-.blk[data-panel="pageHeader"] > .pctl { position: absolute; right: 6px; top: 10px; border: 0; margin: 0; padding: 0; opacity: .3; }
-.blk[data-panel="pageHeader"]:hover > .pctl { opacity: 1; }
-.blk[data-panel="pageHeader"] > .pctl .ptitle { display: none; }
-.blk[data-panel="pageHeader"] .pviewmenu { margin-right: 34px; }
+.blk.blk-header > .pctl { position: absolute; right: 6px; top: 10px; border: 0; margin: 0; padding: 0; opacity: .3; }
+.blk.blk-header:hover > .pctl { opacity: 1; }
+.blk.blk-header > .pctl .ptitle { display: none; }
+.blk.blk-header .pviewmenu { margin-right: 34px; }
 /* a list beside other blocks: its own height, scrolled, kept in view */
 .blk[data-panel="caseList"], .blk[data-panel="modelList"] { max-height: calc(100vh - 150px); overflow: auto; position: sticky; top: 8px; }

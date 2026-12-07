@@ -23,7 +23,7 @@ async function start() {
         document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href="catalog.css"]'));
     data = await (await fetch('data/catalog.json')).json();
     // the pages laid out as blocks (pages/<name>.page.json, an application's over it): read once
-    for (const name of ['cases']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+    for (const name of ['cases', 'case-viewer']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
     // what was edited and saved in this browser (edit.html), over the catalog's (both pages show it)
     for (const p of data.processes) if (savedEdits()[p.name]) Object.assign(p, savedEdits()[p.name], { edited: true });
     for (const i of Object.values(data.industries)) i.title = i.title.replace(/ (Model )?Pattern$/, '').replace(/ Concepts$/, '');
@@ -83,14 +83,27 @@ function draw() {
 
 /** One instance's details, the whole page (the Instance Details skin): the address names it, #p=<process>&run=<scenario,
  * by its number or its name>; no catalog around it (search, list, summary, tabs, the other scenarios). */
+/** The Instance Details page's panels, by their names (panels.json), each its markup as it was on the page. */
+const INSTANCE_PANELS = {
+    instanceHead: ({ f, p, s }) => ({ html: `<header class="top fixedtop instance"><h1>${esc(SKINS.instance.title)}</h1>
+      ${s ? `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>${s.label ? `<b>${esc(s.label)}</b>` : ''}<span class="muted">${esc(s.name)} · ${esc(p.title)}</span>` : ''}${skinSwitch()}</header>
+      ${s ? '' : `<p class="note">${p ? `No instance “${esc(f.run ?? '')}” of ${esc(p.title)}.` : `No process “${esc(f.p ?? '')}”.`} The address names one: <code>?skin=instance#p=&lt;process&gt;&amp;run=&lt;scenario&gt;</code></p>`}` }),
+    diagram: ({ s }) => s && { html: diagramHtml() },
+    instanceInfo: ({ s }) => s && { html: infoCard(s) },
+    instanceData: ({ s }) => s && { html: dataCard(s) },
+    diagramActions: ({ p, n, s }) => s && { html: RUN.actions(s, { p, n }), cls: 'run' },
+    runFilter: ({ s }) => s && { html: filterBar(s), cls: 'run' },
+    timeline: ({ s }) => s && { html: RUN.timeline(s), cls: 'run' },
+    items: ({ s }) => s && { html: RUN.items(s), cls: 'run' },
+};
+/** The Instance Details page: its page JSON's blocks (pages/case-viewer.page.json, an application's over it). */
 function drawInstance(f) {
     const p = data.processes.find(x => x.name === f.p);
     const n = p ? (/^\d+$/.test(f.run ?? '') ? Number(f.run) : p.scenarios.findIndex(x => x.name === f.run)) : -1;
     const s = p?.scenarios[n];
-    app.innerHTML = `<header class="top fixedtop instance"><h1>${esc(SKINS.instance.title)}</h1>
-      ${s ? `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>${s.label ? `<b>${esc(s.label)}</b>` : ''}<span class="muted">${esc(s.name)} · ${esc(p.title)}</span>` : ''}${skinSwitch()}</header>
-    <main class="view single">${s ? `${diagramHtml()}<div class="run">${runDetail(s, { p, n })}</div>`
-        : `<p class="note">${p ? `No instance “${esc(f.run ?? '')}” of ${esc(p.title)}.` : `No process “${esc(f.p ?? '')}”.`} The address names one: <code>?skin=instance#p=&lt;process&gt;&amp;run=&lt;scenario&gt;</code></p>`}</main>`;
+    const page = PAGES['case-viewer'];
+    if (!page?.blocks) { app.innerHTML = '<p class="note">Instance Details has no layout (pages/case-viewer.page.json: blocks).</p>'; return; }
+    drawBlocks(app, page, name => INSTANCE_PANELS[name]?.({ f, p, n, s }) || null);
     if (s) wire(p, { ...f, run: String(n), tab: 'runs' });
 }
 /** The Cases page (the shell's, ui/pages/cases.js): the filters across the top (the status as chips, a search, the
