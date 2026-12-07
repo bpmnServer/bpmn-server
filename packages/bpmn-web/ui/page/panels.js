@@ -165,7 +165,10 @@ document.addEventListener('click', e => {
     if (strip) { e.preventDefault(); e.stopPropagation(); strip.closest('.pnl').classList.toggle('p-peek'); return; }
     const all = e.target.closest('[data-pall]');
     if (all) {
-        if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {}); }
+        if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {});
+            // each person's block sizes too: the page as laid out
+            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.')).forEach(k => localStorage.removeItem(k));
+            window.dispatchEvent(new HashChangeEvent('hashchange')); }
         if (all.dataset.pall === 'show') { const s = states(); for (const k of Object.keys(s)) if (s[k] === 'hidden') delete s[k]; keep('owf.panels', s); }
         return refresh();
     }

@@ -18,8 +18,9 @@ New decisions are added here as they are made.
 | B6 | **A block may hold several panels, as tabs**: `{ "panels": ["scenarios", "report", "history"], ... }`; the page says which is open (the Catalog: its `tab` on the address, as before) | 2026-12-07 |
 | B7 | The Catalog page as blocks (pages/catalog.page.json): pageHeader, modelFilters, modelList down the side, modelSummary, modelDiagram, and Scenarios, Report, History as tabs | 2026-12-07 |
 | B8 | The Editor as blocks (pages/editor.page.json): pageHeader (with its toolbar: the process, Save, Discard), modelFilters, modelList down the side, modelSummary (its fields), modeler (with modelProperties inside it), and Scenarios (the Test panel, the Playground), Report, History as tabs. All four pages are blocks now | 2026-12-07 |
+| B9 | **A block is resized by its right edge** (any page, anyone): it snaps to the grid's columns, the blocks beside it give or take the same columns; kept for that person in the browser over the page's layout; View ▾'s Reset all panels clears it. The Cases list resizable again (K3) | 2026-12-07 |
 | B5 | Instance Details as blocks (pages/case-viewer.page.json): instanceHead, diagram, instanceInfo and instanceData side by side, diagramActions, runFilter, timeline, items. A block holding a header (its type, Header) has no title bar | 2026-12-07 |
-| B4 | The Cases page first: its 11 panels as blocks (pageHeader, caseFilters, caseList, instanceHead, instanceInfo, instanceData, diagram, diagramActions, runFilter, timeline, items). The list's width is its block's width now (K3's dragged width: by the designer) | 2026-12-07 |
+| B4 | The Cases page first: its 11 panels as blocks (pageHeader, caseFilters, caseList, instanceHead, instanceInfo, instanceData, diagram, diagramActions, runFilter, timeline, items). The list's width is its block's width (resized by its edge: B9) | 2026-12-07 |
 
 ## Every panel (common controls, 2026-12-07)
 

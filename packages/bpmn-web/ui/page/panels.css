@@ -104,3 +104,7 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 .blk.blk-header .pviewmenu { margin-right: 34px; }
 /* a list beside other blocks: its own height, scrolled, kept in view */
 .blk[data-panel="caseList"], .blk[data-panel="modelList"] { max-height: calc(100vh - 150px); overflow: auto; position: sticky; top: 8px; }
+/* a block's right edge: drag it to make the block wider or narrower (its neighbour the other way) */
+.blk { position: relative; }
+.blk-resize { position: absolute; top: 0; bottom: 0; right: 0; width: 7px; cursor: col-resize; z-index: 7; border-radius: 3px; }
+.blk-resize:hover, body.resizing .blk-resize { background: rgba(37, 99, 235, .28); }

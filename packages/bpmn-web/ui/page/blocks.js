@@ -6,22 +6,62 @@
 // which tab of a block is open (`opts.tab(names)`) and what choosing one does (`opts.onTab(name)`).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/** Each person's sizes over a page's layout (a block's right edge dragged), kept by the browser: { block: { x, w } }. */
+const sizesKey = page => `owf.layout.${page.skin ?? page.title ?? 'page'}`;
+const sizesOf = page => { try { return JSON.parse(localStorage.getItem(sizesKey(page)) ?? '{}'); } catch { return {}; } };
+const place = (b, cols) => `grid-column:${(Number(b.x) || 0) + 1} / span ${Number(b.w) || cols}; grid-row:${(Number(b.y) || 0) + 1} / span ${Number(b.h) || 1}`;
+
 /** The page's blocks drawn into `el`. */
 export function drawBlocks(el, page, draw, opts = {}) {
-    const cols = Number(page.columns) || 12;
-    el.innerHTML = `<div class="blocks" style="--cols:${cols}">${(page.blocks ?? []).map((b, i) => {
-        const place = `grid-column:${(Number(b.x) || 0) + 1} / span ${Number(b.w) || cols}; grid-row:${(Number(b.y) || 0) + 1} / span ${Number(b.h) || 1}`;
+    const cols = Number(page.columns) || 12, mine = sizesOf(page);
+    const blocks = (page.blocks ?? []).map((b, i) => ({ ...b, ...(mine[i] ?? {}) }));
+    el.innerHTML = `<div class="blocks" style="--cols:${cols}">${blocks.map((b, i) => {
+        const at = place(b, cols);
+        // its right edge resizes it, when another block is beside it
+        const edge = blocks.some(o => o !== b && rightNeighbour(b, o)) ? `<span class="blk-resize" data-bi="${i}" title="Drag to make it wider or narrower"></span>` : '';
         const names = Array.isArray(b.panels) ? b.panels : [b.panel];
         const drawn = names.map(n => [n, draw(n)]).filter(([, p]) => p);
-        if (!drawn.length) return `<section class="blk blk-missing" data-panel="${esc(names[0])}" data-block="${i}" style="${place}"><p class="muted pad">No panel <code>${esc(names.join(', '))}</code> on this page.</p></section>`;
+        if (!drawn.length) return `<section class="blk blk-missing" data-panel="${esc(names[0])}" data-block="${i}" style="${at}"><p class="muted pad">No panel <code>${esc(names.join(', '))}</code> on this page.</p></section>`;
         if (drawn.length === 1 && !Array.isArray(b.panels)) { const [n, p] = drawn[0];
-            return `<section class="blk ${p.cls ?? ''}" data-panel="${esc(n)}" data-block="${i}" style="${place}">${p.html}</section>`; }
+            return `<section class="blk ${p.cls ?? ''}" data-panel="${esc(n)}" data-block="${i}" style="${at}">${p.html}${edge}</section>`; }
         // tabs: the one open drawn, the others their labels
         const open = opts.tab?.(drawn.map(([n]) => n)) ?? drawn[0][0];
         const [on, p] = drawn.find(([n]) => n === open) ?? drawn[0];
-        return `<section class="blk blk-tabs ${p.cls ?? ''}" data-panel="${esc(on)}" data-panels="${esc(drawn.map(([n]) => n).join(' '))}" data-block="${i}" style="${place}">
+        return `<section class="blk blk-tabs ${p.cls ?? ''}" data-panel="${esc(on)}" data-panels="${esc(drawn.map(([n]) => n).join(' '))}" data-block="${i}" style="${at}">
           <div class="tabs">${drawn.map(([n, q]) => `<button class="${n === on ? 'on' : ''}" data-btab="${esc(n)}">${q.tab ?? esc(n)}</button>`).join('')}</div>
-          <div class="tab">${p.html}</div></section>`;
+          <div class="tab">${p.html}</div>${edge}</section>`;
     }).join('')}</div>`;
     el.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => opts.onTab?.(b.dataset.btab));
+    el.querySelectorAll('.blk-resize').forEach(h => h.onmousedown = e => resize(e, el, page, blocks, Number(h.dataset.bi), cols));
+}
+
+/** `o` starts where `b` ends, in a row `b` is in: it gives or takes the room `b` takes or gives. */
+const rightNeighbour = (b, o) => (Number(o.x) || 0) === (Number(b.x) || 0) + (Number(b.w) || 0)
+    && (Number(o.y) || 0) < (Number(b.y) || 0) + (Number(b.h) || 1) && (Number(b.y) || 0) < (Number(o.y) || 0) + (Number(o.h) || 1);
+
+/** A block's right edge dragged: its width in columns (at least 1), its neighbours' the other way; kept for this person. */
+function resize(e, el, page, blocks, i, cols) {
+    e.preventDefault(); e.stopPropagation();
+    const grid = el.querySelector('.blocks'), b = blocks[i], x0 = e.clientX;
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0, step = (grid.clientWidth + gap) / cols;
+    const next = blocks.map((o, k) => [o, k]).filter(([o]) => o !== b && rightNeighbour(b, o));
+    const w0 = Number(b.w) || 1, room = Math.min(...next.map(([o]) => (Number(o.w) || 1) - 1));
+    let d = 0;
+    document.body.classList.add('resizing');
+    const show = () => {
+        el.querySelector(`[data-block="${i}"]`).style.cssText = place({ ...b, w: w0 + d }, cols);
+        for (const [o, k] of next) el.querySelector(`[data-block="${k}"]`).style.cssText = place({ ...o, x: (Number(o.x) || 0) + d, w: (Number(o.w) || 1) - d }, cols);
+    };
+    const move = m => { const want = Math.round((m.clientX - x0) / step); d = Math.max(1 - w0, Math.min(room, want)); show(); };
+    const up = () => {
+        document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing');
+        if (!d) return;
+        const mine = sizesOf(page);
+        mine[i] = { ...(mine[i] ?? {}), x: Number(b.x) || 0, w: w0 + d };
+        for (const [o, k] of next) mine[k] = { ...(mine[k] ?? {}), x: (Number(o.x) || 0) + d, w: (Number(o.w) || 1) - d };
+        try { localStorage.setItem(sizesKey(page), JSON.stringify(mine)); } catch { }
+        b.w = w0 + d; for (const [o] of next) { o.x = (Number(o.x) || 0) + d; o.w = (Number(o.w) || 1) - d; }
+        window.dispatchEvent(new Event('resize'));
+    };
+    document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
 }
