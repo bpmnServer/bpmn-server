@@ -1,1 +1,18 @@
-{ "title": "Cases", "skin": "cases" }
+{
+  "title": "Cases",
+  "skin": "cases",
+  "columns": 12,
+  "blocks": [
+    { "panel": "pageHeader", "x": 0, "y": 0, "w": 12 },
+    { "panel": "caseFilters", "x": 0, "y": 1, "w": 12 },
+    { "panel": "caseList", "x": 0, "y": 2, "w": 5, "h": 7 },
+    { "panel": "instanceHead", "x": 5, "y": 2, "w": 7 },
+    { "panel": "instanceInfo", "x": 5, "y": 3, "w": 4 },
+    { "panel": "instanceData", "x": 9, "y": 3, "w": 3 },
+    { "panel": "diagram", "x": 5, "y": 4, "w": 7 },
+    { "panel": "diagramActions", "x": 5, "y": 5, "w": 7 },
+    { "panel": "runFilter", "x": 5, "y": 6, "w": 7 },
+    { "panel": "timeline", "x": 5, "y": 7, "w": 7 },
+    { "panel": "items", "x": 5, "y": 8, "w": 7 }
+  ]
+}

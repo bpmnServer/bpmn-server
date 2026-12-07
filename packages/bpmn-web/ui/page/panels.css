@@ -87,3 +87,20 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 
 /* View ▾: a panel's canonical name (panels.json) beside its title */
 .pname { margin-left: auto; font: 11px ui-monospace, monospace; color: #64748b; background: #f1f5f9; border-radius: 4px; padding: 0 4px; }
+
+/* a page as blocks (blocks.js): a grid; each block its panel, with a slim title bar (its title, its … menu) above it */
+.blocks { display: grid; grid-template-columns: repeat(var(--cols, 12), minmax(0, 1fr)); gap: 10px; padding: 0 14px 14px; align-items: start; }
+.blk { min-width: 0; }
+.pctl .ptitle { display: none; }
+.blk > .pctl { position: static; opacity: 1; display: flex; align-items: center; gap: 6px; padding: 2px 4px 3px 8px; margin-bottom: 4px;
+  border-bottom: 1px solid var(--line, #d5dbe1); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #64748b; }
+.blk > .pctl .ptitle { display: block; flex: 1; font-weight: 600; }
+.blk > .pctl .pmore > summary { height: 18px; line-height: 14px; font-size: 13px; }
+.blk.p-hidden > .pctl .ptitle { display: none; }
+/* the page header keeps its line: its … at the end of it, no title bar */
+.blk[data-panel="pageHeader"] > .pctl { position: absolute; right: 6px; top: 10px; border: 0; margin: 0; padding: 0; opacity: .3; }
+.blk[data-panel="pageHeader"]:hover > .pctl { opacity: 1; }
+.blk[data-panel="pageHeader"] > .pctl .ptitle { display: none; }
+.blk[data-panel="pageHeader"] .pviewmenu { margin-right: 34px; }
+/* a list beside other blocks: its own height, scrolled, kept in view */
+.blk[data-panel="caseList"], .blk[data-panel="modelList"] { max-height: calc(100vh - 150px); overflow: auto; position: sticky; top: 8px; }

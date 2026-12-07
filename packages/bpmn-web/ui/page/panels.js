@@ -14,6 +14,8 @@ const tabName = el => ({ runs: 'scenarios', report: 'report', history: 'history'
 /** Where each panel and block is on these pages: [selector, its name (or how to tell it), its split (for ⇄), a side panel
  * (its strip upright)]. The first place found for a name is its place; the names are panels.json's, never others. */
 const PANELS = [
+    // a page laid out as blocks (blocks.js): each block is its panel, by its name
+    ['.blk[data-panel]', el => el.dataset.panel],
     ['header.top:not(.fixedtop)', 'pageHeader'],
     ['header.top.instance', 'instanceHead'],
     ['section.filters', 'modelFilters'],
@@ -85,7 +87,7 @@ function controls(id, title, split, el) {
     const wayLabel = split === 'editor' ? (stacked ? 'Stacked' : 'Side by side') : split === 'props' ? (stacked ? 'Beside the editor' : 'Below the editor') : (stacked ? 'Side by side' : 'Stacked');
     const cols = COLUMN_SWITCHES.flatMap(attr => [...el.querySelectorAll(`input[data-${attr}]`)].map(i => ({ attr, key: i.dataset[attr], on: i.checked, fixed: i.disabled,
         label: i.closest('label')?.textContent.trim() ?? i.dataset[attr] })));
-    return `<span class="pctl" data-for="${id}">
+    return `<span class="pctl" data-for="${id}"><span class="ptitle">${title}</span>
       <span class="pstrip" title="Click to show ${title}; a click elsewhere folds it again">${title} ›</span>
       <details class="pmore"><summary title="${title}: its options">…</summary><div class="pm">
         <button data-pact="hide">${st === 'hidden' ? 'Keep open' : 'Auto-hide'}</button>

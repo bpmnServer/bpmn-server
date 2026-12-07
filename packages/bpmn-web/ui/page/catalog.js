@@ -1,3 +1,4 @@
+import { drawBlocks } from './blocks.js';
 // The catalog prototype: the one catalog's processes as the agreed Model View, from one file (data/catalog.json, made by
 // scripts/generate.mjs from the catalog repository's one-catalog branch). No server: each scenario's run was recorded
 // when the data was made, and is played here. Filters: search, industry, subject, tag. A process: its summary (its
@@ -6,6 +7,8 @@
 // Kept in the address: #p=<process>&tab=&run=&q=&industry=&subject=&tag=
 
 const app = document.getElementById('app');
+/** The pages' JSON (their blocks), by name. */
+const PAGES = {};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let data, viewer = null, shownXml = null, sim = null;
 
@@ -19,6 +22,8 @@ async function start() {
         'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn-embedded.css', 'vendor/properties-panel.css'])
         document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href="catalog.css"]'));
     data = await (await fetch('data/catalog.json')).json();
+    // the pages laid out as blocks (pages/<name>.page.json, an application's over it): read once
+    for (const name of ['cases']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
     // what was edited and saved in this browser (edit.html), over the catalog's (both pages show it)
     for (const p of data.processes) if (savedEdits()[p.name]) Object.assign(p, savedEdits()[p.name], { edited: true });
     for (const i of Object.values(data.industries)) i.title = i.title.replace(/ (Model )?Pattern$/, '').replace(/ Concepts$/, '');
@@ -121,15 +126,20 @@ function caseRows(list, sel, v) {
     return list.map(c => `<tr class="${c === sel ? 'on' : ''}" data-case="${esc(c.id)}">${cols.map(k => `<td>${CASE_COLS[k].cell(c)}</td>`).join('')}</tr>`).join('')
         || `<tr><td colspan="${cols.length}" class="muted pad">No cases match.</td></tr>`;
 }
-function drawCases(f) {
+/** The Cases page's context: what its panels draw from (the cases, the one chosen, the list's columns and order). */
+function casesContext(f) {
     const v = casePrefs(), all = allCases(), list = shownCases(f);
     const sel = all.find(c => c.id === f.case) ?? list[0];
     const cols = v.columns;
     const sortBy = f.sort && CASE_COLS[f.sort] ? f.sort : 'started', order = f.order === 'asc' ? 'asc' : 'desc';
     const count = st => st === 'all' ? all.length : all.filter(c => caseStatus(c.s) === st).length;
     const tableW = cols.reduce((n, k) => n + (v.widths[k] ?? CASE_COLS[k].w), 0);
-    app.innerHTML = `<header class="top fixedtop cases-head"><h1>Cases</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}</header>
-    <section class="cpanel casefilters">
+    return { f, v, all, list, sel, cols, sortBy, order, count, tableW };
+}
+/** The Cases page's panels, by their names (panels.json), each its markup as it was on the page: drawn from the context. */
+const CASE_PANELS = {
+    pageHeader: ({ }) => ({ html: `<header class="top fixedtop cases-head"><h1>Cases</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}</header>` }),
+    caseFilters: ({ f, count }) => ({ html: `<section class="cpanel casefilters">
       <div class="row">${CASE_STATUS.concat([['terminated', 'Ended early']]).map(([k, l]) => `<button class="chip ${(f.status || 'all') === k ? 'on' : ''}" data-cstatus="${k}">${l}${k === 'terminated' ? '' : ` <span class="n">${count(k)}</span>`}</button>`).join('')}
         <button class="primary startcase" title="A prototype: nothing starts here">Start a case…</button></div>
       <div class="row fields">
@@ -138,19 +148,28 @@ function drawCases(f) {
         <label class="fld"><span>Started</span><select><option>Any time</option><option>Today</option><option>Last 7 days</option><option>Last 30 days</option><option>Last 90 days</option></select></label>
         <label class="opt"><input type="checkbox"> My cases</label><label class="opt"><input type="checkbox" checked> Test runs</label>
         ${f.q || f.process || (f.status && f.status !== 'all') ? '<button class="small" id="cclear">Clear</button>' : ''}
-      </div></section>
-    <div class="casesplit" style="--listw:${v.width}px">
-      <div class="cpanel caselist">
+      </div></section>` }),
+    caseList: ({ list, sel, v, cols, sortBy, order, tableW }) => ({ html: `<div class="cpanel caselist">
         <div class="list-head"><b>${list.length} case${list.length === 1 ? '' : 's'}</b>
           <span class="list-tools"><details class="viewmenu colsmenu"><summary>Columns ▾</summary><div class="vm">${Object.entries(CASE_COLS).map(([k, c]) => `<label><input type="checkbox" data-casecol="${k}" ${cols.includes(k) ? 'checked' : ''} ${c.fixed ? 'disabled' : ''}> ${esc(c.label)}</label>`).join('')}</div></details>
 </span></div>
         <table class="items cases" style="width:${tableW}px"><colgroup>${cols.map(k => `<col data-ccol="${k}" style="width:${v.widths[k] ?? CASE_COLS[k].w}px">`).join('')}</colgroup>
         <thead><tr>${cols.map(k => `<th draggable="true" data-csort="${k}" title="Click to sort by ${esc(CASE_COLS[k].label)}; drag to move it; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" draggable="false" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
-        <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>
-      <span class="resizer" id="caseresizer" title="Drag to resize the list"></span>
-      <main class="view single caseview">${sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>
-        <div class="run">${runDetail(sel.s, sel).replace('<div class="simbar">', `<section class="cpanel diagpanel"><div class="diaghead"><h3>Process diagram</h3><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button></span></div>${diagramHtml()}</section><div class="simbar">`)}</div>` : '<p class="muted pad">Choose a case.</p>'}</main>
-    </div>`;
+        <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>` }),
+    instanceHead: ({ sel }) => ({ html: sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>` : '<p class="muted pad">Choose a case.</p>' }),
+    instanceInfo: ({ sel }) => sel && { html: infoCard(sel.s) },
+    instanceData: ({ sel }) => sel && { html: dataCard(sel.s) },
+    diagram: ({ sel }) => sel && { html: `<section class="cpanel diagpanel"><div class="diaghead"><h3>Process diagram</h3><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button></span></div>${diagramHtml()}</section>` },
+    diagramActions: ({ sel }) => sel && { html: RUN.actions(sel.s, sel), cls: 'run' },
+    runFilter: ({ sel }) => sel && { html: filterBar(sel.s), cls: 'run' },
+    timeline: ({ sel }) => sel && { html: RUN.timeline(sel.s), cls: 'run' },
+    items: ({ sel }) => sel && { html: RUN.items(sel.s), cls: 'run' },
+};
+/** The Cases page: its page JSON's blocks (pages/cases.page.json, an application's over it), each a panel above. */
+function drawCases(f) {
+    const c = casesContext(f), { v, list, sel, sortBy, order } = c;
+    if (!PAGES.cases?.blocks) { app.innerHTML = '<p class="note">The Cases page has no layout (pages/cases.page.json: blocks).</p>'; return; }
+    drawBlocks(app, PAGES.cases, name => CASE_PANELS[name]?.(c) || null);
     document.getElementById('ctokens')?.addEventListener('click', e => { e.target.classList.toggle('on'); document.getElementById('canvas')?.classList.toggle('notokens'); });
     // the search narrows the list only (its focus kept), as the catalog's
     const q = document.getElementById('cq'); let wait = null;
@@ -205,13 +224,6 @@ function drawCases(f) {
             document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
         };
     });
-    document.getElementById('caseresizer').onmousedown = e => {
-        e.preventDefault(); const split = app.querySelector('.casesplit'), x0 = e.clientX, w0 = casePrefs().width;
-        document.body.classList.add('resizing');
-        const move = ev => split.style.setProperty('--listw', `${Math.max(260, Math.min(1100, w0 + ev.clientX - x0))}px`);
-        const up = () => { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing'); const p = casePrefs(); p.width = parseInt(split.style.getPropertyValue('--listw')); saveCasePrefs(p); };
-        document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
-    };
     wireCaseRows();
     if (sel) wire(sel.p, { ...f, run: String(sel.n), tab: 'runs' });
 }
@@ -278,23 +290,32 @@ function runs(p, f) {
 }
 /** A scenario's recorded run: Simulate (its controls, details, close-up), the filter, the timeline, its information and
  * data, its items with their Rationale. Both skins show it. */
-/** A run's details. Its Diagram Actions: Simulate, and the Playground where there is a case or run to open there
- * (`at`: its process and its number; not in the editor, where the Playground is a panel of its own). */
-function runDetail(sel, at = null) {
-    const pg = at && !EDIT ? `<a class="small btnlink pglink" href="?skin=editor#p=${esc(at.p.name)}&tab=runs&sc=${at.n}&sv=play&case=${at.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a>` : '';
-    return `        <div class="cards">${infoCard(sel)}${dataCard(sel)}</div>
-        <div class="simbar"><b class="dahead">Diagram Actions</b><span class="dagroup"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
+/** A run's pieces, each a panel's (panels.json): Diagram Actions (Simulate, and the Playground where there is a case or
+ * run to open there: `at`, its process and its number; not in the editor, where the Playground is a panel of its own),
+ * the timeline, the items. */
+const RUN = {
+    actions: (sel, at = null) => {
+        const pg = at && !EDIT ? `<a class="small btnlink pglink" href="?skin=editor#p=${esc(at.p.name)}&tab=runs&sc=${at.n}&sv=play&case=${at.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a>` : '';
+        return `<div class="simbar"><b class="dahead">Diagram Actions</b><span class="dagroup"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
           <span class="speed" title="Speed"><button data-speed="-1" title="Slower">«</button><span id="speedv">${speed}×</span><button data-speed="1" title="Faster">»</button></span>
           <label class="opt"><input type="checkbox" id="optauto" ${autoStart() ? 'checked' : ''}> Auto-start</label>
           <label class="opt"><input type="checkbox" id="optdetails" checked> Show details</label><label class="opt"><input type="checkbox" id="optcloseup" checked> Show close-up</label>
           </span>${pg}<span id="simtext" class="muted small"></span></div>
         <ul id="simwhy" class="simwhy"></ul>
-        ${sel.error ? `<p class="note">${esc(sel.error)}</p>` : ''}
-        ${filterBar(sel)}
-        <details open><summary>Timeline</summary>${timeline(sel)}</details>
-        <details open><summary>Items and their Rationale (${sel.items.filter(i => !/Flow/.test(i.type)).length})</summary>
+        ${sel.error ? `<p class="note">${esc(sel.error)}</p>` : ''}`;
+    },
+    timeline: sel => `<details open><summary>Timeline</summary>${timeline(sel)}</details>`,
+    items: sel => `<details open><summary>Items and their Rationale (${sel.items.filter(i => !/Flow/.test(i.type)).length})</summary>
           <p class="muted small">Each step in order; ▸ opens what happened to it and why: who acted and with what, the decisions made there with the values they read.</p>
-          <div class="itemswrap">${itemsTable(sel)}</div></details>`;
+          <div class="itemswrap">${itemsTable(sel)}</div></details>`,
+};
+/** A run's details, its pieces together (the catalog's runs, the editor's, an instance's). */
+function runDetail(sel, at = null) {
+    return `        <div class="cards">${infoCard(sel)}${dataCard(sel)}</div>
+        ${RUN.actions(sel, at)}
+        ${filterBar(sel)}
+        ${RUN.timeline(sel)}
+        ${RUN.items(sel)}`;
 }
 
 /** The case page's filters: a type of element, then an element of it; the timeline and the items show only their rows. */
@@ -554,6 +575,8 @@ async function wire(p, f) {
     });
     app.querySelectorAll('tr[data-el], .report section[data-el], .tl-row[data-el]').forEach(r => r.onclick = () => focus(r.dataset.el));
     const canvas = document.getElementById('canvas');
+    // a page laid out without a diagram (its blocks): nothing to draw it in
+    if (!canvas) { const s0 = SW.simulate ? p.scenarios[Number(f.run)] : null; if (s0 && (f.tab ?? 'runs') === 'runs' && document.getElementById('simtext')) wireRun(s0); return; }
     // the diagram: a picture drawn when the data was made (data/diagrams/<name>.svg): read only, no viewer
     const res = await fetch(`data/diagrams/${encodeURIComponent(p.name)}.svg`).catch(() => null);
     canvas.innerHTML = res?.ok ? await res.text() : '<p class="muted pad">No diagram.</p>';

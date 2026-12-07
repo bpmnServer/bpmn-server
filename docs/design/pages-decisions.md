@@ -8,6 +8,15 @@ holds there; a change to the pages is checked against this list (bpmn-internal `
 
 New decisions are added here as they are made.
 
+## A page is blocks (2026-12-07)
+
+| Id | Decision | Commit |
+|---|---|---|
+| B1 | **A page is a set of blocks; each block holds one panel** (its canonical name, panels.json): `{ "columns": 12, "blocks": [ { "panel": "caseList", "x": 0, "y": 2, "w": 5, "h": 7 } ] }`, on a 12-column grid, a row as tall as its tallest block. No nesting, no tabs. The page JSON (`pages/<name>.page.json`, an application's over it) is the layout; `blocks.js` draws it | 2026-12-07 |
+| B2 | Each block has a slim title bar: its panel's title and its … menu (nothing over the panel's content); the page header keeps its own line | 2026-12-07 |
+| B3 | A layout designer (next): administrators only; places any panel in any page's blocks; saves the page as the application's `pages/<name>.page.json` | 2026-12-07 |
+| B4 | The Cases page first: its 11 panels as blocks (pageHeader, caseFilters, caseList, instanceHead, instanceInfo, instanceData, diagram, diagramActions, runFilter, timeline, items). The list's width is its block's width now (K3's dragged width: by the designer) | 2026-12-07 |
+
 ## Every panel (common controls, 2026-12-07)
 
 | Id | Decision | Commit |
