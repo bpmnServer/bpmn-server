@@ -8,6 +8,64 @@ holds there; a change to the pages is checked against this list (bpmn-internal `
 
 New decisions are added here as they are made.
 
+## The task list (Tasks): its decisions (agreed first, 2026-12-03 to 2026-12-05)
+
+The Tasklist prototype (bpmn-internal `prototypes/tasklist`, 34 commits) as the product has it: `packages/bpmn-web/ui/tasks/`
+(`tasklist.js`, `collaboration.js`), the shell's **Tasks**, on the person's tasks from the server (a2e17c3f), what is done
+there sent back (completed, claimed, released, assigned, started) and read again; `?fixture` its sample. Gathered from the
+prototype's README and commits and the product's since (2026-12-07). Not yet a page of blocks: its own panels and
+layout, until the open question of layers is settled.
+
+### Views and filters
+
+| Id | Decision | Commit |
+|---|---|---|
+| T1 | **Views** are whole pages, named, in the toolbar's **View** list (Default, Ralph's Custom, Friday Tasks); a view holds its filter, sort, columns and layout; Default can not be deleted | 4a21e2a, a799d5d |
+| T2 | Views and filters are one thing: the **work queues** are filters (All open, Assigned to me, Unassigned, Completed, Recently completed; Collaboration: Shared with me, Bookmarked, Following, Mentions); refine, then save | 5870d01, a799d5d, 7f71754 |
+| T3 | **One Filters panel**: Search, Process, Group, Priority, Overdue only; **More ▾**: Task name, business labels and case data (one field list, as the dashboard's: an operator and a value, as many as added), Due and Started between dates; collapsed, chips with ×; **Reset** clears the search and criteria (the queue stays); **⤢ Full screen** | 16a84fa, e63d5d2, ef39964, 7f71754 |
+| T4 | A changed filter changes the view: "(changed)", Save, Save as new, Revert; with the filters hidden, the list says what they are | 5870d01 |
+| T5 | **View editor** (New view, Edit view, beside the View list): name, filter, sort, columns in order, panels; shows at once; Cancel puts it back; opens on the left while a view is made or edited | 6e7e211, 9e746b5 |
+| T6 | **View options ▾**: Save, Save as new…, Revert, Customize…, New view…, Show the guide, **Theme** (Light or Dark, the person's, not the view's) | f7432ba |
+| T7 | **Share a view** (person, group or team: read only, under Shared with me, Save as new keeps a copy); **watch a view**: New, Changed (with what), Left (greyed, why), **Changed only (N)** as a filter beside Overdue only (off, saying why, when not watched); Mark all as seen; Tell me: each time, daily, not | 9438219, 4f07e70, 6c75790 |
+| T8 | The view's share icon in the Filters (a view shares its filters); in the toolbar only when the view hides them | 4f07e70 |
+
+### The task list and the board
+
+| Id | Decision | Commit |
+|---|---|---|
+| T9 | **Columns ▾**; a heading's click **sorts** (▲ ▼; priority highest first); headings dragged to move, their edges to resize (double-click: default width); order, widths and sort are the view's | 16a84fa, 7a43a50, 7c458b4 |
+| T10 | **Tick boxes** (and one for all shown): a bar with how many, **Assign to me**, **Assign to…**, **Unassign**, **Clear**; a task the action does not fit is skipped, the message says how many | 7c458b4 |
+| T11 | **☰ List \| ▦ Board** (the view keeps which): lanes **by state**, **by priority**, **by who has it** (a card dragged claims, unassigns, assigns, sets the priority; says what it can not); **by step** (cards stay: the model moves a case); the board gives the column more room | 926a134 |
+| T12 | Project work: a **Project** tab beside Filters (the breakdown as a tree, open and late tasks per part), a Project work queue, the list grouped by part, a task's place as links, Start asks for the part; by the application's scope (ui-shell.json) on a server | c5cb9b1, 2ce53c3, 5cc3b22a, 2b72f379 |
+
+### The task
+
+| Id | Decision | Commit |
+|---|---|---|
+| T13 | **Task panel**: its labels; one **collaboration icon** by the title (Bookmark, Follow, Share…, Copy link; ★ bookmarked, ● followed); assigned to, candidates, shared with, status, followers, due, priority; **Assign to me**, **Unassign** | 116d682, 7c458b4 |
+| T14 | **Assign to…**: a person (has it) or a group or team (offered: unassigned until one of them claims it), from the directory | 7c458b4 |
+| T15 | Four tabs: **Task** (instructions; **Attachments**, the task's selected pages or images on a dark stage, ‹ 1 of 2 ›; **the form**; **Complete**, with "Then open the next task"), **Case**, **Discussion** (task's and case's comments; `@id` mentions), **Attachments** (task's and case's files and links) | 8878676, 0899acf, aff7d39, aae59d5 |
+| T16 | **The form**: completing without what it requires is refused, field by field; a confirmation after; a task shared with you can be read, discussed, attached to, never completed (the form locked); not yours: "Assign the task to yourself to fill in its form" | 4a21e2a, 0899acf |
+| T17 | **Case tab**: the case (its own collaboration icon); the diagram with its path (done green, waiting amber); **Simulate**, boxed and titled (Play, step, slider), no list of steps; the **timeline** (the case page's, one everywhere: Fit, zoom, Vertical or Horizontal, by step or person), an entry moving the replay; the **documentation** (the process's, a step's on a click) | 8878676, ef47f15, 80be950, f46762c3 |
+| T18 | **‹ ›** on each task: the one before and after in the list; autofocus taken off (too confusing) | c8510d3, 93a594c |
+
+### The other panels and the page
+
+| Id | Decision | Commit |
+|---|---|---|
+| T19 | **Start…**: the processes the person may start (Start makes the case and its first task, theirs, opened) and those that start by themselves (a message, a timer); opens collapsed with how many | c8510d3, 9e03354 |
+| T20 | **Case details**: the case's status and data; under it **Item details**: the task's item, what happened and why, what the model says (as the case page's items) | f7432ba |
+| T21 | **Panels**: dragged by their headers (onto a panel, to a column's bottom, between columns for a new one, to the top); ⇄ across the top, ⇅ back (back where it was); auto-hide; **Focus view** (Esc, ⤡, double-click); Hide (Customize brings it back); each panel's **⋮** menu; resize handles between columns (arrow keys; double-click: defaults); all of it the view's (Focus view not saved); View options › Panels with ✓ | 8628cae, eefbbec, 7a43a50, f7432ba, c8510d3, e9f83d8 |
+| T22 | **Collaboration** is its own component (`collaboration.js`), outside the engine and apart from assignment, by entity reference `{ type, id }`: Assignee, Candidate (assignment); Shared with (view, discuss, never complete), Follower, Bookmark | 0899acf |
+| T23 | **The guide** on the first visit (step by step; ← →, Next, Back; Esc or Skip); a narrow screen stacks the panels in order | c8510d3 |
+
+### To do (agreed 2026-12-07): forms and assignment, one each, on every page
+
+| Id | Decision | Commit |
+|---|---|---|
+| T24 | **One dynamic form, `taskForm`**, on API v3 (`GET /tasks/:id`: its fields, show-if applied for the person; `POST /tasks/:id/choices/:field`: lookups; `POST /tasks/:id/complete`), its fields' rules the server's full form's (`invokeItem.pug`: types, validation, lists and lookups, `owf:showIf`; the application's own form when the model names one). In the task list **in place** (the Task tab; the simplified form there, select and text only, replaced); anywhere else (an item invoked, a case's waiting step) **in place as a pop-up** over the page | — |
+| T25 | **One assignment pop-up**: the task list's Assign to… (Assign to me, a person, a group or team, Release), used in the task list, the case list and the items; on API v3, which lacks assign, offer and release (the task list sends them to `/ui/tasks/data/tasks/:id/assign` today): to add, checked by the assignment policy; a fixture in their shape until then | — |
+
 ## Open: layers (2026-12-07, the product owner's thinking; nothing decided)
 
 Three layers, perhaps: **the layout** (blocks, panels: where things are), **the view** on top of it (the filter: what is
