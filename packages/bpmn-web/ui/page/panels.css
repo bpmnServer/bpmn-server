@@ -4,9 +4,21 @@
 .pnl:hover > .pctl, .pnl:hover > summary > .pctl, .pctl:focus-within { opacity: 1; }
 details.pnl > summary { position: relative; padding-right: 110px; }
 details.pnl > summary > .pctl { top: 50%; transform: translateY(-50%); }
-.pctl button { border: 1px solid var(--line, #d5dbe1); background: #fff; border-radius: 5px; width: 22px; height: 22px; padding: 0; line-height: 20px;
-  font-size: 12px; color: #475569; cursor: pointer; }
-.pctl button:hover { background: #e8effd; color: #1e3a8a; }
+.pmore { position: relative; }
+.pmore > summary { list-style: none; cursor: pointer; border: 1px solid var(--line, #d5dbe1); background: #fff; border-radius: 5px; padding: 0 7px;
+  height: 22px; line-height: 18px; font-size: 15px; font-weight: 700; color: #475569; letter-spacing: 1px; }
+.pmore > summary::-webkit-details-marker { display: none; }
+.pmore > summary:hover, .pmore[open] > summary { background: #e8effd; color: #1e3a8a; }
+.pmore[open] { opacity: 1; }
+.pnl:has(> .pctl .pmore[open]) > .pctl, .pnl:has(> summary .pmore[open]) > summary > .pctl { opacity: 1; }
+.pmore .pm { position: absolute; right: 0; top: 26px; z-index: 80; min-width: 190px; max-height: 60vh; overflow: auto; background: #fff; border: 1px solid var(--line, #d5dbe1);
+  border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, .15); padding: 6px; display: grid; gap: 1px; font: 13px/1.3 system-ui, sans-serif; text-align: left; font-weight: 400; color: #1f2933; text-transform: none; letter-spacing: 0; }
+.pmore .pm button { border: 0; background: none; text-align: left; padding: 5px 8px; border-radius: 5px; cursor: pointer; font: inherit; }
+.pmore .pm button:hover { background: #eef2ff; }
+.pmore .pm b { font-size: 11px; text-transform: uppercase; color: #64748b; margin: 6px 8px 2px; }
+.pmore .pm label { display: flex; gap: 6px; align-items: center; padding: 2px 8px; cursor: pointer; }
+/* a table's own Columns ▾ is in its panel's … now */
+.pnl .colsmenu { display: none !important; }
 .pctl .pstrip { display: none; }
 /* the old controls these replace */
 .pin, #cautohide, #copenon { display: none !important; }
@@ -19,7 +31,7 @@ details.pnl > summary > .pctl { top: 50%; transform: translateY(-50%); }
 .pnl.p-hidden > :not(.pctl), .pnl.p-hidden > summary ~ * { display: none !important; }
 details.pnl.p-hidden > summary { display: block !important; }
 .pnl.p-hidden > .pctl, .pnl.p-hidden > summary > .pctl { position: static; opacity: 1; transform: none; display: flex; width: 100%; }
-.pnl.p-hidden > .pctl > button { display: none; }
+.pnl.p-hidden > .pctl > .pmore { flex: none; }
 .pnl.p-hidden .pstrip { display: block; flex: 1; padding: 4px 10px; background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 6px;
   font-size: 12px; font-weight: 600; color: #334155; cursor: pointer; }
 .pnl.p-hidden .pstrip:hover { background: #e2e8f0; }

@@ -51,7 +51,8 @@ function decorate() {
             el.classList.toggle('p-max', st[id] === 'max');
             if (!el.querySelector(':scope > .pctl, :scope > summary > .pctl')) {
                 const where = el.tagName === 'DETAILS' ? el.querySelector('summary') : el;
-                where.insertAdjacentHTML(el.tagName === 'DETAILS' ? 'beforeend' : 'afterbegin', controls(id, title, split));
+                where.insertAdjacentHTML(el.tagName === 'DETAILS' ? 'beforeend' : 'afterbegin', controls(id, title, split, el));
+                if (openMenu === id) el.querySelector('.pmore')?.setAttribute('open', '');
             }
             // switched (⇄): the catalog's and the cases' splits stack; the editor's panels (stacked) go side by side
             if (split && el.parentElement) el.parentElement.classList.toggle(split === 'editor' ? 'p-row' : 'p-stacked', wy[split] === 'stacked');
@@ -62,14 +63,25 @@ function decorate() {
     observer.observe(app, { childList: true, subtree: true });
 }
 
-function controls(id, title, split) {
-    const st = states()[id];
+/** A panel's … menu: hide or show, maximize or restore, side by side or stacked, close; and its table's columns (the
+ * table's own column switches, worked through: data-casecol, data-itemcol). */
+let openMenu = null;
+const COLUMN_SWITCHES = ['casecol', 'itemcol'];
+function controls(id, title, split, el) {
+    const st = states()[id], stacked = ways()[split] === 'stacked';
+    const wayLabel = split === 'editor' ? (stacked ? 'Stacked' : 'Side by side') : split === 'props' ? (stacked ? 'Beside the editor' : 'Below the editor') : (stacked ? 'Side by side' : 'Stacked');
+    const cols = COLUMN_SWITCHES.flatMap(attr => [...el.querySelectorAll(`input[data-${attr}]`)].map(i => ({ attr, key: i.dataset[attr], on: i.checked, fixed: i.disabled,
+        label: i.closest('label')?.textContent.trim() ?? i.dataset[attr] })));
     return `<span class="pctl" data-for="${id}">
       <span class="pstrip" title="${openOn() === 'click' ? 'Click to show' : 'Point here to show'} ${title}">${title} ›</span>
-      <button data-pact="hide" title="Hide ${title}: a strip that opens it">▁</button>
-      ${split ? `<button data-pact="way" title="Side by side, or stacked">⇄</button>` : ''}
-      <button data-pact="max" title="${st === 'max' ? 'Back to its place (Esc)' : 'Maximize'}">${st === 'max' ? '⤡' : '⤢'}</button>
-      <button data-pact="close" title="Close ${title} (Panels ▾ brings it back)">✕</button></span>`;
+      <details class="pmore"><summary title="${title}: its options">…</summary><div class="pm">
+        <button data-pact="hide">${st === 'hidden' ? 'Show' : 'Hide'}</button>
+        <button data-pact="max">${st === 'max' ? 'Restore (Esc)' : 'Maximize'}</button>
+        ${split ? `<button data-pact="way">${wayLabel}</button>` : ''}
+        <button data-pact="close">Close</button>
+        ${cols.length ? `<b>Columns</b>${cols.map(c => `<label><input type="checkbox" data-pcol="${c.attr}:${c.key}" ${c.on ? 'checked' : ''} ${c.fixed ? 'disabled' : ''}> ${c.label}</label>`).join('')}` : ''}
+        ${el.querySelector('[data-itemcols="reset"]') ? '<button data-pown="[data-itemcols=&quot;reset&quot;]">Default columns and widths</button>' : ''}
+      </div></details></span>`;
 }
 
 /** View ▾: every panel of the page, on or off; how a hidden one opens; the hidden ones shown; all reset. In the page's
@@ -127,7 +139,14 @@ function refresh() {
 
 document.addEventListener('click', e => {
     const b = e.target.closest('[data-pact]');
-    if (b) { e.preventDefault(); e.stopPropagation(); return act(b.closest('.pctl').dataset.for, b.dataset.pact); }
+    if (b) { e.preventDefault(); e.stopPropagation(); openMenu = null; return act(b.closest('.pctl').dataset.for, b.dataset.pact); }
+    const own = e.target.closest('[data-pown]');
+    if (own) { e.preventDefault(); e.stopPropagation(); const id = own.closest('.pctl').dataset.for; openMenu = id;
+        found.get(id)?.el.querySelector(own.dataset.pown)?.click(); return; }
+    const more = e.target.closest('.pmore > summary');
+    if (more) { const d = more.parentElement; openMenu = d.open ? null : d.closest('.pctl').dataset.for;
+        document.querySelectorAll('.pmore[open]').forEach(x => { if (x !== d) x.removeAttribute('open'); }); return; }
+    if (!e.target.closest('.pmore')) { openMenu = null; document.querySelectorAll('.pmore[open]').forEach(x => x.removeAttribute('open')); }
     const strip = e.target.closest('.pstrip');
     if (strip) { e.preventDefault(); e.stopPropagation(); if (openOn() === 'click') strip.closest('.pnl').classList.toggle('p-peek'); return; }
     const all = e.target.closest('[data-pall]');
@@ -140,6 +159,12 @@ document.addEventListener('click', e => {
     app.querySelectorAll('.p-peek').forEach(p => { if (!p.contains(e.target)) p.classList.remove('p-peek'); });
 }, true);
 document.addEventListener('change', e => {
+    if (e.target.dataset.pcol) {
+        const [attr, key] = e.target.dataset.pcol.split(':'), id = e.target.closest('.pctl').dataset.for;
+        const own = found.get(id)?.el.querySelector(`input[data-${attr}="${key}"]`);
+        if (own) { openMenu = id; own.checked = e.target.checked; own.dispatchEvent(new Event('change', { bubbles: true })); }
+        return;
+    }
     if (e.target.dataset.pshow) { setState(e.target.dataset.pshow, e.target.checked ? null : 'closed'); refresh(); }
     if (e.target.name === 'popen') { keep('catalog.panelsOpenOn', e.target.value); refresh(); }
 });
