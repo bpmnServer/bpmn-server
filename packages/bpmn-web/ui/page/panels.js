@@ -88,7 +88,7 @@ function decorate() {
  * table's own column switches, worked through: data-casecol, data-itemcol). */
 let openMenu = null;
 const COLUMN_SWITCHES = ['casecol', 'itemcol'];
-/** A hidden block alone in its columns for the rows it spans (a list down the side) folds sideways: a narrow
+/** A hidden block by itself in its stack (a list down the side: nothing else in its columns alongside the blocks beside it) folds sideways: a narrow
  * upright strip, its columns' room given to the blocks beside it. Others fold to their title bar. */
 function foldSideways() {
     for (const grid of app.querySelectorAll('.blocks')) {
@@ -99,8 +99,12 @@ function foldSideways() {
         const tracks = Array(cols).fill('minmax(0, 1fr)');
         for (const b of blocks) {
             const [x, w] = b.at;
-            // alone: no other block in its columns, in the rows it spans
-            const alone = !blocks.some(o => o !== b && meet(o.at, b.at) && meet(o.rows, b.rows));
+            // by itself in its stack: blocks beside it (other columns, its rows), and over the whole height of those, no
+            // other block in its columns (a list down the side). The timeline, beside the list, shares its columns with
+            // the panels above and below it: it is in a stack, and folds to its title bar
+            const beside = blocks.filter(o => o !== b && !meet(o.at, b.at) && meet(o.rows, b.rows));
+            const top = Math.min(b.rows[0], ...beside.map(o => o.rows[0])), end = Math.max(b.rows[0] + b.rows[1], ...beside.map(o => o.rows[0] + o.rows[1]));
+            const alone = beside.length > 0 && !blocks.some(o => o !== b && meet(o.at, b.at) && meet(o.rows, [top, end - top]));
             const side = alone && b.el.classList.contains('p-folded');
             b.el.classList.toggle('p-vfold', side);
             if (side) for (let c = x; c < x + w; c++) tracks[c] = c === x ? '34px' : '0px';
