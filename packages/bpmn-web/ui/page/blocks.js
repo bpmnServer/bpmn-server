@@ -6,24 +6,8 @@
 // which tab of a block is open (`opts.tab(names)`) and what choosing one does (`opts.onTab(name)`).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Each person's sizes over a page's layout (a block's right edge dragged), kept by the browser: { its panels: { x, w } }.
- * By the block's panels, never its place in the list: a layout changed (a block added, removed, merged) leaves every other
- * block's size its own; a size that no longer fits is dropped (B15). */
-const sizesKey = page => `owf.sizes.${page.skin ?? page.title ?? 'page'}`;
-const blockId = b => b.panel ?? (b.panels ?? []).join('+');
-const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + (b.h ?? 1) && b.y < a.y + (a.h ?? 1);
-/** The page's blocks with this person's sizes, when they fit: each inside the grid, no two over each other. */
-function sized(page, cols) {
-    const mine = sizesOf(page), num = b => ({ ...b, x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols, h: Number(b.h) || 1 });
-    const own = (page.blocks ?? []).map(b => {
-        const m = mine[blockId(b)];
-        const ok = m && Number.isInteger(m.x) && Number.isInteger(m.w) && m.x >= 0 && m.w >= 1 && m.x + m.w <= cols;
-        return num(ok ? { ...b, x: m.x, w: m.w } : b);
-    });
-    const clash = own.some((a, i) => own.some((b, k) => k > i && overlap(a, b)));
-    return clash ? (page.blocks ?? []).map(num) : own;
-}
-const sizesOf = page => { try { return JSON.parse(localStorage.getItem(sizesKey(page)) ?? '{}'); } catch { return {}; } };
+/** The page's blocks, their places as numbers (a person's own widths are the columns', not the blocks': tracksOf). */
+const sized = (page, cols) => (page.blocks ?? []).map(b => ({ ...b, x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols, h: Number(b.h) || 1 }));
 const place = (b, cols) => `grid-column:${(Number(b.x) || 0) + 1} / span ${Number(b.w) || cols}; grid-row:${(Number(b.y) || 0) + 1} / span ${Number(b.h) || 1}`;
 
 /** The page's blocks drawn into `el`. */
@@ -50,6 +34,7 @@ export function drawBlocks(el, page, draw, opts = {}) {
           <div class="tab">${p.html}</div>${edge}</section>`;
     }).join('')}</div>`;
     el.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => opts.onTab?.(b.dataset.btab));
+    setTracks(el.querySelector('.blocks'), tracksOf(page, cols));
     el.querySelectorAll('.blk-resize').forEach(h => h.onmousedown = e => resize(e, el, page, blocks, Number(h.dataset.bi), cols));
 }
 
@@ -57,28 +42,35 @@ export function drawBlocks(el, page, draw, opts = {}) {
 const rightNeighbour = (b, o) => (Number(o.x) || 0) === (Number(b.x) || 0) + (Number(b.w) || 0)
     && (Number(o.y) || 0) < (Number(b.y) || 0) + (Number(b.h) || 1) && (Number(b.y) || 0) < (Number(o.y) || 0) + (Number(o.h) || 1);
 
-/** A block's right edge dragged: its width in columns (at least 1), its neighbours' the other way; kept for this person. */
+/** A page's columns: each person's boundary (a block's right edge dragged) kept as where it is, a share of the width: the
+ * columns left of it share that share, those right of it the rest. Blocks keep their columns; only the columns' widths
+ * change, so the boundary follows the pointer smoothly, and is kept where it was let go (B17). */
+const splitKey = page => `owf.split.${page.skin ?? page.title ?? 'page'}`;
+const splitOf = page => { try { return JSON.parse(localStorage.getItem(splitKey(page)) ?? 'null'); } catch { return null; } };
+export function tracksOf(page, cols) {
+    const sp = splitOf(page);
+    if (!sp || !(sp.k > 0 && sp.k < cols && sp.r > 0.05 && sp.r < 0.95)) return Array(cols).fill('minmax(0, 1fr)');
+    const left = (100 * sp.r / sp.k).toFixed(4), right = (100 * (1 - sp.r) / (cols - sp.k)).toFixed(4);
+    return Array.from({ length: cols }, (_, c) => `minmax(0, ${c < sp.k ? left : right}fr)`);
+}
+const setTracks = (grid, tracks) => { grid.dataset.tracks = JSON.stringify(tracks); grid.style.gridTemplateColumns = tracks.join(' '); };
+
+/** A block's right edge dragged: the boundary there follows the pointer (between a tenth and nine tenths of the page). */
 function resize(e, el, page, blocks, i, cols) {
     e.preventDefault(); e.stopPropagation();
-    const grid = el.querySelector('.blocks'), b = blocks[i], x0 = e.clientX;
-    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0, step = (grid.clientWidth + gap) / cols;
-    const next = blocks.map((o, k) => [o, k]).filter(([o]) => o !== b && rightNeighbour(b, o));
-    const w0 = Number(b.w) || 1, room = Math.min(...next.map(([o]) => (Number(o.w) || 1) - 1));
-    let d = 0;
+    const grid = el.querySelector('.blocks'), b = blocks[i], k = (Number(b.x) || 0) + (Number(b.w) || 1);
+    const box = grid.getBoundingClientRect();
+    let r = null;
     document.body.classList.add('resizing');
-    const show = () => {
-        el.querySelector(`[data-block="${i}"]`).style.cssText = place({ ...b, w: w0 + d }, cols);
-        for (const [o, k] of next) el.querySelector(`[data-block="${k}"]`).style.cssText = place({ ...o, x: (Number(o.x) || 0) + d, w: (Number(o.w) || 1) - d }, cols);
+    const move = m => {
+        r = Math.max(0.1, Math.min(0.9, (m.clientX - box.left) / box.width));
+        const left = (100 * r / k).toFixed(4), right = (100 * (1 - r) / (cols - k)).toFixed(4);
+        setTracks(grid, Array.from({ length: cols }, (_, c) => `minmax(0, ${c < k ? left : right}fr)`));
     };
-    const move = m => { const want = Math.round((m.clientX - x0) / step); d = Math.max(1 - w0, Math.min(room, want)); show(); };
     const up = () => {
         document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing');
-        if (!d) return;
-        const mine = sizesOf(page);
-        mine[blockId(b)] = { x: Number(b.x) || 0, w: w0 + d };
-        for (const [o] of next) mine[blockId(o)] = { x: (Number(o.x) || 0) + d, w: (Number(o.w) || 1) - d };
-        try { localStorage.setItem(sizesKey(page), JSON.stringify(mine)); } catch { }
-        b.w = w0 + d; for (const [o] of next) { o.x = (Number(o.x) || 0) + d; o.w = (Number(o.w) || 1) - d; }
+        if (r === null) return;
+        try { localStorage.setItem(splitKey(page), JSON.stringify({ k, r: Number(r.toFixed(4)) })); } catch { }
         window.dispatchEvent(new Event('resize'));
     };
     document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);

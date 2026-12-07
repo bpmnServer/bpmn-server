@@ -96,7 +96,8 @@ function foldSideways() {
         const span = v => { const m = /(\d+)\s*\/\s*span\s*(\d+)/.exec(v); return m ? [Number(m[1]) - 1, Number(m[2])] : null; };
         const blocks = [...grid.querySelectorAll(':scope > .blk')].map(el => ({ el, at: span(el.style.gridColumn), rows: span(el.style.gridRow) ?? [0, 1] })).filter(b => b.at);
         const meet = (a, b) => a[0] < b[0] + b[1] && b[0] < a[0] + a[1];
-        const tracks = Array(cols).fill('minmax(0, 1fr)');
+        // the page's columns as drawn (a person's boundary kept: blocks.js), the folded strip on top of them
+        const tracks = (() => { try { return JSON.parse(grid.dataset.tracks); } catch { return null; } })() ?? Array(cols).fill('minmax(0, 1fr)');
         for (const b of blocks) {
             const [x, w] = b.at;
             // by itself in its stack: blocks beside it (other columns, its rows), and over the whole height of those, no
@@ -109,7 +110,7 @@ function foldSideways() {
             b.el.classList.toggle('p-vfold', side);
             if (side) for (let c = x; c < x + w; c++) tracks[c] = c === x ? '34px' : '0px';
         }
-        grid.style.gridTemplateColumns = tracks.includes('34px') ? tracks.join(' ') : '';
+        grid.style.gridTemplateColumns = tracks.join(' ');
     }
 }
 
@@ -199,7 +200,7 @@ document.addEventListener('click', e => {
     if (all) {
         if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {});
             // each person's block sizes too: the page as laid out
-            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.') || k.startsWith('owf.sizes.')).forEach(k => localStorage.removeItem(k));
+            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.') || k.startsWith('owf.sizes.') || k.startsWith('owf.split.')).forEach(k => localStorage.removeItem(k));
             window.dispatchEvent(new HashChangeEvent('hashchange')); }
         if (all.dataset.pall === 'show') { const s = states(); for (const k of Object.keys(s)) if (s[k] === 'hidden') delete s[k]; keep('owf.panels', s); }
         return refresh();
