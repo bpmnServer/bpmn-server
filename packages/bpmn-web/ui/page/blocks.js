@@ -2,7 +2,7 @@
 // name (panels.json): { "columns": 12, "blocks": [ { "panel": "caseList", "x": 0, "y": 2, "w": 5, "h": 7 } ] }. x and y
 // count from 0; w columns wide, h rows high (a row as tall as its tallest block). A block may hold several panels, as tabs:
 // { "panels": ["scenarios", "report", "history"], ... } (B6), or side by side under one title bar: "together": true (B13). A block's panel is drawn by the page's own code (`draw(name)`:
-// its HTML, any classes its styles need, and its tab's label); a panel the page has no code for is said so. A page says
+// its HTML, any classes its styles need, its tab's label, and a count its title bar shows: `count`); a panel the page has no code for is said so. A page says
 // which tab of a block is open (`opts.tab(names)`) and what choosing one does (`opts.onTab(name)`).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -23,7 +23,7 @@ export function drawBlocks(el, page, draw, opts = {}) {
         const drawn = names.map(n => [n, draw(n)]).filter(([, p]) => p);
         if (!drawn.length) return `<section class="blk blk-missing" data-panel="${esc(names[0])}" data-block="${i}" style="${at}"><p class="muted pad">No panel <code>${esc(names.join(', '))}</code> on this page.</p></section>`;
         if (drawn.length === 1 && !Array.isArray(b.panels)) { const [n, p] = drawn[0];
-            return `<section class="blk ${p.cls ?? ''}" data-panel="${esc(n)}" data-block="${i}" style="${at}">${p.html}${edge}</section>`; }
+            return `<section class="blk ${p.cls ?? ''}" data-panel="${esc(n)}" data-block="${i}" ${p.count != null ? `data-count="${esc(p.count)}"` : ''} style="${at}">${p.html}${edge}</section>`; }
         // together (`"together": true`): the panels side by side in the one block, under one title bar
         if (b.together) return `<section class="blk blk-together" data-panel="${esc(drawn[0][0])}" data-panels="${esc(drawn.map(([n]) => n).join(' '))}" data-block="${i}" style="${at}">
           <div class="together">${drawn.map(([n, q]) => `<div class="tpart ${q.cls ?? ''}" data-part="${esc(n)}">${q.html}</div>`).join('')}</div>${edge}</section>`;

@@ -126,3 +126,11 @@ header.top .pviewmenu { margin-left: auto; margin-right: 92px; }
 .blk.p-folded > .blk-resize { display: none; }
 /* a maximized block keeps its title bar along its top (a click on it puts it back) */
 .blk.p-max > .pctl { position: sticky; top: -12px; right: auto; background: #fff; z-index: 2; }
+/* a panel's count in its title bar */
+.pctl .pcount { margin-left: 8px; padding: 0 7px; border-radius: 9px; background: #e2e8f0; color: #334155; font-size: 11px; letter-spacing: 0; }
+/* the case list's own head (its count is in the bar now; its columns in the … menu) */
+.blk[data-panel="caseList"] .list-head { display: none; }
+/* the chosen case, plain to see */
+table.cases tr.on td { background: #dbeafe; }
+table.cases tr.on td:first-child { box-shadow: inset 4px 0 0 #2563eb; }
+table.cases tr.on td b { color: #1e3a8a; }

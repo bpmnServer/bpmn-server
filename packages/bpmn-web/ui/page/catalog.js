@@ -52,7 +52,7 @@ const CATALOG_PANELS = {
       <div class="row"><span class="lbl">Topic</span>${chips('topic', counts(data.processes, x => x.category || 'Other'), f.topic)}
         <label class="feat"><span class="lbl">BPMN feature</span><select id="feature"><option value="">Any feature</option>${counts(data.processes, x => x.features).sort((a, b) => a[0].localeCompare(b[0])).map(([v, n]) => `<option value="${esc(v)}" ${f.feature === v ? 'selected' : ''}>${esc(v)} (${n})</option>`).join('')}</select></label></div>
     </section>` }),
-    modelList: ({ list, p }) => ({ html: `<nav class="list"><div class="listhead"><b>Processes</b> <span class="muted small">${list.length}</span></div>
+    modelList: ({ list, p }) => ({ count: list.length, html: `<nav class="list">
         <div id="list">${listHtml(list, p)}</div></nav>` }),
     modelSummary: ({ p }) => p && { html: summaryHtml(p) },
     modelDiagram: ({ p }) => p && { html: diagramHtml() },
@@ -94,7 +94,9 @@ function draw() {
         wait = setTimeout(() => {
             const now = { ...params(), q: q.value };
             window.history.replaceState(null, '', '#' + new URLSearchParams(Object.entries(now).filter(([, v]) => v)).toString());
-            document.getElementById('list').innerHTML = listHtml(shown(now), p);
+            const found = shown(now);
+            document.getElementById('list').innerHTML = listHtml(found, p);
+            const n = document.querySelector('.blk[data-panel="modelList"] .pcount'); if (n) n.textContent = found.length;
             wireList();
         }, 150);
     };
@@ -117,7 +119,7 @@ const INSTANCE_PANELS = {
     diagramActions: ({ p, n, s }) => s && { html: RUN.actions(s, { p, n }, true), cls: 'run' },
     runFilter: ({ s }) => s && { html: filterBar(s), cls: 'run' },
     timeline: ({ s }) => s && { html: RUN.timeline(s, true), cls: 'run' },
-    items: ({ s }) => s && { html: RUN.items(s, true), cls: 'run' },
+    items: ({ s }) => s && { html: RUN.items(s, true), cls: 'run', count: s.items.filter(i => !/Flow/.test(i.type)).length },
 };
 /** The Instance Details page: its page JSON's blocks (pages/case-viewer.page.json, an application's over it). */
 function drawInstance(f) {
@@ -186,12 +188,12 @@ const CASE_PANELS = {
         ${f.q || f.process || (f.status && f.status !== 'all') ? '<button class="small" id="cclear">Clear</button>' : ''}
       </div></section>` }),
     caseList: ({ list, sel, v, cols, sortBy, order, tableW }) => ({ html: `<div class="cpanel caselist">
-        <div class="list-head"><b>${list.length} case${list.length === 1 ? '' : 's'}</b>
+        <div class="list-head">
           <span class="list-tools"><details class="viewmenu colsmenu"><summary>Columns ▾</summary><div class="vm">${Object.entries(CASE_COLS).map(([k, c]) => `<label><input type="checkbox" data-casecol="${k}" ${cols.includes(k) ? 'checked' : ''} ${c.fixed ? 'disabled' : ''}> ${esc(c.label)}</label>`).join('')}</div></details>
 </span></div>
         <table class="items cases" style="width:${tableW}px"><colgroup>${cols.map(k => `<col data-ccol="${k}" style="width:${v.widths[k] ?? CASE_COLS[k].w}px">`).join('')}</colgroup>
         <thead><tr>${cols.map(k => `<th draggable="true" data-csort="${k}" title="Click to sort by ${esc(CASE_COLS[k].label)}; drag to move it; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" draggable="false" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
-        <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>` }),
+        <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>`, count: list.length }),
     instanceHead: ({ sel }) => ({ html: sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>` : '<p class="muted pad">Choose a case.</p>' }),
     instanceInfo: ({ sel }) => sel && { html: infoCard(sel.s, true) },
     instanceData: ({ sel }) => sel && { html: dataCard(sel.s, true) },
@@ -199,7 +201,7 @@ const CASE_PANELS = {
     diagramActions: ({ sel }) => sel && { html: RUN.actions(sel.s, sel, true), cls: 'run' },
     runFilter: ({ sel }) => sel && { html: filterBar(sel.s), cls: 'run' },
     timeline: ({ sel }) => sel && { html: RUN.timeline(sel.s, true), cls: 'run' },
-    items: ({ sel }) => sel && { html: RUN.items(sel.s, true), cls: 'run' },
+    items: ({ sel }) => sel && { html: RUN.items(sel.s, true), cls: 'run', count: sel.s.items.filter(i => !/Flow/.test(i.type)).length },
 };
 /** The Cases page: its page JSON's blocks (pages/cases.page.json, an application's over it), each a panel above. */
 function drawCases(f) {
@@ -211,7 +213,9 @@ function drawCases(f) {
     q.oninput = () => { clearTimeout(wait); wait = setTimeout(() => {
         const now = { ...params(), q: q.value };
         window.history.replaceState(null, '', '#' + new URLSearchParams(Object.entries(now).filter(([, x]) => x)).toString());
-        document.getElementById('caserows').innerHTML = caseRows(shownCases(now), sel, casePrefs()); wireCaseRows();
+        const found = shownCases(now);
+        document.getElementById('caserows').innerHTML = caseRows(found, sel, casePrefs()); wireCaseRows();
+        const n = document.querySelector('.blk[data-panel="caseList"] .pcount'); if (n) n.textContent = found.length;
     }, 150); };
     app.querySelectorAll('[data-cstatus]').forEach(b => b.onclick = () => go({ status: b.dataset.cstatus === 'all' ? '' : b.dataset.cstatus }));
     document.getElementById('cproc').onchange = e => go({ process: e.target.value });

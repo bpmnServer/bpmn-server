@@ -30,6 +30,8 @@ New decisions are added here as they are made.
 | B18 | The case's diagram without **Show tokens** (its heading line gone with it) | 2026-12-07 |
 | B19 | **A block's title bar: a double click maximizes it; maximized, a click on its bar puts it back** (Esc too); otherwise a click hides or shows it. A maximized block keeps its title bar along its top | 2026-12-07 |
 | B20 | **The page header is not a panel**: the page's own (its title, View ▾), above its blocks, no title bar, nothing to hide or move; not in panels.json nor in a page's blocks | 2026-12-07 |
+| B21 | **A block's title bar carries its panel's count** (Case list 326, Model list 104, Items 16), kept up to date as the search narrows the list; the counts inside the panels gone ("326 cases", "Processes 104") | 2026-12-07 |
+| B22 | **The chosen case is highlighted** in the case list: a blue row with a bar at its left | 2026-12-07 |
 | B5 | Instance Details as blocks (pages/case-viewer.page.json): instanceHead, diagram, instanceInfo and instanceData side by side, diagramActions, runFilter, timeline, items. A block holding a header (its type, Header) has no title bar | 2026-12-07 |
 | B4 | The Cases page first: its 11 panels as blocks (pageHeader, caseFilters, caseList, instanceHead, instanceInfo, instanceData, diagram, diagramActions, runFilter, timeline, items). The list's width is its block's width (resized by its edge: B9) | 2026-12-07 |
 

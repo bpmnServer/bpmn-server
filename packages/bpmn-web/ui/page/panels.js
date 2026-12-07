@@ -118,7 +118,8 @@ function controls(id, title, split, el) {
     const wayLabel = split === 'editor' ? (stacked ? 'Stacked' : 'Side by side') : split === 'props' ? (stacked ? 'Beside the editor' : 'Below the editor') : (stacked ? 'Side by side' : 'Stacked');
     const cols = COLUMN_SWITCHES.flatMap(attr => [...el.querySelectorAll(`input[data-${attr}]`)].map(i => ({ attr, key: i.dataset[attr], on: i.checked, fixed: i.disabled,
         label: i.closest('label')?.textContent.trim() ?? i.dataset[attr] })));
-    return `<span class="pctl" data-for="${id}"><span class="ptitle" title="${st === 'max' ? `Click to put ${title} back` : `Click to ${st === 'folded' ? 'show' : 'hide'} ${title}; double-click to maximize it`}">${title}</span>
+    const count = el.dataset.count ? `<span class="pcount">${el.dataset.count}</span>` : '';
+    return `<span class="pctl" data-for="${id}"><span class="ptitle" title="${st === 'max' ? `Click to put ${title} back` : `Click to ${st === 'folded' ? 'show' : 'hide'} ${title}; double-click to maximize it`}">${title}${count}</span>
       <span class="pstrip" title="Click to show ${title}; a click elsewhere folds it again">${title} ›</span>
       <details class="pmore"><summary title="${title}: its options">…</summary><div class="pm">
         <button data-pact="hide">${st === 'hidden' ? 'Keep open' : 'Auto-hide'}</button>
