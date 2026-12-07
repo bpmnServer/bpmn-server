@@ -33,7 +33,7 @@ const PANELS = [
     ['details.card[data-card="data"]', 'instanceData'],
     ['.diagpanel', 'diagram'],
     ['main.single > .diagram', 'diagram'],
-    ['.run > .simbar', 'simulate'],
+    ['.run > .simbar', 'diagramActions'],
     ['.run > .ifilter', 'runFilter'],
     ['.run > details', el => /timeline/i.test(el.querySelector('summary')?.textContent ?? '') ? 'timeline' : 'items'],
 ];

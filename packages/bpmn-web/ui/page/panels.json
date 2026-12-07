@@ -19,7 +19,7 @@
     "instanceInfo":    { "title": "Instance information", "type": "Properties", "since": "owf", "about": "A case's information: started, ended, status, its last step" },
     "instanceData":    { "title": "Instance data", "type": "Properties", "since": "owf", "about": "A case's data" },
     "diagram":         { "title": "Instance diagram", "type": "Document Viewer", "since": "owf", "about": "A case's diagram: its tokens, Simulate, the Playground" },
-    "simulate":        { "title": "Simulate", "type": "Actions", "since": "owf", "about": "A case played step by step on its diagram: details, close-ups, speed" },
+    "diagramActions":  { "title": "Diagram Actions", "type": "Actions", "since": "3.9", "replaces": ["simulate"], "about": "What acts on a diagram: Simulate (a case played step by step on it: details, close-ups, speed) and, where there is a case or run to open there, the Playground (not in the editor, where the Playground is a panel of its own)" },
     "runFilter":       { "title": "Run filter", "type": "Search", "since": "owf", "about": "A case's steps narrowed by type and element (the timeline and the items with them)" },
     "timeline":        { "title": "Timeline", "type": "Gantt", "since": "owf", "about": "A case's steps in time: by step or by person, its timers" },
     "items":           { "title": "Items", "type": "Table", "since": "owf", "about": "A case's steps with their Rationale: columns chosen, moved, resized" },

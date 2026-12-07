@@ -329,3 +329,7 @@ table.cases th { cursor: pointer; user-select: none; }
 .casesplit > main.caseview { margin: 0; max-width: none; justify-self: stretch; }
 .casesplit > main, .casesplit > .caselist { min-width: 0; }
 html, body { overflow-x: clip; }
+/* Diagram Actions (diagramActions): Simulate and, where there is a case to open there, the Playground */
+.simbar .dahead { margin-right: 6px; }
+.simbar .dagroup { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.simbar .pglink { margin-left: 4px; }

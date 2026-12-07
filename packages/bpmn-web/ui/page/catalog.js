@@ -84,7 +84,7 @@ function drawInstance(f) {
     const s = p?.scenarios[n];
     app.innerHTML = `<header class="top fixedtop instance"><h1>${esc(SKINS.instance.title)}</h1>
       ${s ? `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>${s.label ? `<b>${esc(s.label)}</b>` : ''}<span class="muted">${esc(s.name)} · ${esc(p.title)}</span>` : ''}${skinSwitch()}</header>
-    <main class="view single">${s ? `${diagramHtml()}<div class="run">${runDetail(s)}</div>`
+    <main class="view single">${s ? `${diagramHtml()}<div class="run">${runDetail(s, { p, n })}</div>`
         : `<p class="note">${p ? `No instance “${esc(f.run ?? '')}” of ${esc(p.title)}.` : `No process “${esc(f.p ?? '')}”.`} The address names one: <code>?skin=instance#p=&lt;process&gt;&amp;run=&lt;scenario&gt;</code></p>`}</main>`;
     if (s) wire(p, { ...f, run: String(n), tab: 'runs' });
 }
@@ -149,9 +149,8 @@ function drawCases(f) {
         <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>
       <span class="resizer" id="caseresizer" title="Drag to resize the list"></span>
       <main class="view single caseview">${sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>
-        <div class="run">${runDetail(sel.s).replace('<div class="simbar">', `<section class="cpanel diagpanel"><div class="diaghead"><h3>Process diagram</h3><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button><button class="small" id="csim">▶ Simulate</button><a class="small btnlink" href="?skin=editor#p=${esc(sel.p.name)}&tab=runs&sc=${sel.n}&sv=play&case=${sel.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a></span></div>${diagramHtml()}</section><div class="simbar">`)}</div>` : '<p class="muted pad">Choose a case.</p>'}</main>
+        <div class="run">${runDetail(sel.s, sel).replace('<div class="simbar">', `<section class="cpanel diagpanel"><div class="diaghead"><h3>Process diagram</h3><span class="diagtools"><button class="small" id="ctokens">⌖ Show tokens</button></span></div>${diagramHtml()}</section><div class="simbar">`)}</div>` : '<p class="muted pad">Choose a case.</p>'}</main>
     </div>`;
-    document.getElementById('csim')?.addEventListener('click', () => document.querySelector('.simbar')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     document.getElementById('ctokens')?.addEventListener('click', e => { e.target.classList.toggle('on'); document.getElementById('canvas')?.classList.toggle('notokens'); });
     // the search narrows the list only (its focus kept), as the catalog's
     const q = document.getElementById('cq'); let wait = null;
@@ -275,17 +274,20 @@ function runs(p, f) {
     const sel = SW.simulate ? p.scenarios[Number(f.run)] : null;
     return `<div class="runs">
       <ol class="scen">${p.scenarios.map((s, i) => `<li><button class="${sel === s ? 'on' : ''}" data-run="${i}"><span class="mark ${s.ok ? 'ok' : 'bad'}" title="${s.ok ? 'passes' : 'fails'}">${s.ok ? '✓' : '✗'}</span> ${esc(s.name)}</button></li>`).join('') || '<li class="muted">No scenarios.</li>'}</ol>
-      <div class="run">${sel ? runDetail(sel) : '<p class="muted pad">Choose a scenario to see its run on the diagram.</p>'}</div></div>`;
+      <div class="run">${sel ? runDetail(sel, { p, n: Number(f.run) }) : '<p class="muted pad">Choose a scenario to see its run on the diagram.</p>'}</div></div>`;
 }
 /** A scenario's recorded run: Simulate (its controls, details, close-up), the filter, the timeline, its information and
  * data, its items with their Rationale. Both skins show it. */
-function runDetail(sel) {
+/** A run's details. Its Diagram Actions: Simulate, and the Playground where there is a case or run to open there
+ * (`at`: its process and its number; not in the editor, where the Playground is a panel of its own). */
+function runDetail(sel, at = null) {
+    const pg = at && !EDIT ? `<a class="small btnlink pglink" href="?skin=editor#p=${esc(at.p.name)}&tab=runs&sc=${at.n}&sv=play&case=${at.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a>` : '';
     return `        <div class="cards">${infoCard(sel)}${dataCard(sel)}</div>
-        <div class="simbar"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
+        <div class="simbar"><b class="dahead">Diagram Actions</b><span class="dagroup"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
           <span class="speed" title="Speed"><button data-speed="-1" title="Slower">«</button><span id="speedv">${speed}×</span><button data-speed="1" title="Faster">»</button></span>
           <label class="opt"><input type="checkbox" id="optauto" ${autoStart() ? 'checked' : ''}> Auto-start</label>
           <label class="opt"><input type="checkbox" id="optdetails" checked> Show details</label><label class="opt"><input type="checkbox" id="optcloseup" checked> Show close-up</label>
-          <span id="simtext" class="muted small"></span></div>
+          </span>${pg}<span id="simtext" class="muted small"></span></div>
         <ul id="simwhy" class="simwhy"></ul>
         ${sel.error ? `<p class="note">${esc(sel.error)}</p>` : ''}
         ${filterBar(sel)}
