@@ -19,6 +19,9 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **A tab split into panels**: in a page file a tab may be a group, `{ "panels": [..], "dir": "column" }`, its panels
+  side by side (or one above the other); the designer's tab dialog splits a tab to any side. Tabs are labelled by
+  their panels' titles.
 - **A block's bar and controls, set by the designer**: each block's title bar, Auto-hide, Minimize, Maximize and Close
   on or off (a page file's `controls: { bar, autoHide, max, min, close: false }`), obeyed by the page. The designer
   shows each block's bar and tabs as the page does; a block dropped onto another swaps them.

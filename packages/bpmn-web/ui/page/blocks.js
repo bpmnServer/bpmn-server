@@ -5,9 +5,14 @@
 // its HTML, any classes its styles need, its tab's label, and a count its title bar shows: `count`); a panel the page has no code for is said so. A page says
 // which tab of a block is open (`opts.tab(names)`) and what choosing one does (`opts.onTab(name)`).
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// the panels' titles (panels.json), for a tab's label when its page gives none
+const REG = await fetch(new URL('panels.json', import.meta.url)).then(r => r.json()).catch(() => ({ panels: {} }));
+const label = n => esc(REG.panels?.[n]?.title ?? n);
 
 /** A block's identity: its panels (never its place in the page's list). */
-const blockId = b => b.panel ?? (b.panels ?? []).join('+');
+const blockId = b => b.panel ?? flat(b).join('+');
+/** Every panel of a block: its tabs' (a tab a panel, or a group of panels: { panels, dir }: B41). */
+export const flat = b => (Array.isArray(b.panels) ? b.panels : [b.panel]).flatMap(x => x && typeof x === 'object' ? x.panels ?? [] : [x]);
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 /** Each person's places (blocks moved by their title bar, B23), kept by the browser: { block: { x, y, w, h } }. */
 const placesKey = page => `owf.places.${page.skin ?? page.title ?? 'page'}`;
@@ -34,8 +39,15 @@ export function drawBlocks(el, page, draw, opts = {}) {
         const at = place(b, cols);
         // its right edge resizes it, when another block is beside it
         const edge = blocks.some(o => o !== b && rightNeighbour(b, o)) ? `<span class="blk-resize" data-bi="${i}" title="Drag to make it wider or narrower"></span>` : '';
-        const names = Array.isArray(b.panels) ? b.panels : [b.panel];
-        const all = names.map(n => [n, draw(n)]), drawn = all.filter(([, p]) => p);
+        const names = flat(b);
+        // a tab is a panel, or a group of panels side by side (or one above the other: dir 'column'), drawn together
+        const all = (Array.isArray(b.panels) ? b.panels : [b.panel]).map(x => {
+            if (!x || typeof x !== 'object') return [x, draw(x)];
+            const parts = (x.panels ?? []).map(n => [n, draw(n)]), shown = parts.filter(([, p]) => p);
+            if (!shown.length) return [x.panels?.[0], parts.every(([, p]) => p === false) ? false : null];
+            return [shown[0][0], { cls: shown.map(([, q]) => q.cls ?? '').join(' '), count: shown[0][1].count, tab: shown.map(([n, q]) => q.tab ?? label(n)).join(' · '),
+                html: `<div class="together tgroup ${x.dir === 'column' ? 'col' : ''}">${shown.map(([n, q]) => `<div class="tpart ${q.cls ?? ''}" data-part="${esc(n)}">${q.html}</div>`).join('')}</div>` }];
+        }), drawn = all.filter(([, p]) => p);
         // a panel with nothing to show now (false: no run chosen) leaves no block; one this page has no code for says so
         // while designing it is a placeholder, to be placed like any block (B27: shown only when it has something)
         if (!drawn.length && all.every(([, p]) => p === false)) return window.owfDesign?.on
@@ -50,7 +62,7 @@ export function drawBlocks(el, page, draw, opts = {}) {
         const open = opts.tab?.(drawn.map(([n]) => n)) ?? drawn[0][0];
         const [on, p] = drawn.find(([n]) => n === open) ?? drawn[0];
         return `<section class="blk blk-tabs ${p.cls ?? ''}" data-panel="${esc(on)}" data-panels="${esc(drawn.map(([n]) => n).join(' '))}" data-block="${i}" style="${at}">
-          <div class="tabs">${drawn.map(([n, q]) => `<button class="${n === on ? 'on' : ''}" data-btab="${esc(n)}">${q.tab ?? esc(n)}</button>`).join('')}</div>
+          <div class="tabs">${drawn.map(([n, q]) => `<button class="${n === on ? 'on' : ''}" data-btab="${esc(n)}">${q.tab ?? label(n)}</button>`).join('')}</div>
           <div class="tab">${p.html}</div>${edge}</section>`;
     }).join('')}</div>`;
     // the bar and controls a block has turned off (B37: controls { bar, autoHide, max, min, close: false }), for panels.js

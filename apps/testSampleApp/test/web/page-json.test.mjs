@@ -211,3 +211,18 @@ test('a block\'s bar and controls: those turned off are kept, nothing else (B37)
   assert.deepEqual(JSON.parse(saved.text).blocks[0].controls, { bar: false, max: false }, 'only bar, autoHide, max, min, close; only when off');
   assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
 });
+
+test('a tab of panels: a group kept (side by side, or one above the other); its panels checked as any (B41)', async () => {
+  const admin = await web.login('admin');
+  const page = JSON.parse((await admin.get('/ui/page/analytics.json')).text);
+  const put = blocks => admin.request('PUT', '/ui/page/analytics.json', { json: { ...page, blocks } });
+  const rest = page.blocks.slice(2);
+  let res = await put([page.blocks[0], { panels: [{ panels: ['analyticsCases', 'myTasks'], dir: 'column' }, 'processStart'], x: 0, y: 1, w: 12 }, ...rest]);
+  assert.equal(res.status, 200, res.text);
+  assert.deepEqual(JSON.parse(res.text).blocks[1].panels, [{ panels: ['analyticsCases', 'myTasks'], dir: 'column' }, 'processStart']);
+  res = await put([page.blocks[0], { panels: [{ panels: ['analyticsCases', 'nothing'] }, 'processStart'], x: 0, y: 1, w: 12 }, ...rest]);
+  assert.equal(res.status, 400, 'a panel not known, in a group too');
+  res = await put([page.blocks[0], { panels: [{ panels: ['analyticsCases', 'analyticsFilters'] }], x: 0, y: 1, w: 12 }, ...rest]);
+  assert.equal(res.status, 400, 'a panel on the page twice, in a group too');
+  assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
+});

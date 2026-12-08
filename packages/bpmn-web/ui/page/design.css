@@ -80,3 +80,6 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .mtab:hover { border-color: #2563eb; color: #1d4ed8; }
 .pop h2 > span { display: flex; gap: 6px; align-items: center; }
 .pop h2 [data-back] { border: 1px solid #cbd6e0; padding: 0 7px; }
+.pop .part { display: flex; gap: 4px; }
+.pop .part .cur { flex: 1; }
+.pop .part [data-partout] { border: 0; color: #b91c1c; }
