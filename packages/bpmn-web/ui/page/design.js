@@ -97,7 +97,7 @@ function draw() {
         const off = k => b.controls?.[k] === false;
         // its bar, as the page shows it: its title (or its tabs), its controls; none when the bar is off
         const bar = off('bar') ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar">${names.length > 1 && !b.together
-            ? `<span class="mtabs">${names.map((n, k) => `<span class="mtab ${k === 0 ? 'on' : ''} ${n ? '' : 'none'}">${esc(titleOf(n))}</span>`).join('')}</span>`
+            ? `<span class="mtabs">${names.map((n, k) => `<span class="mtab ${(D.sel === i && D.selTab != null ? D.selTab === k : k === 0) ? 'on' : ''} ${n ? '' : 'none'}" data-tab="${k}" title="Click to edit this tab">${esc(titleOf(n))}</span>`).join('')}</span>`
             : `<span class="mtitle">${esc(names.map(titleOf).join(' | '))}</span>`}
             <span class="mctl">${CONTROL_ICONS.map(([k, icon, label]) => `<span class="${off(k) ? 'off' : ''}" title="${label}${off(k) ? ': off' : ''}">${icon}</span>`).join('')}</span></div>`;
         return `<div class="blk ${D.sel === i ? 'on' : ''} ${names.some(n => !n) ? 'empty' : ''}" data-block="${i}" style="${at(p.x, p.y, p.w, p.h)}"><div class="box">${bar}<div class="mbody">
@@ -125,10 +125,22 @@ function openPop(kind, at, near, pick = null) {
     if (kind === 'cell') box.innerHTML = `<h2>A new block: its panel <button data-x aria-label="Close">✕</button></h2>${list('new')}`;
     else {
         const b = D.work.blocks[at], names = namesOf(b), p = num(b);
-        if (pick != null) box.innerHTML = `<h2>${names.length > 1 ? `Tab ${pick + 1}: its panel` : 'Its panel'} <button data-x aria-label="Close">✕</button></h2>${list(pick, names[pick])}<button data-later>Later</button>`;
+        const tabAt = typeof pick === 'string' && pick.startsWith('tab:') ? Number(pick.slice(4)) : null;
+        if (tabAt != null) {
+            const n = names[tabAt];
+            box.innerHTML = `<h2><span><button data-back title="The block">‹</button> Tab ${tabAt + 1} of ${names.length}: ${esc(titleOf(n))}</span> <button data-x aria-label="Close">✕</button></h2>
+          <div class="sect"><b>Its panel</b><button class="cur ${n ? '' : 'none'}" data-choose="${tabAt}">${esc(n ? titleOf(n) : 'Empty: choose its panel')} <span class="muted">▾</span></button>
+            ${n ? `<span class="about">${esc(REGISTRY.panels?.[n]?.about ?? '')}</span>` : ''}</div>
+          <div class="sect"><b>Its place among the tabs</b><div class="sides"><button data-tabmove="-1" ${tabAt === 0 ? 'disabled' : ''}>← Move left</button><button data-tabmove="1" ${tabAt === names.length - 1 ? 'disabled' : ''}>Move right →</button></div></div>
+          <div class="sect"><b>Take it out: its own block on the</b><div class="sides">
+            <button data-takeout="t">↑ Top</button><button data-takeout="l" ${p.w < 2 ? 'disabled title="One column wide"' : ''}>← Left</button>
+            <button data-takeout="r" ${p.w < 2 ? 'disabled title="One column wide"' : ''}>Right →</button><button data-takeout="b">↓ Bottom</button></div></div>
+          <button data-untabk="${tabAt}" class="danger">Remove this tab</button>`;
+        }
+        else if (pick != null) box.innerHTML = `<h2>${names.length > 1 ? `Tab ${pick + 1}: its panel` : 'Its panel'} <button data-x aria-label="Close">✕</button></h2>${list(pick, names[pick])}<button data-later>Later</button>`;
         else box.innerHTML = `<h2>${esc(names.map(titleOf).join(' · '))} <button data-x aria-label="Close">✕</button></h2>
           <div class="sect"><b>${names.length > 1 ? 'Its tabs' : 'Its panel'}</b>
-            ${names.map((n, k) => `<button class="cur ${n ? '' : 'none'}" data-choose="${k}" title="Change it">${names.length > 1 ? `<span class="muted small">Tab ${k + 1}</span> ` : ''}${esc(n ? titleOf(n) : 'Empty: choose its panel')} <span class="muted">▾</span></button>`).join('')}
+            ${names.map((n, k) => `<button class="cur ${n ? '' : 'none'}" ${names.length > 1 ? `data-tabopen="${k}" title="Edit this tab"` : `data-choose="${k}" title="Change it"`}>${names.length > 1 ? `<span class="muted small">Tab ${k + 1}</span> ` : ''}${esc(n ? titleOf(n) : 'Empty: choose its panel')} <span class="muted">▾</span></button>`).join('')}
             <div class="row">${names.length > 1 ? '<button data-tab>+ Add a tab</button><button data-untab>− Remove the last tab</button>' : '<button data-tab>⧉ Make it tabs</button>'}</div></div>
           <div class="sect"><b>Split: the new half on the</b><div class="sides">
             <button data-split="t">↑ Top</button><button data-split="l" ${p.w < 2 ? 'disabled title="One column wide"' : ''}>← Left</button>
@@ -138,12 +150,14 @@ function openPop(kind, at, near, pick = null) {
     }
     document.body.append(box);
     D.pop = { kind, at, near: near ?? D.pop?.near, box, pick };
+    const editing = typeof pick === 'string' && pick.startsWith('tab:') ? Number(pick.slice(4)) : null;
+    if (kind === 'block' && D.selTab !== editing) { D.selTab = editing; D.sel = at; draw(); }
     const r = D.pop.near ?? { left: innerWidth / 2 - 160, bottom: 120 };
     box.style.left = `${Math.min(innerWidth - 336, Math.max(8, r.left))}px`;
     box.style.top = `${Math.min(innerHeight - box.offsetHeight - 8, Math.max(8, r.bottom + 6))}px`;
 }
 // the pop-up taken away first, then removed: removing it blurs its focused field, whose change must not act again
-function closePop() { const box = D.pop?.box; D.pop = null; box?.remove(); }
+function closePop() { const box = D.pop?.box; D.pop = null; box?.remove(); if (D.selTab != null) { D.selTab = null; if (D.work) draw(); } }
 /** The block's pop-up again, by the block as it is now drawn. */
 const reopen = (at, pick = null) => openPop('block', at, document.querySelector(`.blk[data-block="${at}"]`)?.getBoundingClientRect(), pick);
 
@@ -196,6 +210,25 @@ document.addEventListener('click', async e => {
         if (ds.pick) { const k = Number(ds.slot); change(bs => { const n = namesOf(bs[at]); n[k] = ds.pick; setPanels(bs[at], n); }, `${titleOf(ds.pick)} in it.`); return closePop(); }
         if ('later' in ds) return closePop();
         if (ds.choose) return reopen(at, Number(ds.choose));
+        if (ds.tabopen) return reopen(at, `tab:${ds.tabopen}`);
+        if ('back' in ds) return reopen(at);
+        if (ds.tabmove) {
+            const k = Number(D.pop.pick.slice(4)), to = k + Number(ds.tabmove);
+            change(bs => { const n = namesOf(bs[at]); [n[k], n[to]] = [n[to], n[k]]; setPanels(bs[at], n); }, 'Tab moved.');
+            return reopen(at, `tab:${to}`);
+        }
+        if (ds.takeout) {
+            // the tab out of the block, into a block of its own on that side; the block keeps its other tabs
+            const k = Number(D.pop.pick.slice(4)), name = namesOf(D.work.blocks[at])[k];
+            if (change(bs => { const n = namesOf(bs[at]); split(bs, at, ds.takeout); bs[bs.length - 1].panel = name; setPanels(bs[at], n.filter((_, x) => x !== k)); },
+                `${titleOf(name)} taken out into its own block.`)) { D.sel = D.work.blocks.length - 1; D.selTab = null; draw(); }
+            return closePop();
+        }
+        if (ds.untabk) {
+            const k = Number(ds.untabk);
+            change(bs => setPanels(bs[at], namesOf(bs[at]).filter((_, x) => x !== k)), 'Tab removed.');
+            return reopen(at);
+        }
         if (ds.split) {
             // split; then the new half's panel asked for
             if (change(bs => split(bs, at, ds.split), `Split: the new half on the ${({ l: 'left', r: 'right', t: 'top', b: 'bottom' })[ds.split]}.`)) { D.sel = D.work.blocks.length - 1; draw(); reopen(D.sel, 0); }
@@ -234,6 +267,7 @@ document.addEventListener('click', async e => {
 // a block dragged: moved (or, by its corner, sized); a click without moving: its pop-up
 document.addEventListener('pointerdown', e => {
     const el = e.target.closest?.('.blk'); if (!el || e.button !== 0) return;
+    const tabK = e.target.closest('.mtab')?.dataset.tab;
     e.preventDefault();
     const i = Number(el.dataset.block), sizing = !!e.target.closest('[data-size]'), start = num(D.work.blocks[i]);
     const { cw, rh } = geometry(), x0 = e.clientX, y0 = e.clientY;
@@ -262,7 +296,7 @@ document.addEventListener('pointerdown', e => {
     const onUp = () => {
         removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
         ghost.remove(); el.classList.remove('dragging');
-        if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect()); }
+        if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : null); }
         if (swapWith != null) {
             // the two blocks keep their places; what is inside them changes places
             const keys = ['panel', 'panels', 'together', 'controls'], inside = b => Object.fromEntries(keys.filter(k => k in b).map(k => [k, b[k]]));

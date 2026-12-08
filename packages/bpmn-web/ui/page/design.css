@@ -76,3 +76,7 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .pop .togs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .pop .togs label.tog { padding: 3px 6px; font-size: 13px; }
 .pop .picks button.now { border-color: #16a34a; background: #f0fdf4; }
+.mtab { cursor: pointer; }
+.mtab:hover { border-color: #2563eb; color: #1d4ed8; }
+.pop h2 > span { display: flex; gap: 6px; align-items: center; }
+.pop h2 [data-back] { border: 1px solid #cbd6e0; padding: 0 7px; }
