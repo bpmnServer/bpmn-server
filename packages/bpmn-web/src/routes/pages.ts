@@ -177,6 +177,20 @@ export class Pages extends Common {
         // the prototype's data (catalog.json, diagrams/, owf.json), from the application's pages folder: data/
         router.use('/data', (req, res, next) => express.static(path.join(APP_PAGES(), 'data'))(req, res, next));
 
+        // /ui/page/ for an administrator: every page of the workspace, each a link (/ui/page/<name>), its kind and where its
+        // layout comes from; the customizer to design them. For others, as before (the builder's own index).
+        router.get('/', (req: any, res, next) => {
+            if (req.isAdmin !== true) return next();
+            const esc = (s: any) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const where: Record<string, string> = { product: 'the product\'s', application: 'the application\'s', 'own page': 'the application\'s own page', 'its own': 'its own, not blocks' };
+            res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pages</title><link rel="stylesheet" href="page-customizer.css"></head><body>
+<div id="top"><h1>Pages</h1><span class="muted">every page of the workspace (administrators)</span><a id="new" href="page-customizer.html">Page customizer ↗</a></div>
+<table class="pages"><thead><tr><th>Page</th><th>Name</th><th>Kind</th><th>Its layout</th><th>Blocks</th><th></th></tr></thead><tbody>
+${allPages().map(p => `<tr><td><a href="${esc(p.name)}"><b>${esc(p.title)}</b></a></td><td><code>${esc(p.name)}</code></td><td>${esc(p.skin ?? '—')}</td><td>${esc(where[p.layout] ?? p.layout)}</td><td>${p.blocks}</td>
+<td class="acts"><a href="${esc(p.name)}">Open</a>${p.layout === 'its own' ? '' : ` <a href="${esc(p.name)}?design=1">Design</a>`}</td></tr>`).join('\n')}
+</tbody></table></body></html>`);
+        });
+
         router.get('/:file', (req: any, res, next) => {
             const file = String(req.params.file);
             const json = file.endsWith('.json');

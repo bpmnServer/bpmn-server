@@ -185,3 +185,13 @@ test('the page customizer: every page listed with where its layout comes from; a
     if (before === undefined) delete process.env.PAGES_DIR; else process.env.PAGES_DIR = before;
   }
 });
+
+test('/ui/page/ for an administrator: every page listed, each a link; not for others', async () => {
+  const admin = await web.login('admin');
+  const list = await admin.get('/ui/page/');
+  assert.equal(list.status, 200);
+  for (const name of ['catalog', 'editor', 'cases', 'case-viewer', 'analytics', 'tasks']) assert.match(list.text, new RegExp(`href="${name}"`), name);
+  assert.match(list.text, /page-customizer\.html/);
+  const designer = await web.login('designer');
+  assert.doesNotMatch((await designer.get('/ui/page/')).text, /<h1>Pages<\/h1>/);
+});

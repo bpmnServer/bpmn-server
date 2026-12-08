@@ -14,6 +14,8 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **`/ui/page/` lists the pages, for administrators**: every page of the workspace (title, name, kind, where its layout
+  comes from), Open and Design; others get the page builder as before.
 - **To do and Start…, small panels any page may have** (`myTasks`, `processStart`: ui/page/widgets.js): the person's
   tasks (assigned to them, offered to them: taken when opened, recently done) and the processes they may start; a task's
   form opens in place; `GET /ui/tasks/data/mine`. Added to a page with the designer.
