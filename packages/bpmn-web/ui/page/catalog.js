@@ -226,7 +226,7 @@ function serverCase(id) {
 function fromServer(d) {
     if (!d?.instance) return { error: d?.error ?? (d?.summaryOnly ? 'Only a summary of this case is yours to see' : 'The case could not be read') };
     const i = d.instance;
-    return { id: i.id, server: true, svg: d.svg ?? null, p: { name: i.name, title: i.name, scenarios: [] },
+    return { id: i.id, server: true, svg: d.svg ?? null, p: { name: i.name, title: i.name, scenarios: [], xml: d.source ?? '' },
         s: { name: i.label || i.name, label: i.label, status: i.status, ok: i.status !== 'error', startedAt: i.startedAt, endedAt: i.endedAt,
             data: i.data ?? {}, stories: d.stories ?? {}, timeline: d.timeline ?? null, items: (d.items ?? []).map(x => ({ ...x, itemId: x.id, id: x.elementId, user: x.userName ?? null })) } };
 }
@@ -780,15 +780,26 @@ const svgEl = id => { try { return viewer?.querySelector(`.djs-element[data-elem
 
 function details(p, f, id) {
     const box = document.getElementById('details');
+    if (!box) return;
     const info = id && infoOf(p, id);
     if (!info || /^(process|collaboration|participant|lane)$/.test(info.type)) { box.hidden = true; return; }
-    const s = p.scenarios[Number(f.run)];
+    // the run shown: a server case's, else the scenario's chosen; what happened to this element in it, item by item (who,
+    // when, its status, and the Rationale's story of it), as the Items panel tells it
+    const s = f.serverRun ?? p.scenarios[Number(f.run)];
     const mine = s ? s.items.filter(i => i.id === id) : [];
+    const when = t => t ? new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+    const story = i => { const st = s?.stories?.[i.seq]; if (!st) return '';
+        const lines = [...(st.by ?? []).map(b => `<b>${esc(b.label)}</b>${b.userName ? ` by ${esc(b.userName)}` : ''}${b.data && Object.keys(b.data).length ? ` <code>${esc(JSON.stringify(b.data))}</code>` : ''}`),
+            ...(st.events ?? []).map(e => `${esc(e.word)}${(e.decisions ?? []).map(d => `${d.action ? ` <span class="${d.not ? 'not' : 'act'}">${esc(d.action)}</span>` : ''}${d.why ? ` <span class="muted">${esc(d.why)}</span>` : ''}`).join('')}`)];
+        return lines.length ? `<ul class="dstory">${lines.map(l => `<li>${l}</li>`).join('')}</ul>` : ''; };
     box.hidden = false;
     box.innerHTML = `<button class="x" title="Close">✕</button><b>${esc(info.name || id)}</b> <span class="muted small">${esc(nice(info.type.replace(/([a-z])([A-Z])/g, '$1 $2')))}</span>
       ${info.doc ? `<p>${esc(info.doc)}</p>` : '<p class="muted small">No description.</p>'}
       ${info.condition ? `<p class="small">Condition: <code>${esc(info.condition)}</code></p>` : ''}
-      ${s ? `<p class="small"><b>In this run:</b> ${mine.length ? mine.map(i => `#${i.seq} ${i.status}`).join(', ') : 'not reached'}</p>` : ''}`;
+      ${s ? (mine.length ? `<div class="ditems"><b class="small">In this ${f.serverRun ? 'case' : 'run'}</b>${mine.map(i => `<div class="ditem">
+          <div><b>#${esc(i.seq)}</b> <span class="st ${esc(i.status)}">${esc(i.status)}</span> ${i.startedAt ? `<span class="muted small">${esc(when(i.startedAt))}${i.endedAt ? ` → ${esc(when(i.endedAt))}` : ''}</span>` : ''}</div>
+          ${i.user || i.assignee ? `<div class="small">${i.user ? `by ${esc(i.user)}` : ''}${i.assignee ? ` · assigned to ${esc(i.assignee)}` : ''}</div>` : ''}${story(i)}</div>`).join('')}</div>`
+        : `<p class="small"><b>In this ${f.serverRun ? 'case' : 'run'}:</b> not reached</p>`) : ''}`;
     box.querySelector('.x').onclick = () => { box.hidden = true; };
 }
 

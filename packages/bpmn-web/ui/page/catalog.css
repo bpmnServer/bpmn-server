@@ -304,3 +304,9 @@ html, body { overflow-x: clip; }
 .sim-opts .speed button { background: #fff; cursor: pointer; }
 /* the timeline's buttons as the Task List shows them (its .btn) */
 .case-timeline .btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #b9c7d4; background: #fff; color: #29485e; border-radius: 6px; padding: 7px 14px; min-height: 38px; cursor: pointer; font: inherit; }
+/* an element's details: what happened to it in the case or run, item by item (as the Items panel) */
+.details .ditems { display: grid; gap: 6px; margin-top: 6px; }
+.details .ditem { border-top: 1px solid var(--line); padding-top: 5px; font-size: 13px; }
+.details .st { font-size: 11px; padding: 0 6px; border-radius: 8px; background: #eef2f7; }
+.details .st.end { background: #e7f5ec; color: #166534; } .details .st.wait { background: #fff4d6; color: #92400e; } .details .st.cancelled, .details .st.error { background: #fde8e8; color: #991b1b; }
+.details .dstory { margin: 4px 0 0; padding-left: 16px; font-size: 12px; } .details .dstory .act { color: var(--green); font-weight: 600; } .details .dstory .not { color: var(--muted); text-decoration: line-through; }
