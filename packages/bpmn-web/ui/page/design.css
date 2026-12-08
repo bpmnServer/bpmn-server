@@ -83,3 +83,4 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .pop .part { display: flex; gap: 4px; }
 .pop .part .cur { flex: 1; }
 .pop .part [data-partout] { border: 0; color: #b91c1c; }
+.pop .picks-h { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #64748b; margin-top: 6px; }

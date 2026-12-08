@@ -122,9 +122,14 @@ function openPop(kind, at, near, pick = null) {
     box.className = 'pop';
     const free = (D.offered ?? []).filter(n => !used().has(n));
     // the panels to pick from: the one there now first, ticked; then those free on this page
+    // the panels to pick from: the one there now first, ticked; those free on this page; then those elsewhere on it
+    // (picked: moved here, out of their place)
+    const elsewhere = now => (D.offered ?? []).filter(n => used().has(n) && n !== now);
+    const pickBtn = (n, slot, about) => `<button data-pick="${esc(n)}" data-slot="${slot}"><b>${esc(titleOf(n))}</b><span class="about">${esc(about)}</span></button>`;
     const list = (slot, now = '') => D.offered == null ? '<p class="muted small">Reading the panels this page has…</p>'
-        : `<div class="picks">${now ? `<button data-pick="${esc(now)}" data-slot="${slot}" class="now"><b>✓ ${esc(titleOf(now))}</b><span class="about">There now</span></button>` : ''}${free.map(n => `<button data-pick="${esc(n)}" data-slot="${slot}"><b>${esc(titleOf(n))}</b><span class="about">${esc(REGISTRY.panels?.[n]?.about ?? '')}</span></button>`).join('')}</div>
-          ${free.length ? '' : '<p class="muted small">No other panel free: remove a block or a tab first.</p>'}`;
+        : `<div class="picks">${now ? `<button data-pick="${esc(now)}" data-slot="${slot}" class="now"><b>✓ ${esc(titleOf(now))}</b><span class="about">There now</span></button>` : ''}
+          ${free.map(n => pickBtn(n, slot, REGISTRY.panels?.[n]?.about ?? '')).join('')}
+          ${elsewhere(now).length ? `<b class="picks-h">On the page: moved here</b>${elsewhere(now).map(n => pickBtn(n, slot, `Now in ${titleOf(namesOf(D.work.blocks.find(b => flatOf(b).includes(n)))[0])}…`)).join('')}` : ''}</div>`;
     if (kind === 'cell') box.innerHTML = `<h2>A new block: its panel <button data-x aria-label="Close">✕</button></h2>${list('new')}`;
     else {
         const b = D.work.blocks[at], names = namesOf(b), p = num(b);
@@ -195,6 +200,21 @@ function split(bs, at, side) {
     if (side === 't') b.y = p.y + 1;
     bs.push({ panel: '', x: p.x, y: row, w: p.w });
 }
+/** A panel taken out of its place on the page (a block's panel, a tab, a tab's group): an emptied tab or block goes. */
+function takeOut(bs, name) {
+    for (let i = bs.length - 1; i >= 0; i--) {
+        const items = namesOf(bs[i]).map(x => x && typeof x === 'object' ? { ...x, panels: x.panels.filter(p => p !== name) } : x)
+            .filter(x => x !== name && !(x && typeof x === 'object' && !x.panels.length)).map(x => x && typeof x === 'object' && x.panels.length === 1 ? x.panels[0] : x);
+        if (!items.length) bs.splice(i, 1); else setPanels(bs[i], items);
+    }
+}
+const HERE = '#here#';
+/** A panel put in a place marked HERE (its old place left first: a panel is on a page once). */
+function putHere(bs, name) {
+    takeOut(bs, name);
+    for (const b of bs) { const items = namesOf(b).map(x => x === HERE ? name : x && typeof x === 'object' ? { ...x, panels: x.panels.map(p => p === HERE ? name : p) } : x); setPanels(b, items); }
+}
+const blockOf = name => D.work.blocks.findIndex(b => flatOf(b).includes(name));
 /** A block's panels set: one, a panel; more, tabs. */
 const setPanels = (b, names) => { if (names.length === 1) { b.panel = names[0]; delete b.panels; delete b.together; } else { b.panels = names; delete b.panel; } };
 
@@ -216,15 +236,17 @@ document.addEventListener('click', async e => {
             const [x, y] = at; let w = 1;
             // the block as wide as the free cells to its right in that row
             while (x + w < cols() && !D.work.blocks.some(o => over(num(o), { x: x + w, y, w: 1, h: 1 }))) w++;
-            if (change(bs => bs.push({ panel: ds.pick, x, y, w }), `${titleOf(ds.pick)} added.`)) { D.sel = D.work.blocks.length - 1; draw(); }
+            if (change(bs => { bs.push({ panel: HERE, x, y, w }); putHere(bs, ds.pick); }, `${titleOf(ds.pick)} added.`)) { D.sel = blockOf(ds.pick); draw(); }
             return closePop();
         }
         if (ds.pick && String(ds.slot).includes(':')) {
             const [k, j] = ds.slot.split(':').map(Number);
-            change(bs => { const n = namesOf(bs[at]); n[k] = { ...n[k], panels: n[k].panels.map((x, y) => y === j ? ds.pick : x) }; setPanels(bs[at], n); }, `${titleOf(ds.pick)} in the tab.`);
-            return reopen(at, `tab:${k}`);
+            change(bs => { const n = namesOf(bs[at]); n[k] = { ...n[k], panels: n[k].panels.map((x, y) => y === j ? HERE : x) }; setPanels(bs[at], n); putHere(bs, ds.pick); }, `${titleOf(ds.pick)} in the tab.`);
+            // the block, and the tab, where it is now (a block or tab before it may have gone)
+            const b2 = blockOf(ds.pick), k2 = b2 < 0 ? 0 : namesOf(D.work.blocks[b2]).findIndex(x => x === ds.pick || (x && typeof x === 'object' && x.panels.includes(ds.pick)));
+            return b2 < 0 ? closePop() : reopen(b2, `tab:${k2}`);
         }
-        if (ds.pick) { const k = Number(ds.slot); change(bs => { const n = namesOf(bs[at]); n[k] = ds.pick; setPanels(bs[at], n); }, `${titleOf(ds.pick)} in it.`); return closePop(); }
+        if (ds.pick) { const k = Number(ds.slot); change(bs => { const n = namesOf(bs[at]); n[k] = HERE; setPanels(bs[at], n); putHere(bs, ds.pick); }, `${titleOf(ds.pick)} in it.`); D.sel = blockOf(ds.pick); draw(); return closePop(); }
         if ('later' in ds) return closePop();
         if (ds.choose) return reopen(at, Number(ds.choose));
         if (ds.tabopen) return reopen(at, `tab:${ds.tabopen}`);
