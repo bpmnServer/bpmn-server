@@ -193,7 +193,10 @@ test('/ui/page/ for an administrator: every page listed, each a link; not for ot
   const admin = await web.login('admin');
   const list = await admin.get('/ui/page/');
   assert.equal(list.status, 200);
-  for (const name of ['catalog', 'editor', 'cases', 'case-viewer', 'analytics', 'tasks']) assert.match(list.text, new RegExp(`href="${name}"`), name);
+  // each page at the address its provider gives (pageAddress: B55)
+  for (const [name, href] of [['catalog', '/ui/page/index.html?skin=catalog&amp;page=catalog'], ['editor', '/ui/page/index.html?skin=editor&amp;page=editor'],
+      ['cases', '/ui/page/index.html?skin=cases&amp;page=cases'], ['case-viewer', '/ui/page/index.html?skin=instance&amp;page=case-viewer'],
+      ['analytics', '/ui/page/analytics.html?page=analytics'], ['tasks', '/ui/tasks/index.html']]) assert.ok(list.text.includes(`href="${href}"`), name);
   assert.match(list.text, /page-customizer\.html/);
   // Design: the designer in a tab of its own (B35), which is served
   assert.match(list.text, /href="design\.html\?page=cases" target="_blank"/);

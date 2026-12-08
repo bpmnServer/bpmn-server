@@ -90,16 +90,27 @@ export function layoutOf(body: any): { columns: number, blocks: any[] } | { erro
 const SKINS = ['catalog', 'editor', 'cases', 'instance', 'analytics'];
 
 /** Every page there is: the product's and the application's own, each with where its layout comes from. */
+/**
+ * Where a page is opened (the provider's, OWF's: B55): its address, and whether it shows a case (then a case's id goes
+ * after it: #case=<id>). The pages' own code (the designer, the customizer, the list) only uses what it is given here.
+ */
+export function pageAddress(name: string, page: any): { href: string, withCase?: boolean } {
+    if (page.url) return { href: Array.isArray(page.blocks) ? `${page.url}?page=${encodeURIComponent(name)}` : page.url };
+    return { href: `/ui/page/index.html?${new URLSearchParams({ skin: page.skin ?? 'catalog', page: name })}`, ...(page.skin === 'instance' ? { withCase: true } : {}) };
+}
+/** Where the first case to show is read from (the provider's: a list of cases, newest first). */
+export const CASES_AT = '/ui/data/cases';
+
 export function allPages(): any[] {
     const own = (() => { try { return FS.readdirSync(APP_PAGES()).filter(f => f.endsWith('.page.json')).map(f => f.slice(0, -'.page.json'.length)); } catch { return []; } })();
     return [...new Set([...pageNames(), ...own])].filter(n => NAME.test(n)).map(name => {
         const page = pageOf(name), product = readJson(path.join(PRODUCT_PAGES(), `${name}.page.json`)), app = readJson(path.join(APP_PAGES(), `${name}.page.json`));
         if (!page) return null;
         // a page of the workspace not drawn as blocks (the task list): where it is, its own layout
-        if (page.url && !Array.isArray(page.blocks)) return { name, title: page.title ?? name, skin: null, blocks: 0, layout: 'its own', url: page.url };
+        if (page.url && !Array.isArray(page.blocks)) return { name, title: page.title ?? name, skin: null, blocks: 0, layout: 'its own', url: page.url, ...pageAddress(name, page) };
         // a page of blocks; one with a page of its own (Analytics: analytics.html) says where
         return { name, title: page.title ?? name, skin: page.skin ?? null, blocks: Array.isArray(page.blocks) ? page.blocks.length : 0,
-            layout: app?.blocks ? (product ? 'application' : 'own page') : 'product', ...(page.url ? { url: page.url } : {}) };
+            layout: app?.blocks ? (product ? 'application' : 'own page') : 'product', ...(page.url ? { url: page.url } : {}), ...pageAddress(name, page) };
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -169,7 +180,7 @@ export class Pages extends Common {
         // or taken back to the product's; administrators only
         const appFile = (name: string) => path.join(APP_PAGES(), `${name}.page.json`);
         // every page there is (the customizer's list): the product's and the application's own
-        router.get('/data/pages', this.isAdmin, (req: any, res) => res.json({ pages: allPages(), skins: SKINS }));
+        router.get('/data/pages', this.isAdmin, (req: any, res) => res.json({ pages: allPages(), skins: SKINS, casesAt: CASES_AT }));
         router.put('/:name.json', this.isAdmin, express.json({ limit: '200kb' }), (req: any, res) => {
             const name = String(req.params.name);
             if (!NAME.test(name)) return res.status(400).json({ error: "A page's name: lower-case letters, digits and -, starting with a letter" });
@@ -212,12 +223,12 @@ export class Pages extends Common {
             res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pages</title><link rel="stylesheet" href="page-customizer.css"></head><body>
 <div id="top"><h1>Pages</h1><span class="muted">every page of the workspace (administrators)</span><a id="new" href="page-customizer.html">Page customizer ↗</a></div>
 <table class="pages"><thead><tr><th>Page</th><th>Name</th><th>Kind</th><th>Its layout</th><th>Blocks</th><th></th></tr></thead><tbody>
-${allPages().map(p => `<tr><td><a href="${esc(p.name)}" ${p.skin === 'instance' ? 'data-case' : ''}><b>${esc(p.title)}</b></a></td><td><code>${esc(p.name)}</code></td><td>${esc(p.skin ?? '—')}</td><td>${esc(where[p.layout] ?? p.layout)}</td><td>${p.blocks}</td>
-<td class="acts"><a href="${esc(p.name)}" ${p.skin === 'instance' ? 'data-case' : ''}>Open</a>${p.layout === 'its own' ? '' : ` <a href="design.html?page=${encodeURIComponent(p.name)}" target="_blank" rel="noopener">Design ↗</a>`}</td></tr>`).join('\n')}
+${allPages().map(p => `<tr><td><a href="${esc(p.href)}" ${p.withCase ? 'data-case' : ''}><b>${esc(p.title)}</b></a></td><td><code>${esc(p.name)}</code></td><td>${esc(p.skin ?? '—')}</td><td>${esc(where[p.layout] ?? p.layout)}</td><td>${p.blocks}</td>
+<td class="acts"><a href="${esc(p.href)}" ${p.withCase ? 'data-case' : ''}>Open</a>${p.layout === 'its own' ? '' : ` <a href="design.html?page=${encodeURIComponent(p.name)}" target="_blank" rel="noopener">Design ↗</a>`}</td></tr>`).join('\n')}
 </tbody></table>
 <script type="module">
 // a case's page opens a case: the newest the person may see (as the customizer does)
-const first = await fetch('/ui/data/cases', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(a => a?.cases?.[0]?.id).catch(() => null);
+const first = await fetch('${CASES_AT}', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(a => a?.cases?.[0]?.id).catch(() => null);
 document.querySelectorAll('a[data-case]').forEach(a => { if (first) a.href += '#case=' + encodeURIComponent(first); else a.title = 'No case yet to show'; });
 </script></body></html>`);
         });

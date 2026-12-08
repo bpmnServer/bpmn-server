@@ -13,11 +13,11 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ cols: S.co
 
 /** A page's address: its kind, its own name, and for a case's page, a case to show. */
 function src(p, design = false) {
-    // a page with a place of its own: there (a page of blocks there, by its name, designable)
-    if (p.url) return p.layout === 'its own' ? p.url : `${p.url}?${new URLSearchParams({ page: p.name, ...(design ? { design: '1' } : {}) })}`;
-    const q = new URLSearchParams({ skin: p.skin ?? 'catalog', page: p.name, ...(design ? { design: '1' } : {}) });
-    const hash = p.skin === 'instance' && S.firstCase ? `#case=${encodeURIComponent(S.firstCase)}` : '';
-    return `index.html?${q}${hash}`;
+    // where the page is opened: the server says (B55); a page showing a case, the first case after it
+    if (p.layout === 'its own') return p.href;
+    const u = new URL(p.href, location.href);
+    if (design) u.searchParams.set('design', '1');
+    return `${u.pathname}${u.search}${p.withCase && S.firstCase ? `#case=${encodeURIComponent(S.firstCase)}` : ''}`;
 }
 const where = p => ({ product: 'the product\'s layout', application: 'the application\'s layout', 'own page': 'the application\'s own page', 'its own': 'its own layout, not blocks yet' })[p.layout] ?? p.layout;
 
@@ -27,8 +27,8 @@ async function load() {
         $('main').innerHTML = '<p class="note">The page customizer is for administrators.</p>'; $('top').innerHTML = '<h1>Page customizer</h1>'; return false;
     }
     const answer = await res.json();
-    S.pages = answer.pages ?? []; S.skins = answer.skins ?? [];
-    S.firstCase ??= await fetch('/ui/data/cases', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(a => a?.cases?.[0]?.id ?? null).catch(() => null);
+    S.pages = answer.pages ?? []; S.skins = answer.skins ?? []; S.casesAt = answer.casesAt ?? null;
+    S.firstCase ??= !S.casesAt ? null : await fetch(S.casesAt, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(a => a?.cases?.[0]?.id ?? null).catch(() => null);
     return true;
 }
 

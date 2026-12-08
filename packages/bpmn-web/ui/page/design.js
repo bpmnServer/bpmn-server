@@ -66,8 +66,8 @@ function undo(back = true) {
 
 /** The page's address, as the page customizer opens it. */
 function pageUrl(p) {
-    if (p.url) return `${p.url}?page=${encodeURIComponent(p.name)}`;
-    return `index.html?${new URLSearchParams({ skin: p.skin ?? 'catalog', page: p.name })}`;
+    // where the page is opened: the server says (its provider's address for it: B55)
+    return p.href;
 }
 
 async function load() {
