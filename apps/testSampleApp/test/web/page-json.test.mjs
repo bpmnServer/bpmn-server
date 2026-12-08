@@ -159,8 +159,12 @@ test('the page customizer: every page listed with where its layout comes from; a
   try {
     const admin = await web.login('admin');
     const list = JSON.parse((await admin.get('/ui/page/data/pages')).text);
-    assert.deepEqual(list.pages.map(p => p.name), ['case-viewer', 'cases', 'catalog', 'editor']);
-    assert.ok(list.pages.every(p => p.layout === 'product' && p.blocks > 0));
+    assert.deepEqual(list.pages.map(p => p.name), ['analytics', 'case-viewer', 'cases', 'catalog', 'editor', 'tasks']);
+    assert.ok(list.pages.filter(p => !p.url).every(p => p.layout === 'product' && p.blocks > 0), 'the pages of blocks');
+    // the workspace's pages with a place of their own (not blocks yet): listed, and their address takes one there
+    assert.deepEqual(list.pages.filter(p => p.url).map(p => [p.name, p.url, p.layout]), [['analytics', '/dashboard/performance', 'its own'], ['tasks', '/ui/tasks/index.html', 'its own']]);
+    const there = await admin.get('/ui/page/tasks');
+    assert.equal(there.status, 302); assert.match(there.location, /\/ui\/tasks\/index\.html$/);
     // a new page: its kind said, else refused
     const noKind = await admin.request('PUT', '/ui/page/hr-cases.json', { json: { blocks: [{ panel: 'caseList', x: 0, y: 0, w: 12 }] } });
     assert.equal(noKind.status, 400, why(noKind));

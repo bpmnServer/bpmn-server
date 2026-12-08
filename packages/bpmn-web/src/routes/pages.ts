@@ -69,6 +69,8 @@ export function allPages(): any[] {
     return [...new Set([...pageNames(), ...own])].filter(n => NAME.test(n)).map(name => {
         const page = pageOf(name), product = readJson(path.join(PRODUCT_PAGES(), `${name}.page.json`)), app = readJson(path.join(APP_PAGES(), `${name}.page.json`));
         if (!page) return null;
+        // a page of the workspace not drawn as blocks (the task list, Analytics): where it is, its own layout
+        if (page.url) return { name, title: page.title ?? name, skin: null, blocks: 0, layout: 'its own', url: page.url };
         return { name, title: page.title ?? name, skin: page.skin ?? null, blocks: Array.isArray(page.blocks) ? page.blocks.length : 0,
             layout: app?.blocks ? (product ? 'application' : 'own page') : 'product' };
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
@@ -180,6 +182,8 @@ export class Pages extends Common {
             // not a page: one of the builder's own files (page.js, actions.json), served as /ui's
             if (!page) return next();
             if (json) return res.json(page);
+            // a page of the workspace with a place of its own (the task list, Analytics): there
+            if (page.url) return res.redirect(page.url);
             // the builder, the page's JSON in it (no second request), its params from the address
             res.type('html').send(shell().replace('<!--PAGE-->', `<script id="page-json" type="application/json">${JSON.stringify(page).replace(/</g, '\\u003c')}</script>`));
         });
