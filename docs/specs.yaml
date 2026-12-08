@@ -883,7 +883,7 @@ specs:
     never: "A waiting task read back by another server, or after a restart, has lost its inputs."
     status: holds
     from: R8 IO3
-    fixed: ROUND8
+    fixed: 82c4ab8e
   - id: io-output-to-data
     area: tasks
     feature: [input-output, service-task]
@@ -924,7 +924,7 @@ specs:
     never: "The task goes on at once, as if it had not asked to wait."
     status: holds
     from: R8 T4
-    fixed: ROUND8
+    fixed: 82c4ab8e
   - id: service-dotted-name
     area: tasks
     feature: [service-task]
@@ -951,7 +951,7 @@ specs:
     never: "The message does not reach it (it moved on only when invoked directly)."
     status: holds
     from: R8 M1
-    fixed: ROUND8
+    fixed: 82c4ab8e
     bpmn: "BPMN 10.3.3: a receive task waits for its message."
   - id: send-task-message
     area: tasks
@@ -960,7 +960,7 @@ specs:
     never: "It sends nothing."
     status: holds
     from: R8 M2
-    fixed: ROUND8
+    fixed: 82c4ab8e
   - id: user-task-attributes
     area: tasks
     feature: [user-task]

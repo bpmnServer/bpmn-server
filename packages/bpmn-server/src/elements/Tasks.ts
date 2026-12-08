@@ -334,7 +334,7 @@ class SendTask extends ServiceTask {
         if (this.def.messageRef && !this.def.implementation && !this.def.delegateExpression && !this.jobType && !this.connector)
             return NODE_ACTION.end;
         return super.run(item);
-    } 
+    }
     /*
     async run(item): Promise<NODE_ACTION> {
 
