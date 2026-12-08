@@ -226,3 +226,25 @@ test('a tab of panels: a group kept (side by side, or one above the other); its 
   assert.equal(res.status, 400, 'a panel on the page twice, in a group too');
   assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
 });
+
+test('an empty place is a container, kept: a block, a tab, or a panel of a tab\'s group with no panel yet (B42)', async () => {
+  const admin = await web.login('admin');
+  const page = JSON.parse((await admin.get('/ui/page/analytics.json')).text);
+  const blocks = [...page.blocks.slice(0, 2), { panel: '', x: 0, y: 2, w: 6 }, { panels: [{ panels: ['analyticsSteps', ''] }, ''], x: 6, y: 2, w: 6 }];
+  const res = await admin.request('PUT', '/ui/page/analytics.json', { json: { ...page, blocks } });
+  assert.equal(res.status, 200, res.text);
+  const kept = JSON.parse(res.text).blocks;
+  assert.equal(kept[2].panel, '', 'an empty block');
+  assert.deepEqual(kept[3].panels, [{ panels: ['analyticsSteps', ''] }, ''], 'an empty tab, an empty panel of a group');
+  assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
+});
+
+test('a split tab holds blocks, each filled by a panel, each with its own controls as a page\'s block (B43)', async () => {
+  const admin = await web.login('admin');
+  const page = JSON.parse((await admin.get('/ui/page/analytics.json')).text);
+  const blocks = [page.blocks[0], { panels: [{ panels: ['analyticsCases', { panel: 'myTasks', controls: { close: false, fly: false } }] }, 'processStart'], x: 0, y: 1, w: 12 }, ...page.blocks.slice(2)];
+  const res = await admin.request('PUT', '/ui/page/analytics.json', { json: { ...page, blocks } });
+  assert.equal(res.status, 200, res.text);
+  assert.deepEqual(JSON.parse(res.text).blocks[1].panels[0].panels, ['analyticsCases', { panel: 'myTasks', controls: { close: false } }]);
+  assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
+});

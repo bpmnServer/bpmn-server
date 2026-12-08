@@ -147,3 +147,6 @@ body[data-skin="editor"] .blk > .pctl { margin: 0 -10px 6px; padding-left: 10px;
 /* a tab of panels (B41): side by side, or one above the other */
 .tgroup { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 .tgroup.col { grid-auto-flow: row; grid-auto-columns: auto; }
+/* an empty place (B42): a container, its room kept, nothing drawn in it */
+.blk.blk-container { background: transparent; border: 0; box-shadow: none; }
+.pcontainer { min-height: 8px; }

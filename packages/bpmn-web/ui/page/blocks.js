@@ -7,12 +7,15 @@
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // the panels' titles (panels.json), for a tab's label when its page gives none
 const REG = await fetch(new URL('panels.json', import.meta.url)).then(r => r.json()).catch(() => ({ panels: {} }));
-const label = n => esc(REG.panels?.[n]?.title ?? n);
+const label = n => !n ? 'Empty' : esc(REG.panels?.[n]?.title ?? n);
 
 /** A block's identity: its panels (never its place in the page's list). */
 const blockId = b => b.panel ?? flat(b).join('+');
 /** Every panel of a block: its tabs' (a tab a panel, or a group of panels: { panels, dir }: B41). */
-export const flat = b => (Array.isArray(b.panels) ? b.panels : [b.panel]).flatMap(x => x && typeof x === 'object' ? x.panels ?? [] : [x]);
+export const flat = b => (Array.isArray(b.panels) ? b.panels : [b.panel]).flatMap(x => x && typeof x === 'object' ? x.panels?.map(partName) ?? [partName(x)] : [x]);
+/** A block inside a split tab (B43): its panel's name, or { panel, controls }. */
+export const partName = p => p && typeof p === 'object' ? p.panel ?? '' : p ?? '';
+const offOf = c => Object.keys(c ?? {}).filter(k => c[k] === false).join(' ');
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 /** Each person's places (blocks moved by their title bar, B23), kept by the browser: { block: { x, y, w, h } }. */
 const placesKey = page => `owf.places.${page.skin ?? page.title ?? 'page'}`;
@@ -41,12 +44,16 @@ export function drawBlocks(el, page, draw, opts = {}) {
         const edge = blocks.some(o => o !== b && rightNeighbour(b, o)) ? `<span class="blk-resize" data-bi="${i}" title="Drag to make it wider or narrower"></span>` : '';
         const names = flat(b);
         // a tab is a panel, or a group of panels side by side (or one above the other: dir 'column'), drawn together
+        // an empty place (B42: '' or none) is a container: its room kept, nothing in it
+        const drawOne = n => !n ? { html: '<div class="pcontainer"></div>', cls: 'blk-container' } : draw(n);
         const all = (Array.isArray(b.panels) ? b.panels : [b.panel]).map(x => {
-            if (!x || typeof x !== 'object') return [x, draw(x)];
-            const parts = (x.panels ?? []).map(n => [n, draw(n)]), shown = parts.filter(([, p]) => p);
+            if (!x || typeof x !== 'object') return [x ?? '', drawOne(x)];
+            if (!Array.isArray(x.panels)) return [partName(x), drawOne(partName(x))];
+            // a split tab: its blocks, each filled by its panel, each a block as the page's (its own bar, its controls: panels.js)
+            const parts = x.panels.map(p => [partName(p), drawOne(partName(p)), p]), shown = parts.filter(([, q]) => q);
             if (!shown.length) return [x.panels?.[0], parts.every(([, p]) => p === false) ? false : null];
             return [shown[0][0], { cls: shown.map(([, q]) => q.cls ?? '').join(' '), count: shown[0][1].count, tab: shown.map(([n, q]) => q.tab ?? label(n)).join(' · '),
-                html: `<div class="together tgroup ${x.dir === 'column' ? 'col' : ''}">${shown.map(([n, q]) => `<div class="tpart ${q.cls ?? ''}" data-part="${esc(n)}">${q.html}</div>`).join('')}</div>` }];
+                html: `<div class="together tgroup ${x.dir === 'column' ? 'col' : ''}">${shown.map(([n, q, p]) => `<section class="blk blk-inner tpart ${q.cls ?? ''}" data-panel="${esc(n)}" data-part="${esc(n)}" ${q.count != null ? `data-count="${esc(q.count)}"` : ''} ${offOf(p?.controls) ? `data-off="${offOf(p.controls)}"` : ''}>${q.html}</section>`).join('')}</div>` }];
         }), drawn = all.filter(([, p]) => p);
         // a panel with nothing to show now (false: no run chosen) leaves no block; one this page has no code for says so
         // while designing it is a placeholder, to be placed like any block (B27: shown only when it has something)

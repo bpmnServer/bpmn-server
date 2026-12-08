@@ -15,7 +15,8 @@ const tabName = el => ({ runs: 'scenarios', report: 'report', history: 'history'
  * (its strip upright)]. The first place found for a name is its place; the names are panels.json's, never others. */
 const PANELS = [
     // a page laid out as blocks (blocks.js): each block is its panel, by its name
-    ['.blk[data-panel]', el => el.dataset.panel],
+    // a block whose open tab is split into blocks (B43) is named for its tab, its blocks by their panels
+    ['.blk[data-panel]', el => el.querySelector(':scope > .tab > .tgroup') ? `tab:${el.dataset.panel}` : el.dataset.panel],
     ['header.top.instance', 'instanceHead'],
     ['section.filters', 'modelFilters'],
     ['.split > nav.list', 'modelList', 'catalog', true],
@@ -59,7 +60,7 @@ function decorate() {
         for (const el of app.querySelectorAll(sel)) {
             const id = typeof nameOf === 'function' ? nameOf(el) : nameOf;
             // a block of panels together: their titles together
-            const title = el.classList.contains('blk-together') ? el.dataset.panels.split(' ').map(titleOf).join(' · ') : titleOf(id);
+            const title = el.classList.contains('blk-together') || id?.startsWith('tab:') ? el.dataset.panels.split(' ').map(titleOf).join(' · ') : titleOf(id);
             if (!id || found.has(id)) continue;
             found.set(id, { el, title, split, side });
             el.classList.add('pnl');

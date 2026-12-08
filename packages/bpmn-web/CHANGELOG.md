@@ -19,6 +19,8 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **A split tab holds blocks**, each filled by a panel and the same as a page's block: its own bar and controls
+  (`{ "panel", "controls" }`), the same designer dialog. **An empty block** (no panel yet) is kept as a container.
 - **A tab split into panels**: in a page file a tab may be a group, `{ "panels": [..], "dir": "column" }`, its panels
   side by side (or one above the other); the designer's tab dialog splits a tab to any side. Tabs are labelled by
   their panels' titles.
