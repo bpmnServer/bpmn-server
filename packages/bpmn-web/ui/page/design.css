@@ -27,7 +27,12 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .blk.dragging { opacity: .55; z-index: 5; }
 .blk .t { font-weight: 600; }
 .blk .n { font-size: 12px; color: #64748b; }
-.blk .size { position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; cursor: nwse-resize; border-right: 3px solid #94a3b8; border-bottom: 3px solid #94a3b8; border-radius: 0 0 4px 0; }
+.blk .size { position: absolute; right: 2px; bottom: 2px; width: 20px; height: 20px; cursor: nwse-resize; border-right: 3px solid #94a3b8; border-bottom: 3px solid #94a3b8; border-radius: 0 0 6px 0; z-index: 2; }
+/* its edges, easy to take: the right one its width, the bottom one its height */
+.blk .edge-r, .blk .edge-b { position: absolute; z-index: 1; }
+.blk .edge-r { top: 0; right: -2px; width: 10px; height: 100%; cursor: ew-resize; }
+.blk .edge-b { left: 0; bottom: -2px; height: 10px; width: 100%; cursor: ns-resize; }
+.blk .edge-r:hover, .blk .edge-b:hover, .blk .size:hover { background: rgba(37, 99, 235, .25); }
 .ghost { position: absolute; box-sizing: border-box; border: 2px dashed #2563eb; border-radius: 8px; background: rgba(37, 99, 235, .08); pointer-events: none; z-index: 4; }
 .ghost.bad { border-color: #dc2626; background: rgba(220, 38, 38, .08); }
 

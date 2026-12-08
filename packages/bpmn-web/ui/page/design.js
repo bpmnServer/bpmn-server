@@ -121,7 +121,8 @@ function draw() {
             : `<span class="mtitle">${esc(names.map(titleOf).join(' | '))}</span>`}
             <span class="msize">${p.w}×${p.h}</span><span class="mctl">${CONTROL_ICONS.map(([k, icon, label]) => `<span class="${off(k) ? 'off' : ''}" title="${label}${off(k) ? ': off' : ''}">${icon}</span>`).join('')}</span></div>`;
         return `<div class="blk ${D.sel === i ? 'on' : ''} ${flatOf(b).some(n => !n) ? 'empty' : ''}" data-block="${i}" style="${at(p.x, p.y, p.w, p.h)}"><div class="box">${bar}<div class="mbody">${body}</div>
-          <span class="size" data-size="${i}" title="Drag to size it"></span></div></div>`;
+          <span class="edge-r" data-size="w" title="Drag to make it wider or narrower"></span><span class="edge-b" data-size="h" title="Drag to make it taller or shorter"></span>
+          <span class="size" data-size="wh" title="Drag to size it"></span></div></div>`;
     }).join('');
 }
 
@@ -400,7 +401,8 @@ document.addEventListener('pointerdown', e => {
     const el = e.target.closest?.('.blk'); if (!el || e.button !== 0) return;
     const tabK = e.target.closest('.mtab')?.dataset.tab, partJ = e.target.closest('.mpart')?.dataset.part;
     e.preventDefault();
-    const i = Number(el.dataset.block), sizing = !!e.target.closest('[data-size]'), start = num(D.work.blocks[i]);
+    // its right edge: its width; its bottom edge: its height; its corner: both
+    const axis = e.target.closest('[data-size]')?.dataset.size ?? null, sizing = !!axis, i = Number(el.dataset.block), start = num(D.work.blocks[i]);
     const { cw, rh } = geometry(), x0 = e.clientX, y0 = e.clientY;
     const ghost = document.createElement('div'); ghost.className = 'ghost';
     let to = start, moved = false;
@@ -414,7 +416,7 @@ document.addEventListener('pointerdown', e => {
         const dx = Math.round((m.clientX - x0) / cw), dy = Math.round((m.clientY - y0) / rh);
         if (!moved && Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) < 5) return;
         if (!moved) { moved = true; closePop(); el.classList.add('dragging'); $('grid').append(ghost); }
-        to = sizing ? { ...start, w: Math.max(1, start.w + dx), h: Math.max(1, start.h + dy) } : { ...start, x: start.x + dx, y: Math.max(0, start.y + dy) };
+        to = sizing ? { ...start, w: axis.includes('w') ? Math.max(1, start.w + dx) : start.w, h: axis.includes('h') ? Math.max(1, start.h + dy) : start.h } : { ...start, x: start.x + dx, y: Math.max(0, start.y + dy) };
         // moved where it does not fit: fitted to the empty space under the pointer (as wide and high as that space, up to its own size)
         if (!sizing) {
             const others = D.work.blocks.filter((_, k) => k !== i), free = (x, y) => x >= 0 && x < cols() && y >= 0 && !others.some(o => over({ x, y, w: 1, h: 1 }, num(o)));
