@@ -109,3 +109,27 @@ test('whom a task may be given to (the assignment\'s pop-up on any page); offere
   assert.equal(item.assignee ?? null, null, 'no one holds it');
   assert.deepEqual([].concat(item.candidateUsers), ['staff', 'sam'], 'offered to them');
 });
+
+test('To do and Start…, the small panels any page may have: mine, offered to me, recently done; what I may start (B33)', async () => {
+  const mine = async () => JSON.parse((await staff.get('/ui/tasks/data/mine')).text);
+  const before = await mine();
+  assert.equal(before.me, 'staff');
+  for (const k of ['mine', 'offered', 'done', 'starts']) assert.ok(Array.isArray(before[k]), k);
+  assert.ok(before.starts.some(s => s.processName === MODEL), 'what the person may start');
+  const started = await post('start', { processName: MODEL, startNodeId: 'Requested' });
+  const instanceId = JSON.parse(started.text).instance?.id;
+  let now = await mine();
+  const task = now.offered.find(t => t.instanceId === instanceId);
+  assert.ok(task, 'offered to the person\'s group, no one has it');
+  assert.ok(!now.mine.some(t => t.id === task.id));
+  await post(`tasks/${task.id}/assign`, { assignee: 'staff' });
+  now = await mine();
+  assert.ok(now.mine.some(t => t.id === task.id), 'taken: theirs');
+  assert.ok(!now.offered.some(t => t.id === task.id));
+  const page = JSON.parse((await staff.get(`/ui/tasks/data/tasks/${task.id}`)).text);
+  const values = Object.fromEntries(page.fields.map(f => [f.id, f.values?.[0]?.id ?? (f.type === 'long' ? 2 : 'x')]));
+  assert.equal((await post(`tasks/${task.id}/complete`, { data: values })).status, 200);
+  now = await mine();
+  assert.ok(!now.mine.some(t => t.id === task.id), 'done: not to do');
+  assert.ok(now.done.some(t => t.id === task.id), 'recently done');
+});

@@ -14,6 +14,9 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **To do and Start…, small panels any page may have** (`myTasks`, `processStart`: ui/page/widgets.js): the person's
+  tasks (assigned to them, offered to them: taken when opened, recently done) and the processes they may start; a task's
+  form opens in place; `GET /ui/tasks/data/mine`. Added to a page with the designer.
 - **Analytics as a page of blocks** (`/ui/page/analytics.html`): its filters, cases, steps, people and groups as panels
   (`analyticsFilters`, `analyticsCases`, `analyticsSteps`, `analyticsPeople`), the same report and figures as
   Dashboard ▸ Analytics, the filters on the address; designable in the page customizer.

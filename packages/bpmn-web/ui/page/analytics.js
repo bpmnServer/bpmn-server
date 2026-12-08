@@ -5,6 +5,7 @@
 // The filters are on the address (#range=30&model=&type=&tests=1). For administrators, designers and the groups
 // PERFORMANCE_GROUPS names: the report says no to others.
 import { drawBlocks } from './blocks.js';
+import { WIDGETS } from './widgets.js';
 
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -81,6 +82,8 @@ const PANELS = {
         ${!r.people.length ? '<p class="dash-empty">No task in the range was someone\'s or a group\'s.</p>' : `<table id="perf-people"><thead><tr><th>Who</th><th></th><th class="num">Done</th><th>Time (median · 90%)</th><th class="num">Open</th></tr></thead><tbody>
           ${r.people.map(p => `<tr data-who="${esc(p.who)}" data-kind="${esc(p.kind)}"><td>${esc(p.who)}</td><td>${p.kind === 'person' ? 'working' : 'waiting, offered'}</td><td class="num">${p.done}</td><td>${pair(p.time)}</td><td class="num">${p.open || ''}</td></tr>`).join('')}
           </tbody></table>`}` },
+    // the small panels any page may have (pages-decisions B33)
+    ...WIDGETS,
 };
 
 const header = `<header class="top"><h1>Analytics</h1><span class="muted">How long cases and their steps take: the cases that ended in the range, and those running now. A task waits while offered and no one has it, then is worked on. Median, and 90% (nine in ten took no longer).</span></header>`;

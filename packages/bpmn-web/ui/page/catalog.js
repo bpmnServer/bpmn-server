@@ -2,6 +2,8 @@ import { drawBlocks } from './blocks.js';
 // the one form and the one assignment (pages-decisions T24, T25), as pop-ups on a server case's waiting tasks
 import { openFormPopup } from '../form.js';
 import { openAssignPopup } from '../assign.js';
+// the small panels any page may have (pages-decisions B33): To do, Start…
+import { WIDGETS } from './widgets.js';
 // The catalog prototype: the one catalog's processes as the agreed Model View, from one file (data/catalog.json, made by
 // scripts/generate.mjs from the catalog repository's one-catalog branch). No server: each scenario's run was recorded
 // when the data was made, and is played here. Filters: search, industry, subject, tag. A process: its summary (its
@@ -207,6 +209,8 @@ async function loadServerCases() {
             s: { name: c.label || c.name, label: c.label, status: c.status, ok: c.status !== 'error', startedAt: c.startedAt, endedAt: c.endedAt, items: [] } }));
     } catch { }
 }
+// work done from a small panel (widgets.js: a case started, a task taken or completed): the cases read again
+window.addEventListener('owf:work', async () => { if (!SERVER.on) return; await loadServerCases(); SERVER.cases = {}; SERVER.loading = {}; draw(); });
 /** One server case, read once: null while it is being read (the page drawn again when it is), or { error }. */
 function serverCase(id) {
     if (SERVER.cases[id]) return SERVER.cases[id];
@@ -297,6 +301,8 @@ const CASE_PANELS = {
     timeline: ({ sel }) => sel ? { html: RUN.timeline(sel.s, true), cls: 'run' } : false,
     items: ({ sel }) => sel ? { html: RUN.items(sel.s, true), cls: 'run', count: sel.s.items.filter(i => !/Flow/.test(i.type)).length } : false,
 };
+// every kind of page may have the small panels (B33)
+for (const panels of [CATALOG_PANELS, EDITOR_PANELS, CASE_PANELS, INSTANCE_PANELS]) Object.assign(panels, WIDGETS);
 /** The Cases page: its page JSON's blocks (pages/cases.page.json, an application's over it), each a panel above. */
 function drawCases(f) {
     const c = casesContext(f), { v, list, sel, sortBy, order } = c;

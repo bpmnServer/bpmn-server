@@ -1,0 +1,20 @@
+/* The small panels any page may have (widgets.js): To do and Start…, as HRDemo's task panel has them (its index.css). */
+.w-panel { padding: 6px 10px 10px; font-size: 13px; overflow: auto; }
+.w-panel h4 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #637588; margin: 12px 0 5px; display: flex; align-items: center; gap: 6px; }
+.w-panel ul { list-style: none; margin: 0; padding: 0; }
+.w-head { display: flex; align-items: center; gap: 6px; }
+.w-note { flex: 1; color: #637588; font-size: 12px; }
+.w-icon { border: 1px solid #d5dbe1; background: #fff; border-radius: 6px; cursor: pointer; padding: 1px 7px; font: inherit; }
+.w-item { display: block; width: 100%; text-align: left; background: none; border: 1px solid #d5dbe1; border-radius: 8px; padding: 7px 10px; margin-bottom: 5px; cursor: pointer; font: inherit; color: inherit; }
+.w-item:hover { border-color: #3b82f6; background: rgba(37, 99, 235, .04); }
+.w-item.done { border-style: dashed; }
+.w-item.done .w-name { font-weight: 500; color: #637588; }
+.w-name { display: block; font-weight: 600; }
+.w-meta { display: block; font-size: 12px; color: #637588; margin-top: 1px; }
+.w-empty { color: #637588; margin: 4px 0; }
+.w-hint { font-size: 12px; color: #637588; margin: -2px 0 6px; }
+.w-count { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: #e2e8f0; color: #334155; font-size: 11px; font-weight: 600; text-align: center; line-height: 18px; }
+.w-starts li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef1f4; }
+.w-starts .w-meta { display: inline; margin: 0; }
+.w-starts button { border: 1px solid #2563eb; background: #2563eb; color: #fff; border-radius: 6px; padding: 3px 12px; cursor: pointer; font: inherit; }
+.w-starts button:disabled { opacity: .5; }

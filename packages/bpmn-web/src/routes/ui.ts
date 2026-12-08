@@ -635,6 +635,17 @@ export class Ui extends Common {
                 : [{ id: req.user.userName, name: req.user.userName, groups: req.user.userGroups ?? [] }];
             res.json({ me: { userName: req.user.userName, name: req.user.name || req.user.userName }, people, groups: [...new Set(people.flatMap(p => p.groups))], teams: [] });
         }));
+        // the person's to-do and what they may start, for the small panels any page may have (ui/page/widgets.js, B33):
+        // theirs, offered to them (no one has it yet), the last they did; the processes they may start
+        router.get('/tasks/data/mine', answer(async (api, req) => {
+            const me = req.user.userName;
+            const short = (t: any) => ({ id: t.id, instanceId: t.instanceId, processName: t.processName, name: t.name || t.elementId,
+                assignee: t.assignee ?? null, startedAt: t.startedAt, endedAt: t.endedAt, dueDate: t.dueDate ?? null, priority: t.priority ?? 'Normal' });
+            const waiting: any[] = await api.waiting(200);
+            const done: any[] = await api.completed(5).catch(() => []);
+            const starts = ((await api.startable().catch(() => [])) as any[]).map(s => ({ id: s.startNodeId, processName: s.processName, name: s.name || s.processName }));
+            return { me, mine: waiting.filter(t => t.assignee === me).map(short), offered: waiting.filter(t => !t.assignee).map(short), done: done.map(short), starts };
+        }));
         router.post('/tasks/data/start', answer((api, req) => api.start(String(req.body?.processName ?? ''), { startNodeId: req.body?.startNodeId || undefined, data: req.body?.data ?? {} })));
         router.get('/tasks/data/diagrams/:file', handler(async (req: any, res) => {
             const svg = await (await pageApi(req, server) as any).guideDiagram(String(req.params.file).replace(/\.svg$/, '')).catch(() => null);
