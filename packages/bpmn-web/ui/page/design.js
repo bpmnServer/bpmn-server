@@ -11,7 +11,7 @@ const copy = v => JSON.parse(JSON.stringify(v));
 const $ = id => document.getElementById(id);
 const NAME = new URLSearchParams(location.search).get('page') ?? '';
 const REGISTRY = await fetch('panels.json').then(r => r.json()).catch(() => ({ panels: {} }));
-const D = { info: null, saved: null, work: null, offered: null, sel: null, note: '', pop: null };
+const D = { open: {}, info: null, saved: null, work: null, offered: null, sel: null, note: '', pop: null };
 
 const cols = () => Number(D.work?.columns) || 12;
 const num = b => ({ x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols(), h: Number(b.h) || 1 });
@@ -98,14 +98,19 @@ function draw() {
     $('grid').innerHTML = cells + D.work.blocks.map((b, i) => {
         const p = num(b), names = namesOf(b);
         const off = k => b.controls?.[k] === false;
+        // the tab shown: the one being edited, else the one last opened here, else the first
+        const on = Math.min(names.length - 1, D.sel === i && D.selTab != null ? D.selTab : D.open[i] ?? 0), item = names[on];
+        // what the shown tab holds, drawn: its panels as boxes (side by side, or one above the other), each to click
+        const parts = item && typeof item === 'object' ? { list: item.panels, col: item.dir === 'column' } : b.together ? { list: names, col: false } : null;
+        const body = parts
+            ? `<div class="mgroup ${parts.col ? 'col' : ''}">${parts.list.map((n, j) => `<div class="mpart ${n ? '' : 'none'}" data-part="${j}" title="${esc(n || 'Empty')}: click to change it"><b>${esc(n ? titleOf(n) : 'Empty: choose its panel')}</b></div>`).join('')}</div>`
+            : `<span class="t">${esc(titleOf(item))}</span><span class="n">${esc(item || '')}</span>`;
         // its bar, as the page shows it: its title (or its tabs), its controls; none when the bar is off
         const bar = off('bar') ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar">${names.length > 1 && !b.together
-            ? `<span class="mtabs">${names.map((n, k) => `<span class="mtab ${(D.sel === i && D.selTab != null ? D.selTab === k : k === 0) ? 'on' : ''} ${n ? '' : 'none'}" data-tab="${k}" title="Click to edit this tab">${esc(titleOf(n))}</span>`).join('')}</span>`
+            ? `<span class="mtabs">${names.map((n, k) => `<span class="mtab ${k === on ? 'on' : ''} ${n ? '' : 'none'}" data-tab="${k}" title="Click to edit this tab">${esc(titleOf(n))}</span>`).join('')}</span>`
             : `<span class="mtitle">${esc(names.map(titleOf).join(' | '))}</span>`}
-            <span class="mctl">${CONTROL_ICONS.map(([k, icon, label]) => `<span class="${off(k) ? 'off' : ''}" title="${label}${off(k) ? ': off' : ''}">${icon}</span>`).join('')}</span></div>`;
-        return `<div class="blk ${D.sel === i ? 'on' : ''} ${flatOf(b).some(n => !n) ? 'empty' : ''}" data-block="${i}" style="${at(p.x, p.y, p.w, p.h)}"><div class="box">${bar}<div class="mbody">
-          <span class="t">${esc(names.map(titleOf).join(b.together ? ' | ' : ' · '))}</span>
-          <span class="n">${names.length > 1 ? (b.together ? 'side by side' : `${names.length} tabs`) : esc(names[0])} · ${p.w}×${p.h}</span></div>
+            <span class="msize">${p.w}×${p.h}</span><span class="mctl">${CONTROL_ICONS.map(([k, icon, label]) => `<span class="${off(k) ? 'off' : ''}" title="${label}${off(k) ? ': off' : ''}">${icon}</span>`).join('')}</span></div>`;
+        return `<div class="blk ${D.sel === i ? 'on' : ''} ${flatOf(b).some(n => !n) ? 'empty' : ''}" data-block="${i}" style="${at(p.x, p.y, p.w, p.h)}"><div class="box">${bar}<div class="mbody">${body}</div>
           <span class="size" data-size="${i}" title="Drag to size it"></span></div></div>`;
     }).join('');
 }
@@ -168,6 +173,7 @@ function openPop(kind, at, near, pick = null) {
     document.body.append(box);
     D.pop = { kind, at, near: near ?? D.pop?.near, box, pick };
     const editing = typeof pick === 'string' && pick.startsWith('tab:') ? Number(pick.slice(4)) : null;
+    if (kind === 'block' && editing != null) D.open[at] = editing;
     if (kind === 'block' && D.selTab !== editing) { D.selTab = editing; D.sel = at; draw(); }
     const r = D.pop.near ?? { left: innerWidth / 2 - 160, bottom: 120 };
     box.style.left = `${Math.min(innerWidth - 336, Math.max(8, r.left))}px`;
@@ -213,6 +219,11 @@ const HERE = '#here#';
 function putHere(bs, name) {
     takeOut(bs, name);
     for (const b of bs) { const items = namesOf(b).map(x => x === HERE ? name : x && typeof x === 'object' ? { ...x, panels: x.panels.map(p => p === HERE ? name : p) } : x); setPanels(b, items); }
+}
+/** A panel inside a block's shown tab clicked: its pick (a tab's group), or, panels together, the block's tab of it. */
+function partPick(i, j) {
+    const b = D.work.blocks[i], names = namesOf(b), on = Math.min(names.length - 1, D.open[i] ?? 0);
+    return names[on] && typeof names[on] === 'object' ? `part:${on}:${j}` : j;
 }
 const blockOf = name => D.work.blocks.findIndex(b => flatOf(b).includes(name));
 /** A block's panels set: one, a panel; more, tabs. */
@@ -323,7 +334,7 @@ document.addEventListener('click', async e => {
 // a block dragged: moved (or, by its corner, sized); a click without moving: its pop-up
 document.addEventListener('pointerdown', e => {
     const el = e.target.closest?.('.blk'); if (!el || e.button !== 0) return;
-    const tabK = e.target.closest('.mtab')?.dataset.tab;
+    const tabK = e.target.closest('.mtab')?.dataset.tab, partJ = e.target.closest('.mpart')?.dataset.part;
     e.preventDefault();
     const i = Number(el.dataset.block), sizing = !!e.target.closest('[data-size]'), start = num(D.work.blocks[i]);
     const { cw, rh } = geometry(), x0 = e.clientX, y0 = e.clientY;
@@ -352,7 +363,7 @@ document.addEventListener('pointerdown', e => {
     const onUp = () => {
         removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
         ghost.remove(); el.classList.remove('dragging');
-        if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : null); }
+        if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : partJ != null ? partPick(i, Number(partJ)) : null); }
         if (swapWith != null) {
             // the two blocks keep their places; what is inside them changes places
             const keys = ['panel', 'panels', 'together', 'controls'], inside = b => Object.fromEntries(keys.filter(k => k in b).map(k => [k, b[k]]));

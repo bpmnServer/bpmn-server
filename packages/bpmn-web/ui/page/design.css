@@ -84,3 +84,12 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .pop .part .cur { flex: 1; }
 .pop .part [data-partout] { border: 0; color: #b91c1c; }
 .pop .picks-h { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #64748b; margin-top: 6px; }
+/* the shown tab's panels, as boxes in the block (B41) */
+.mgroup { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; width: 100%; height: 100%; min-height: 0; }
+.mgroup.col { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); grid-auto-columns: auto; }
+.mpart { border: 1px solid #b6c2cf; border-radius: 6px; background: #f8fafc; display: flex; justify-content: center; align-items: center; padding: 2px 6px; cursor: pointer; overflow: hidden; min-height: 22px; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.mpart:hover { border-color: #2563eb; background: #eff6ff; }
+.mpart.none { border: 2px dashed #f59e0b; background: #fffbeb; color: #92400e; }
+.mbody { position: relative; }
+.msize { font-size: 11px; color: #94a3b8; text-transform: none; letter-spacing: 0; }
+.blk .mbody { padding: 4px 6px 10px; }
