@@ -192,9 +192,14 @@ export class Pages extends Common {
             res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pages</title><link rel="stylesheet" href="page-customizer.css"></head><body>
 <div id="top"><h1>Pages</h1><span class="muted">every page of the workspace (administrators)</span><a id="new" href="page-customizer.html">Page customizer ↗</a></div>
 <table class="pages"><thead><tr><th>Page</th><th>Name</th><th>Kind</th><th>Its layout</th><th>Blocks</th><th></th></tr></thead><tbody>
-${allPages().map(p => `<tr><td><a href="${esc(p.name)}"><b>${esc(p.title)}</b></a></td><td><code>${esc(p.name)}</code></td><td>${esc(p.skin ?? '—')}</td><td>${esc(where[p.layout] ?? p.layout)}</td><td>${p.blocks}</td>
-<td class="acts"><a href="${esc(p.name)}">Open</a>${p.layout === 'its own' ? '' : ` <a href="design.html?page=${encodeURIComponent(p.name)}" target="_blank" rel="noopener">Design ↗</a>`}</td></tr>`).join('\n')}
-</tbody></table></body></html>`);
+${allPages().map(p => `<tr><td><a href="${esc(p.name)}" ${p.skin === 'instance' ? 'data-case' : ''}><b>${esc(p.title)}</b></a></td><td><code>${esc(p.name)}</code></td><td>${esc(p.skin ?? '—')}</td><td>${esc(where[p.layout] ?? p.layout)}</td><td>${p.blocks}</td>
+<td class="acts"><a href="${esc(p.name)}" ${p.skin === 'instance' ? 'data-case' : ''}>Open</a>${p.layout === 'its own' ? '' : ` <a href="design.html?page=${encodeURIComponent(p.name)}" target="_blank" rel="noopener">Design ↗</a>`}</td></tr>`).join('\n')}
+</tbody></table>
+<script type="module">
+// a case's page opens a case: the newest the person may see (as the customizer does)
+const first = await fetch('/ui/data/cases', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(a => a?.cases?.[0]?.id).catch(() => null);
+document.querySelectorAll('a[data-case]').forEach(a => { if (first) a.href += '#case=' + encodeURIComponent(first); else a.title = 'No case yet to show'; });
+</script></body></html>`);
         });
 
         router.get('/:file', (req: any, res, next) => {

@@ -9,6 +9,8 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Changed
+- **A page by its own address** (`/ui/page/<name>`) is the page its JSON names (Cases, Instance Details, the Editor
+  opened the Catalog before); the page list's Instance Details opens the newest case.
 - **One Simulate and one Timeline on every page** (Catalog, Editor, Cases, Instance Details): Simulate as the Task
   List's Case tab has it (⟲ ◀ Play ▶, a slider, where the replay is; speed and the other options under it), the Timeline
   the case page's own component (`/modeler/timeline.js`); the pages' copy of the timeline removed.

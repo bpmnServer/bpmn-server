@@ -44,11 +44,14 @@ test('the product\'s pages are JSON, each naming its skin, each served as the on
   assert.equal((await admin.get('/ui/page/no-such-page.json')).status, 404);
 });
 
-// the prototype's code chooses its skin by the address (?skin=), not yet by the page's JSON (pages-decisions G4)
-test('a page is served with its JSON in it, which chooses its skin', { todo: 'the pages read no page JSON yet: the next change to them' }, async () => {
+// a page by its own address (/ui/page/<name>, the page list's Open): its JSON in it, which chooses its kind (catalog.js SERVED)
+test('a page is served with its JSON in it, which chooses its skin', async () => {
   const admin = await web.login('admin');
-  const html = await admin.get('/ui/page/editor');
-  assert.match(html.text, /<script id="page-json" type="application\/json">/);
+  for (const [name, skin] of [['editor', 'editor'], ['cases', 'cases'], ['case-viewer', 'instance'], ['catalog', 'catalog']]) {
+    const html = (await admin.get(`/ui/page/${name}`)).text;
+    const json = JSON.parse(html.match(/<script id="page-json" type="application\/json">(.*?)<\/script>/s)?.[1] ?? 'null');
+    assert.equal(json?.skin, skin, name);
+  }
 });
 
 test('a page is for someone signed in', async () => {

@@ -23,7 +23,9 @@ const subjectOf = p => data.concepts[p.objects[0]]?.subject ?? 'unplaced';
 const nice = s => String(s ?? '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 // the page asked for (?page=<name>: an application's own page of this kind, B29), else the kind's own
-const PAGE_ASKED = (() => { const n = new URLSearchParams(location.search).get('page'); return n && /^[a-z][a-z0-9-]{0,40}$/.test(n) ? n : null; })();
+// the page served by its own address (/ui/page/<name>): its JSON in it (routes/pages.ts), so its name and kind from it
+const SERVED = (() => { try { return JSON.parse(document.getElementById('page-json')?.textContent ?? 'null'); } catch { return null; } })();
+const PAGE_ASKED = (() => { const n = new URLSearchParams(location.search).get('page') ?? (SERVED ? decodeURIComponent(location.pathname.split('/').pop()) : null); return n && /^[a-z][a-z0-9-]{0,40}$/.test(n) ? n : null; })();
 const pageName = () => PAGE_ASKED ?? (SW.cases ? 'cases' : SW.single ? 'case-viewer' : EDIT ? 'editor' : 'catalog');
 async function start() {
     if (EDIT) for (const href of ['https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css', 'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css',
@@ -917,7 +919,7 @@ const SKINS = {
     instance: { title: 'Instance Details', switches: { cases: false, single: true, edit: false, workbench: false, simulate: true, pins: false } },
 };
 const QS = new URLSearchParams(location.search);
-const SKIN = SKINS[QS.get('skin')] ? QS.get('skin') : 'catalog';
+const SKIN = SKINS[QS.get('skin')] ? QS.get('skin') : SKINS[SERVED?.skin] ? SERVED.skin : 'catalog';
 const SW = { ...SKINS[SKIN].switches, ...Object.fromEntries(SWITCHES.filter(k => QS.has(k)).map(k => [k, !['0', 'false', 'off'].includes(QS.get(k))])) };
 const EDIT = SW.edit && !SW.single && !SW.cases;
 document.body.dataset.skin = SW.workbench ? 'editor' : 'catalog';
