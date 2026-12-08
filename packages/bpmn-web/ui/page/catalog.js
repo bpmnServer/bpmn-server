@@ -110,6 +110,8 @@ const EDITOR_PANELS = {
 /** A tab's panel and the address's tab (the Catalog's own names: runs, report, history). */
 const TAB_OF = { scenarios: 'runs', report: 'report', history: 'history' };
 function draw() {
+    // the browser's tab: the page's own title (its page file's)
+    if (PAGES[pageName()]?.title) document.title = PAGES[pageName()].title;
     const f = params();
     if (SW.cases) return drawCases(f);
     if (SW.single) return drawInstance(f);
@@ -276,7 +278,7 @@ function casesContext(f) {
 }
 /** The Cases page's panels, by their names (panels.json), each its markup as it was on the page: drawn from the context. */
 const CASE_PANELS = {
-    pageHeader: ({ }) => ({ html: `<header class="top fixedtop cases-head"><h1>Cases</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}</header>` }),
+    pageHeader: ({ }) => ({ html: `<header class="top fixedtop cases-head"><h1>${skinTitle()}</h1><span class="muted">What is happening with the business processes?</span>${skinSwitch()}</header>` }),
     caseFilters: ({ f, count }) => ({ html: `<section class="cpanel casefilters">
       <div class="row">${CASE_STATUS.concat([['terminated', 'Ended early']]).map(([k, l]) => `<button class="chip ${(f.status || 'all') === k ? 'on' : ''}" data-cstatus="${k}">${l}${k === 'terminated' ? '' : ` <span class="n">${count(k)}</span>`}</button>`).join('')}
         <button class="primary startcase" title="A prototype: nothing starts here">Start a case…</button></div>
@@ -924,7 +926,9 @@ const SW = { ...SKINS[SKIN].switches, ...Object.fromEntries(SWITCHES.filter(k =>
 const EDIT = SW.edit && !SW.single && !SW.cases;
 document.body.dataset.skin = SW.workbench ? 'editor' : 'catalog';
 document.body.classList.toggle('nopins', !SW.pins);
-const skinTitle = () => EDIT ? SKINS.editor.title : SKINS.catalog.title;
+// the page's heading: its page file's title (the page list names it so: Model catalog, Model editor; an application's own
+// page its own title), else its kind's; the browser's tab says it too
+const skinTitle = () => { const t = PAGES?.[pageName()]?.title ?? (EDIT ? SKINS.editor.title : SKINS.catalog.title); document.title = t; return esc(t); };
 const skinHref = skin => `?skin=${skin}${location.hash}`;
 const skinSwitch = () => '';
 function savedEdits() { try { return JSON.parse(localStorage.getItem('catalog.edits') || '{}'); } catch { return {}; } }
