@@ -67,7 +67,10 @@ export function layoutOf(body: any): { columns: number, blocks: any[] } | { erro
         // its bar and controls (B37): only those turned off are kept (bar, autoHide, max, min, close)
         const off = Object.fromEntries(CONTROLS.filter(k => b.controls?.[k] === false).map(k => [k, false]));
         const part = (p: any): any => {
-            if (p && typeof p === 'object' && Array.isArray(p.panels)) { const ps = p.panels.map(part); return ps.length === 1 ? ps[0] : { panels: ps, ...(p.dir === 'column' ? { dir: 'column' } : {}) }; }
+            if (p && typeof p === 'object' && Array.isArray(p.panels)) {
+                // its sizes (B49): a weight each, kept when there is one for each block and they are not all the same
+                const ps = p.panels.map(part), sz = Array.isArray(p.sizes) && p.sizes.length === ps.length && p.sizes.every((w: any) => typeof w === 'number' && w > 0 && w < 100) && new Set(p.sizes).size > 1 ? p.sizes : null;
+                return ps.length === 1 ? ps[0] : { panels: ps, ...(p.dir === 'column' ? { dir: 'column' } : {}), ...(sz ? { sizes: sz } : {}) }; }
             const n = partName(p), c = p && typeof p === 'object' ? Object.fromEntries(CONTROLS.filter(k => p.controls?.[k] === false).map(k => [k, false])) : {};
             return Object.keys(c).length ? { panel: n, controls: c } : n; };
         const kept = items.map((x: any) => typeof x === 'string' ? x : part(x));

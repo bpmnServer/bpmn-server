@@ -56,7 +56,7 @@ export function drawBlocks(el, page, draw, opts = {}) {
                 return { key: n, tab: q.tab ?? label(n), count: q.count, cls: q.cls ?? '', html: `<section class="blk blk-inner tpart ${q.cls ?? ''}" data-panel="${esc(n)}" data-part="${esc(n)}" ${q.count != null ? `data-count="${esc(q.count)}"` : ''} ${off ? `data-off="${off}"` : ''}>${q.html}</section>` }; };
             const group = g => { const kids = g.panels.map(p => p && typeof p === 'object' && Array.isArray(p.panels) ? group(p) : leaf(p)).filter(Boolean);
                 return kids.length ? { key: kids[0].key, tab: kids.map(k => k.tab).join(' · '), count: kids[0].count, cls: kids.map(k => k.cls).join(' '),
-                    html: `<div class="together tgroup ${g.dir === 'column' ? 'col' : ''}">${kids.map(k => k.html).join('')}</div>` } : null; };
+                    html: `<div class="together tgroup ${g.dir === 'column' ? 'col' : ''}" ${Array.isArray(g.sizes) && g.sizes.length === kids.length ? `style="grid-template-${g.dir === 'column' ? 'rows' : 'columns'}: ${g.sizes.map(w => `minmax(0, ${Number(w)}fr)`).join(' ')}"` : ''}>${kids.map(k => k.html).join('')}</div>` } : null; };
             const r = group(x);
             return r ? [r.key, { html: r.html, cls: r.cls, count: r.count, tab: r.tab }] : [leaves(x)[0], false];
         }), drawn = all.filter(([, p]) => p);

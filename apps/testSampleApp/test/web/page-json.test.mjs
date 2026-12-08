@@ -261,3 +261,16 @@ test('a block split into 2 holds blocks, at any depth: kept, its panels checked 
   assert.equal((await put({ panels: ['analyticsCases', { panels: [] }] })).status, 400, 'a split block with no blocks');
   assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
 });
+
+test('a split block\'s sizes: a weight each, kept when they differ (B49)', async () => {
+  const admin = await web.login('admin');
+  const page = JSON.parse((await admin.get('/ui/page/analytics.json')).text);
+  const put = tab => admin.request('PUT', '/ui/page/analytics.json', { json: { ...page, blocks: [page.blocks[0], { panels: [tab, 'analyticsSteps'], x: 0, y: 1, w: 12 }, page.blocks[3]] } });
+  let res = await put({ panels: ['analyticsCases', 'myTasks'], sizes: [1.5, 0.5] });
+  assert.deepEqual(JSON.parse(res.text).blocks[1].panels[0].sizes, [1.5, 0.5]);
+  res = await put({ panels: ['analyticsCases', 'myTasks'], sizes: [1, 1] });
+  assert.equal(JSON.parse(res.text).blocks[1].panels[0].sizes, undefined, 'the same: not kept');
+  res = await put({ panels: ['analyticsCases', 'myTasks'], sizes: [2] });
+  assert.equal(JSON.parse(res.text).blocks[1].panels[0].sizes, undefined, 'not one each: not kept');
+  assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
+});

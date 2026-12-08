@@ -124,7 +124,7 @@ function draw() {
         const parts = item && typeof item === 'object' && Array.isArray(item.panels) ? { list: item.panels, col: item.dir === 'column' } : b.together ? { list: names, col: false } : null;
         const icons = c => CONTROL_ICONS.map(([k, icon, label]) => `<span class="${c?.[k] === false ? 'off' : ''}" title="${label}${c?.[k] === false ? ': off' : ''}">${icon}</span>`).join('');
         const body = parts
-            ? partsHtml(parts.list, parts.col, [], icons)
+            ? partsHtml(isGroup(item) ? item : { panels: parts.list }, [], icons, isGroup(item) ? on : null)
             : `<span class="t">${esc(titleOf(item))}</span><span class="n">${esc(item || '')}</span>`;
         // its bar, as the page shows it: its title (or its tabs), its controls; none when the bar is off
         const bar = off('bar') ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar">${names.length > 1 && !b.together
@@ -264,11 +264,14 @@ function partPick(i, j) {
 }
 const blockOf = name => D.work.blocks.findIndex(b => flatOf(b).includes(name));
 /** The blocks of a split tab (or a split block in it), drawn as blocks, each with its path. */
-function partsHtml(list, col, path, icons) {
-    return `<div class="mgroup ${col ? 'col' : ''}">${list.map((x, j) => isGroup(x) ? partsHtml(x.panels, x.dir === 'column', [...path, j], icons)
-        : `<div class="mpart ${pn(x) ? '' : 'none'}" data-part="${[...path, j].join('.')}" title="Click for this block">
+function partsHtml(g, path, icons, k) {
+    // its blocks, each its share of the room (its size: a weight), a divider between two to drag (B49)
+    const w = j => Array.isArray(g.sizes) ? g.sizes[j] : 1, kk = k == null ? '' : `data-k="${k}"`;
+    return `<div class="mgroup ${g.dir === 'column' ? 'col' : ''}">${g.panels.map((x, j) => (j ? `<div class="msplit" ${kk} data-g="${path.join('.')}" data-j="${j - 1}" title="Drag to share the room"></div>` : '')
+        + (isGroup(x) ? `<div class="mnest" style="--w:${w(j)}">${partsHtml(x, [...path, j], icons, k)}</div>`
+        : `<div class="mpart ${pn(x) ? '' : 'none'}" style="--w:${w(j)}" ${kk} data-part="${[...path, j].join('.')}" title="Click for this block; drag it onto another block, or an empty place">
             ${x?.controls?.bar === false ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar"><span class="mtitle">${esc(titleOf(pn(x)))}</span><span class="mctl">${icons(x?.controls)}</span></div>`}
-            <div class="mpbody">${esc(pn(x) || 'a container')}</div></div>`).join('')}</div>`;
+            <div class="mpbody">${esc(pn(x) || 'a container')}</div></div>`)).join('')}</div>`;
 }
 /** A block's panels set: one, a panel; more, tabs. */
 const setPanels = (b, names) => { if (names.length === 1) { b.panel = names[0]; delete b.panels; delete b.together; } else { b.panels = names; delete b.panel; } };
@@ -415,6 +418,9 @@ document.addEventListener('pointerdown', e => {
     const el = e.target.closest?.('.blk'); if (!el || e.button !== 0) return;
     const tabK = e.target.closest('.mtab')?.dataset.tab, partJ = e.target.closest('.mpart')?.dataset.part;
     e.preventDefault();
+    const sp = e.target.closest('.msplit'), mp = e.target.closest('.mpart[data-k]');
+    if (sp) return splitDrag(e, Number(el.dataset.block), sp);
+    if (mp && !e.target.closest('[data-size]')) return innerDrag(e, Number(el.dataset.block), mp);
     // its right edge: its width; its bottom edge: its height; its corner: both
     const axis = e.target.closest('[data-size]')?.dataset.size ?? null, sizing = !!axis, i = Number(el.dataset.block), start = num(D.work.blocks[i]);
     const { cw, rh } = geometry(), x0 = e.clientX, y0 = e.clientY;
@@ -444,18 +450,27 @@ document.addEventListener('pointerdown', e => {
             }
         }
         // over another block (moving, not sizing): its panels and this one's change places
-        const under = sizing ? null : document.elementsFromPoint(m.clientX, m.clientY).map(x => x.closest?.('.blk')).find(x => x && x !== el);
+        const pts = sizing ? [] : document.elementsFromPoint(m.clientX, m.clientY);
+        // over a block of a tab (this block of one panel): the two change places
+        intoPart = !Array.isArray(D.work.blocks[i].panels) ? pts.map(x => x.closest?.('.mpart[data-k]')).find(x => x && !el.contains(x)) ?? null : null;
+        const under = intoPart ? null : pts.map(x => x.closest?.('.blk')).find(x => x && x !== el);
         swapWith = under ? Number(under.dataset.block) : null;
-        document.querySelectorAll('.blk.swap').forEach(x => x.classList.remove('swap'));
-        under?.classList.add('swap');
-        ghost.hidden = swapWith != null;
+        document.querySelectorAll('.blk.swap, .mpart.swap').forEach(x => x.classList.remove('swap'));
+        (intoPart ?? under)?.classList.add('swap');
+        ghost.hidden = swapWith != null || !!intoPart;
         place();
     };
-    let swapWith = null;
+    let swapWith = null, intoPart = null;
     const onUp = () => {
         removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
         ghost.remove(); el.classList.remove('dragging');
         if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : partJ != null ? partPick(i, partJ) : null); }
+        if (intoPart) {
+            const i2 = Number(intoPart.closest('.blk').dataset.block), k2 = Number(intoPart.dataset.k), p2 = P(intoPart.dataset.part);
+            return change(bs => { const par = partAt(namesOf(bs[i2])[k2], p2.slice(0, -1)), j2 = p2.at(-1), leaf = par.panels[j2], o = bs[i];
+                par.panels[j2] = o.controls ? { panel: o.panel ?? '', controls: o.controls } : o.panel ?? '';
+                o.panel = pn(leaf); if (leaf && typeof leaf === 'object' && leaf.controls) o.controls = leaf.controls; else delete o.controls; }, 'The two blocks changed places.');
+        }
         // dropped onto an empty container: it is filled (this block's panel in it, its own place left)
         if (swapWith != null && flatOf(D.work.blocks[swapWith]).every(n => !n)) {
             const keys = ['panel', 'panels', 'together', 'controls'], name = namesOf(D.work.blocks[i]).map(titleOf).join(' · ');
@@ -473,6 +488,69 @@ document.addEventListener('pointerdown', e => {
     };
     addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
 });
+/** A divider between two blocks of a tab dragged: their shares of the room (sizes, weights) changed. */
+function splitDrag(e, i, sp) {
+    const k = Number(sp.dataset.k), gpath = sp.dataset.g === '' ? [] : P(sp.dataset.g), j = Number(sp.dataset.j);
+    const box = sp.parentElement, col = box.classList.contains('col'), a = sp.previousElementSibling, b = sp.nextElementSibling;
+    const g = partAt(namesOf(D.work.blocks[i])[k], gpath), sizes = Array.isArray(g.sizes) ? [...g.sizes] : g.panels.map(() => 1);
+    const total = sizes.reduce((t, x) => t + x, 0), room = (col ? box.clientHeight : box.clientWidth) - 6 * (sizes.length - 1), per = room / total;
+    const x0 = col ? e.clientY : e.clientX, wa = sizes[j], wb = sizes[j + 1];
+    let next = sizes;
+    const onMove = m => {
+        const d = ((col ? m.clientY : m.clientX) - x0) / per, na = Math.max(0.2, Math.min(wa + wb - 0.2, wa + d));
+        next = [...sizes]; next[j] = +na.toFixed(2); next[j + 1] = +(wa + wb - na).toFixed(2);
+        a.style.setProperty('--w', next[j]); b.style.setProperty('--w', next[j + 1]);
+    };
+    const onUp = () => {
+        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
+        if (next === sizes) return;
+        change(bs => { const n = namesOf(bs[i]); const gg = partAt(n[k], gpath); if (new Set(next).size > 1) gg.sizes = next; else delete gg.sizes; setPanels(bs[i], n); }, 'Sized.');
+    };
+    addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
+}
+/** A block of a tab dragged: onto another block (of a tab, or of the page: one panel) they change places; onto an empty
+ * place, it is a block of the page there; not moved: its dialog. */
+function innerDrag(e, i, mp) {
+    const k = Number(mp.dataset.k), path = P(mp.dataset.part), x0 = e.clientX, y0 = e.clientY;
+    const leaf = partAt(namesOf(D.work.blocks[i])[k], path);
+    const tag = document.createElement('div'); tag.className = 'dragtag'; tag.textContent = titleOf(pn(leaf));
+    let moved = false, target = null;
+    const lit = () => document.querySelectorAll('.swap').forEach(x => x.classList.remove('swap'));
+    const onMove = m => {
+        if (!moved && Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) < 5) return;
+        if (!moved) { moved = true; closePop(); document.body.append(tag); mp.classList.add('dragging'); }
+        Object.assign(tag.style, { left: `${m.clientX + 12}px`, top: `${m.clientY + 8}px` });
+        lit();
+        const under = document.elementsFromPoint(m.clientX, m.clientY);
+        const part = under.map(x => x.closest?.('.mpart[data-k]')).find(x => x && x !== mp), cell = under.map(x => x.closest?.('.cell')).find(Boolean);
+        const blk = under.map(x => x.closest?.('.blk')).find(x => x && !x.querySelector('.mpart'));
+        target = part ? { part } : blk ? { blk } : cell ? { cell } : null;
+        (part ?? blk?.querySelector('.box') ?? cell)?.classList.add('swap');
+    };
+    const onUp = () => {
+        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
+        tag.remove(); lit(); mp.classList.remove('dragging');
+        if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), `blk:${k}:${path.join('.')}`); }
+        if (!target) return draw();
+        const slot = (bs, bi, kk, p) => { const par = partAt(namesOf(bs[bi])[kk], p.slice(0, -1)); return [par.panels, p.at(-1)]; };
+        if (target.part) {
+            const i2 = Number(target.part.closest('.blk').dataset.block), k2 = Number(target.part.dataset.k), p2 = P(target.part.dataset.part);
+            return change(bs => { const [a, ja] = slot(bs, i, k, path), [b, jb] = slot(bs, i2, k2, p2); [a[ja], b[jb]] = [b[jb], a[ja]]; }, 'The two blocks changed places.');
+        }
+        if (target.blk) {
+            const i2 = Number(target.blk.dataset.block), other = D.work.blocks[i2];
+            if (Array.isArray(other.panels)) { D.note = 'Not done: drop it onto a block of one panel, or onto one block of a tab.'; return draw(); }
+            return change(bs => { const [a, ja] = slot(bs, i, k, path), o = bs[i2], mine = a[ja];
+                a[ja] = o.controls ? { panel: o.panel ?? '', controls: o.controls } : o.panel ?? '';
+                o.panel = pn(mine); if (mine && typeof mine === 'object' && mine.controls) o.controls = mine.controls; else delete o.controls; }, 'The two blocks changed places.');
+        }
+        const [cx, cy] = target.cell.dataset.cell.split(',').map(Number);
+        let w = 1; while (w < 4 && cx + w < cols() && !D.work.blocks.some(o => over(num(o), { x: cx + w, y: cy, w: 1, h: 1 }))) w++;
+        change(bs => { const n = namesOf(bs[i]); const par = partAt(n[k], path.slice(0, -1)); const [x] = par.panels.splice(path.at(-1), 1); n[k] = tidy(n[k]); setPanels(bs[i], n);
+            bs.push({ panel: pn(x), x: cx, y: cy, w, ...(x && typeof x === 'object' && x.controls ? { controls: x.controls } : {}) }); }, `${titleOf(pn(leaf))} a block of the page.`);
+    };
+    addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
+}
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape') return closePop();
     // Ctrl+Z undoes, Ctrl+Y (or Ctrl+Shift+Z) redoes; not while typing in a field
