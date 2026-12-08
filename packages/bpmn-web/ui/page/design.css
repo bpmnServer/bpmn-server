@@ -14,7 +14,7 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 #bar .note { margin-left: 8px; font-size: 13px; color: #92400e; }
 #bar .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 
-#grid { flex: 1; position: relative; margin: 12px; }
+#grid { flex: 1; position: relative; margin: 12px; overflow: auto; }
 .cell { position: absolute; border: 1px dashed #cbd5e1; border-radius: 6px; box-sizing: border-box; cursor: copy; }
 .cell:hover { background: rgba(37, 99, 235, .06); border-color: #93c5fd; }
 .cell:hover::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #2563eb; font-size: 20px; }

@@ -107,7 +107,7 @@ function bar() {
 /** The grid's cell size: every row of blocks, and one more to add to, in the window. */
 function geometry() {
     const g = $('grid'), rows = Math.max(1, ...D.work.blocks.map(b => num(b).y + num(b).h)) + 1;
-    return { cw: g.clientWidth / cols(), rh: Math.max(44, g.clientHeight / rows), rows };
+    return { cw: g.clientWidth / cols(), rh: Math.max(60, g.clientHeight / rows), rows };
 }
 function draw() {
     bar();
@@ -423,7 +423,7 @@ document.addEventListener('pointerdown', e => {
     if (mp && !e.target.closest('[data-size]')) return innerDrag(e, Number(el.dataset.block), mp);
     // its right edge: its width; its bottom edge: its height; its corner: both
     const axis = e.target.closest('[data-size]')?.dataset.size ?? null, sizing = !!axis, i = Number(el.dataset.block), start = num(D.work.blocks[i]);
-    const { cw, rh } = geometry(), x0 = e.clientX, y0 = e.clientY;
+    const { cw, rh } = geometry(), x0 = e.clientX, y0 = e.clientY, st0 = $('grid').scrollTop;
     const ghost = document.createElement('div'); ghost.className = 'ghost';
     let to = start, moved = false;
     const place = () => {
@@ -433,7 +433,8 @@ document.addEventListener('pointerdown', e => {
         Object.assign(ghost.style, { left: `${to.x * cw}px`, top: `${to.y * rh}px`, width: `${to.w * cw}px`, height: `${to.h * rh}px` });
     };
     const onMove = m => {
-        const dx = Math.round((m.clientX - x0) / cw), dy = Math.round((m.clientY - y0) / rh);
+        scroller.follow(m, onMove);
+        const dx = Math.round((m.clientX - x0) / cw), dy = Math.round((m.clientY - y0 + $('grid').scrollTop - st0) / rh);
         if (!moved && Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) < 5) return;
         if (!moved) { moved = true; closePop(); el.classList.add('dragging'); $('grid').append(ghost); }
         to = sizing ? { ...start, w: axis.includes('w') ? Math.max(1, start.w + dx) : start.w, h: axis.includes('h') ? Math.max(1, start.h + dy) : start.h } : { ...start, x: start.x + dx, y: Math.max(0, start.y + dy) };
@@ -441,7 +442,7 @@ document.addEventListener('pointerdown', e => {
         if (!sizing) {
             const others = D.work.blocks.filter((_, k) => k !== i), free = (x, y) => x >= 0 && x < cols() && y >= 0 && !others.some(o => over({ x, y, w: 1, h: 1 }, num(o)));
             const fits = r => r.x >= 0 && r.y >= 0 && r.x + r.w <= cols() && !others.some(o => over(r, num(o)));
-            const g = $('grid').getBoundingClientRect(), cx = Math.floor((m.clientX - g.left) / cw), cy = Math.floor((m.clientY - g.top) / rh);
+            const g = $('grid').getBoundingClientRect(), cx = Math.floor((m.clientX - g.left) / cw), cy = Math.floor((m.clientY - g.top + $('grid').scrollTop) / rh);
             if (!fits(to) && free(cx, cy)) {
                 let x = cx; while (x > 0 && free(x - 1, cy) && cx - x + 1 < start.w) x--;
                 let w = 1; while (w < start.w && free(x + w, cy)) w++;
@@ -462,7 +463,7 @@ document.addEventListener('pointerdown', e => {
     };
     let swapWith = null, intoPart = null;
     const onUp = () => {
-        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
+        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); scroller.stop();
         ghost.remove(); el.classList.remove('dragging');
         if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : partJ != null ? partPick(i, partJ) : null); }
         if (intoPart) {
@@ -490,6 +491,18 @@ document.addEventListener('pointerdown', e => {
     };
     addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
 });
+/** While dragging near the top or bottom of the blocks: they scroll (the drag followed as they do). */
+const scroller = {
+    last: null, move: null, raf: null,
+    follow(m, move) { this.last = m; this.move = move; if (!this.raf) this.tick(); },
+    tick() {
+        const g = $('grid'), r = g.getBoundingClientRect(), y = this.last?.clientY;
+        const step = y == null ? 0 : y < r.top + 48 ? -Math.ceil((r.top + 48 - y) / 4) : y > r.bottom - 48 ? Math.ceil((y - (r.bottom - 48)) / 4) : 0;
+        if (step) { const before = g.scrollTop; g.scrollTop += step; if (g.scrollTop !== before) this.move?.(this.last); }
+        this.raf = requestAnimationFrame(() => this.tick());
+    },
+    stop() { cancelAnimationFrame(this.raf); this.raf = null; this.last = null; this.move = null; },
+};
 /** A divider between two blocks of a tab dragged: their shares of the room (sizes, weights) changed. */
 function splitDrag(e, i, sp) {
     const k = Number(sp.dataset.k), gpath = sp.dataset.g === '' ? [] : P(sp.dataset.g), j = Number(sp.dataset.j);
@@ -504,7 +517,7 @@ function splitDrag(e, i, sp) {
         a.style.setProperty('--w', next[j]); b.style.setProperty('--w', next[j + 1]);
     };
     const onUp = () => {
-        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
+        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); scroller.stop();
         if (next === sizes) return;
         change(bs => { const n = namesOf(bs[i]); const gg = partAt(n[k], gpath); if (new Set(next).size > 1) gg.sizes = next; else delete gg.sizes; setPanels(bs[i], n); }, 'Sized.');
     };
@@ -520,6 +533,7 @@ function innerDrag(e, i, mp) {
     const lit = () => document.querySelectorAll('.swap').forEach(x => x.classList.remove('swap'));
     const onMove = m => {
         if (!moved && Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) < 5) return;
+        scroller.follow(m, onMove);
         if (!moved) { moved = true; closePop(); document.body.append(tag); mp.classList.add('dragging'); }
         Object.assign(tag.style, { left: `${m.clientX + 12}px`, top: `${m.clientY + 8}px` });
         lit();
@@ -530,7 +544,7 @@ function innerDrag(e, i, mp) {
         (part ?? blk?.querySelector('.box') ?? cell)?.classList.add('swap');
     };
     const onUp = () => {
-        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
+        removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); scroller.stop();
         tag.remove(); lit(); mp.classList.remove('dragging');
         if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), `blk:${k}:${path.join('.')}`); }
         if (!target) return draw();
