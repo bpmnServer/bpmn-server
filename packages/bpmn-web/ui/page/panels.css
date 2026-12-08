@@ -150,3 +150,5 @@ body[data-skin="editor"] .blk > .pctl { margin: 0 -10px 6px; padding-left: 10px;
 /* an empty place (B42): a container, its room kept, nothing drawn in it */
 .blk.blk-container { background: transparent; border: 0; box-shadow: none; }
 .pcontainer { min-height: 8px; }
+/* a split tab's blocks: each resized by its right edge, as the page's blocks (B50) */
+.tgroup > .blk-inner { position: relative; }

@@ -467,6 +467,8 @@ document.addEventListener('pointerdown', e => {
         if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : partJ != null ? partPick(i, partJ) : null); }
         if (intoPart) {
             const i2 = Number(intoPart.closest('.blk').dataset.block), k2 = Number(intoPart.dataset.k), p2 = P(intoPart.dataset.part);
+            if (!pn(partAt(namesOf(D.work.blocks[i2])[k2], p2))) return change(bs => { const par = partAt(namesOf(bs[i2])[k2], p2.slice(0, -1)), o = bs[i];
+                par.panels[p2.at(-1)] = o.controls ? { panel: o.panel ?? '', controls: o.controls } : o.panel ?? ''; bs.splice(i, 1); }, `${titleOf(D.work.blocks[i].panel)} put in the container.`);
             return change(bs => { const par = partAt(namesOf(bs[i2])[k2], p2.slice(0, -1)), j2 = p2.at(-1), leaf = par.panels[j2], o = bs[i];
                 par.panels[j2] = o.controls ? { panel: o.panel ?? '', controls: o.controls } : o.panel ?? '';
                 o.panel = pn(leaf); if (leaf && typeof leaf === 'object' && leaf.controls) o.controls = leaf.controls; else delete o.controls; }, 'The two blocks changed places.');
@@ -535,6 +537,9 @@ function innerDrag(e, i, mp) {
         const slot = (bs, bi, kk, p) => { const par = partAt(namesOf(bs[bi])[kk], p.slice(0, -1)); return [par.panels, p.at(-1)]; };
         if (target.part) {
             const i2 = Number(target.part.closest('.blk').dataset.block), k2 = Number(target.part.dataset.k), p2 = P(target.part.dataset.part);
+            const empty = !pn(partAt(namesOf(D.work.blocks[i2])[k2], p2));
+            if (empty) return change(bs => { const [a, ja] = slot(bs, i, k, path), [b, jb] = slot(bs, i2, k2, p2), mine = a[ja]; b[jb] = mine; a[ja] = '#gone#';
+                for (const o of bs) setPanels(o, namesOf(o).map(function drop(x) { return isGroup(x) ? tidy({ ...x, panels: x.panels.filter(y => y !== '#gone#').map(drop) }) : x; }).filter(x => x !== '#gone#')); }, `${titleOf(pn(leaf))} put in the container.`);
             return change(bs => { const [a, ja] = slot(bs, i, k, path), [b, jb] = slot(bs, i2, k2, p2); [a[ja], b[jb]] = [b[jb], a[ja]]; }, 'The two blocks changed places.');
         }
         if (target.blk) {

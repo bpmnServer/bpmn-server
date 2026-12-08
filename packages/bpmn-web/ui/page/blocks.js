@@ -55,8 +55,12 @@ export function drawBlocks(el, page, draw, opts = {}) {
             const leaf = p => { const n = partName(p), q = drawOne(n); if (!q) return null; const off = offOf(p?.controls);
                 return { key: n, tab: q.tab ?? label(n), count: q.count, cls: q.cls ?? '', html: `<section class="blk blk-inner tpart ${q.cls ?? ''}" data-panel="${esc(n)}" data-part="${esc(n)}" ${q.count != null ? `data-count="${esc(q.count)}"` : ''} ${off ? `data-off="${off}"` : ''}>${q.html}</section>` }; };
             const group = g => { const kids = g.panels.map(p => p && typeof p === 'object' && Array.isArray(p.panels) ? group(p) : leaf(p)).filter(Boolean);
-                return kids.length ? { key: kids[0].key, tab: kids.map(k => k.tab).join(' · '), count: kids[0].count, cls: kids.map(k => k.cls).join(' '),
-                    html: `<div class="together tgroup ${g.dir === 'column' ? 'col' : ''}" ${Array.isArray(g.sizes) && g.sizes.length === kids.length ? `style="grid-template-${g.dir === 'column' ? 'rows' : 'columns'}: ${g.sizes.map(w => `minmax(0, ${Number(w)}fr)`).join(' ')}"` : ''}>${kids.map(k => k.html).join('')}</div>` } : null; };
+                if (!kids.length) return null;
+                // its blocks side by side: each resized by its right edge, as the page's blocks are (B50), the person's sizes kept
+                const id = leaves(g).join('+'), mine = tsizesOf(page)[id], sizes = Array.isArray(mine) && mine.length === kids.length ? mine : Array.isArray(g.sizes) && g.sizes.length === kids.length ? g.sizes : null;
+                const row = g.dir !== 'column', edge = j => row && j < kids.length - 1 ? `<span class="blk-resize tresize" data-ti="${j}" title="Drag to make it wider or narrower"></span>` : '';
+                return { key: kids[0].key, tab: kids.map(k => k.tab).join(' · '), count: kids[0].count, cls: kids.map(k => k.cls).join(' '),
+                    html: `<div class="together tgroup ${row ? '' : 'col'}" data-tg="${esc(id)}" ${sizes ? `style="grid-template-${row ? 'columns' : 'rows'}: ${sizes.map(w => `minmax(0, ${Number(w)}fr)`).join(' ')}"` : ''}>${kids.map((k, j) => k.html.replace(/<\/(section|div)>$/, `${edge(j)}</$1>`)).join('')}</div>` }; };
             const r = group(x);
             return r ? [r.key, { html: r.html, cls: r.cls, count: r.count, tab: r.tab }] : [leaves(x)[0], false];
         }), drawn = all.filter(([, p]) => p);
@@ -81,7 +85,8 @@ export function drawBlocks(el, page, draw, opts = {}) {
     el.querySelectorAll('.blocks > .blk').forEach(x => { const c = blocks[Number(x.dataset.block)]?.controls ?? {}; const off = Object.keys(c).filter(k => c[k] === false); if (off.length) x.dataset.off = off.join(' '); });
     el.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => opts.onTab?.(b.dataset.btab));
     setTracks(el.querySelector('.blocks'), tracksOf(page, cols));
-    el.querySelectorAll('.blk-resize').forEach(h => h.onmousedown = e => resize(e, el, page, blocks, Number(h.dataset.bi), cols));
+    el.querySelectorAll('.blk-resize:not(.tresize)').forEach(h => h.onmousedown = e => resize(e, el, page, blocks, Number(h.dataset.bi), cols));
+    el.querySelectorAll('.tresize').forEach(h => h.onmousedown = e => tresize(e, page, h));
     el._blocks = { page, blocks };
     if (!el._moving) { el._moving = true; movable(el); }
 }
@@ -124,6 +129,28 @@ const rightNeighbour = (b, o) => (Number(o.x) || 0) === (Number(b.x) || 0) + (Nu
 /** A page's columns: each person's boundary (a block's right edge dragged) kept as where it is, a share of the width: the
  * columns left of it share that share, those right of it the rest. Blocks keep their columns; only the columns' widths
  * change, so the boundary follows the pointer smoothly, and is kept where it was let go (B17). */
+// the blocks of a split tab, sized by each person (B50): their sizes by the group (its panels), this browser's
+const tsizesKey = page => `owf.tsizes.${page.skin ?? page.title ?? 'page'}`;
+const tsizesOf = page => { try { return JSON.parse(localStorage.getItem(tsizesKey(page)) ?? '{}') ?? {}; } catch { return {}; } };
+/** A block of a split tab resized by its right edge: it and the block after it share their room. */
+function tresize(e, page, h) {
+    e.preventDefault(); e.stopPropagation();
+    const tg = h.closest('.tgroup'), kids = [...tg.children], j = Number(h.dataset.ti), x0 = e.clientX;
+    const widths = kids.map(k => k.getBoundingClientRect().width), total = widths.reduce((t, w) => t + w, 0);
+    let now = widths;
+    document.body.classList.add('resizing');
+    const move = m => {
+        const d = Math.max(60 - widths[j], Math.min(widths[j + 1] - 60, m.clientX - x0));
+        now = widths.map((w, k) => k === j ? w + d : k === j + 1 ? w - d : w);
+        tg.style.gridTemplateColumns = now.map(w => `minmax(0, ${(w / total * kids.length).toFixed(3)}fr)`).join(' ');
+    };
+    const up = () => {
+        removeEventListener('mousemove', move); removeEventListener('mouseup', up); document.body.classList.remove('resizing');
+        const all = tsizesOf(page); all[tg.dataset.tg] = now.map(w => Number((w / total * kids.length).toFixed(3)));
+        try { localStorage.setItem(tsizesKey(page), JSON.stringify(all)); } catch { }
+    };
+    addEventListener('mousemove', move); addEventListener('mouseup', up);
+}
 const splitKey = page => `owf.split.${page.skin ?? page.title ?? 'page'}`;
 const splitOf = page => { try { return JSON.parse(localStorage.getItem(splitKey(page)) ?? 'null'); } catch { return null; } };
 export function tracksOf(page, cols) {
