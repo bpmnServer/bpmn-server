@@ -267,7 +267,10 @@ function writeApplication(options: InitOptions) {
         devDependencies: { '@types/node': '^22.0.0' },
     };
     // bpmn-mcp talks to the REST APIs: without them it has nothing to do
-    const { mcp, ...scripts } = from.scripts;
+    const { mcp, ...fromScripts } = from.scripts;
+    // the sample runs OWF from this checkout's source (--conditions=bpmn-source); an application made from it runs the
+    // packages it installs
+    const scripts = Object.fromEntries(Object.entries(fromScripts).map(([k, v]) => [k, typeof v === 'string' ? v.replace(/\s--conditions=bpmn-source/g, '') : v]));
     const { 'bpmn-mcp': _, ...dependencies } = from.dependencies;
     const local = options.local ? packLocal(options.local, dir) : {};
     const pkg = {

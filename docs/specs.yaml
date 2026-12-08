@@ -32,6 +32,7 @@ areas:
   calls: Calls on a case — start, invoke, without waiting
   conditional: Conditional events
   model: The model check
+  tasks: Tasks and their inputs and outputs
 
 specs:
 # ------------------------------------------------------------------------------------------------------------ scopes
@@ -860,3 +861,109 @@ specs:
     status: open
     question: "Today the model fails to load with a bare TypeError. Found by round 4 (T6)."
     from: T6
+# -------------------------------------------------------------------------------------------------------------- tasks
+  - id: io-input-own
+    area: tasks
+    feature: [input-output]
+    rule: "A task's input parameters are its own: they make its input, worked out from the case's data."
+    never: "An input parameter is written into the case's data."
+    status: holds
+    from: R8 IO1
+  - id: io-input-at-start
+    area: tasks
+    feature: [input-output]
+    rule: "A task's inputs are worked out when it starts; a later change to the data does not change them."
+    never: "A waiting task's input follows the data as it changes."
+    status: holds
+    from: R8 IO2
+  - id: io-input-list-map
+    area: tasks
+    feature: [input-output]
+    rule: "A list input evaluates each entry, a map input each value; a waiting task's inputs are kept when the case is saved and read back, a map's as an object."
+    never: "A waiting task read back by another server, or after a restart, has lost its inputs."
+    status: holds
+    from: R8 IO3
+    fixed: ROUND8
+  - id: io-output-to-data
+    area: tasks
+    feature: [input-output, service-task]
+    rule: "An output parameter sets the case's data from the task's result; one with no value takes the whole result."
+    status: holds
+    from: R8 IO4
+  - id: io-output-scope
+    area: tasks
+    feature: [input-output, sub-process, multi-instance]
+    rule: "An output parameter writes the data of the task's scope: in a sub-process run once, the case's (it has no scope of its own: docs/docs/data.md); in a multi-instance round, the round's own."
+    never: "One round's output overwrites another's, or the case's."
+    status: holds
+    from: R8 IO5
+  - id: script-bpmn-error
+    area: tasks
+    feature: [script-task, errors-escalations]
+    rule: "A script task that answers { bpmnError } raises that error: a boundary error event takes it."
+    never: "The task goes on its normal way."
+    status: holds
+    from: R8 T1
+  - id: service-bpmn-error
+    area: tasks
+    feature: [service-task, errors-escalations]
+    rule: "A service that answers { bpmnError } raises that error: a boundary error event takes it."
+    never: "The task goes on its normal way."
+    status: holds
+    from: R8 T2
+  - id: service-escalation
+    area: tasks
+    feature: [service-task, errors-escalations]
+    rule: "A service that answers { escalation } raises it: a non-interrupting boundary takes it, and the task goes on its way too."
+    status: holds
+    from: R8 T3
+  - id: service-wait
+    area: tasks
+    feature: [service-task]
+    rule: "A service can make its task wait (item.context.action = NODE_ACTION.wait): the task waits until it is invoked, the invoke's data its answer; the service is not called again."
+    never: "The task goes on at once, as if it had not asked to wait."
+    status: holds
+    from: R8 T4
+    fixed: ROUND8
+  - id: service-dotted-name
+    area: tasks
+    feature: [service-task]
+    rule: "A service named with dots (hr.record) reaches the service inside the provider, called as its owner's method."
+    status: holds
+    from: R8 T5
+  - id: decision-result-mapping
+    area: tasks
+    feature: [business-rule-task, dmn]
+    rule: "A business rule task's result goes to its result variable, shaped as camunda:mapDecisionResult asks: singleEntry, collectEntries, resultList."
+    status: holds
+    from: R8 B1
+  - id: decision-single-result-many
+    area: tasks
+    feature: [business-rule-task, dmn]
+    rule: "A single result asked for (singleResult) when two rules match: the task fails."
+    never: "The case goes on as if decided."
+    status: holds
+    from: R8 B2
+  - id: receive-task-message
+    area: tasks
+    feature: [send-receive-task, messages-signals]
+    rule: "A receive task waits for the message its messageRef names; that message completes it, and the case goes on."
+    never: "The message does not reach it (it moved on only when invoked directly)."
+    status: holds
+    from: R8 M1
+    fixed: ROUND8
+    bpmn: "BPMN 10.3.3: a receive task waits for its message."
+  - id: send-task-message
+    area: tasks
+    feature: [send-receive-task, messages-signals]
+    rule: "A send task sends the message its messageRef names: a case waiting for it receives it. With no service of its own, sending is all it does."
+    never: "It sends nothing."
+    status: holds
+    from: R8 M2
+    fixed: ROUND8
+  - id: user-task-attributes
+    area: tasks
+    feature: [user-task]
+    rule: "A user task's due date and priority are worked out as it starts, from the case's data."
+    status: holds
+    from: R8 U1

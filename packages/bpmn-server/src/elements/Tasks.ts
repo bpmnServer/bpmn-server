@@ -206,6 +206,10 @@ class ServiceTask extends Node {
 
     async run(item: Item): Promise<NODE_ACTION> {
 
+        // a service that asked its task to wait (item.context.action = NODE_ACTION.wait) is answered by the task's invoke:
+        // its data is the answer, the service not called again (spec service-wait)
+        if (item.status == ITEM_STATUS.wait)
+            return NODE_ACTION.end;
         item.context.action = null;
         item.context.item = item;
         const connector = this.connector;
@@ -324,7 +328,13 @@ function camundaAttr(def, name: string): string {
 }
 class SendTask extends ServiceTask {
 
-    get isCatching(): boolean { return false; } 
+    get isCatching(): boolean { return false; }
+    /** A send task naming a message sends it (its message behaviour, as it starts); with no service of its own, that is all. */
+    async run(item: Item): Promise<NODE_ACTION> {
+        if (this.def.messageRef && !this.def.implementation && !this.def.delegateExpression && !this.jobType && !this.connector)
+            return NODE_ACTION.end;
+        return super.run(item);
+    } 
     /*
     async run(item): Promise<NODE_ACTION> {
 
