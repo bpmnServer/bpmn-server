@@ -14,6 +14,9 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **Analytics as a page of blocks** (`/ui/page/analytics.html`): its filters, cases, steps, people and groups as panels
+  (`analyticsFilters`, `analyticsCases`, `analyticsSteps`, `analyticsPeople`), the same report and figures as
+  Dashboard ▸ Analytics, the filters on the address; designable in the page customizer.
 - **The page customizer** (administrators, `/ui/page/page-customizer.html`): every page, live; design any in place, take
   one back to the product's layout, make a new page from one (the application's own, `?page=<name>`), delete it.
   `GET /ui/page/data/pages` lists the pages and where their layouts come from; the designer's `PUT /ui/page/<name>.json`

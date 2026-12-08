@@ -61,7 +61,7 @@ export function layoutOf(body: any): { columns: number, blocks: any[] } | { erro
 }
 
 /** The kinds of page the pages' code draws (ui/page/catalog.js SKINS): a page of the application's is one of them. */
-const SKINS = ['catalog', 'editor', 'cases', 'instance'];
+const SKINS = ['catalog', 'editor', 'cases', 'instance', 'analytics'];
 
 /** Every page there is: the product's and the application's own, each with where its layout comes from. */
 export function allPages(): any[] {
@@ -69,10 +69,11 @@ export function allPages(): any[] {
     return [...new Set([...pageNames(), ...own])].filter(n => NAME.test(n)).map(name => {
         const page = pageOf(name), product = readJson(path.join(PRODUCT_PAGES(), `${name}.page.json`)), app = readJson(path.join(APP_PAGES(), `${name}.page.json`));
         if (!page) return null;
-        // a page of the workspace not drawn as blocks (the task list, Analytics): where it is, its own layout
-        if (page.url) return { name, title: page.title ?? name, skin: null, blocks: 0, layout: 'its own', url: page.url };
+        // a page of the workspace not drawn as blocks (the task list): where it is, its own layout
+        if (page.url && !Array.isArray(page.blocks)) return { name, title: page.title ?? name, skin: null, blocks: 0, layout: 'its own', url: page.url };
+        // a page of blocks; one with a page of its own (Analytics: analytics.html) says where
         return { name, title: page.title ?? name, skin: page.skin ?? null, blocks: Array.isArray(page.blocks) ? page.blocks.length : 0,
-            layout: app?.blocks ? (product ? 'application' : 'own page') : 'product' };
+            layout: app?.blocks ? (product ? 'application' : 'own page') : 'product', ...(page.url ? { url: page.url } : {}) };
     }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -153,7 +154,9 @@ export class Pages extends Common {
             if ('error' in layout) return res.status(400).json(layout);
             const own = readJson(appFile(name)) ?? {};
             FS.mkdirSync(APP_PAGES(), { recursive: true });
-            const fresh = isNew ? { title: String(req.body?.title || name), skin: req.body.skin } : {};
+            // a new page's kind; one drawn by a page of its own (Analytics) keeps that page's address
+            const url = typeof req.body?.url === 'string' && /^\/ui\/page\/[\w-]+\.html$/.test(req.body.url) ? req.body.url : undefined;
+            const fresh = isNew ? { title: String(req.body?.title || name), skin: req.body.skin, ...(url ? { url } : {}) } : {};
             FS.writeFileSync(appFile(name), JSON.stringify({ ...fresh, ...own, ...layout }, null, 2) + '\n');
             res.json(pageOf(name));
         });
@@ -183,7 +186,7 @@ export class Pages extends Common {
             if (!page) return next();
             if (json) return res.json(page);
             // a page of the workspace with a place of its own (the task list, Analytics): there
-            if (page.url) return res.redirect(page.url);
+            if (page.url) return res.redirect(Array.isArray(page.blocks) ? `${page.url}?page=${encodeURIComponent(name)}` : page.url);
             // the builder, the page's JSON in it (no second request), its params from the address
             res.type('html').send(shell().replace('<!--PAGE-->', `<script id="page-json" type="application/json">${JSON.stringify(page).replace(/</g, '\\u003c')}</script>`));
         });

@@ -13,7 +13,8 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ cols: S.co
 
 /** A page's address: its kind, its own name, and for a case's page, a case to show. */
 function src(p, design = false) {
-    if (p.url) return p.url;
+    // a page with a place of its own: there (a page of blocks there, by its name, designable)
+    if (p.url) return p.layout === 'its own' ? p.url : `${p.url}?${new URLSearchParams({ page: p.name, ...(design ? { design: '1' } : {}) })}`;
     const q = new URLSearchParams({ skin: p.skin ?? 'catalog', page: p.name, ...(design ? { design: '1' } : {}) });
     const hash = p.skin === 'instance' && S.firstCase ? `#case=${encodeURIComponent(S.firstCase)}` : '';
     return `index.html?${q}${hash}`;
@@ -46,7 +47,7 @@ function draw() {
         ${S.pages.map(p => `<tr data-page="${esc(p.name)}" class="${S.designing === p.name ? 'designing' : ''}">
           <td><input type="checkbox" data-show="${esc(p.name)}" ${S.hidden.has(p.name) ? '' : 'checked'}></td>
           <td><b>${esc(p.title)}</b> <code>${esc(p.name)}</code></td><td>${esc(p.skin ?? '—')}</td><td>${esc(where(p))}</td><td>${p.blocks}</td>
-          <td class="acts"><button data-design="${esc(p.name)}" ${p.url ? 'disabled title="Its own layout: not blocks yet"' : ''}>${S.designing === p.name ? 'Designing…' : 'Design'}</button>
+          <td class="acts"><button data-design="${esc(p.name)}" ${p.layout === 'its own' ? 'disabled title="Its own layout: not blocks yet"' : ''}>${S.designing === p.name ? 'Designing…' : 'Design'}</button>
             <a href="${esc(src(p))}" target="_blank" rel="noreferrer">Open ↗</a>
             ${p.layout === 'application' ? `<button data-product="${esc(p.name)}" title="The application's layout taken away: the product's again">Product layout</button>` : ''}
             ${p.layout === 'own page' ? `<button data-delete="${esc(p.name)}" class="danger">Delete page</button>` : ''}
@@ -56,7 +57,7 @@ function draw() {
       <div id="grid">${S.pages.filter(p => !S.hidden.has(p.name)).map(p => `
         <section class="card ${S.designing === p.name ? 'wide' : ''}" data-card="${esc(p.name)}">
           <div class="bar"><b>${esc(p.title)}</b> <code>${esc(p.name)}</code> <span class="muted">${esc(where(p))}</span>
-            <span class="right">${S.designing === p.name ? '<button data-done="1">Done designing</button>' : `<button data-design="${esc(p.name)}" ${p.url ? 'disabled title="Its own layout: not blocks yet"' : ''}>Design</button>`}</span></div>
+            <span class="right">${S.designing === p.name ? '<button data-done="1">Done designing</button>' : `<button data-design="${esc(p.name)}" ${p.layout === 'its own' ? 'disabled title="Its own layout: not blocks yet"' : ''}>Design</button>`}</span></div>
           <iframe src="${esc(src(p, S.designing === p.name))}" title="${esc(p.title)}"></iframe></section>`).join('')}</div>`;
 }
 
@@ -67,7 +68,7 @@ function newPage() {
     box.innerHTML = `<form class="dialog" onsubmit="return false"><h2>New page</h2>
       <label>Its name <input name="name" required pattern="[a-z][a-z0-9-]{0,40}" placeholder="hr-cases"> <span class="muted small">lower-case letters, digits and -</span></label>
       <label>Its title <input name="title" required placeholder="HR cases"></label>
-      <label>Based on <select name="base">${S.pages.filter(p => p.skin && !p.url).map(p => `<option value="${esc(p.name)}">${esc(p.title)} (${esc(p.name)})</option>`).join('')}</select>
+      <label>Based on <select name="base">${S.pages.filter(p => p.skin && p.layout !== 'its own').map(p => `<option value="${esc(p.name)}">${esc(p.title)} (${esc(p.name)})</option>`).join('')}</select>
         <span class="muted small">its kind and its blocks, to design from</span></label>
       <p class="msg muted small"></p>
       <div class="row"><button type="button" data-x>Cancel</button><button type="submit" class="primary">Make it, and design it</button></div></form>`;
@@ -82,7 +83,7 @@ function newPage() {
         if (S.pages.some(p => p.name === name)) { msg.textContent = `There is a page ${name} already.`; return false; }
         const base = await fetch(`${encodeURIComponent(form.base.value)}.json`, { credentials: 'same-origin' }).then(r => r.json());
         const res = await fetch(`${encodeURIComponent(name)}.json`, { method: 'PUT', credentials: 'same-origin',
-            headers: { 'content-type': 'application/json', 'x-csrf-token': csrf() }, body: JSON.stringify({ skin: base.skin, title, columns: base.columns ?? 12, blocks: base.blocks ?? [] }) });
+            headers: { 'content-type': 'application/json', 'x-csrf-token': csrf() }, body: JSON.stringify({ skin: base.skin, title, ...(base.url ? { url: base.url } : {}), columns: base.columns ?? 12, blocks: base.blocks ?? [] }) });
         const answer = await res.json().catch(() => ({}));
         if (!res.ok) { msg.textContent = `Not made: ${answer.error ?? res.status}`; return false; }
         box.remove();

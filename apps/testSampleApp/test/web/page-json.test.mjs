@@ -160,9 +160,11 @@ test('the page customizer: every page listed with where its layout comes from; a
     const admin = await web.login('admin');
     const list = JSON.parse((await admin.get('/ui/page/data/pages')).text);
     assert.deepEqual(list.pages.map(p => p.name), ['analytics', 'case-viewer', 'cases', 'catalog', 'editor', 'tasks']);
-    assert.ok(list.pages.filter(p => !p.url).every(p => p.layout === 'product' && p.blocks > 0), 'the pages of blocks');
+    assert.ok(list.pages.filter(p => p.layout !== 'its own').every(p => p.layout === 'product' && p.blocks > 0), 'the pages of blocks');
     // the workspace's pages with a place of their own (not blocks yet): listed, and their address takes one there
-    assert.deepEqual(list.pages.filter(p => p.url).map(p => [p.name, p.url, p.layout]), [['analytics', '/dashboard/performance', 'its own'], ['tasks', '/ui/tasks/index.html', 'its own']]);
+    // Analytics: a page of blocks with a page of its own (analytics.html); the Task List: its own layout, not blocks
+    assert.deepEqual(list.pages.filter(p => p.url).map(p => [p.name, p.url, p.layout]), [['analytics', '/ui/page/analytics.html', 'product'], ['tasks', '/ui/tasks/index.html', 'its own']]);
+    assert.ok(list.pages.find(p => p.name === 'analytics').blocks === 4);
     const there = await admin.get('/ui/page/tasks');
     assert.equal(there.status, 302); assert.match(there.location, /\/ui\/tasks\/index\.html$/);
     // a new page: its kind said, else refused

@@ -1,1 +1,13 @@
-{ "title": "Analytics", "url": "/dashboard/performance", "about": "How long cases and their steps take (routes/performance.ts, views/dashboards/performance.pug): drawn by the server, not blocks yet; its data is API v3's /performance/processes, /steps, /people" }
+{
+  "title": "Analytics",
+  "skin": "analytics",
+  "url": "/ui/page/analytics.html",
+  "about": "How long cases and their steps take (pages-decisions A1-A9): the same report as Dashboard ▸ Analytics, as blocks",
+  "columns": 12,
+  "blocks": [
+    { "panel": "analyticsFilters", "x": 0, "y": 0, "w": 12 },
+    { "panel": "analyticsCases", "x": 0, "y": 1, "w": 12 },
+    { "panel": "analyticsSteps", "x": 0, "y": 2, "w": 12 },
+    { "panel": "analyticsPeople", "x": 0, "y": 3, "w": 12 }
+  ]
+}

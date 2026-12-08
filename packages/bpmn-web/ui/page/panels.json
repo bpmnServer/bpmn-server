@@ -22,6 +22,10 @@
     "runFilter":       { "title": "Items Filter", "type": "Search", "since": "owf", "about": "A case's steps narrowed by type and element (the timeline and the items with them)" },
     "timeline":        { "title": "Timeline", "type": "Gantt", "since": "owf", "about": "A case's steps in time: by step or by person, its timers" },
     "items":           { "title": "Items", "type": "Table", "since": "owf", "about": "A case's steps with their Rationale: columns chosen, moved, resized" },
+    "analyticsFilters": { "title": "Analytics filters", "type": "Search", "since": "3.9", "about": "The range, a model, a step type, test runs; the range's days and how many cases" },
+    "analyticsCases":  { "title": "Cases", "type": "Table", "since": "3.9", "about": "How long cases take, by model: started, finished, stopped, running, duration (median, 90%), finished by day or week" },
+    "analyticsSteps":  { "title": "Steps", "type": "Table", "since": "3.9", "about": "How long steps take: waiting, working, total (median, 90%), where the time goes, open, oldest, on time, escalated" },
+    "analyticsPeople": { "title": "People and groups", "type": "Table", "since": "3.9", "about": "A person's tasks and working time; a group's tasks offered and how long they waited (when per person is on)" },
     "shellPage":       { "title": "Shell page", "type": "Document Viewer", "since": "owf", "about": "One of the shell's own pages, whole (not on these pages)" },
     "frame":           { "title": "Frame", "type": "Document Viewer", "since": "owf", "about": "A page of the server's, framed (not on these pages)" }
   },

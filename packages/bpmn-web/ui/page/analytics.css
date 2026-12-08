@@ -1,0 +1,33 @@
+/* Analytics as blocks (analytics.js): the page, its filters and tables, as Dashboard ▸ Analytics draws them (performance.pug). */
+:root { --line: #d5dbe1; --muted: #637588; --soft: #f6f8fa; --blue: #2f6fb3; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2933; background: #fff; }
+.muted { color: var(--muted); } .pad { padding: 14px; }
+.note { margin: 12px 14px; padding: 8px 12px; background: #fffbeb; border-left: 3px solid #f59e0b; }
+header.top { display: flex; gap: 14px; align-items: baseline; padding: 14px 18px 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px; position: relative; }
+header.top h1 { font-size: 20px; margin: 0; white-space: nowrap; }
+header.top .muted { font-size: 13px; }
+.perf-form { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
+.perf-form label { display: flex; gap: 6px; align-items: center; margin: 0; }
+.perf-form select { font: inherit; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.perf-note { color: var(--muted); font-size: 12px; margin-left: auto; }
+.dash-intro { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.dash-empty { color: var(--muted); font-style: italic; margin: 6px 0; }
+.blk table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.blk th, .blk td { padding: 5px 8px; border-bottom: 1px solid #eef1f4; text-align: left; vertical-align: middle; }
+.blk th { font-weight: 600; color: #334155; background: var(--soft); white-space: nowrap; }
+.blk th.num, .blk td.num { text-align: right; }
+.perf-trend { vertical-align: middle; border-bottom: 1px solid #c9d3de; }
+.perf-trend rect { fill: var(--blue); }
+.perf-split { display: inline-block; width: 140px; height: 10px; background: #eef1f5; border-radius: 2px; overflow: hidden; vertical-align: middle; }
+.perf-split span { display: inline-block; height: 100%; }
+.perf-split .w { background: #d4d9e1; } .perf-split .k { background: var(--blue); }
+td.perf-model a { font-weight: 600; color: var(--blue); }
+.perf-late { color: #b3261e; }
+
+/* View ▾ (panels.js puts it in the header): as the other pages have it (catalog.css) */
+.viewmenu { margin-left: auto; position: relative; }
+.viewmenu summary { cursor: pointer; list-style: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; font-weight: 400; margin: 0; }
+.viewmenu .vm { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 240px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: 8px 12px; display: grid; gap: 3px; font-size: 13px; }
+.viewmenu .vm b { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 6px; }
+.viewmenu summary::-webkit-details-marker { display: none; }
+.viewmenu .vm label { display: flex; gap: 6px; align-items: center; }

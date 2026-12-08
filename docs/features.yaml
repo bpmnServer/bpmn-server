@@ -789,7 +789,7 @@ features:
     what: "Dashboard ▸ Analytics (/dashboard/performance; Performance until 3.9): how long cases and their steps take over a range (7, 30, 90, 365 days), all models or one, a step type or all, test runs left out unless asked for. Cases by model (started, finished, stopped, running, duration median and 90%, finished per day or week); steps (done; waiting, working and total, median and 90%; where the time goes; open now and the oldest; on time; escalated). Waiting and working from each case's history. Computed in the server from the cases in the range, at most 5,000; nothing stored. For administrators, designers and the groups PERFORMANCE_GROUPS names; each person's and group's with PERFORMANCE_BY_PERSON; the same as JSON at /dashboard/performance/data and API v3's /performance/processes, /performance/steps, /performance/people."
     note: "No nightly summary or index yet: computed from the cases on each request."
     docs: [docs/design/scheduling-performance.md]
-    code: [packages/bpmn-web/src/routes/performance.ts, packages/bpmn-web/src/views/dashboards/performance.pug, packages/bpmn-web/src/routes/dashboards.ts, packages/bpmn-web/src/routes/api/v3.ts]
+    code: [packages/bpmn-web/src/routes/performance.ts, packages/bpmn-web/ui/page/analytics.js, packages/bpmn-web/ui/page/pages/analytics.page.json, packages/bpmn-web/src/views/dashboards/performance.pug, packages/bpmn-web/src/routes/dashboards.ts, packages/bpmn-web/src/routes/api/v3.ts]
     tests: [apps/testSampleApp/test/unit/performance.test.mjs, apps/testSampleApp/test/web/performance.test.mjs]
   - id: tasks-forms-web
     area: pages
