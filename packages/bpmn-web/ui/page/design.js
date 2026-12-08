@@ -400,6 +400,18 @@ document.addEventListener('pointerdown', e => {
         if (!moved && Math.abs(m.clientX - x0) + Math.abs(m.clientY - y0) < 5) return;
         if (!moved) { moved = true; closePop(); el.classList.add('dragging'); $('grid').append(ghost); }
         to = sizing ? { ...start, w: Math.max(1, start.w + dx), h: Math.max(1, start.h + dy) } : { ...start, x: start.x + dx, y: Math.max(0, start.y + dy) };
+        // moved where it does not fit: fitted to the empty space under the pointer (as wide and high as that space, up to its own size)
+        if (!sizing) {
+            const others = D.work.blocks.filter((_, k) => k !== i), free = (x, y) => x >= 0 && x < cols() && y >= 0 && !others.some(o => over({ x, y, w: 1, h: 1 }, num(o)));
+            const fits = r => r.x >= 0 && r.y >= 0 && r.x + r.w <= cols() && !others.some(o => over(r, num(o)));
+            const g = $('grid').getBoundingClientRect(), cx = Math.floor((m.clientX - g.left) / cw), cy = Math.floor((m.clientY - g.top) / rh);
+            if (!fits(to) && free(cx, cy)) {
+                let x = cx; while (x > 0 && free(x - 1, cy) && cx - x + 1 < start.w) x--;
+                let w = 1; while (w < start.w && free(x + w, cy)) w++;
+                let h = 1; while (h < start.h && [...Array(w).keys()].every(c => free(x + c, cy + h))) h++;
+                to = { x, y: cy, w, h };
+            }
+        }
         // over another block (moving, not sizing): its panels and this one's change places
         const under = sizing ? null : document.elementsFromPoint(m.clientX, m.clientY).map(x => x.closest?.('.blk')).find(x => x && x !== el);
         swapWith = under ? Number(under.dataset.block) : null;
@@ -413,6 +425,12 @@ document.addEventListener('pointerdown', e => {
         removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
         ghost.remove(); el.classList.remove('dragging');
         if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : partJ != null ? partPick(i, Number(partJ)) : null); }
+        // dropped onto an empty container: it is filled (this block's panel in it, its own place left)
+        if (swapWith != null && flatOf(D.work.blocks[swapWith]).every(n => !n)) {
+            const keys = ['panel', 'panels', 'together', 'controls'], name = namesOf(D.work.blocks[i]).map(titleOf).join(' · ');
+            return change(bs => { keys.forEach(k => delete bs[swapWith][k]); keys.filter(k => k in bs[i]).forEach(k => { bs[swapWith][k] = bs[i][k]; }); if (!('panel' in bs[swapWith]) && !('panels' in bs[swapWith])) bs[swapWith].panel = ''; bs.splice(i, 1); },
+                `${name} put in the container.`);
+        }
         if (swapWith != null) {
             // the two blocks keep their places; what is inside them changes places
             const keys = ['panel', 'panels', 'together', 'controls'], inside = b => Object.fromEntries(keys.filter(k => k in b).map(k => [k, b[k]]));
@@ -420,7 +438,7 @@ document.addEventListener('pointerdown', e => {
                 `${namesOf(D.work.blocks[i]).map(titleOf).join(' · ')} and ${namesOf(D.work.blocks[swapWith]).map(titleOf).join(' · ')} changed places.`);
         }
         if (to.x === start.x && to.y === start.y && to.w === start.w && to.h === start.h) return draw();
-        change(bs => Object.assign(bs[i], { x: to.x, y: to.y, w: to.w, h: to.h }), sizing ? 'Sized.' : 'Moved.');
+        change(bs => { Object.assign(bs[i], { x: to.x, y: to.y, w: to.w }); if (to.h > 1) bs[i].h = to.h; else delete bs[i].h; }, sizing ? 'Sized.' : to.w !== start.w || to.h !== start.h ? 'Moved, fitted to the space.' : 'Moved.');
     };
     addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
 });
