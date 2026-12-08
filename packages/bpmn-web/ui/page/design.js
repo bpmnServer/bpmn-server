@@ -11,7 +11,7 @@ const copy = v => JSON.parse(JSON.stringify(v));
 const $ = id => document.getElementById(id);
 const NAME = new URLSearchParams(location.search).get('page') ?? '';
 const REGISTRY = await fetch('panels.json').then(r => r.json()).catch(() => ({ panels: {} }));
-const D = { open: {}, info: null, saved: null, work: null, offered: null, sel: null, note: '', pop: null };
+const D = { undo: [], redo: [], names: [], open: {}, info: null, saved: null, work: null, offered: null, sel: null, note: '', pop: null };
 
 const cols = () => Number(D.work?.columns) || 12;
 const num = b => ({ x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols(), h: Number(b.h) || 1 });
@@ -51,9 +51,17 @@ function change(fn, say = '') {
     fn(next);
     const bad = wrong(next);
     D.note = bad ? `Not done: ${bad}.` : say;
-    if (!bad) D.work.blocks = next;
+    // each change undone by Ctrl+Z (redone by Ctrl+Y)
+    if (!bad && JSON.stringify(next) !== JSON.stringify(D.work.blocks)) { D.undo.push(copy(D.work.blocks)); D.redo = []; D.work.blocks = next; }
     draw();
     return !bad;
+}
+/** Undo (or redo) the last change: the blocks as they were. */
+function undo(back = true) {
+    const from = back ? D.undo : D.redo, to = back ? D.redo : D.undo;
+    if (!from.length) { D.note = back ? 'Nothing to undo.' : 'Nothing to redo.'; return bar(); }
+    to.push(copy(D.work.blocks)); D.work.blocks = from.pop(); D.sel = null; D.selTab = null; closePop();
+    D.note = back ? 'Undone.' : 'Redone.'; draw();
 }
 
 /** The page's address, as the page customizer opens it. */
@@ -65,7 +73,8 @@ function pageUrl(p) {
 async function load() {
     const res = await fetch('data/pages', { credentials: 'same-origin' });
     if (!res.ok || !/json/.test(res.headers.get('content-type') ?? '')) { $('bar').innerHTML = '<b>Design</b> <span class="muted">The designer is for administrators.</span>'; return false; }
-    D.info = (await res.json()).pages.find(p => p.name === NAME);
+    const all = (await res.json()).pages; D.names = all.map(p => p.name);
+    D.info = all.find(p => p.name === NAME);
     if (!D.info || D.info.layout === 'its own') { $('bar').innerHTML = `<b>Design</b> <span class="muted">${D.info ? `${esc(D.info.title)} has its own layout, not blocks yet.` : `There is no page ${esc(NAME)}.`} <a href="./">The pages</a></span>`; return false; }
     D.saved = await fetch(`${encodeURIComponent(NAME)}.json`, { credentials: 'same-origin' }).then(r => r.json());
     D.work = copy(D.saved);
@@ -87,7 +96,9 @@ function bar() {
     $('bar').innerHTML = `<h1>${esc(D.info.title)}</h1><code>${esc(NAME)}</code><span class="muted small">${esc(D.info.skin ?? '')}</span>
       <span class="note">${esc(D.note)}</span>
       <span class="right"><span class="muted small">Click an empty cell to add a block; drag a block to an empty place to move it, onto another to swap them; its corner sizes it; click it for its commands.</span>
+        <button data-act="undo" title="Undo (Ctrl+Z)" ${D.undo.length ? '' : 'disabled'}>↶</button><button data-act="redo" title="Redo (Ctrl+Y)" ${D.redo.length ? '' : 'disabled'}>↷</button>
         <button data-act="save" class="primary" ${changed() ? '' : 'disabled'}>Save for everyone</button>
+        <button data-act="saveas" title="This layout as a new page">Save as…</button>
         <button data-act="discard" ${changed() ? '' : 'disabled'}>Discard</button>
         <button data-act="preview" title="The page, live, in a new tab">Preview ↗</button>
         ${D.info.layout === 'application' ? '<button data-act="product" class="danger" title="The application\'s layout taken away">Product layout</button>' : ''}</span>`;
@@ -380,7 +391,10 @@ document.addEventListener('click', async e => {
         else D.note = `Not saved: ${body.error ?? res.status}`;
         return draw();
     }
-    if (act === 'discard') { D.work = copy(D.saved); D.sel = null; D.note = 'Changes discarded.'; closePop(); return draw(); }
+    if (act === 'undo') return undo(true);
+    if (act === 'redo') return undo(false);
+    if (act === 'saveas') return saveAs();
+    if (act === 'discard') { D.undo.push(copy(D.work.blocks)); D.redo = []; D.work = copy(D.saved); D.sel = null; D.note = 'Changes discarded.'; closePop(); return draw(); }
     // the preview in one browser tab named 'preview', used again each time (it shows the page as saved)
     if (act === 'preview') { const w = window.open(pageUrl(D.info), 'preview'); w?.focus(); return; }
     if (act === 'product') {
@@ -459,7 +473,43 @@ document.addEventListener('pointerdown', e => {
     };
     addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closePop(); });
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') return closePop();
+    // Ctrl+Z undoes, Ctrl+Y (or Ctrl+Shift+Z) redoes; not while typing in a field
+    if (!(e.ctrlKey || e.metaKey) || e.target.closest?.('input, textarea, select')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z') { e.preventDefault(); undo(!e.shiftKey); } else if (k === 'y') { e.preventDefault(); undo(false); }
+});
+/** Save as: this layout as a new page (its name, its title), the application's own; then designed in its place. */
+function saveAs() {
+    closePop();
+    const box = document.createElement('div');
+    box.className = 'pop saveas';
+    box.innerHTML = `<h2>Save as a new page <button data-x aria-label="Close">✕</button></h2>
+      <form onsubmit="return false" class="cmds"><label>Its name <input name="name" required pattern="[a-z][a-z0-9-]{0,40}" placeholder="hr-cases"></label>
+        <span class="about">lower-case letters, digits and -; its address /ui/page/&lt;name&gt;</span>
+        <label>Its title <input name="title" required value="${esc(D.info.title)} (copy)"></label>
+        <p class="about msg"></p><button type="submit" class="primary">Save as a new page</button></form>`;
+    document.body.append(box);
+    Object.assign(box.style, { left: `${Math.max(8, innerWidth - 360)}px`, top: '56px' });
+    const form = box.querySelector('form'), msg = box.querySelector('.msg');
+    box.querySelector('[data-x]').onclick = () => box.remove();
+    form.onsubmit = async e => {
+        e.preventDefault();
+        if (!form.reportValidity()) return false;
+        const name = form.name.value.trim(), title = form.title.value.trim();
+        if (D.names.includes(name)) { msg.textContent = `There is a page ${name} already.`; return false; }
+        const res = await fetch(`${encodeURIComponent(name)}.json`, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-csrf-token': csrf() },
+            body: JSON.stringify({ skin: D.info.skin, title, ...(D.info.url ? { url: D.info.url } : {}), columns: cols(), blocks: D.work.blocks }) });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) { msg.textContent = `Not saved: ${body.error ?? res.status}`; return false; }
+        // the new page designed here; this page left as it was saved
+        D.work = copy(D.saved);
+        location.href = `design.html?page=${encodeURIComponent(name)}`;
+        return false;
+    };
+    form.name.focus();
+}
 addEventListener('resize', () => { if (D.work) draw(); });
 addEventListener('beforeunload', e => { if (D.work && changed()) e.preventDefault(); });
 

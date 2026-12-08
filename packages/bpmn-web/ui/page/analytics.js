@@ -86,18 +86,20 @@ const PANELS = {
     ...WIDGETS,
 };
 
-const header = `<header class="top"><h1>Analytics</h1><span class="muted">How long cases and their steps take: the cases that ended in the range, and those running now. A task waits while offered and no one has it, then is worked on. Median, and 90% (nine in ten took no longer).</span></header>`;
+// the heading: the page's own title (its page file's: an application's copy has its own), as the page list names it
+const header = () => `<header class="top"><h1>${esc(PAGE?.title ?? 'Analytics')}</h1><span class="muted">How long cases and their steps take: the cases that ended in the range, and those running now. A task waits while offered and no one has it, then is worked on. Median, and 90% (nine in ten took no longer).</span></header>`;
 
 async function draw() {
     if (!PAGE?.blocks) { app.innerHTML = `<p class="note">This page has no layout (pages/${esc(NAME)}.page.json: blocks).</p>`; return; }
     await read();
-    if (S.error) { app.innerHTML = `${header}<p class="note">${esc(S.error)}</p>`; return; }
+    if (S.error) { app.innerHTML = `${header()}<p class="note">${esc(S.error)}</p>`; return; }
     const f = filters(), r = S.report;
     const types = [...new Set(r.steps.map(s => s.type))].sort();
     const steps = f.type ? r.steps.filter(s => s.type === f.type) : r.steps;
     const models = [...new Set([...S.models, ...r.models.map(m => m.model)])].sort();
     const ctx = { f, r, types, steps, models };
-    drawBlocks(app, PAGE, name => PANELS[name] ? PANELS[name](ctx) : null, { header });
+    document.title = PAGE?.title ?? 'Analytics';
+    drawBlocks(app, PAGE, name => PANELS[name] ? PANELS[name](ctx) : null, { header: header() });
 }
 
 app.addEventListener('change', e => {
