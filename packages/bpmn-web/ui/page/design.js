@@ -365,7 +365,8 @@ document.addEventListener('click', async e => {
         return draw();
     }
     if (act === 'discard') { D.work = copy(D.saved); D.sel = null; D.note = 'Changes discarded.'; closePop(); return draw(); }
-    if (act === 'preview') return window.open(pageUrl(D.info), '_blank');
+    // the preview in one browser tab named 'preview', used again each time (it shows the page as saved)
+    if (act === 'preview') { const w = window.open(pageUrl(D.info), 'preview'); w?.focus(); return; }
     if (act === 'product') {
         if (!confirm(`Take ${D.info.title} back to the product's layout, for everyone?`)) return;
         const res = await fetch(`${encodeURIComponent(NAME)}.json`, { method: 'DELETE', credentials: 'same-origin', headers: { 'x-csrf-token': csrf() } });
