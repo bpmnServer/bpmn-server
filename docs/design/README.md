@@ -9,6 +9,7 @@ communication-interaction.md and the Messaging add-on), `work-concepts.md` (supe
 
 ## Where things are going
 
+- [releases.md](releases.md): 3.7.6, 3.8 and 3.9 in one page, for contributors, and what is open for review
 - [roadmap.md](roadmap.md): what comes next, and what is held
 - [roadmap-3.8.md](roadmap-3.8.md): 3.8, application integration (its scope)
 - [target-architecture.md](target-architecture.md): the target architecture, the release strategy
