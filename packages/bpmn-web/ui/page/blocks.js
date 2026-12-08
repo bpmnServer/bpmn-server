@@ -42,7 +42,9 @@ export function drawBlocks(el, page, draw, opts = {}) {
     el.innerHTML = `${opts.header ?? ''}<div class="blocks" style="--cols:${cols}">${blocks.map((b, i) => {
         const at = place(b, cols);
         // its right edge resizes it, when another block is beside it
-        const edge = blocks.some(o => o !== b && rightNeighbour(b, o)) ? `<span class="blk-resize" data-bi="${i}" title="Drag to make it wider or narrower"></span>` : '';
+        // its right edge resizes it (when another block is beside it), its bottom edge its height (B53), unless the page turned them off
+        const edge = (b.resize?.w !== false && blocks.some(o => o !== b && rightNeighbour(b, o)) ? `<span class="blk-resize" data-bi="${i}" title="Drag to make it wider or narrower"></span>` : '')
+            + (b.resize?.h !== false ? `<span class="blk-resize-h" data-bi="${i}" title="Drag to make it taller or shorter"></span>` : '');
         const names = flat(b);
         // a tab is a panel, or a group of panels side by side (or one above the other: dir 'column'), drawn together
         // an empty place (B42: '' or none) is a container: its room kept, nothing in it
@@ -82,6 +84,11 @@ export function drawBlocks(el, page, draw, opts = {}) {
           <div class="tab">${p.html}</div>${edge}</section>`;
     }).join('')}</div>`;
     // the bar and controls a block has turned off (B37: controls { bar, autoHide, max, min, close: false }), for panels.js
+    // its size (B53): as tall as its contents; a height a person gave it (its bottom edge), kept by the browser
+    const heights = heightsOf(page);
+    el.querySelectorAll('.blocks > .blk').forEach(x => { const b = blocks[Number(x.dataset.block)]; if (b?.fit) x.classList.add('blk-fit');
+        const hh = b && b.resize?.h !== false ? heights[blockId(b)] : null; if (hh) { x.style.height = `${hh}px`; x.classList.add('blk-sized'); } });
+    el.querySelectorAll('.blk-resize-h').forEach(h => h.onmousedown = e => hresize(e, page, blocks[Number(h.dataset.bi)], h.closest('.blk')));
     el.querySelectorAll('.blocks > .blk').forEach(x => { const c = blocks[Number(x.dataset.block)]?.controls ?? {}; const off = Object.keys(c).filter(k => c[k] === false); if (off.length) x.dataset.off = off.join(' '); });
     el.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => opts.onTab?.(b.dataset.btab));
     setTracks(el.querySelector('.blocks'), tracksOf(page, cols));
@@ -130,6 +137,22 @@ const rightNeighbour = (b, o) => (Number(o.x) || 0) === (Number(b.x) || 0) + (Nu
  * columns left of it share that share, those right of it the rest. Blocks keep their columns; only the columns' widths
  * change, so the boundary follows the pointer smoothly, and is kept where it was let go (B17). */
 // the blocks of a split tab, sized by each person (B50): their sizes by the group (its panels), this browser's
+// a block's height given by a person (its bottom edge dragged, B53), by the block, this browser's
+const heightsKey = page => `owf.heights.${page.skin ?? page.title ?? 'page'}`;
+const heightsOf = page => { try { return JSON.parse(localStorage.getItem(heightsKey(page)) ?? '{}') ?? {}; } catch { return {}; } };
+function hresize(e, page, b, blk) {
+    e.preventDefault(); e.stopPropagation();
+    const y0 = e.clientY, h0 = blk.getBoundingClientRect().height;
+    let now = h0;
+    document.body.classList.add('resizing');
+    const move = m => { now = Math.max(60, h0 + m.clientY - y0); blk.style.height = `${now}px`; blk.classList.add('blk-sized'); };
+    const up = () => {
+        removeEventListener('mousemove', move); removeEventListener('mouseup', up); document.body.classList.remove('resizing');
+        const all = heightsOf(page); all[blockId(b)] = Math.round(now);
+        try { localStorage.setItem(heightsKey(page), JSON.stringify(all)); } catch { }
+    };
+    addEventListener('mousemove', move); addEventListener('mouseup', up);
+}
 const tsizesKey = page => `owf.tsizes.${page.skin ?? page.title ?? 'page'}`;
 const tsizesOf = page => { try { return JSON.parse(localStorage.getItem(tsizesKey(page)) ?? '{}') ?? {}; } catch { return {}; } };
 /** A block of a split tab resized by its right edge: it and the block after it share their room. */

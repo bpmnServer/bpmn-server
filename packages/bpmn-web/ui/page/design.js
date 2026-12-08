@@ -130,7 +130,7 @@ function draw() {
         const bar = off('bar') ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar">${names.length > 1 && !b.together
             ? `<span class="mtabs">${names.map((n, k) => `<span class="mtab ${k === on ? 'on' : ''} ${n ? '' : 'none'}" data-tab="${k}" title="Click to edit this tab">${esc(titleOf(n))}</span>`).join('')}</span>`
             : `<span class="mtitle">${esc(names.map(titleOf).join(' | '))}</span>`}
-            <span class="msize">${p.w}×${p.h}</span><span class="mctl">${CONTROL_ICONS.map(([k, icon, label]) => `<span class="${off(k) ? 'off' : ''}" title="${label}${off(k) ? ': off' : ''}">${icon}</span>`).join('')}</span></div>`;
+            <span class="msize">${p.w}×${b.fit ? `${p.h} fit` : p.h}</span><span class="mctl">${CONTROL_ICONS.map(([k, icon, label]) => `<span class="${off(k) ? 'off' : ''}" title="${label}${off(k) ? ': off' : ''}">${icon}</span>`).join('')}</span></div>`;
         return `<div class="blk ${D.sel === i ? 'on' : ''} ${flatOf(b).some(n => !n) ? 'empty' : ''}" data-block="${i}" style="${at(p.x, p.y, p.w, p.h)}"><div class="box">${bar}<div class="mbody">${body}</div>
           <span class="edge-r" data-size="w" title="Drag to make it wider or narrower"></span><span class="edge-b" data-size="h" title="Drag to make it taller or shorter"></span>
           <span class="size" data-size="wh" title="Drag to size it"></span></div></div>`;
@@ -202,6 +202,13 @@ function openPop(kind, at, near, pick = null) {
             <div class="row">${names.length > 1 ? '<button data-tab>+ Add a tab</button><button data-untab>− Remove the last tab</button>' : '<button data-tab>⧉ Make it tabs</button>'}</div></div>
           <div class="sect"><b>Split into 2</b><div class="sides">
             <button data-split="r" ${p.w < 2 ? ' disabled title="One column wide"' : ''}>⬌ Side by side</button><button data-split="b">⬍ One above the other</button></div></div>
+          <div class="sect"><b>Size</b><div class="sizes">
+            <label>Width <input type="number" data-bsize="w" min="1" max="${cols()}" value="${p.w}"> columns</label>
+            <label>Height <input type="number" data-bsize="h" min="1" max="40" value="${p.h}" ${b.fit ? 'disabled' : ''}> rows</label>
+            <label class="tog"><input type="checkbox" data-bfit ${b.fit ? 'checked' : ''}> Fit its contents</label>
+            <span class="about">On the page, people may resize it:</span>
+            <label class="tog"><input type="checkbox" data-bresize="w" ${b.resize?.w === false ? '' : 'checked'}> across</label>
+            <label class="tog"><input type="checkbox" data-bresize="h" ${b.resize?.h === false ? '' : 'checked'}> up and down</label></div></div>
           <div class="sect"><b>Bar and controls</b><div class="togs">${CONTROLS.map(([k, label]) => `<label class="tog"><input type="checkbox" data-control="${k}" ${b.controls?.[k] === false ? '' : 'checked'} ${k !== 'bar' && b.controls?.bar === false ? 'disabled' : ''}> ${label}</label>`).join('')}</div></div>
           <button data-remove class="danger">Remove the block</button>`;
     }
@@ -277,6 +284,16 @@ function partsHtml(g, path, icons, k) {
 const setPanels = (b, names) => { if (names.length === 1) { b.panel = names[0]; delete b.panels; delete b.together; } else { b.panels = names; delete b.panel; } };
 
 document.addEventListener('change', e => {
+    const t = e.target, bat = D.pop?.at;
+    if (D.pop && (t.dataset?.bsize || 'bfit' in (t.dataset ?? {}) || t.dataset?.bresize)) {
+        if (t.dataset.bsize) { const v = Math.max(1, Math.round(Number(t.value) || 1)), k = t.dataset.bsize;
+            change(bs => { if (k === 'h' && v === 1) delete bs[bat].h; else bs[bat][k] = v; }, `${k === 'w' ? 'Width' : 'Height'} ${v}.`); }
+        else if ('bfit' in t.dataset) change(bs => { if (t.checked) bs[bat].fit = true; else delete bs[bat].fit; }, t.checked ? 'As tall as its contents.' : 'As tall as its rows.');
+        else { const k = t.dataset.bresize;
+            change(bs => { const r = { ...(bs[bat].resize ?? {}) }; if (t.checked) delete r[k]; else r[k] = false; if (Object.keys(r).length) bs[bat].resize = r; else delete bs[bat].resize; },
+                `People ${t.checked ? 'may' : 'may not'} resize it ${k === 'w' ? 'across' : 'up and down'}.`); }
+        return reopen(bat);
+    }
     const pc = e.target.dataset?.pcontrol;
     if (pc && D.pop) {
         const at = D.pop.at, [, ks, js] = D.pop.pick.split(':'), k = Number(ks), path = P(js), on = e.target.checked;

@@ -75,7 +75,10 @@ export function layoutOf(body: any): { columns: number, blocks: any[] } | { erro
             return Object.keys(c).length ? { panel: n, controls: c } : n; };
         const kept = items.map((x: any) => typeof x === 'string' ? x : part(x));
         blocks.push({ ...(Array.isArray(b.panels) ? { panels: kept } : { panel: names[0] ?? '' }), ...(b.together === true ? { together: true } : {}), x, y, w, ...(h > 1 ? { h } : {}),
-            ...(Object.keys(off).length ? { controls: off } : {}) });
+            ...(Object.keys(off).length ? { controls: off } : {}),
+            // its size (B53): as tall as its contents (not stretched to its rows); resizing by a person turned off, across or up and down
+            ...(b.fit === true ? { fit: true } : {}),
+            ...(b.resize?.w === false || b.resize?.h === false ? { resize: { ...(b.resize.w === false ? { w: false } : {}), ...(b.resize.h === false ? { h: false } : {}) } } : {}) });
     }
     const over = (a: any, b: any) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + (b.h ?? 1) && b.y < a.y + (a.h ?? 1);
     for (let i = 0; i < blocks.length; i++) for (let k = i + 1; k < blocks.length; k++)

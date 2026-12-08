@@ -274,3 +274,15 @@ test('a split block\'s sizes: a weight each, kept when they differ (B49)', async
   assert.equal(JSON.parse(res.text).blocks[1].panels[0].sizes, undefined, 'not one each: not kept');
   assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
 });
+
+test('a block\'s size: as tall as its contents, resizing by people turned off across or up and down (B53)', async () => {
+  const admin = await web.login('admin');
+  const page = JSON.parse((await admin.get('/ui/page/analytics.json')).text);
+  const blocks = [{ ...page.blocks[0], fit: true, resize: { w: false, h: false, x: false } }, { ...page.blocks[1], fit: 'yes', resize: { h: true } }, ...page.blocks.slice(2)];
+  const res = await admin.request('PUT', '/ui/page/analytics.json', { json: { ...page, blocks } });
+  assert.equal(res.status, 200, res.text);
+  const kept = JSON.parse(res.text).blocks;
+  assert.equal(kept[0].fit, true); assert.deepEqual(kept[0].resize, { w: false, h: false });
+  assert.equal(kept[1].fit, undefined); assert.equal(kept[1].resize, undefined);
+  assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
+});

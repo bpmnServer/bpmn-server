@@ -152,3 +152,10 @@ body[data-skin="editor"] .blk > .pctl { margin: 0 -10px 6px; padding-left: 10px;
 .pcontainer { min-height: 8px; }
 /* a split tab's blocks: each resized by its right edge, as the page's blocks (B50) */
 .tgroup > .blk-inner { position: relative; }
+/* a block's size (B53): as tall as its contents (not stretched to its rows); its bottom edge resizes its height */
+.blocks > .blk.blk-fit { align-self: start; }
+.blocks > .blk.blk-sized { align-self: start; overflow: auto; }
+.blk-resize-h { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; cursor: row-resize; z-index: 7; border-radius: 3px; }
+.blk-resize-h:hover, body.resizing .blk-resize-h { background: rgba(37, 99, 235, .28); }
+.blk.p-folded > .blk-resize-h { display: none; }
+.blocks > .blk.p-folded.blk-sized { height: auto !important; }

@@ -218,7 +218,7 @@ document.addEventListener('click', e => {
     if (all) {
         if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {});
             // each person's block sizes too: the page as laid out
-            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.') || k.startsWith('owf.sizes.') || k.startsWith('owf.split.') || k.startsWith('owf.tsizes.') || k.startsWith('owf.places.')).forEach(k => localStorage.removeItem(k));
+            Object.keys(localStorage).filter(k => k.startsWith('owf.layout.') || k.startsWith('owf.sizes.') || k.startsWith('owf.split.') || k.startsWith('owf.tsizes.') || k.startsWith('owf.heights.') || k.startsWith('owf.places.')).forEach(k => localStorage.removeItem(k));
             window.dispatchEvent(new HashChangeEvent('hashchange')); }
         if (all.dataset.pall === 'show') { const s = states(); for (const k of Object.keys(s)) if (s[k] === 'hidden') delete s[k]; keep('owf.panels', s); }
         return refresh();

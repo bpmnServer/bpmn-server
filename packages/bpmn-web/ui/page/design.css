@@ -118,3 +118,6 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 /* a tab's blocks above the block's edges (a drag on them moves them); the edges keep a strip of their own below */
 .blk .mbody { padding-bottom: 12px !important; }
 .mgroup { position: relative; z-index: 2; }
+.pop .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 13px; align-items: center; }
+.pop .sizes input[type=number] { width: 54px; padding: 2px 4px; border: 1px solid #cbd6e0; border-radius: 4px; }
+.pop .sizes .about { grid-column: 1 / -1; }
