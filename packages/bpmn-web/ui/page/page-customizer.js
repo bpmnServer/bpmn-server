@@ -1,70 +1,119 @@
-// The page customizer: every page at once, each the one codebase (index.html) in a frame, its switches on the address.
-// A page: its skin (a set of switches, catalog.js SKINS) and the switches changed over it. A checkbox changed draws that
-// page again; its JSON (as a page file holds it) is shown above it, a click copies it. The process and the scenario
-// chosen here are every page's (#p=&run=). Kept in this browser.
-
-// as catalog.js SKINS has them
-const SWITCHES = ['cases', 'single', 'edit', 'workbench', 'simulate', 'pins'];
-const SKINS = {
-    catalog: { title: 'Catalog', switches: { cases: false, single: false, edit: false, workbench: false, simulate: true, pins: true } },
-    editor: { title: 'Editor', switches: { cases: false, single: false, edit: true, workbench: true, simulate: true, pins: true } },
-    cases: { title: 'Cases', switches: { cases: true, single: false, edit: false, workbench: false, simulate: true, pins: false } },
-    instance: { title: 'Instance Details', switches: { cases: false, single: true, edit: false, workbench: false, simulate: true, pins: false } },
-};
-const KEY = 'pageCustomizer';
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
-const state = {
-    p: saved.p ?? '', run: saved.run ?? '0', cols: saved.cols ?? '2', h: saved.h ?? '720',
-    pages: saved.pages ?? Object.fromEntries(Object.keys(SKINS).map(k => [k, { skin: k, switches: {}, shown: true }])),
-};
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { } };
+// The page customizer (docs/design/pages-decisions.md B29), for administrators: every page of the workspace (the
+// product's and the application's own, GET /ui/page/data/pages), each live in a frame; for each, Design (the page with
+// its designer started, in place: designer.js), Open, Product layout (the application's layout taken away; an own page
+// deleted), its JSON; New page… (a name, a title, based on a page: its kind and its blocks; the application's own page,
+// opened by ?page=<name>). The frames' columns and height, and which pages are shown, kept by the browser.
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const csrf = () => decodeURIComponent((document.cookie.match(/(?:^|;\s*)_csrf=([^;]+)/) ?? [])[1] ?? '');
 const $ = id => document.getElementById(id);
+const KEY = 'owf.pageCustomizer';
+const prefs = (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { return {}; } })();
+const S = { cols: prefs.cols ?? '2', h: prefs.h ?? '720', hidden: new Set(prefs.hidden ?? []), pages: [], skins: [], designing: null, note: '', firstCase: null };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ cols: S.cols, h: S.h, hidden: [...S.hidden] })); } catch { } };
 
-const data = await fetch('data/catalog.json').then(r => r.json()).catch(() => ({ processes: [] }));
-const procs = data.processes ?? [];
-if (!procs.some(p => p.name === state.p)) state.p = procs[0]?.name ?? '';
-
-const switchesOf = pg => ({ ...SKINS[pg.skin].switches, ...pg.switches });
-const pageJson = pg => JSON.stringify({ skin: pg.skin, ...(Object.keys(pg.switches).length ? { switches: pg.switches } : {}) });
-const src = pg => `index.html?${new URLSearchParams({ skin: pg.skin, ...Object.fromEntries(Object.entries(pg.switches).map(([k, v]) => [k, v ? '1' : '0'])) })}#${new URLSearchParams({ p: state.p, run: state.run })}`;
-
-function header() {
-    $('proc').innerHTML = procs.map(p => `<option value="${esc(p.name)}" ${p.name === state.p ? 'selected' : ''}>${esc(p.title)}</option>`).join('');
-    const p = procs.find(x => x.name === state.p);
-    $('run').innerHTML = (p?.scenarios ?? []).map((s, i) => `<option value="${i}" ${String(i) === state.run ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
-    $('cols').value = state.cols; $('h').value = state.h;
-    document.body.style.setProperty('--cols', state.cols); document.body.style.setProperty('--h', `${state.h}px`);
-    $('show').innerHTML = Object.entries(state.pages).map(([k, pg]) => `<label><input type="checkbox" data-show="${k}" ${pg.shown ? 'checked' : ''}> ${esc(SKINS[pg.skin].title)}</label>`).join(' ');
+/** A page's address: its kind, its own name, and for a case's page, a case to show. */
+function src(p, design = false) {
+    const q = new URLSearchParams({ skin: p.skin ?? 'catalog', page: p.name, ...(design ? { design: '1' } : {}) });
+    const hash = p.skin === 'instance' && S.firstCase ? `#case=${encodeURIComponent(S.firstCase)}` : '';
+    return `index.html?${q}${hash}`;
 }
-function card(k) {
-    const pg = state.pages[k], sw = switchesOf(pg);
-    return `<section class="card ${pg.shown ? '' : 'off'}" data-card="${k}">
-      <div class="bar"><b>${esc(SKINS[pg.skin].title)}</b>
-        ${SWITCHES.map(s => `<label title="${pg.switches[s] === undefined ? 'as the skin has it' : 'changed here'}"><input type="checkbox" data-k="${k}" data-sw="${s}" ${sw[s] ? 'checked' : ''}> ${s}${pg.switches[s] === undefined ? '' : ' *'}</label>`).join('')}
-        <button data-reset="${k}" title="The skin's own switches">Reset</button>
-        <a href="${esc(src(pg))}" target="_blank">Open ↗</a></div>
-      <pre class="json" title="Click to copy: the page's JSON">${esc(pageJson(pg))}</pre>
-      <iframe src="${esc(src(pg))}" title="${esc(SKINS[pg.skin].title)}"></iframe></section>`;
+const where = p => ({ product: 'the product\'s layout', application: 'the application\'s layout', 'own page': 'the application\'s own page' })[p.layout] ?? p.layout;
+
+async function load() {
+    const res = await fetch('data/pages', { credentials: 'same-origin' });
+    if (res.status === 401 || res.status === 403 || !/json/.test(res.headers.get('content-type') ?? '')) {
+        $('main').innerHTML = '<p class="note">The page customizer is for administrators.</p>'; $('top').innerHTML = '<h1>Page customizer</h1>'; return false;
+    }
+    const answer = await res.json();
+    S.pages = answer.pages ?? []; S.skins = answer.skins ?? [];
+    S.firstCase ??= await fetch('/ui/data/cases', { credentials: 'same-origin' }).then(r => r.ok ? r.json() : null).then(a => a?.cases?.[0]?.id ?? null).catch(() => null);
+    return true;
 }
-const draw = () => { header(); $('grid').innerHTML = Object.keys(state.pages).map(card).join(''); keep(); };
-const redrawCard = k => { const el = document.querySelector(`[data-card="${k}"]`); el.outerHTML = card(k); keep(); };
+
+function top() {
+    $('top').innerHTML = `<h1>Page customizer</h1><span class="muted">every page of the workspace, live; design any of them</span>
+      <label>Columns <select id="cols">${['1', '2', '3', '4'].map(n => `<option ${n === S.cols ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Height <select id="h">${['520', '720', '900', '1200'].map(n => `<option ${n === S.h ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <button id="new" class="primary">+ New page…</button>`;
+    document.body.style.setProperty('--cols', S.cols); document.body.style.setProperty('--h', `${S.h}px`);
+}
+
+function draw() {
+    top();
+    $('main').innerHTML = `
+      <table class="pages"><thead><tr><th>Shown</th><th>Page</th><th>Kind</th><th>Its layout</th><th>Blocks</th><th></th></tr></thead><tbody>
+        ${S.pages.map(p => `<tr data-page="${esc(p.name)}" class="${S.designing === p.name ? 'designing' : ''}">
+          <td><input type="checkbox" data-show="${esc(p.name)}" ${S.hidden.has(p.name) ? '' : 'checked'}></td>
+          <td><b>${esc(p.title)}</b> <code>${esc(p.name)}</code></td><td>${esc(p.skin ?? '—')}</td><td>${esc(where(p))}</td><td>${p.blocks}</td>
+          <td class="acts"><button data-design="${esc(p.name)}">${S.designing === p.name ? 'Designing…' : 'Design'}</button>
+            <a href="${esc(src(p))}" target="_blank" rel="noreferrer">Open ↗</a>
+            ${p.layout === 'application' ? `<button data-product="${esc(p.name)}" title="The application's layout taken away: the product's again">Product layout</button>` : ''}
+            ${p.layout === 'own page' ? `<button data-delete="${esc(p.name)}" class="danger">Delete page</button>` : ''}
+            <button data-json="${esc(p.name)}">JSON</button></td></tr>`).join('')}
+      </tbody></table>
+      ${S.note ? `<p class="note">${esc(S.note)}</p>` : ''}
+      <div id="grid">${S.pages.filter(p => !S.hidden.has(p.name)).map(p => `
+        <section class="card ${S.designing === p.name ? 'wide' : ''}" data-card="${esc(p.name)}">
+          <div class="bar"><b>${esc(p.title)}</b> <code>${esc(p.name)}</code> <span class="muted">${esc(where(p))}</span>
+            <span class="right">${S.designing === p.name ? '<button data-done="1">Done designing</button>' : `<button data-design="${esc(p.name)}">Design</button>`}</span></div>
+          <iframe src="${esc(src(p, S.designing === p.name))}" title="${esc(p.title)}"></iframe></section>`).join('')}</div>`;
+}
+
+/** New page…: a name, a title, the page it is based on (its kind and its blocks). */
+function newPage() {
+    const box = document.createElement('div');
+    box.className = 'popup';
+    box.innerHTML = `<form class="dialog" onsubmit="return false"><h2>New page</h2>
+      <label>Its name <input name="name" required pattern="[a-z][a-z0-9-]{0,40}" placeholder="hr-cases"> <span class="muted small">lower-case letters, digits and -</span></label>
+      <label>Its title <input name="title" required placeholder="HR cases"></label>
+      <label>Based on <select name="base">${S.pages.filter(p => p.skin).map(p => `<option value="${esc(p.name)}">${esc(p.title)} (${esc(p.name)})</option>`).join('')}</select>
+        <span class="muted small">its kind and its blocks, to design from</span></label>
+      <p class="msg muted small"></p>
+      <div class="row"><button type="button" data-x>Cancel</button><button type="submit" class="primary">Make it, and design it</button></div></form>`;
+    document.body.appendChild(box);
+    const form = box.querySelector('form'), msg = box.querySelector('.msg');
+    box.querySelector('[data-x]').onclick = () => box.remove();
+    // the form not sent by the browser (the page would load again): made here
+    form.onsubmit = e => { e.preventDefault(); make(); return false; };
+    const make = async () => {
+        if (!form.reportValidity()) return false;
+        const name = form.name.value.trim(), title = form.title.value.trim();
+        if (S.pages.some(p => p.name === name)) { msg.textContent = `There is a page ${name} already.`; return false; }
+        const base = await fetch(`${encodeURIComponent(form.base.value)}.json`, { credentials: 'same-origin' }).then(r => r.json());
+        const res = await fetch(`${encodeURIComponent(name)}.json`, { method: 'PUT', credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': csrf() }, body: JSON.stringify({ skin: base.skin, title, columns: base.columns ?? 12, blocks: base.blocks ?? [] }) });
+        const answer = await res.json().catch(() => ({}));
+        if (!res.ok) { msg.textContent = `Not made: ${answer.error ?? res.status}`; return false; }
+        box.remove();
+        await load(); S.designing = name; S.hidden.delete(name); S.note = `${title} made: design it below, then Save for everyone.`; draw();
+        return false;
+    };
+    form.name.focus();
+}
 
 document.addEventListener('change', e => {
     const t = e.target;
-    if (t.id === 'proc') { state.p = t.value; state.run = '0'; return draw(); }
-    if (t.id === 'run') { state.run = t.value; return draw(); }
-    if (t.id === 'cols' || t.id === 'h') { state[t.id] = t.value; header(); return keep(); }
-    if (t.dataset.show) { state.pages[t.dataset.show].shown = t.checked; document.querySelector(`[data-card="${t.dataset.show}"]`).classList.toggle('off', !t.checked); return keep(); }
-    if (t.dataset.sw) {
-        const pg = state.pages[t.dataset.k], s = t.dataset.sw;
-        if (t.checked === SKINS[pg.skin].switches[s]) delete pg.switches[s]; else pg.switches[s] = t.checked;
-        redrawCard(t.dataset.k);
+    if (t.id === 'cols' || t.id === 'h') { S[t.id] = t.value; keep(); return draw(); }
+    if (t.dataset.show) { if (t.checked) S.hidden.delete(t.dataset.show); else S.hidden.add(t.dataset.show); keep(); draw(); }
+});
+document.addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'new') return newPage();
+    if (t.dataset.design) { S.designing = t.dataset.design; S.hidden.delete(t.dataset.design); S.note = ''; draw(); document.querySelector(`[data-card="${CSS.escape(t.dataset.design)}"]`)?.scrollIntoView({ behavior: 'smooth' }); }
+    if (t.dataset.done) { S.designing = null; await load(); draw(); }
+    if (t.dataset.json) {
+        const page = await fetch(`${encodeURIComponent(t.dataset.json)}.json`, { credentials: 'same-origin' }).then(r => r.json());
+        const box = document.createElement('div'); box.className = 'popup';
+        box.innerHTML = `<div class="dialog"><h2>${esc(t.dataset.json)}.page.json</h2><pre>${esc(JSON.stringify(page, null, 2))}</pre><div class="row"><button data-x>Close</button></div></div>`;
+        document.body.appendChild(box); box.querySelector('[data-x]').onclick = () => box.remove();
+    }
+    const gone = t.dataset.product ?? t.dataset.delete;
+    if (gone) {
+        if (!confirm(t.dataset.delete ? `Delete the page ${gone}, for everyone?` : `Take ${gone} back to the product's layout, for everyone?`)) return;
+        const res = await fetch(`${encodeURIComponent(gone)}.json`, { method: 'DELETE', credentials: 'same-origin', headers: { 'x-csrf-token': csrf() } });
+        S.note = res.ok || res.status === 404 ? (t.dataset.delete ? `${gone} deleted.` : `${gone}: the product's layout again.`) : `Not done: ${res.status}`;
+        await load(); draw();
     }
 });
-document.addEventListener('click', e => {
-    const t = e.target;
-    if (t.dataset.reset) { state.pages[t.dataset.reset].switches = {}; redrawCard(t.dataset.reset); }
-    if (t.classList.contains('json')) navigator.clipboard?.writeText(t.textContent);
-});
-draw();
+
+if (await load()) draw();

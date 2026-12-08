@@ -151,3 +151,31 @@ test('the designer is for administrators: a designer may not save a page\'s layo
   const res = await designer.request('PUT', '/ui/page/cases.json', { json: { blocks: [{ panel: 'caseList', x: 0, y: 0, w: 12 }] } });
   assert.ok([302, 401, 403].includes(res.status), why(res));
 });
+
+test('the page customizer: every page listed with where its layout comes from; a new page of the application\'s own, then deleted', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'owf-customize-'));
+  const before = process.env.PAGES_DIR;
+  process.env.PAGES_DIR = dir;
+  try {
+    const admin = await web.login('admin');
+    const list = JSON.parse((await admin.get('/ui/page/data/pages')).text);
+    assert.deepEqual(list.pages.map(p => p.name), ['case-viewer', 'cases', 'catalog', 'editor']);
+    assert.ok(list.pages.every(p => p.layout === 'product' && p.blocks > 0));
+    // a new page: its kind said, else refused
+    const noKind = await admin.request('PUT', '/ui/page/hr-cases.json', { json: { blocks: [{ panel: 'caseList', x: 0, y: 0, w: 12 }] } });
+    assert.equal(noKind.status, 400, why(noKind));
+    const made = await admin.request('PUT', '/ui/page/hr-cases.json', { json: { skin: 'cases', title: 'HR cases', blocks: [{ panel: 'caseList', x: 0, y: 0, w: 12 }] } });
+    assert.equal(made.status, 200, why(made));
+    const own = JSON.parse((await admin.get('/ui/page/data/pages')).text).pages.find(p => p.name === 'hr-cases');
+    assert.deepEqual({ title: own.title, skin: own.skin, layout: own.layout, blocks: own.blocks }, { title: 'HR cases', skin: 'cases', layout: 'own page', blocks: 1 });
+    assert.equal(JSON.parse((await admin.get('/ui/page/hr-cases.json')).text).blocks[0].panel, 'caseList', 'served as a page');
+    const gone = await admin.request('DELETE', '/ui/page/hr-cases.json');
+    assert.equal(gone.status, 200, why(gone));
+    assert.ok(!fs.existsSync(path.join(dir, 'hr-cases.page.json')), 'its file gone');
+    // not for a designer
+    const designer = await web.login('designer');
+    assert.ok([302, 401, 403].includes((await designer.get('/ui/page/data/pages')).status));
+  } finally {
+    if (before === undefined) delete process.env.PAGES_DIR; else process.env.PAGES_DIR = before;
+  }
+});

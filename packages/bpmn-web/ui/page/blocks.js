@@ -37,7 +37,9 @@ export function drawBlocks(el, page, draw, opts = {}) {
         const names = Array.isArray(b.panels) ? b.panels : [b.panel];
         const all = names.map(n => [n, draw(n)]), drawn = all.filter(([, p]) => p);
         // a panel with nothing to show now (false: no run chosen) leaves no block; one this page has no code for says so
-        if (!drawn.length && all.every(([, p]) => p === false)) return '';
+        // while designing it is a placeholder, to be placed like any block (B27: shown only when it has something)
+        if (!drawn.length && all.every(([, p]) => p === false)) return window.owfDesign?.on
+            ? `<section class="blk blk-idle" data-panel="${esc(names[0])}" ${Array.isArray(b.panels) ? `data-panels="${esc(names.join(' '))}"` : ''} data-block="${i}" style="${at}"><p class="muted pad">Shown when there is something to show (${esc(names.join(', '))}: a case chosen, a run open).</p></section>` : '';
         if (!drawn.length) return `<section class="blk blk-missing" data-panel="${esc(names[0])}" data-block="${i}" style="${at}"><p class="muted pad">No panel <code>${esc(names.join(', '))}</code> on this page.</p></section>`;
         if (drawn.length === 1 && !Array.isArray(b.panels)) { const [n, p] = drawn[0];
             return `<section class="blk ${p.cls ?? ''}" data-panel="${esc(n)}" data-block="${i}" ${p.count != null ? `data-count="${esc(p.count)}"` : ''} style="${at}">${p.html}${edge}</section>`; }

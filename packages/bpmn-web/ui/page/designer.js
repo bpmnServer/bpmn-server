@@ -119,3 +119,8 @@ window.addEventListener('dblclick', e => { if (D.on && e.target.closest?.('.bloc
 // the page drawn again (a change, a hash): the chosen block shown chosen
 new MutationObserver(() => { if (D.on) document.querySelectorAll('.blocks > .blk').forEach(x => x.classList.toggle('dselected', Number(x.dataset.block) === D.sel)); })
     .observe(document.getElementById('app'), { childList: true });
+// opened to design (?design=1: the page customizer's Design), for an administrator: the designer at once, the page drawn first
+if (new URLSearchParams(location.search).get('design') === '1' && D.admin) {
+    const begin = () => window.owfPage?.page?.blocks ? D.start() : setTimeout(begin, 200);
+    begin();
+}

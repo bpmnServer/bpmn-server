@@ -14,6 +14,10 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **The page customizer** (administrators, `/ui/page/page-customizer.html`): every page, live; design any in place, take
+  one back to the product's layout, make a new page from one (the application's own, `?page=<name>`), delete it.
+  `GET /ui/page/data/pages` lists the pages and where their layouts come from; the designer's `PUT /ui/page/<name>.json`
+  makes a new page given its kind (`skin`); `DELETE` deletes an application's own page.
 - **The pages' Cases and Instance Details on the server's cases** (`/ui/page/index.html?skin=cases`,
   `?skin=instance#case=<id>`): the cases the person may see, the chosen one read through API v3 (its information,
   data, steps with what happened and why, its diagram, Simulate on it, its timeline); a waiting task's Action:

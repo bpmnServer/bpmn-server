@@ -20,6 +20,9 @@ const go = changes => { location.hash = new URLSearchParams(Object.entries({ ...
 const subjectOf = p => data.concepts[p.objects[0]]?.subject ?? 'unplaced';
 const nice = s => String(s ?? '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
+// the page asked for (?page=<name>: an application's own page of this kind, B29), else the kind's own
+const PAGE_ASKED = (() => { const n = new URLSearchParams(location.search).get('page'); return n && /^[a-z][a-z0-9-]{0,40}$/.test(n) ? n : null; })();
+const pageName = () => PAGE_ASKED ?? (SW.cases ? 'cases' : SW.single ? 'case-viewer' : EDIT ? 'editor' : 'catalog');
 async function start() {
     if (EDIT) for (const href of ['https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css', 'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css',
         'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn-embedded.css', 'vendor/properties-panel.css'])
@@ -27,7 +30,7 @@ async function start() {
     data = await (await fetch('data/catalog.json')).json();
     if (SW.cases || SW.single) await loadServerCases();
     // the pages laid out as blocks (pages/<name>.page.json, an application's over it): read once
-    for (const name of ['cases', 'case-viewer', 'catalog', 'editor']) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
+    for (const name of new Set(['cases', 'case-viewer', 'catalog', 'editor', pageName()])) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
     // what was edited and saved in this browser (edit.html), over the catalog's (both pages show it)
     for (const p of data.processes) if (savedEdits()[p.name]) Object.assign(p, savedEdits()[p.name], { edited: true });
     for (const i of Object.values(data.industries)) i.title = i.title.replace(/ (Model )?Pattern$/, '').replace(/ Concepts$/, '');
@@ -109,7 +112,7 @@ function draw() {
     const list = shown(f);
     const p = data.processes.find(x => x.name === f.p) ?? list[0];
     {
-        const page = EDIT ? PAGES.editor : PAGES.catalog, panels = EDIT ? EDITOR_PANELS : CATALOG_PANELS;
+        const page = PAGES[pageName()], panels = EDIT ? EDITOR_PANELS : CATALOG_PANELS;
         if (!page?.blocks) { app.innerHTML = `<p class="note">This page has no layout (pages/${EDIT ? 'editor' : 'catalog'}.page.json: blocks).</p>`; return; }
         const at = Object.keys(TAB_OF).find(k => TAB_OF[k] === (f.tab ?? 'runs')) ?? 'scenarios';
         const ctx = { f, list, p, run: openRun(p, f) };
@@ -143,13 +146,13 @@ const INSTANCE_PANELS = {
     instanceHead: ({ f, p, s }) => ({ html: `<header class="top fixedtop instance"><h1>${esc(SKINS.instance.title)}</h1>
       ${s ? `<span class="st ${s.status === 'end' ? 'end' : 'wait'}">${esc(s.status ?? '—')}</span>${s.label ? `<b>${esc(s.label)}</b>` : ''}<span class="muted">${esc(s.name)} · ${esc(p.title)}</span>` : ''}${skinSwitch()}</header>
       ${s ? '' : `<p class="note">${p ? `No instance “${esc(f.run ?? '')}” of ${esc(p.title)}.` : `No process “${esc(f.p ?? '')}”.`} The address names one: <code>?skin=instance#p=&lt;process&gt;&amp;run=&lt;scenario&gt;</code></p>`}` }),
-    diagram: ({ s }) => s && { html: diagramHtml() },
-    instanceInfo: ({ s }) => s && { html: infoCard(s, true) },
-    instanceData: ({ s }) => s && { html: dataCard(s, true) },
-    diagramActions: ({ p, n, s }) => s && { html: RUN.actions(s, { p, n }, true), cls: 'run' },
-    runFilter: ({ s }) => s && { html: filterBar(s), cls: 'run' },
-    timeline: ({ s }) => s && { html: RUN.timeline(s, true), cls: 'run' },
-    items: ({ s }) => s && { html: RUN.items(s, true), cls: 'run', count: s.items.filter(i => !/Flow/.test(i.type)).length },
+    diagram: ({ s }) => s ? { html: diagramHtml() } : false,
+    instanceInfo: ({ s }) => s ? { html: infoCard(s, true) } : false,
+    instanceData: ({ s }) => s ? { html: dataCard(s, true) } : false,
+    diagramActions: ({ p, n, s }) => s ? { html: RUN.actions(s, { p, n }, true), cls: 'run' } : false,
+    runFilter: ({ s }) => s ? { html: filterBar(s), cls: 'run' } : false,
+    timeline: ({ s }) => s ? { html: RUN.timeline(s, true), cls: 'run' } : false,
+    items: ({ s }) => s ? { html: RUN.items(s, true), cls: 'run', count: s.items.filter(i => !/Flow/.test(i.type)).length } : false,
 };
 /** The Instance Details page: its page JSON's blocks (pages/case-viewer.page.json, an application's over it). */
 function drawInstance(f) {
@@ -160,9 +163,9 @@ function drawInstance(f) {
     const p = one ? one.p : data.processes.find(x => x.name === f.p);
     const n = one ? null : p ? (/^\d+$/.test(f.run ?? '') ? Number(f.run) : p.scenarios.findIndex(x => x.name === f.run)) : -1;
     const s = one ? one.s : p?.scenarios[n];
-    const page = PAGES['case-viewer'];
+    const page = PAGES[pageName()];
     if (!page?.blocks) { app.innerHTML = '<p class="note">Instance Details has no layout (pages/case-viewer.page.json: blocks).</p>'; return; }
-    drawBlocks(app, page, name => INSTANCE_PANELS[name]?.({ f, p, n, s }) || null);
+    drawBlocks(app, page, name => !INSTANCE_PANELS[name] ? null : INSTANCE_PANELS[name]({ f, p, n, s }));
     if (s) wire(p, one ? { ...f, tab: 'runs', serverRun: s, svg: one.svg } : { ...f, run: String(n), tab: 'runs' });
 }
 /** The Cases page (the shell's, ui/pages/cases.js): the filters across the top (the status as chips, a search, the
@@ -286,19 +289,19 @@ const CASE_PANELS = {
         <thead><tr>${cols.map(k => `<th draggable="true" data-csort="${k}" title="Click to sort by ${esc(CASE_COLS[k].label)}; drag to move it; drag its right edge to resize it"><span class="thl">${esc(CASE_COLS[k].label)}${sortBy === k ? (order === 'asc' ? ' ▲' : ' ▼') : ''}</span><span class="th-resize" draggable="false" data-ccolresize="${k}"></span></th>`).join('')}</tr></thead>
         <tbody id="caserows">${caseRows(list, sel, v)}</tbody></table></div>`, count: list.length }),
     instanceHead: ({ sel, note }) => ({ html: sel ? `<div class="idhead"><h2>Instance Details</h2><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}">${esc(sel.p.title)}</a></div><div class="small"><a href="?skin=catalog#p=${esc(sel.p.name)}&tab=report">How this process goes</a></div><div class="idid muted small">ID: ${esc(sel.id)}</div></div>` : `<p class="muted pad">${esc(note ?? 'Choose a case.')}</p>` }),
-    instanceInfo: ({ sel }) => sel && { html: infoCard(sel.s, true) },
-    instanceData: ({ sel }) => sel && { html: dataCard(sel.s, true) },
-    diagram: ({ sel }) => sel && { html: `<section class="cpanel diagpanel">${diagramHtml()}</section>` },
-    diagramActions: ({ sel }) => sel && { html: RUN.actions(sel.s, sel, true), cls: 'run' },
-    runFilter: ({ sel }) => sel && { html: filterBar(sel.s), cls: 'run' },
-    timeline: ({ sel }) => sel && { html: RUN.timeline(sel.s, true), cls: 'run' },
-    items: ({ sel }) => sel && { html: RUN.items(sel.s, true), cls: 'run', count: sel.s.items.filter(i => !/Flow/.test(i.type)).length },
+    instanceInfo: ({ sel }) => sel ? { html: infoCard(sel.s, true) } : false,
+    instanceData: ({ sel }) => sel ? { html: dataCard(sel.s, true) } : false,
+    diagram: ({ sel }) => sel ? { html: `<section class="cpanel diagpanel">${diagramHtml()}</section>` } : false,
+    diagramActions: ({ sel }) => sel ? { html: RUN.actions(sel.s, sel, true), cls: 'run' } : false,
+    runFilter: ({ sel }) => sel ? { html: filterBar(sel.s), cls: 'run' } : false,
+    timeline: ({ sel }) => sel ? { html: RUN.timeline(sel.s, true), cls: 'run' } : false,
+    items: ({ sel }) => sel ? { html: RUN.items(sel.s, true), cls: 'run', count: sel.s.items.filter(i => !/Flow/.test(i.type)).length } : false,
 };
 /** The Cases page: its page JSON's blocks (pages/cases.page.json, an application's over it), each a panel above. */
 function drawCases(f) {
     const c = casesContext(f), { v, list, sel, sortBy, order } = c;
-    if (!PAGES.cases?.blocks) { app.innerHTML = '<p class="note">The Cases page has no layout (pages/cases.page.json: blocks).</p>'; return; }
-    drawBlocks(app, PAGES.cases, name => name !== 'pageHeader' && CASE_PANELS[name]?.(c) || null, { header: CASE_PANELS.pageHeader(c).html });
+    if (!PAGES[pageName()]?.blocks) { app.innerHTML = `<p class="note">This page has no layout (pages/${esc(pageName())}.page.json: blocks).</p>`; return; }
+    drawBlocks(app, PAGES[pageName()], name => name === 'pageHeader' || !CASE_PANELS[name] ? null : CASE_PANELS[name](c), { header: CASE_PANELS.pageHeader(c).html });
     // the search narrows the list only (its focus kept), as the catalog's
     const q = document.getElementById('cq'); let wait = null;
     q.oninput = () => { clearTimeout(wait); wait = setTimeout(() => {
@@ -1320,7 +1323,6 @@ function editDetails(el) {
 }
 
 /** The page as the designer (designer.js) sees it: its name, its layout (PAGES), the panels its code draws; set() draws it. */
-const pageName = () => SW.cases ? 'cases' : SW.single ? 'case-viewer' : EDIT ? 'editor' : 'catalog';
 const pagePanels = () => SW.cases ? CASE_PANELS : SW.single ? INSTANCE_PANELS : EDIT ? EDITOR_PANELS : CATALOG_PANELS;
 window.owfPage = {
     get name() { return pageName(); },

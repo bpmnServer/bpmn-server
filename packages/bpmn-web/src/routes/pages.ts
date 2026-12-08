@@ -60,6 +60,20 @@ export function layoutOf(body: any): { columns: number, blocks: any[] } | { erro
     return { columns, blocks };
 }
 
+/** The kinds of page the pages' code draws (ui/page/catalog.js SKINS): a page of the application's is one of them. */
+const SKINS = ['catalog', 'editor', 'cases', 'instance'];
+
+/** Every page there is: the product's and the application's own, each with where its layout comes from. */
+export function allPages(): any[] {
+    const own = (() => { try { return FS.readdirSync(APP_PAGES()).filter(f => f.endsWith('.page.json')).map(f => f.slice(0, -'.page.json'.length)); } catch { return []; } })();
+    return [...new Set([...pageNames(), ...own])].filter(n => NAME.test(n)).map(name => {
+        const page = pageOf(name), product = readJson(path.join(PRODUCT_PAGES(), `${name}.page.json`)), app = readJson(path.join(APP_PAGES(), `${name}.page.json`));
+        if (!page) return null;
+        return { name, title: page.title ?? name, skin: page.skin ?? null, blocks: Array.isArray(page.blocks) ? page.blocks.length : 0,
+            layout: app?.blocks ? (product ? 'application' : 'own page') : 'product' };
+    }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** Every page the product has, by name. */
 export function pageNames(): string[] {
     try { return FS.readdirSync(PRODUCT_PAGES()).filter(f => f.endsWith('.page.json')).map(f => f.slice(0, -'.page.json'.length)).sort(); }
@@ -75,7 +89,8 @@ export function pageOf(name: string): any | null {
     if (!NAME.test(name)) return null;
     const product = readJson(path.join(PRODUCT_PAGES(), `${name}.page.json`));
     const app = readJson(path.join(APP_PAGES(), `${name}.page.json`));
-    if (!product) return app && typeof app === 'object' && app.layout ? { ...app, page: name } : null;
+    // an application's own page: its layout (blocks, or the first builder's layout)
+    if (!product) return app && typeof app === 'object' && (Array.isArray(app.blocks) || app.layout) ? { ...app, page: name } : null;
     if (!app || typeof app !== 'object') return { ...product, page: name };
     const { panels: changes, ...rest } = app;
     const panels = { ...(product.panels ?? {}) };
@@ -124,20 +139,28 @@ export class Pages extends Common {
         // the designer's: a page's layout saved as the application's (<app>/pages/<name>.page.json, its other keys kept),
         // or taken back to the product's; administrators only
         const appFile = (name: string) => path.join(APP_PAGES(), `${name}.page.json`);
+        // every page there is (the customizer's list): the product's and the application's own
+        router.get('/data/pages', this.isAdmin, (req: any, res) => res.json({ pages: allPages(), skins: SKINS }));
         router.put('/:name.json', this.isAdmin, express.json({ limit: '200kb' }), (req: any, res) => {
             const name = String(req.params.name);
-            if (!NAME.test(name) || !pageOf(name)) return res.status(404).json({ error: `No page ${name}` });
+            if (!NAME.test(name)) return res.status(400).json({ error: "A page's name: lower-case letters, digits and -, starting with a letter" });
+            // a new page of the application's own: its kind (skin) and title said
+            const isNew = !pageOf(name);
+            if (isNew && !SKINS.includes(req.body?.skin)) return res.status(400).json({ error: `A new page says its kind: skin, one of ${SKINS.join(', ')}` });
             const layout = layoutOf(req.body);
             if ('error' in layout) return res.status(400).json(layout);
             const own = readJson(appFile(name)) ?? {};
             FS.mkdirSync(APP_PAGES(), { recursive: true });
-            FS.writeFileSync(appFile(name), JSON.stringify({ ...own, ...layout }, null, 2) + '\n');
+            const fresh = isNew ? { title: String(req.body?.title || name), skin: req.body.skin } : {};
+            FS.writeFileSync(appFile(name), JSON.stringify({ ...fresh, ...own, ...layout }, null, 2) + '\n');
             res.json(pageOf(name));
         });
         router.delete('/:name.json', this.isAdmin, (req: any, res) => {
             const name = String(req.params.name);
             if (!NAME.test(name)) return res.status(404).json({ error: `No page ${name}` });
             const own = readJson(appFile(name));
+            // the application's own page (no product page of that name): deleted
+            if (own && !readJson(path.join(PRODUCT_PAGES(), `${name}.page.json`))) { FS.rmSync(appFile(name)); return res.json({ deleted: name }); }
             if (own) {
                 const { columns, blocks, ...rest } = own;
                 if (Object.keys(rest).length) FS.writeFileSync(appFile(name), JSON.stringify(rest, null, 2) + '\n'); else FS.rmSync(appFile(name));

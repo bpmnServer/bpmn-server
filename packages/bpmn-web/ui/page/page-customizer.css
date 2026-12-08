@@ -1,0 +1,32 @@
+/* The page customizer (page-customizer.js): the pages, a frame each. */
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #1f2933; background: #eef1f4; }
+button, select, input { font: inherit; }
+button { padding: 4px 10px; border: 1px solid #cbd6e0; border-radius: 6px; background: #fff; cursor: pointer; }
+button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+button.danger { color: #b91c1c; border-color: #fca5a5; }
+.muted { color: #64748b; } .small { font-size: 12px; } .pad { padding: 14px; }
+code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; border-radius: 4px; }
+#top { position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 8px 14px; background: #fff; border-bottom: 1px solid #d5dbe1; }
+#top h1 { font-size: 17px; margin: 0; }
+#top label { display: inline-flex; gap: 6px; align-items: center; }
+#top #new { margin-left: auto; }
+table.pages { margin: 12px; border-collapse: collapse; background: #fff; border: 1px solid #d5dbe1; border-radius: 8px; width: calc(100% - 24px); }
+table.pages th, table.pages td { padding: 6px 10px; border-bottom: 1px solid #eef1f4; text-align: left; }
+table.pages th { font-size: 12px; text-transform: uppercase; color: #64748b; }
+table.pages tr.designing td { background: #fef3c7; }
+table.pages .acts { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.note { margin: 0 12px 8px; padding: 6px 10px; background: #fffbeb; border-left: 3px solid #f59e0b; }
+#grid { display: grid; gap: 12px; padding: 0 12px 12px; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
+.card { background: #fff; border: 1px solid #d5dbe1; border-radius: 8px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.card.wide { grid-column: 1 / -1; border-color: #f59e0b; box-shadow: 0 0 0 2px #fde68a; }
+.card .bar { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #e3e7eb; }
+.card .bar .right { margin-left: auto; }
+.card iframe { border: 0; width: 100%; height: var(--h, 720px); }
+.card.wide iframe { height: max(var(--h, 720px), 860px); }
+.popup { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, .35); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
+.dialog { width: min(560px, 94vw); max-height: 84vh; overflow: auto; background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .3); display: grid; gap: 10px; }
+.dialog h2 { margin: 0; font-size: 16px; }
+.dialog label { display: grid; gap: 4px; }
+.dialog input, .dialog select { padding: 6px 8px; border: 1px solid #cbd6e0; border-radius: 6px; }
+.dialog .row { display: flex; gap: 8px; justify-content: flex-end; }
+.dialog pre { font: 12px ui-monospace, monospace; background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 8px; max-height: 60vh; overflow: auto; margin: 0; }
