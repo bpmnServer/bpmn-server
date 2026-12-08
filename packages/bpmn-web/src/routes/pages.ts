@@ -49,10 +49,13 @@ export function layoutOf(body: any): { columns: number, blocks: any[] } | { erro
         // a tab may be a group of panels (B41): { panels: [..], dir: 'column' } (side by side unless 'column')
         // an empty place ('' or none: B42) is a container, kept as it is: no panel in it yet
         const items = (Array.isArray(b?.panels) ? b.panels : [b?.panel]).map((x: any) => x == null ? '' : x);
-        if (items.some((x: any) => x && typeof x === 'object' && (!Array.isArray(x.panels) || !x.panels.length))) return { error: `block ${i + 1}: a tab's group has no panels` };
+        const emptyGroup = (x: any): boolean => x && typeof x === 'object' && Array.isArray(x.panels) && (!x.panels.length || x.panels.some(emptyGroup));
+        if (items.some(emptyGroup)) return { error: `block ${i + 1}: a split block has no blocks` };
         // a tab split holds blocks (B43): each its panel's name, or { panel, controls } (a block like the page's)
+        // a block split into 2 holds blocks, and so on (B46): { panels: [..], dir }
         const partName = (p: any) => p && typeof p === 'object' ? p.panel ?? '' : p ?? '';
-        const names = items.flatMap((x: any) => x && typeof x === 'object' ? x.panels.map(partName) : [x]).filter((n: any) => n !== '');
+        const leaves = (p: any): any[] => p && typeof p === 'object' && Array.isArray(p.panels) ? p.panels.flatMap(leaves) : [partName(p)];
+        const names = items.flatMap(leaves).filter((n: any) => n !== '');
         const bad = names.find((n: any) => typeof n !== 'string' || !known.has(n));
         if (bad !== undefined) return { error: `block ${i + 1}: no panel ${JSON.stringify(bad)} (ui/page/panels.json names them)` };
         const twice = names.find((n: string) => seen.has(n) || names.indexOf(n) !== names.lastIndexOf(n));
@@ -63,9 +66,11 @@ export function layoutOf(body: any): { columns: number, blocks: any[] } | { erro
             return { error: `block ${i + 1}: its place (x ${x}, y ${y}, w ${w}, h ${h}) is not inside ${columns} columns` };
         // its bar and controls (B37): only those turned off are kept (bar, autoHide, max, min, close)
         const off = Object.fromEntries(CONTROLS.filter(k => b.controls?.[k] === false).map(k => [k, false]));
-        const part = (p: any) => { const n = partName(p), c = p && typeof p === 'object' ? Object.fromEntries(CONTROLS.filter(k => p.controls?.[k] === false).map(k => [k, false])) : {};
+        const part = (p: any): any => {
+            if (p && typeof p === 'object' && Array.isArray(p.panels)) { const ps = p.panels.map(part); return ps.length === 1 ? ps[0] : { panels: ps, ...(p.dir === 'column' ? { dir: 'column' } : {}) }; }
+            const n = partName(p), c = p && typeof p === 'object' ? Object.fromEntries(CONTROLS.filter(k => p.controls?.[k] === false).map(k => [k, false])) : {};
             return Object.keys(c).length ? { panel: n, controls: c } : n; };
-        const kept = items.map((x: any) => typeof x === 'string' ? x : x.panels.length === 1 ? part(x.panels[0]) : { panels: x.panels.map(part), ...(x.dir === 'column' ? { dir: 'column' } : {}) });
+        const kept = items.map((x: any) => typeof x === 'string' ? x : part(x));
         blocks.push({ ...(Array.isArray(b.panels) ? { panels: kept } : { panel: names[0] ?? '' }), ...(b.together === true ? { together: true } : {}), x, y, w, ...(h > 1 ? { h } : {}),
             ...(Object.keys(off).length ? { controls: off } : {}) });
     }

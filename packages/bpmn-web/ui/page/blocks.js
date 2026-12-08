@@ -12,7 +12,8 @@ const label = n => !n ? 'Empty' : esc(REG.panels?.[n]?.title ?? n);
 /** A block's identity: its panels (never its place in the page's list). */
 const blockId = b => b.panel ?? flat(b).join('+');
 /** Every panel of a block: its tabs' (a tab a panel, or a group of panels: { panels, dir }: B41). */
-export const flat = b => (Array.isArray(b.panels) ? b.panels : [b.panel]).flatMap(x => x && typeof x === 'object' ? x.panels?.map(partName) ?? [partName(x)] : [x]);
+const leaves = x => x && typeof x === 'object' && Array.isArray(x.panels) ? x.panels.flatMap(leaves) : [partName(x)];
+export const flat = b => (Array.isArray(b.panels) ? b.panels : [b.panel]).flatMap(leaves);
 /** A block inside a split tab (B43): its panel's name, or { panel, controls }. */
 export const partName = p => p && typeof p === 'object' ? p.panel ?? '' : p ?? '';
 const offOf = c => Object.keys(c ?? {}).filter(k => c[k] === false).join(' ');
@@ -49,11 +50,15 @@ export function drawBlocks(el, page, draw, opts = {}) {
         const all = (Array.isArray(b.panels) ? b.panels : [b.panel]).map(x => {
             if (!x || typeof x !== 'object') return [x ?? '', drawOne(x)];
             if (!Array.isArray(x.panels)) return [partName(x), drawOne(partName(x))];
-            // a split tab: its blocks, each filled by its panel, each a block as the page's (its own bar, its controls: panels.js)
-            const parts = x.panels.map(p => [partName(p), drawOne(partName(p)), p]), shown = parts.filter(([, q]) => q);
-            if (!shown.length) return [x.panels?.[0], parts.every(([, p]) => p === false) ? false : null];
-            return [shown[0][0], { cls: shown.map(([, q]) => q.cls ?? '').join(' '), count: shown[0][1].count, tab: shown.map(([n, q]) => q.tab ?? label(n)).join(' · '),
-                html: `<div class="together tgroup ${x.dir === 'column' ? 'col' : ''}">${shown.map(([n, q, p]) => `<section class="blk blk-inner tpart ${q.cls ?? ''}" data-panel="${esc(n)}" data-part="${esc(n)}" ${q.count != null ? `data-count="${esc(q.count)}"` : ''} ${offOf(p?.controls) ? `data-off="${offOf(p.controls)}"` : ''}>${q.html}</section>`).join('')}</div>` }];
+            // a split tab: its blocks, each filled by its panel, each a block as the page's (its own bar, its controls:
+            // panels.js); a block split into 2 again holds blocks (B46)
+            const leaf = p => { const n = partName(p), q = drawOne(n); if (!q) return null; const off = offOf(p?.controls);
+                return { key: n, tab: q.tab ?? label(n), count: q.count, cls: q.cls ?? '', html: `<section class="blk blk-inner tpart ${q.cls ?? ''}" data-panel="${esc(n)}" data-part="${esc(n)}" ${q.count != null ? `data-count="${esc(q.count)}"` : ''} ${off ? `data-off="${off}"` : ''}>${q.html}</section>` }; };
+            const group = g => { const kids = g.panels.map(p => p && typeof p === 'object' && Array.isArray(p.panels) ? group(p) : leaf(p)).filter(Boolean);
+                return kids.length ? { key: kids[0].key, tab: kids.map(k => k.tab).join(' · '), count: kids[0].count, cls: kids.map(k => k.cls).join(' '),
+                    html: `<div class="together tgroup ${g.dir === 'column' ? 'col' : ''}">${kids.map(k => k.html).join('')}</div>` } : null; };
+            const r = group(x);
+            return r ? [r.key, { html: r.html, cls: r.cls, count: r.count, tab: r.tab }] : [leaves(x)[0], false];
         }), drawn = all.filter(([, p]) => p);
         // a panel with nothing to show now (false: no run chosen) leaves no block; one this page has no code for says so
         // while designing it is a placeholder, to be placed like any block (B27: shown only when it has something)

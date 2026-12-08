@@ -248,3 +248,16 @@ test('a split tab holds blocks, each filled by a panel, each with its own contro
   assert.deepEqual(JSON.parse(res.text).blocks[1].panels[0].panels, ['analyticsCases', { panel: 'myTasks', controls: { close: false } }]);
   assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
 });
+
+test('a block split into 2 holds blocks, at any depth: kept, its panels checked as any (B46)', async () => {
+  const admin = await web.login('admin');
+  const page = JSON.parse((await admin.get('/ui/page/analytics.json')).text);
+  const nested = { panels: ['analyticsCases', { panels: ['myTasks', { panel: 'processStart', controls: { max: false } }], dir: 'column' }] };
+  const put = tab => admin.request('PUT', '/ui/page/analytics.json', { json: { ...page, blocks: [page.blocks[0], { panels: [tab, 'analyticsSteps'], x: 0, y: 1, w: 12 }, page.blocks[3]] } });
+  const res = await put(nested);
+  assert.equal(res.status, 200, res.text);
+  assert.deepEqual(JSON.parse(res.text).blocks[1].panels[0], nested);
+  assert.equal((await put({ panels: ['analyticsCases', { panels: ['myTasks', 'analyticsCases'] }] })).status, 400, 'a panel twice, at any depth');
+  assert.equal((await put({ panels: ['analyticsCases', { panels: [] }] })).status, 400, 'a split block with no blocks');
+  assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
+});

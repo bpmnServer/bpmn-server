@@ -20,9 +20,16 @@ const namesOf = b => b.panels ?? [b.panel];
 // a tab is a panel's name, or a group of panels (B41: { panels, dir: 'column' }): its title its panels', side by side (|) or one above the other (/)
 /** A block inside a split tab (B43): its panel's name, or { panel, controls }: a block like the page's. */
 const pn = p => p && typeof p === 'object' ? p.panel ?? '' : p ?? '';
-const titleOf = n => n && typeof n === 'object' ? !Array.isArray(n.panels) ? titleOf(pn(n)) : n.panels.map(p => titleOf(pn(p))).join(n.dir === 'column' ? ' / ' : ' | ') : !n ? 'Empty container' : REGISTRY.panels?.[n]?.title ?? n;
+/** A split block (B46): { panels: [blocks], dir }; a block in it at a path ("1.0": its 2nd block's 1st block). */
+const isGroup = x => !!x && typeof x === 'object' && Array.isArray(x.panels);
+const P = s => String(s).split('.').map(Number);
+const partAt = (g, path) => path.reduce((x, j) => x.panels[j], g);
+const leavesOf = (x, path = []) => isGroup(x) ? x.panels.flatMap((y, j) => leavesOf(y, [...path, j])) : [[x, path]];
+/** A split block with one block left is that block; a split block with none goes. */
+const tidy = x => { if (!isGroup(x)) return x; const panels = x.panels.map(tidy).filter(y => !(isGroup(y) && !y.panels.length)); return panels.length === 1 ? panels[0] : { ...x, panels }; };
+const titleOf = n => n && typeof n === 'object' ? !Array.isArray(n.panels) ? titleOf(pn(n)) : n.panels.map(p => isGroup(p) ? titleOf(p) : titleOf(pn(p))).join(n.dir === 'column' ? ' / ' : ' | ') : !n ? 'Empty container' : REGISTRY.panels?.[n]?.title ?? n;
 /** Every panel of a block, its tabs' groups opened. */
-const flatOf = b => namesOf(b).flatMap(x => x && typeof x === 'object' ? (x.panels ?? [x]).map(pn) : [x]);
+const flatOf = b => namesOf(b).flatMap(x => leavesOf(x).map(([y]) => pn(y)));
 const used = () => new Set(D.work.blocks.flatMap(flatOf).filter(Boolean));
 /** A block's bar and controls (B37): each on unless the page turns it off. */
 const CONTROL_ICONS = [['autoHide', '⇤', 'Auto-hide'], ['min', '—', 'Minimize (a click on the bar folds it)'], ['max', '▢', 'Maximize (a double click on the bar)'], ['close', '✕', 'Close']];
@@ -106,9 +113,7 @@ function draw() {
         const parts = item && typeof item === 'object' && Array.isArray(item.panels) ? { list: item.panels, col: item.dir === 'column' } : b.together ? { list: names, col: false } : null;
         const icons = c => CONTROL_ICONS.map(([k, icon, label]) => `<span class="${c?.[k] === false ? 'off' : ''}" title="${label}${c?.[k] === false ? ': off' : ''}">${icon}</span>`).join('');
         const body = parts
-            ? `<div class="mgroup ${parts.col ? 'col' : ''}">${parts.list.map((x, j) => `<div class="mpart ${pn(x) ? '' : 'none'}" data-part="${j}" title="Click for this block">
-                ${x?.controls?.bar === false ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar"><span class="mtitle">${esc(titleOf(pn(x)))}</span><span class="mctl">${icons(x?.controls)}</span></div>`}
-                <div class="mpbody">${esc(pn(x) || 'a container')}</div></div>`).join('')}</div>`
+            ? partsHtml(parts.list, parts.col, [], icons)
             : `<span class="t">${esc(titleOf(item))}</span><span class="n">${esc(item || '')}</span>`;
         // its bar, as the page shows it: its title (or its tabs), its controls; none when the bar is off
         const bar = off('bar') ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar">${names.length > 1 && !b.together
@@ -144,11 +149,11 @@ function openPop(kind, at, near, pick = null) {
     else {
         const b = D.work.blocks[at], names = namesOf(b), p = num(b);
         const tabAt = typeof pick === 'string' && pick.startsWith('tab:') ? Number(pick.slice(4)) : null;
-        const partAt = typeof pick === 'string' && pick.startsWith('part:') ? pick.slice(5).split(':').map(Number) : null;
-        const blkAt = typeof pick === 'string' && pick.startsWith('blk:') ? pick.slice(4).split(':').map(Number) : null;
+        const seg = typeof pick === 'string' ? pick.split(':') : [];
+        const pickPart = seg[0] === 'part' ? [Number(seg[1]), seg[2]] : null, blkAt = seg[0] === 'blk' ? [Number(seg[1]), seg[2]] : null;
         if (blkAt) {
             // a block inside a split tab: the same as a page's block (its panel, split, its bar and controls, out, remove)
-            const [k, j] = blkAt, x = names[k].panels[j], n = pn(x), c = x && typeof x === 'object' ? x.controls : null;
+            const [k, j] = blkAt, x = partAt(names[k], P(j)), n = pn(x), c = x && typeof x === 'object' ? x.controls : null;
             box.innerHTML = `<h2><span><button data-tabopen="${k}" title="The tab">‹</button> ${esc(titleOf(n))}</span> <button data-x aria-label="Close">✕</button></h2>
           <div class="sect"><b>Its panel</b><button class="cur ${n ? '' : 'none'}" data-partchoose="${j}">${esc(titleOf(n))} <span class="muted">▾</span></button>
             ${n ? `<span class="about">${esc(REGISTRY.panels?.[n]?.about ?? '')}</span>` : ''}</div>
@@ -159,15 +164,15 @@ function openPop(kind, at, near, pick = null) {
             <button data-ptakeout="t">↑ Top</button><button data-ptakeout="l" ${p.w < 2 ? 'disabled' : ''}>← Left</button><button data-ptakeout="r" ${p.w < 2 ? 'disabled' : ''}>Right →</button><button data-ptakeout="b">↓ Bottom</button></div></div>
           <button data-partout="${j}" class="danger">Remove this block</button>`;
         }
-        else if (partAt) {
-            const [k, j] = partAt, g = names[k];
-            box.innerHTML = `<h2><span><button data-blkopen="${j}" title="The block">‹</button> Its panel</span> <button data-x aria-label="Close">✕</button></h2>${list(`${k}:${j}`, pn(g.panels[j]))}<button data-later>Leave it empty (a container)</button>`;
+        else if (pickPart) {
+            const [k, j] = pickPart, g = names[k];
+            box.innerHTML = `<h2><span><button data-blkopen="${j}" title="The block">‹</button> Its panel</span> <button data-x aria-label="Close">✕</button></h2>${list(`${k}:${j}`, pn(partAt(g, P(j))))}<button data-later>Leave it empty (a container)</button>`;
         }
         else if (tabAt != null) {
             const n = names[tabAt];
             box.innerHTML = `<h2><span><button data-back title="The block">‹</button> Tab ${tabAt + 1} of ${names.length}: ${esc(titleOf(n))}</span> <button data-x aria-label="Close">✕</button></h2>
           ${n && typeof n === 'object'
-            ? `<div class="sect"><b>Its blocks, ${n.dir === 'column' ? 'one above the other' : 'side by side'}</b>${n.panels.map((x, j) => `<button class="cur ${pn(x) ? '' : 'none'}" data-blkopen="${j}" title="This block">${esc(titleOf(pn(x)))} <span class="muted">›</span></button>`).join('')}</div>`
+            ? `<div class="sect"><b>Its blocks</b>${leavesOf(n).map(([x, path]) => `<button class="cur ${pn(x) ? '' : 'none'}" data-blkopen="${path.join('.')}" title="This block">${esc(titleOf(pn(x)))} <span class="muted">›</span></button>`).join('')}</div>`
             : `<div class="sect"><b>Its panel</b><button class="cur ${n ? '' : 'none'}" data-choose="${tabAt}">${esc(n ? titleOf(n) : 'Empty: a container')} <span class="muted">▾</span></button>
             ${n ? `<span class="about">${esc(REGISTRY.panels?.[n]?.about ?? '')}</span>` : ''}</div>`}
           <div class="sect"><b>Split this tab into 2</b><div class="sides">
@@ -226,11 +231,9 @@ function split(bs, at, side) {
 }
 /** A panel taken out of its place on the page (a block's panel, a tab, a tab's group): an emptied tab or block goes. */
 function takeOut(bs, name) {
+    const strip = x => isGroup(x) ? { ...x, panels: x.panels.map(strip).filter(y => y !== null) } : pn(x) === name ? null : x;
     for (let i = bs.length - 1; i >= 0; i--) {
-        const items = namesOf(bs[i]).map(x => x && typeof x === 'object' && Array.isArray(x.panels) ? { ...x, panels: x.panels.filter(p => pn(p) !== name) } : x)
-            .filter(x => pn(x) !== name || (x && typeof x === 'object' && Array.isArray(x.panels)))
-            .filter(x => !(x && typeof x === 'object' && Array.isArray(x.panels) && !x.panels.length))
-            .map(x => x && typeof x === 'object' && Array.isArray(x.panels) && x.panels.length === 1 ? x.panels[0] : x);
+        const items = namesOf(bs[i]).map(strip).filter(x => x !== null).map(tidy).filter(x => !(isGroup(x) && !x.panels.length));
         if (!items.length) bs.splice(i, 1); else setPanels(bs[i], items);
     }
 }
@@ -239,25 +242,33 @@ const HERE = '#here#';
 function putHere(bs, name) {
     takeOut(bs, name);
     const put = p => p === HERE ? name : p && typeof p === 'object' && p.panel === HERE ? { ...p, panel: name } : p;
-    for (const b of bs) { const items = namesOf(b).map(x => x && typeof x === 'object' && Array.isArray(x.panels) ? { ...x, panels: x.panels.map(put) } : put(x)); setPanels(b, items); }
+    const deep = x => isGroup(x) ? { ...x, panels: x.panels.map(deep) } : put(x);
+    for (const b of bs) setPanels(b, namesOf(b).map(deep));
 }
 /** A panel inside a block's shown tab clicked: its pick (a tab's group), or, panels together, the block's tab of it. */
 function partPick(i, j) {
     const b = D.work.blocks[i], names = namesOf(b), on = Math.min(names.length - 1, D.open[i] ?? 0);
-    return names[on] && typeof names[on] === 'object' && Array.isArray(names[on].panels) ? `blk:${on}:${j}` : j;
+    return isGroup(names[on]) ? `blk:${on}:${j}` : Number(j);
 }
 const blockOf = name => D.work.blocks.findIndex(b => flatOf(b).includes(name));
+/** The blocks of a split tab (or a split block in it), drawn as blocks, each with its path. */
+function partsHtml(list, col, path, icons) {
+    return `<div class="mgroup ${col ? 'col' : ''}">${list.map((x, j) => isGroup(x) ? partsHtml(x.panels, x.dir === 'column', [...path, j], icons)
+        : `<div class="mpart ${pn(x) ? '' : 'none'}" data-part="${[...path, j].join('.')}" title="Click for this block">
+            ${x?.controls?.bar === false ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar"><span class="mtitle">${esc(titleOf(pn(x)))}</span><span class="mctl">${icons(x?.controls)}</span></div>`}
+            <div class="mpbody">${esc(pn(x) || 'a container')}</div></div>`).join('')}</div>`;
+}
 /** A block's panels set: one, a panel; more, tabs. */
 const setPanels = (b, names) => { if (names.length === 1) { b.panel = names[0]; delete b.panels; delete b.together; } else { b.panels = names; delete b.panel; } };
 
 document.addEventListener('change', e => {
     const pc = e.target.dataset?.pcontrol;
     if (pc && D.pop) {
-        const at = D.pop.at, [k, j] = D.pop.pick.split(':').slice(1).map(Number), on = e.target.checked;
-        change(bs => { const n = namesOf(bs[at]); const x = n[k].panels[j], cur = x && typeof x === 'object' ? x : { panel: x };
+        const at = D.pop.at, [, ks, js] = D.pop.pick.split(':'), k = Number(ks), path = P(js), on = e.target.checked;
+        change(bs => { const n = namesOf(bs[at]); const par = partAt(n[k], path.slice(0, -1)), last = path.at(-1), x = par.panels[last], cur = x && typeof x === 'object' ? x : { panel: x };
             const c = { ...(cur.controls ?? {}) }; if (on) delete c[pc]; else c[pc] = false;
-            n[k].panels[j] = Object.keys(c).length ? { panel: cur.panel, controls: c } : cur.panel; setPanels(bs[at], n); }, `${CONTROLS.find(([x]) => x === pc)[1]} ${on ? 'on' : 'off'}.`);
-        return reopen(at, `blk:${k}:${j}`);
+            par.panels[last] = Object.keys(c).length ? { panel: cur.panel, controls: c } : cur.panel; setPanels(bs[at], n); }, `${CONTROLS.find(([x]) => x === pc)[1]} ${on ? 'on' : 'off'}.`);
+        return reopen(at, `blk:${k}:${js}`);
     }
     const k = e.target.dataset?.control; if (!k || !D.pop) return;
     const at = D.pop.at, on = e.target.checked;
@@ -280,13 +291,14 @@ document.addEventListener('click', async e => {
             return closePop();
         }
         if (ds.pick && String(ds.slot).includes(':')) {
-            const [k, j] = ds.slot.split(':').map(Number);
-            change(bs => { const n = namesOf(bs[at]); n[k] = { ...n[k], panels: n[k].panels.map((x, y) => y !== j ? x : x && typeof x === 'object' ? { ...x, panel: HERE } : HERE) }; setPanels(bs[at], n); putHere(bs, ds.pick); }, `${titleOf(ds.pick)} in the block.`);
+            const [k, jp] = ds.slot.split(':'), path = P(jp);
+            change(bs => { const n = namesOf(bs[at]); const g = n[Number(k)], par = partAt(g, path.slice(0, -1)), last = path.at(-1), x = par.panels[last];
+                par.panels[last] = x && typeof x === 'object' ? { ...x, panel: HERE } : HERE; setPanels(bs[at], n); putHere(bs, ds.pick); }, `${titleOf(ds.pick)} in the block.`);
             // the block it is in now (a block or tab before it may have gone): its dialog
             const b2 = blockOf(ds.pick); if (b2 < 0) return closePop();
-            const items = namesOf(D.work.blocks[b2]), k2 = items.findIndex(x => pn(x) === ds.pick || (x && typeof x === 'object' && Array.isArray(x.panels) && x.panels.some(p => pn(p) === ds.pick)));
-            const j2 = Array.isArray(items[k2]?.panels) ? items[k2].panels.findIndex(p => pn(p) === ds.pick) : -1;
-            return reopen(b2, j2 >= 0 ? `blk:${k2}:${j2}` : `tab:${k2}`);
+            const items = namesOf(D.work.blocks[b2]);
+            for (const [k2, item] of items.entries()) { const hit = leavesOf(item).find(([y]) => pn(y) === ds.pick); if (hit) return reopen(b2, isGroup(item) ? `blk:${k2}:${hit[1].join('.')}` : `tab:${k2}`); }
+            return closePop();
         }
         if (ds.pick) { const k = Number(ds.slot); change(bs => { const n = namesOf(bs[at]); n[k] = HERE; setPanels(bs[at], n); putHere(bs, ds.pick); }, `${titleOf(ds.pick)} in it.`); D.sel = blockOf(ds.pick); draw(); return closePop(); }
         if ('later' in ds) return closePop();
@@ -298,34 +310,37 @@ document.addEventListener('click', async e => {
         }
         if (ds.choose) return reopen(at, Number(ds.choose));
         if (ds.tabopen) return reopen(at, `tab:${ds.tabopen}`);
-        // the tab (and the block in it) being edited: tab:k, blk:k:j, part:k:j
-        const [pk, pj] = String(D.pop.pick ?? '').split(':').slice(1).map(Number);
+        // the tab (and the block in it) being edited: tab:k, blk:k:path, part:k:path
+        const seg = String(D.pop.pick ?? '').split(':'), pk = Number(seg[1]), pp = seg[2] != null ? P(seg[2]) : null;
         if (ds.blkopen) return reopen(at, `blk:${pk}:${ds.blkopen}`);
         if (ds.partchoose) return reopen(at, `part:${pk}:${ds.partchoose}`);
+        // a block out of where it is in the split tab (a split block left with one block is that block)
+        const cut = (n, path) => { const par = partAt(n[pk], path.slice(0, -1)); const [x] = par.panels.splice(path.at(-1), 1); n[pk] = tidy(n[pk]); return x; };
         if (ds.partout) {
-            // a block out of the split tab; one left: the tab is that block again
-            const j = Number(ds.partout);
-            change(bs => { const n = namesOf(bs[at]); const rest = n[pk].panels.filter((_, y) => y !== j); n[pk] = rest.length === 1 ? rest[0] : { ...n[pk], panels: rest }; setPanels(bs[at], n); }, 'Block removed from the tab.');
-            return reopen(at, `tab:${pk}`);
+            change(bs => { const n = namesOf(bs[at]); cut(n, P(ds.partout)); setPanels(bs[at], n); }, 'Block removed.');
+            return reopen(at, isGroup(namesOf(D.work.blocks[at])[pk]) ? `tab:${pk}` : null);
         }
         if (ds.ptakeout) {
             // a block of the split tab out, into a block of the page on that side
-            const x = namesOf(D.work.blocks[at])[pk].panels[pj];
-            if (change(bs => { const n = namesOf(bs[at]); const rest = n[pk].panels.filter((_, y) => y !== pj); n[pk] = rest.length === 1 ? rest[0] : { ...n[pk], panels: rest }; setPanels(bs[at], n);
+            const x = partAt(namesOf(D.work.blocks[at])[pk], pp);
+            if (change(bs => { const n = namesOf(bs[at]); cut(n, pp); setPanels(bs[at], n);
                 split(bs, at, ds.ptakeout); Object.assign(bs[bs.length - 1], { panel: pn(x) }, x && typeof x === 'object' && x.controls ? { controls: x.controls } : {}); }, `${titleOf(pn(x))} a block of the page.`)) { D.sel = D.work.blocks.length - 1; draw(); }
             return closePop();
         }
         if (ds.tabsplit) {
-            // the tab split: its panel and a new one (empty, then picked), side by side (left, right) or one above the other (top, bottom)
-            // from a block of the split tab: the new block beside that one; from the tab: at its start or end
-            const k = pk, side = ds.tabsplit, dir = side === 't' || side === 'b' ? 'column' : 'row', first = side === 't' || side === 'l', fromBlk = String(D.pop.pick).startsWith('blk:');
-            const cur = namesOf(D.work.blocks[at])[k];
-            if (cur && typeof cur === 'object' && (cur.dir ?? 'row') !== dir) { D.note = `Not done: this tab's blocks are ${cur.dir === 'column' ? 'one above the other: split them one above the other' : 'side by side: split them side by side'}.`; return draw(); }
-            const parts = cur && typeof cur === 'object' ? cur.panels : [cur];
-            const at2 = fromBlk ? (first ? pj : pj + 1) : first ? 0 : parts.length;
-            const next = [...parts.slice(0, at2), '', ...parts.slice(at2)];
-            change(bs => { const n = namesOf(bs[at]); n[k] = { panels: next, ...(dir === 'column' ? { dir: 'column' } : {}) }; setPanels(bs[at], n); }, `Split into 2, ${side === 'r' ? 'side by side' : 'one above the other'}: the new block empty.`);
-            return reopen(at, `part:${k}:${at2}`);
+            // split into 2: side by side (r) or one above the other (b); the second empty, its panel asked. A block in a split
+            // tab: beside it when its split goes the same way, else it is split into 2 blocks itself (B46)
+            const dir = ds.tabsplit === 'b' ? 'column' : 'row', same = g => (g.dir ?? 'row') === (dir === 'column' ? 'column' : 'row');
+            const pair = x => ({ panels: [x, ''], ...(dir === 'column' ? { dir: 'column' } : {}) });
+            let newPath;
+            change(bs => { const n = namesOf(bs[at]);
+                if (pp) { const par = partAt(n[pk], pp.slice(0, -1)), last = pp.at(-1);
+                    if (same(par)) { par.panels.splice(last + 1, 0, ''); newPath = [...pp.slice(0, -1), last + 1]; }
+                    else { par.panels[last] = pair(par.panels[last]); newPath = [...pp, 1]; } }
+                else if (isGroup(n[pk]) && same(n[pk])) { n[pk].panels.push(''); newPath = [n[pk].panels.length - 1]; }
+                else { n[pk] = pair(n[pk]); newPath = [1]; }
+                setPanels(bs[at], n); }, `Split into 2, ${dir === 'row' ? 'side by side' : 'one above the other'}: the new block empty.`);
+            return reopen(at, `part:${pk}:${newPath.join('.')}`);
         }
         if ('back' in ds) return reopen(at);
         if (ds.tabmove) {
@@ -424,7 +439,7 @@ document.addEventListener('pointerdown', e => {
     const onUp = () => {
         removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
         ghost.remove(); el.classList.remove('dragging');
-        if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : partJ != null ? partPick(i, Number(partJ)) : null); }
+        if (!moved) { D.sel = i; draw(); return openPop('block', i, document.querySelector(`.blk[data-block="${i}"]`).getBoundingClientRect(), tabK != null ? `tab:${tabK}` : partJ != null ? partPick(i, partJ) : null); }
         // dropped onto an empty container: it is filled (this block's panel in it, its own place left)
         if (swapWith != null && flatOf(D.work.blocks[swapWith]).every(n => !n)) {
             const keys = ['panel', 'panels', 'together', 'controls'], name = namesOf(D.work.blocks[i]).map(titleOf).join(' · ');
