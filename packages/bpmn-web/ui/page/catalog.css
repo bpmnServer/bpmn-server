@@ -68,12 +68,6 @@ code { font-size: 12px; background: var(--soft); padding: 0 4px; border-radius: 
 }
 /* the run, as the case page shows one: its timeline, its information and data, its items with their Rationale */
 .tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
-.tl { display: grid; gap: 3px; margin: 4px 0 10px; }
-.tl-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
-.tl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl-track { position: relative; height: 12px; background: var(--soft); border-radius: 6px; }
-.tl-bar { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--green); }
-.tl-bar.wait { background: var(--amber); } .tl-bar.cancelled, .tl-bar.error { background: var(--red); }
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
 .card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
 .card h4 { margin: 0 0 6px; font-size: 14px; }
@@ -83,11 +77,10 @@ code { font-size: 12px; background: var(--soft); padding: 0 4px; border-radius: 
 tr.why td { background: #fafbfc; } tr.why ul { margin: 4px 0; padding-left: 18px; font-size: 12px; }
 tr.why .at { color: var(--muted); margin-right: 4px; } tr.why .act { color: var(--green); font-weight: 600; } tr.why .not { color: var(--muted); text-decoration: line-through; }
 tr.why .reason { color: var(--muted); margin-left: 12px; } tr.why .dec { margin: 2px 0; }
-@media (max-width: 900px) { .cards { grid-template-columns: 1fr; } .tl-row { grid-template-columns: 110px minmax(0, 1fr); } }
+@media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
 .ifilter { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
 .ifilter select { padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; max-width: 240px; }
 .ifilter button { border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 2px 10px; cursor: pointer; }
-.tl-row[hidden] { display: none; }
 /* Simulate's details (the Rationale of the change) and its close-up (a card beside the element) */
 .opt { font-size: 12px; color: var(--muted); display: inline-flex; gap: 3px; align-items: center; }
 .simwhy { list-style: none; margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--blue); background: #f7fafd; font-size: 12px; }
@@ -219,43 +212,6 @@ table.items th[draggable="true"] { cursor: grab; }
 table.items th.dragging { opacity: .45; }
 table.items th.drop-before { box-shadow: inset 3px 0 0 var(--blue); } table.items th.drop-after { box-shadow: inset -3px 0 0 var(--blue); }
 /* the timeline, as the case page's */
-.tl-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-end; margin: 4px 0 10px; }
-.tl-range { font-size: 13px; margin-top: 4px; }
-.tl-ctl { display: flex; gap: 8px; align-items: center; }
-.tl-ctl button { border: 1px solid var(--line); background: #fff; padding: 4px 10px; border-radius: 4px; font: inherit; font-size: 12px; cursor: pointer; }
-.tl-ctl .seg { display: inline-flex; } .tl-ctl .seg button { border-radius: 0; } .tl-ctl .seg button + button { border-left: 0; }
-.tl-ctl .seg button:first-child { border-radius: 4px 0 0 4px; } .tl-ctl .seg button:last-child { border-radius: 0 4px 4px 0; }
-.tl-ctl button.on { background: #e9ecef; }
-.tl-scroll { overflow-x: auto; }
-.tl2 { min-width: calc(100% * var(--zoom)); font-size: 12px; }
-.tl-axis, .tl-row2 { display: grid; grid-template-columns: 190px minmax(0, 1fr) 64px; align-items: center; }
-.tl-axis { height: 26px; } .tl-axis .tl-track2 { background: none; height: 100%; }
-.tl-row2 { height: 26px; } .tl-row2:nth-child(even) { background: #f7f8fa; } .tl-row2[data-el] { cursor: pointer; }
-.tl-row2 .tl-name { padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tl-track2 { position: relative; height: 100%; background: #eef0f4; }
-.tl-tick { position: absolute; left: var(--at); top: 6px; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; } .tl-tick.day { font-weight: 600; color: var(--ink); }
-.tl-grid { position: absolute; left: var(--at); top: 0; bottom: 0; border-left: 1px solid #e0e3e8; }
-.tl-bar2 { position: absolute; left: var(--at); width: var(--len); top: 6px; height: 14px; border-radius: 2px; font-size: 11px; line-height: 14px; padding: 0 4px; overflow: hidden; white-space: nowrap; color: #333; box-sizing: border-box; }
-.tl-bar2.waiting { background: #dcdfe5; } .tl-bar2.working { background: #1f5fa8; color: #fff; } .tl-bar2.other { background: #8e96a3; color: #fff; } .tl-bar2.cancelled { background: #e8b4b4; }
-.tl-dia { position: absolute; left: var(--at); top: 50%; width: 9px; height: 9px; background: #8e96a3; transform: translate(-50%, -50%) rotate(45deg); }
-.tl-end { position: absolute; left: var(--at); top: 0; bottom: 0; border-left: 1px solid #d33; }
-.tl-end.now::after { content: attr(data-l); position: absolute; top: -40px; left: 2px; font-size: 11px; color: #d33; }
-.tl-ico { position: absolute; left: var(--at); top: 4px; transform: translateX(-50%); font-size: 12px; }
-.tl-dur { padding-left: 8px; font-size: 11px; white-space: nowrap; }
-.tl-row2.pol { background: none; }
-.tl-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #444; margin: 10px 0 4px; }
-.tl-legend .lg { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; } .lg.waiting { background: #dcdfe5; } .lg.working { background: #1f5fa8; } .lg.other { background: #8e96a3; }
-/* vertical: time runs down, the steps side by side */
-.tl2.vert { display: flex; min-width: 0; height: calc(420px * var(--zoom)); }
-.tl2.vert .tl-axis, .tl2.vert .tl-row2 { display: grid; grid-template-columns: none; grid-template-rows: 40px minmax(0, 1fr) 22px; width: 90px; height: 100%; flex: none; }
-.tl2.vert .tl-axis { width: 80px; } .tl2.vert .tl-row2 .tl-name { white-space: normal; font-size: 11px; line-height: 1.2; }
-.tl2.vert .tl-tick { left: 4px; top: var(--at); transform: translateY(-50%); }
-.tl2.vert .tl-grid { left: 0; right: 0; top: var(--at); bottom: auto; border-left: 0; border-top: 1px solid #e0e3e8; }
-.tl2.vert .tl-bar2 { left: 20%; width: 60%; top: var(--at); height: var(--len); line-height: 1.2; white-space: normal; padding: 2px; }
-.tl2.vert .tl-dia { left: 50%; top: var(--at); }
-.tl2.vert .tl-end { left: 0; right: 0; top: var(--at); bottom: auto; border-left: 0; border-top: 1px solid #d33; }
-.tl2.vert .tl-ico { left: 50%; top: var(--at); }
-.tl-row2[hidden] { display: none; }
 /* the Cases skin, as the shell's Cases page */
 .casefilters .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .casefilters input[type=search] { flex: 1; min-width: 200px; max-width: 360px; }
@@ -333,3 +289,18 @@ html, body { overflow-x: clip; }
 .simbar .dahead { margin-right: 6px; }
 .simbar .dagroup { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
 .simbar .pglink { margin-left: 4px; }
+
+/* Simulate as the Task List's Case tab has it (ui/tasks/tasklist.css: .sim, .tool, .btn) */
+.sim-box { display: grid; gap: 6px; }
+.sim-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.sim-head .pglink { margin-left: auto; }
+.sim { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #f7fafc; border: 1px solid #e3e9ef; border-radius: 6px; padding: 6px 8px; }
+.sim input[type=range] { flex: 1 1 140px; }
+.sim .tool { border: 0; background: transparent; cursor: pointer; min-width: 30px; min-height: 30px; border-radius: 4px; color: #3b5268; font: inherit; }
+.sim .tool:hover:not(:disabled) { background: #e8eef4; }
+.sim .btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #b9c7d4; background: #fff; color: #29485e; border-radius: 6px; padding: 7px 14px; min-height: 38px; cursor: pointer; font: inherit; }
+.sim .btn.primary { background: #1565c0; border-color: #1565c0; color: #fff; font-weight: 600; }
+.sim-opts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sim-opts .speed button { background: #fff; cursor: pointer; }
+/* the timeline's buttons as the Task List shows them (its .btn) */
+.case-timeline .btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #b9c7d4; background: #fff; color: #29485e; border-radius: 6px; padding: 7px 14px; min-height: 38px; cursor: pointer; font: inherit; }

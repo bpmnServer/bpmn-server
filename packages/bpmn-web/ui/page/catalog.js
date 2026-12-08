@@ -224,7 +224,7 @@ function fromServer(d) {
     const i = d.instance;
     return { id: i.id, server: true, svg: d.svg ?? null, p: { name: i.name, title: i.name, scenarios: [] },
         s: { name: i.label || i.name, label: i.label, status: i.status, ok: i.status !== 'error', startedAt: i.startedAt, endedAt: i.endedAt,
-            data: i.data ?? {}, stories: d.stories ?? {}, items: (d.items ?? []).map(x => ({ ...x, itemId: x.id, id: x.elementId, user: x.userName ?? null })) } };
+            data: i.data ?? {}, stories: d.stories ?? {}, timeline: d.timeline ?? null, items: (d.items ?? []).map(x => ({ ...x, itemId: x.id, id: x.elementId, user: x.userName ?? null })) } };
 }
 /**
  * What one may do on a step of a server case (B27: only where it applies): a waiting user task's Complete… (it is the
@@ -439,11 +439,21 @@ function runs(p, f) {
 const RUN = {
     actions: (sel, at = null, bare = false) => {
         const pg = at && !EDIT && at.n != null ? `<a class="small btnlink pglink" href="?skin=editor#p=${esc(at.p.name)}&tab=runs&sc=${at.n}&sv=play&case=${at.n + 1}" title="Open this case in the editor's Playground: go on with it a step at a time">⚗ Playground</a>` : '';
-        return `<div class="simbar">${bare ? '' : '<b class="dahead">Diagram Actions</b>'}<span class="dagroup"><b>Simulate</b><button data-sim="back">◀ Back</button><button data-sim="step">Step ▶</button><button data-sim="play">▶ Play</button><button data-sim="stop">■ Stop</button>
-          <span class="speed" title="Speed"><button data-speed="-1" title="Slower">«</button><span id="speedv">${speed}×</span><button data-speed="1" title="Faster">»</button></span>
-          <label class="opt"><input type="checkbox" id="optauto" ${autoStart() ? 'checked' : ''}> Auto-start</label>
-          <label class="opt"><input type="checkbox" id="optdetails" checked> Show details</label><label class="opt"><input type="checkbox" id="optcloseup" checked> Show close-up</label>
-          </span>${pg}<span id="simtext" class="muted small"></span></div>
+        // as the Task List's Case tab has it (tasklist.js): its head, ⟲ ◀ Play ▶, where the replay is; this page's options under it
+        return `<section class="sim-box">${bare ? '' : '<b class="dahead">Diagram Actions</b>'}
+          <div class="sim-head"><b>Simulate</b><span class="muted small">Replays the case on the diagram, one step at a time.</span>${pg}</div>
+          <div class="sim">
+            <button type="button" class="tool" data-sim="restart" aria-label="Replay from the start" title="From the start">⟲</button>
+            <button type="button" class="tool" data-sim="back" aria-label="Step back" title="Step back">◀</button>
+            <button type="button" class="btn primary" data-sim="play" id="simplay">▶ Play</button>
+            <button type="button" class="tool" data-sim="step" aria-label="Step forward" title="Step forward">▶</button>
+            <input type="range" id="simpos" min="0" max="${sel.items.length}" value="0" aria-label="Where the replay is">
+            <span id="simtext" class="small muted"></span>
+          </div>
+          <div class="sim-opts"><span class="speed" title="Speed"><button data-speed="-1" title="Slower">«</button><span id="speedv">${speed}×</span><button data-speed="1" title="Faster">»</button></span>
+            <label class="opt"><input type="checkbox" id="optauto" ${autoStart() ? 'checked' : ''}> Auto-start</label>
+            <label class="opt"><input type="checkbox" id="optdetails" checked> Show details</label><label class="opt"><input type="checkbox" id="optcloseup" checked> Show close-up</label></div>
+        </section>
         <ul id="simwhy" class="simwhy"></ul>
         ${sel.error ? `<p class="note">${esc(sel.error)}</p>` : ''}`;
     },
@@ -485,15 +495,13 @@ function applyFilter(s) {
         const why = r.nextElementSibling?.classList.contains('why') ? r.nextElementSibling : null;
         if (why && !ok) why.hidden = true;
     });
-    app.querySelectorAll('.tl-row[data-el], .tl-row2[data-el]').forEach(r => { r.hidden = !keep(byId.get(r.dataset.el)); });
+    document.dispatchEvent(new CustomEvent('instance-filter', { detail: { ids: type || el.value ? s.items.filter(keep).map(i => i.id) : null } }));
     document.getElementById('fcount').textContent = type || el.value ? `${shownN} of ${all} items` : '';
 }
 
-/** The case over time, as the case page's Timeline: a bar per step from its start to its end (a waiting one to the run's end). */
-/** The case page's timeline (as it is now): each step over time, a task waiting (offered, no one has it) then worked
- * on, by whom; instant steps as diamonds; how long; the end (or now); the policies' timers under it. A scenario runs in
- * milliseconds, so its moments are spread on a made-up clock (one every 45 minutes from its start): a picture only. */
-let tlv = { dir: 'h', by: 'step', zoom: 1 };
+/** A run's timeline: the case page's (/modeler/timeline.js, as the Task List draws it), a server case's from the server,
+ * a recorded run's from its items. A scenario runs in milliseconds, so its moments are spread on a made-up clock (one
+ * every 45 minutes from its start): a picture only. */
 const TL_GAP = 45 * 60e3;
 function tlModel(s) {
     const moments = [...new Set(s.items.flatMap(i => [i.startedAt, i.endedAt]).filter(Boolean))].sort();
@@ -510,54 +518,33 @@ function tlModel(s) {
     const timers = steps.filter(x => /BoundaryEvent|IntermediateCatchEvent/.test(x.i.type) && /day|hour|minute|week|month|timer|lapse|remind|escalat/i.test(x.i.name ?? ''));
     return { t0, end: Math.max(end, t0 + TL_GAP), steps, timers, now: s.status !== 'end' };
 }
-const tlFmt = t => new Date(t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-function tlDur(ms) {
-    if (ms < 1000) return '0 s';
-    const m = Math.round(ms / 60e3), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
-    return [d && `${d} d`, h && `${h} h`, !d && mm && `${mm} min`].filter(Boolean).join(' ') || '0 s';
-}
-function tlTicks(t0, t1) {
-    const span = t1 - t0, hours = [1, 2, 3, 6, 12, 24, 48].find(h => span / (h * 3600e3) <= 10) ?? 96;
-    const out = [], first = new Date(t0); first.setMinutes(0, 0, 0);
-    for (let t = first.getTime() + 3600e3; t < t1; t += 3600e3) {
-        const d = new Date(t);
-        if (d.getHours() % hours === 0) out.push({ t, day: d.getHours() === 0, label: d.getHours() === 0 ? d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
-    }
-    return out;
-}
 function timeline(s) {
     if (!s.items.length) return '<p class="muted small">No times recorded.</p>';
-    return `<div id="tl" class="tlbox">${tlBody(s)}</div>`;
+    return '<div id="tl" class="tlbox case-timeline"></div>';
 }
-function tlBody(s) {
-    const m = tlModel(s), span = m.end - m.t0;
-    const pos = t => ((t - m.t0) / span) * 100;
-    const btn = (k, v, l) => `<button class="${tlv[k] === v ? 'on' : ''}" data-tlset="${k}:${v}">${l}</button>`;
-    const bar = x => x.instant ? `<span class="tl-dia" style="--at:${pos(x.a)}%" title="${esc(tlFmt(x.a))}"></span>`
-        : `<span class="tl-bar2 ${x.kind}" style="--at:${pos(x.a)}%;--len:${Math.max(0.8, pos(x.z) - pos(x.a))}%" title="${esc(tlFmt(x.a))} → ${esc(tlFmt(x.z))}">${esc(tlv.by === 'person' ? (x.i.name || x.i.id) : x.who)}</span>`;
-    const rows = tlv.by === 'person'
-        ? [...new Set(m.steps.map(x => x.who || 'The system'))].map(w => ({ name: w, el: null, items: m.steps.filter(x => (x.who || 'The system') === w) }))
-        : m.steps.map(x => ({ name: x.i.name || x.i.id, el: x.i.id, items: [x] }));
-    const dur = r => tlDur(Math.max(...r.items.map(x => x.z)) - Math.min(...r.items.map(x => x.a)));
-    const ticks = tlTicks(m.t0, m.end);
-    return `<div class="tl-head"><div><span class="muted small">Each step over time: a task waiting (offered, no one has it), then worked on, by whom; the policies' timers under it. A click on a bar says its step.</span>
-        <div class="tl-range">${esc(tlFmt(m.t0))} → ${m.now ? 'now' : esc(tlFmt(m.end))} · ${tlDur(span)}${m.now ? ' so far' : ''}</div></div>
-      <div class="tl-ctl"><span class="seg">${btn('dir', 'h', 'Horizontal')}${btn('dir', 'v', 'Vertical')}</span><span class="seg">${btn('by', 'step', 'By step')}${btn('by', 'person', 'By person')}</span>
-        <button data-tlzoom="0">Fit</button><button data-tlzoom="1" title="Larger">+</button><button data-tlzoom="-1" title="Smaller">−</button></div></div>
-    <div class="tl-scroll"><div class="tl2 ${tlv.dir === 'v' ? 'vert' : ''}" style="--zoom:${tlv.zoom}">
-      <div class="tl-axis"><span></span><span class="tl-track2">${ticks.map(t => `<span class="tl-tick ${t.day ? 'day' : ''}" style="--at:${pos(t.t)}%">${esc(t.label)}</span>`).join('')}</span><span></span></div>
-      ${rows.map(r => `<div class="tl-row2" ${r.el ? `data-el="${esc(r.el)}"` : ''}><span class="tl-name">${esc(r.name)}</span><span class="tl-track2">${ticks.map(t => `<span class="tl-grid" style="--at:${pos(t.t)}%"></span>`).join('')}${r.items.map(bar).join('')}<span class="tl-end" style="--at:100%"></span></span><span class="tl-dur">${dur(r)}</span></div>`).join('')}
-      <div class="tl-row2 pol"><span class="tl-name muted small">Policies</span><span class="tl-track2">${m.timers.map(x => `<span class="tl-ico" style="--at:${pos(x.z)}%" title="${esc(x.i.name)}">⏰</span>`).join('')}<span class="tl-end now" style="--at:100%" data-l="${m.now ? 'now' : 'end'}"></span></span><span></span></div>
-    </div></div>
-    <div class="tl-legend"><span><i class="lg waiting"></i> waiting (offered, no one has it)</span><span><i class="lg working"></i> working</span><span><i class="lg other"></i> another step</span><span>◆ instant</span><span>⏰ timer</span><span>↑ escalated</span><span>🔔 reminded</span><span>✉ notified</span><span>⛔ denied</span></div>`;
+/** A recorded run's timeline in the case page's shape (routes/caseTimeline.ts CaseTimeline), from tlModel: a lane per step. */
+function tlData(s) {
+    const m = tlModel(s), iso = t => new Date(t).toISOString();
+    return { start: iso(m.t0), end: iso(m.end), now: iso(m.end), running: m.now, markers: [],
+        lanes: m.steps.map(x => ({ key: `${x.i.id}#${x.i.seq}`, label: x.i.name || x.i.id, bars: [{ seq: x.i.seq, itemId: x.i.itemId ?? x.i.id, elementId: x.i.id,
+            name: x.i.name || x.i.id, type: x.i.type, status: x.i.status, from: iso(x.a), to: iso(x.z), open: x.i.status === 'wait', task: x.kind === 'waiting' || x.kind === 'working',
+            segments: [{ from: iso(x.a), to: iso(x.z), phase: x.kind === 'waiting' ? 'waiting' : 'working', who: x.who || null }], said: [] }] })) };
 }
+// drawn once a run, the same element put back at each draw (its zoom and orientation stay), as the Task List does
+const timelines = new WeakMap();
 function wireTl(s) {
     const box = document.getElementById('tl'); if (!box) return;
-    box.querySelectorAll('[data-tlset]').forEach(b => b.onclick = () => { const [k, v] = b.dataset.tlset.split(':'); tlv[k] = v; redrawTl(s); });
-    box.querySelectorAll('[data-tlzoom]').forEach(b => b.onclick = () => { const z = Number(b.dataset.tlzoom); tlv.zoom = z ? Math.max(1, Math.min(8, tlv.zoom * (z > 0 ? 1.5 : 1 / 1.5))) : 1; redrawTl(s); });
-    box.querySelectorAll('.tl-row2[data-el]').forEach(r => r.onclick = () => { focus(r.dataset.el); svgEl(r.dataset.el)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
+    let node = timelines.get(s);
+    if (!node) {
+        node = document.createElement('div');
+        const d = s.timeline ?? tlData(s);
+        if (window.OWF?.drawTimeline) window.OWF.drawTimeline(node, d);
+        if (!node.childNodes.length) node.innerHTML = '<p class="muted small">Nothing on its timeline yet.</p>';
+        timelines.set(s, node);
+    }
+    box.replaceChildren(node);
 }
-function redrawTl(s) { const box = document.getElementById('tl'); if (!box) return; box.innerHTML = tlBody(s); wireTl(s); applyFilter(s); }
+function redrawTl(s) { wireTl(s); applyFilter(s); }
 /** A card that folds (its header a click), open or closed as it was left. */
 const cardOpen = k => { try { return localStorage.getItem(`catalog.card.${k}`) !== '0'; } catch { return true; } };
 document.addEventListener('toggle', e => { const k = e.target.dataset?.card; if (k) try { localStorage.setItem(`catalog.card.${k}`, e.target.open ? '1' : '0'); } catch { } }, true);
@@ -718,7 +705,7 @@ async function wire(p, f) {
         box.hidden = !box.hidden && box.dataset.o === b.dataset.o; box.dataset.o = b.dataset.o;
         box.innerHTML = `<b>${esc(c?.title)}</b> <span class="muted small">${esc(nice(c?.subject))}${c?.group ? ' / ' + esc(nice(c.group)) : ''} · ${esc(b.dataset.o)}</span><p>${esc(c?.description)}</p>`;
     });
-    app.querySelectorAll('tr[data-el], .report section[data-el], .tl-row[data-el]').forEach(r => r.onclick = () => focus(r.dataset.el));
+    app.querySelectorAll('tr[data-el], .report section[data-el]').forEach(r => r.onclick = () => focus(r.dataset.el));
     const canvas = document.getElementById('canvas');
     // a page laid out without a diagram (its blocks): nothing to draw it in
     if (!canvas) { const s0 = f.serverRun ?? (SW.simulate ? p.scenarios[Number(f.run)] : null); if (s0 && (f.tab ?? 'runs') === 'runs' && document.getElementById('simtext')) wireRun(s0); return; }
@@ -750,11 +737,13 @@ function wireRun(s) {
     document.getElementById('fel')?.addEventListener('change', () => applyFilter(s));
     document.getElementById('fclear')?.addEventListener('click', () => { document.getElementById('ftype').value = ''; document.getElementById('fel').value = ''; applyFilter(s); });
     wireItems(s); wireTl(s);
-    app.querySelectorAll('.run .tl-row[data-el]').forEach(r => r.onclick = () => svgEl(r.dataset.el)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }));
     {
         sim = { s, at: 0, timer: null };
-        app.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => ({ back, step, play, stop: () => { stopSim(); paintAll(); } })[b.dataset.sim]());
-        paintAll();
+        app.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => ({ back, step: () => { stop(); step(); }, play, restart: () => { stop(); sim.at = 0; paintAll(); simShown(); } })[b.dataset.sim]());
+        // the slider: the replay at that step
+        const pos = document.getElementById('simpos');
+        if (pos) pos.oninput = () => { const n = Number(pos.value); stop(); sim.at = n; if (sim.at) paintTo(sim.at); else paintAll(); simShown(); };
+        paintAll(); simShown();
         document.getElementById('optauto').onchange = e => { try { localStorage.setItem('catalog.autoStart', e.target.checked ? '1' : '0'); } catch { } };
         app.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
             const k = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(speed) + Number(b.dataset.speed)));
@@ -847,7 +836,14 @@ function paintTo(n) {
     closeUp(p, cur, g, lines);
     app.querySelectorAll('tr[data-el]').forEach(r => r.classList.toggle('now', r.dataset.el === cur.id));
 }
-const text = t => { const e = document.getElementById('simtext'); if (e) e.textContent = t; };
+const text = t => { const e = document.getElementById('simtext'); if (e) e.textContent = t; simShown(); };
+/** The slider at the replay's step, Play's label as the Task List has it (Pause while playing, Replay at the end). */
+function simShown() {
+    if (!sim) return;
+    const pos = document.getElementById('simpos'), b = document.getElementById('simplay');
+    if (pos) { pos.max = sim.s.items.length; pos.value = sim.at; }
+    if (b) b.textContent = sim.timer ? '❚❚ Pause' : sim.at >= sim.s.items.length && sim.at ? '⟲ Replay' : '▶ Play';
+}
 function step() { if (!sim) return false; if (sim.at >= sim.s.items.length) { stop(); finish(); return false; } sim.at++; paintTo(sim.at); return true; }
 /** The close-up: a card beside the element the change is about: what it is, its description, what happened there. */
 function closeUp(p, cur, g, lines) {
@@ -900,8 +896,8 @@ const SPEEDS = [0.5, 0.75, 1, 1.5, 2, 3];
 let speed = (() => { try { const v = Number(localStorage.getItem('catalog.speed')); return SPEEDS.includes(v) ? v : 1; } catch { return 1; } })();
 // off by default: a scenario chosen waits for Play, unless this person turned Auto-start on (S4, 2026-12-07)
 function autoStart() { try { return localStorage.getItem('catalog.autoStart') === '1'; } catch { return false; } }
-function play() { if (!sim) return; stop(); if (sim.at >= sim.s.items.length) sim.at = 0; const tick = () => { if (step()) sim.timer = setTimeout(tick, dwell(sim.s.items[sim.at - 1])); }; tick(); }
-function stop() { if (sim?.timer) clearTimeout(sim.timer); if (sim) sim.timer = null; }
+function play() { if (!sim) return; if (sim.timer) { stop(); return; } if (sim.at >= sim.s.items.length) sim.at = 0; const tick = () => { if (step()) { sim.timer = setTimeout(tick, dwell(sim.s.items[sim.at - 1])); simShown(); } }; tick(); }
+function stop() { if (sim?.timer) clearTimeout(sim.timer); if (sim) sim.timer = null; simShown(); }
 function stopSim() { stop(); sim = null; }
 
 // ---- edit mode (edit.html, for whoever may change the catalog): the same page, its parts editable. The summary as

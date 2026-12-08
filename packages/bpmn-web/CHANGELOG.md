@@ -9,6 +9,9 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Changed
+- **One Simulate and one Timeline on every page** (Catalog, Editor, Cases, Instance Details): Simulate as the Task
+  List's Case tab has it (⟲ ◀ Play ▶, a slider, where the replay is; speed and the other options under it), the Timeline
+  the case page's own component (`/modeler/timeline.js`); the pages' copy of the timeline removed.
 - **A case's page has no Playground** (3.9, every application): the Playground is a designer's, from Design (`/dashboard/playground?instance=<id>` still takes a case).
 - **Performance is called Analytics** (the menus, the page, the shell): how long work takes, by process. Its address
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
