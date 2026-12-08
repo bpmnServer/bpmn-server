@@ -208,7 +208,7 @@ document.addEventListener('click', e => {
     const strip = e.target.closest('.pstrip');
     if (strip) { e.preventDefault(); e.stopPropagation(); strip.closest('.pnl').classList.toggle('p-peek'); return; }
     const all = e.target.closest('[data-pall]');
-    if (all?.dataset.pall === 'design') { e.preventDefault(); return window.owfDesign?.start(); }
+    if (all?.dataset.pall === 'design') { e.preventDefault(); return void window.open(new URL(`design.html?page=${encodeURIComponent(window.owfPage?.name ?? '')}`, import.meta.url), '_blank'); }
     if (all) {
         if (all.dataset.pall === 'reset') { keep('owf.panels', {}); keep('owf.splits', {});
             // each person's block sizes too: the page as laid out

@@ -187,7 +187,7 @@ export class Pages extends Common {
 <div id="top"><h1>Pages</h1><span class="muted">every page of the workspace (administrators)</span><a id="new" href="page-customizer.html">Page customizer ↗</a></div>
 <table class="pages"><thead><tr><th>Page</th><th>Name</th><th>Kind</th><th>Its layout</th><th>Blocks</th><th></th></tr></thead><tbody>
 ${allPages().map(p => `<tr><td><a href="${esc(p.name)}"><b>${esc(p.title)}</b></a></td><td><code>${esc(p.name)}</code></td><td>${esc(p.skin ?? '—')}</td><td>${esc(where[p.layout] ?? p.layout)}</td><td>${p.blocks}</td>
-<td class="acts"><a href="${esc(p.name)}">Open</a>${p.layout === 'its own' ? '' : ` <a href="${esc(p.name)}?design=1">Design</a>`}</td></tr>`).join('\n')}
+<td class="acts"><a href="${esc(p.name)}">Open</a>${p.layout === 'its own' ? '' : ` <a href="design.html?page=${encodeURIComponent(p.name)}" target="_blank" rel="noopener">Design ↗</a>`}</td></tr>`).join('\n')}
 </tbody></table></body></html>`);
         });
 

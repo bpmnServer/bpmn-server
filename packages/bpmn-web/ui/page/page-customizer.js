@@ -101,7 +101,8 @@ document.addEventListener('change', e => {
 document.addEventListener('click', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.id === 'new') return newPage();
-    if (t.dataset.design) { S.designing = t.dataset.design; S.hidden.delete(t.dataset.design); S.note = ''; draw(); document.querySelector(`[data-card="${CSS.escape(t.dataset.design)}"]`)?.scrollIntoView({ behavior: 'smooth' }); }
+    // Design: the designer in a tab of its own (B35)
+    if (t.dataset.design) return void window.open(`design.html?page=${encodeURIComponent(t.dataset.design)}`, '_blank');
     if (t.dataset.done) { S.designing = null; await load(); draw(); }
     if (t.dataset.json) {
         const page = await fetch(`${encodeURIComponent(t.dataset.json)}.json`, { credentials: 'same-origin' }).then(r => r.json());

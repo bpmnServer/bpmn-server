@@ -17,6 +17,10 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **The page designer, focused** (`/ui/page/design.html?page=<name>`, administrators): opened in a tab of its own from
+  the page list, the customizer or View ▾; the page's blocks as blocks, fitting the window; an empty cell clicked adds
+  a block, a block dragged moves, its corner sizes it; a block clicked shows what panel is inside it (add one, take
+  one out, tabs or side by side, remove the block); Save for everyone, Discard, Preview ↗, Product layout.
 - **`/ui/page/` lists the pages, for administrators**: every page of the workspace (title, name, kind, where its layout
   comes from), Open and Design; others get the page builder as before.
 - **To do and Start…, small panels any page may have** (`myTasks`, `processStart`: ui/page/widgets.js): the person's

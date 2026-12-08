@@ -192,6 +192,9 @@ test('/ui/page/ for an administrator: every page listed, each a link; not for ot
   assert.equal(list.status, 200);
   for (const name of ['catalog', 'editor', 'cases', 'case-viewer', 'analytics', 'tasks']) assert.match(list.text, new RegExp(`href="${name}"`), name);
   assert.match(list.text, /page-customizer\.html/);
+  // Design: the designer in a tab of its own (B35), which is served
+  assert.match(list.text, /href="design\.html\?page=cases" target="_blank"/);
+  assert.equal((await admin.get('/ui/page/design.html')).status, 200);
   const designer = await web.login('designer');
   assert.doesNotMatch((await designer.get('/ui/page/')).text, /<h1>Pages<\/h1>/);
 });
