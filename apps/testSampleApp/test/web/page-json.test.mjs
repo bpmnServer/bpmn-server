@@ -198,3 +198,13 @@ test('/ui/page/ for an administrator: every page listed, each a link; not for ot
   const designer = await web.login('designer');
   assert.doesNotMatch((await designer.get('/ui/page/')).text, /<h1>Pages<\/h1>/);
 });
+
+test('a block\'s bar and controls: those turned off are kept, nothing else (B37)', async () => {
+  const admin = await web.login('admin');
+  const page = JSON.parse((await admin.get('/ui/page/analytics.json')).text);
+  page.blocks[0] = { ...page.blocks[0], controls: { bar: false, max: false, close: true, fly: false } };
+  const saved = await admin.request('PUT', '/ui/page/analytics.json', { json: page });
+  assert.equal(saved.status, 200, saved.text);
+  assert.deepEqual(JSON.parse(saved.text).blocks[0].controls, { bar: false, max: false }, 'only bar, autoHide, max, min, close; only when off');
+  assert.equal((await admin.request('DELETE', '/ui/page/analytics.json')).status, 200);
+});

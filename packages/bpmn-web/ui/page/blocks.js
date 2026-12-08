@@ -53,6 +53,8 @@ export function drawBlocks(el, page, draw, opts = {}) {
           <div class="tabs">${drawn.map(([n, q]) => `<button class="${n === on ? 'on' : ''}" data-btab="${esc(n)}">${q.tab ?? esc(n)}</button>`).join('')}</div>
           <div class="tab">${p.html}</div>${edge}</section>`;
     }).join('')}</div>`;
+    // the bar and controls a block has turned off (B37: controls { bar, autoHide, max, min, close: false }), for panels.js
+    el.querySelectorAll('.blocks > .blk').forEach(x => { const c = blocks[Number(x.dataset.block)]?.controls ?? {}; const off = Object.keys(c).filter(k => c[k] === false); if (off.length) x.dataset.off = off.join(' '); });
     el.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => opts.onTab?.(b.dataset.btab));
     setTracks(el.querySelector('.blocks'), tracksOf(page, cols));
     el.querySelectorAll('.blk-resize').forEach(h => h.onmousedown = e => resize(e, el, page, blocks, Number(h.dataset.bi), cols));

@@ -142,3 +142,5 @@ table.cases tr.on td b { color: #1e3a8a; }
 body[data-skin="editor"] .blocks { padding-top: 10px; }
 body[data-skin="editor"] .blk { background: #fff; border: 1px solid var(--line, #d5dbe1); border-radius: 8px; padding: 2px 10px 10px; }
 body[data-skin="editor"] .blk > .pctl { margin: 0 -10px 6px; padding-left: 10px; padding-right: 6px; }
+/* a block whose page turned its bar off (B37): no title bar */
+.blk.p-nobar > .pctl { display: none; }

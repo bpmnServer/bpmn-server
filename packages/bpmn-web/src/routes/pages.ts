@@ -37,6 +37,9 @@ function panelNames(): Set<string> {
  * one panel or several (`panels`, as tabs, or `together`), by their canonical names; each inside the grid, no two over
  * each other. The layout, or what is wrong with it.
  */
+/** A block's bar and its controls, each on unless turned off (B37). */
+export const CONTROLS = ['bar', 'autoHide', 'max', 'min', 'close'];
+
 export function layoutOf(body: any): { columns: number, blocks: any[] } | { error: string } {
     const columns = Number(body?.columns ?? 12);
     if (!Number.isInteger(columns) || columns < 1 || columns > 48) return { error: 'columns: a whole number from 1 to 48' };
@@ -52,7 +55,10 @@ export function layoutOf(body: any): { columns: number, blocks: any[] } | { erro
         const [x, y, w, h] = [b.x ?? 0, b.y ?? 0, b.w ?? columns, b.h ?? 1].map(Number);
         if (![x, y, w, h].every(Number.isInteger) || x < 0 || y < 0 || w < 1 || h < 1 || x + w > columns)
             return { error: `block ${i + 1}: its place (x ${x}, y ${y}, w ${w}, h ${h}) is not inside ${columns} columns` };
-        blocks.push({ ...(Array.isArray(b.panels) ? { panels: names } : { panel: names[0] }), ...(b.together === true ? { together: true } : {}), x, y, w, ...(h > 1 ? { h } : {}) });
+        // its bar and controls (B37): only those turned off are kept (bar, autoHide, max, min, close)
+        const off = Object.fromEntries(CONTROLS.filter(k => b.controls?.[k] === false).map(k => [k, false]));
+        blocks.push({ ...(Array.isArray(b.panels) ? { panels: names } : { panel: names[0] }), ...(b.together === true ? { together: true } : {}), x, y, w, ...(h > 1 ? { h } : {}),
+            ...(Object.keys(off).length ? { controls: off } : {}) });
     }
     const over = (a: any, b: any) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + (b.h ?? 1) && b.y < a.y + (a.h ?? 1);
     for (let i = 0; i < blocks.length; i++) for (let k = i + 1; k < blocks.length; k++)

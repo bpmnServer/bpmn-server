@@ -20,7 +20,8 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .cell:hover::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #2563eb; font-size: 20px; }
 .blk { position: absolute; box-sizing: border-box; padding: 4px; }
 .blk .box { height: 100%; box-sizing: border-box; background: #fff; border: 1px solid #b6c2cf; border-radius: 8px; box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
-  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 6px; text-align: center; cursor: grab; overflow: hidden; user-select: none; }
+  display: flex; flex-direction: column; cursor: grab; overflow: hidden; user-select: none; position: relative; }
+.blk .mbody { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 6px; text-align: center; min-height: 0; }
 .blk .box:hover { border-color: #2563eb; }
 .blk.on .box { border: 2px solid #2563eb; box-shadow: 0 0 0 3px #bfdbfe; }
 .blk.dragging { opacity: .55; z-index: 5; }
@@ -52,3 +53,16 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .pop .picks { display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
 .pop .picks button { text-align: left; display: grid; gap: 1px; }
 .pop .picks button:hover, .pop .cmds button:hover:not(:disabled) { border-color: #2563eb; background: #eff6ff; }
+
+/* a block's bar as the page shows it (B37): its title or its tabs, its controls (struck through when off) */
+.mbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-bottom: 1px solid #e3e7eb; background: #f8fafc; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #475569; min-height: 22px; }
+.mbar.nobar { text-transform: none; letter-spacing: 0; color: #94a3b8; font-style: italic; justify-content: center; background: repeating-linear-gradient(45deg, #f8fafc 0 6px, #f1f5f9 6px 12px); }
+.mtitle { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.mtabs { flex: 1; display: flex; gap: 2px; overflow: hidden; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.mtab { padding: 1px 8px; border: 1px solid #d5dbe1; border-bottom: 0; border-radius: 5px 5px 0 0; background: #eef1f4; white-space: nowrap; }
+.mtab.on { background: #fff; font-weight: 600; color: #1f2933; }
+.mtab.none { border-style: dashed; color: #92400e; }
+.mctl { display: flex; gap: 6px; color: #475569; }
+.mctl .off { color: #cbd5e1; text-decoration: line-through; }
+.pop label.tog { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border: 1px solid #e3e7eb; border-radius: 6px; cursor: pointer; }
+.blk.swap .box { border: 2px dashed #16a34a; background: #f0fdf4; }

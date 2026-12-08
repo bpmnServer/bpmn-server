@@ -48,6 +48,8 @@ const setState = (id, s) => { const all = states(); if (s) all[id] = s; else del
 const ways = () => load('owf.splits', {});
 
 const found = new Map(); // id -> { el, title, split, side }
+/** A control the page turned off for this panel's block (B37: data-off, blocks.js): bar, autoHide, max, min, close. */
+const isOff = (el, what) => !!el?.dataset?.off?.split(' ').includes(what);
 
 function decorate() {
     observer.disconnect();
@@ -69,7 +71,8 @@ function decorate() {
             el.classList.toggle('p-closed', st[id] === 'closed');
             el.classList.toggle('p-max', st[id] === 'max');
             el.classList.toggle('p-folded', st[id] === 'folded');
-            if (!el.querySelector(':scope > .pctl, :scope > summary > .pctl')) {
+            el.classList.toggle('p-nobar', isOff(el, 'bar'));
+            if (!isOff(el, 'bar') && !el.querySelector(':scope > .pctl, :scope > summary > .pctl')) {
                 const where = el.tagName === 'DETAILS' ? el.querySelector('summary') : el;
                 where.insertAdjacentHTML(el.tagName === 'DETAILS' ? 'beforeend' : 'afterbegin', controls(id, title, split, el));
                 if (openMenu === id) el.querySelector('.pmore')?.setAttribute('open', '');
@@ -124,10 +127,10 @@ function controls(id, title, split, el) {
     return `<span class="pctl" data-for="${id}"${drag}><span class="ptitle" title="${st === 'max' ? `Click to put ${title} back` : `Click to ${st === 'folded' ? 'show' : 'hide'} ${title}; double-click to maximize it`}">${title}${count}</span>
       <span class="pstrip" title="Click to show ${title}; a click elsewhere folds it again">${title} ›</span>
       <details class="pmore"><summary title="${title}: its options">…</summary><div class="pm">
-        <button data-pact="hide">${st === 'hidden' ? 'Keep open' : 'Auto-hide'}</button>
-        <button data-pact="max">${st === 'max' ? 'Restore (Esc)' : 'Maximize'}</button>
+        ${isOff(el, 'autoHide') ? '' : `<button data-pact="hide">${st === 'hidden' ? 'Keep open' : 'Auto-hide'}</button>`}
+        ${isOff(el, 'max') ? '' : `<button data-pact="max">${st === 'max' ? 'Restore (Esc)' : 'Maximize'}</button>`}
         ${split ? `<button data-pact="way">${wayLabel}</button>` : ''}
-        <button data-pact="close">Close</button>
+        ${isOff(el, 'close') ? '' : '<button data-pact="close">Close</button>'}
         ${cols.length ? `<b>Columns</b>${cols.map(c => `<label><input type="checkbox" data-pcol="${c.attr}:${c.key}" ${c.on ? 'checked' : ''} ${c.fixed ? 'disabled' : ''}> ${c.label}</label>`).join('')}` : ''}
         ${el.querySelector('[data-itemcols="reset"]') ? '<button data-pown="[data-itemcols=&quot;reset&quot;]">Default columns and widths</button>' : ''}
       </div></details></span>`;
@@ -140,7 +143,7 @@ function menuBody() {
     const st = states(), here = [...found.entries()].filter(([id]) => !isBlock(id));
     const hidden = here.filter(([id]) => st[id] === 'hidden');
     return `<b>Panels</b>
-      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'}> ${p.title} <code class="pname">${id}</code>${st[id] === 'hidden' ? ' <span class="muted small">(auto-hide)</span>' : st[id] === 'folded' ? ' <span class="muted small">(hidden)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
+      ${here.map(([id, p]) => `<label title="${st[id] === 'closed' ? 'Closed: tick to show it' : 'Untick to close it'}"><input type="checkbox" data-pshow="${id}" ${st[id] === 'closed' ? '' : 'checked'} ${isOff(p.el, 'close') && st[id] !== 'closed' ? 'disabled title="This page keeps it open"' : ''}> ${p.title} <code class="pname">${id}</code>${st[id] === 'hidden' ? ' <span class="muted small">(auto-hide)</span>' : st[id] === 'folded' ? ' <span class="muted small">(hidden)</span>' : st[id] === 'max' ? ' <span class="muted small">(maximized)</span>' : ''}</label>`).join('')}
       ${hidden.length ? '<button class="scen-add" data-pall="show">Keep them all open</button>' : ''}
       <button class="scen-add" data-pall="reset">Reset all panels</button>
       ${window.owfDesign?.admin && window.owfPage?.page?.blocks ? '<b>Everyone&rsquo;s layout</b><button class="scen-add" data-pall="design">Design this page…</button>' : ''}`;
@@ -195,6 +198,8 @@ document.addEventListener('click', e => {
         const id = bar.dataset.for;
         if (states()[id] === 'max') { setState(id, null); return refresh(); }
         clearTimeout(barClick);
+        // minimize (fold to its bar) turned off for this block: a click does nothing
+        if (isOff(found.get(id)?.el, 'min')) return;
         barClick = setTimeout(() => { setState(id, states()[id] === 'folded' ? null : 'folded'); refresh(); }, 250);
         return;
     }
@@ -226,6 +231,7 @@ document.addEventListener('dblclick', e => {
     if (!bar || e.target.closest('.pmore')) return;
     e.preventDefault(); clearTimeout(barClick);
     const id = bar.dataset.for;
+    if (isOff(found.get(id)?.el, 'max')) return;
     if (states()[id] !== 'max') { setState(id, 'max'); refresh(); }
 }, true);
 document.addEventListener('change', e => {

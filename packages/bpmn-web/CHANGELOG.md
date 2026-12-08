@@ -17,6 +17,9 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **A block's bar and controls, set by the designer**: each block's title bar, Auto-hide, Minimize, Maximize and Close
+  on or off (a page file's `controls: { bar, autoHide, max, min, close: false }`), obeyed by the page. The designer
+  shows each block's bar and tabs as the page does; a block dropped onto another swaps them.
 - **The page designer, focused** (`/ui/page/design.html?page=<name>`, administrators): opened in a tab of its own from
   the page list, the customizer or View ▾; the page's blocks as blocks, fitting the window; an empty cell clicked adds
   a block, a block dragged moves, its corner sizes it; a block clicked shows what is inside it and its commands,
