@@ -193,6 +193,12 @@ class BehaviourLoader {
                 });
             });
         }
+        // a receive task and a send task name their message by messageRef, not by an event definition: they catch it, or
+        // send it, as a message event does (BPMN 10.3.3; specs: receive-task-message, send-task-message)
+        if (/^bpmn:(Receive|Send)Task$/.test(node.def.$type ?? '') && node.def.messageRef && !node.behaviours.has(Behaviour_names.MessageEventDefinition)) {
+            const behav = BehaviourLoader.behaviours.find(b => b.name === Behaviour_names.MessageEventDefinition);
+            node.addBehaviour(behav.name, behav.funct(node, node.def));
+        }
         if (node.def.extensionElements && node.def.extensionElements.values) {
             node.def.extensionElements.values.forEach(ext => {
                 BehaviourLoader.behaviours.forEach(behav => {

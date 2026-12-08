@@ -311,6 +311,12 @@ class Node extends Element {
                 item.token.log('Node('+this.name+'|'+this.id+').execute: start complete ...token:'+item.token.id+' ret:'+ret);
                 return ret;
                 break;
+            case NODE_ACTION.wait:
+                // the work asked to wait (a service that answers later: spec service-wait): the task waits, as when its
+                // start asks to, until it is invoked. (Before, the answer was not looked at and the task went on.)
+                await this.doEvent(item, EXECUTION_EVENT.node_wait, ITEM_STATUS.wait);
+                item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Waiting'}`);
+                return ret;
         }
         //  5   continue    
         //  --------

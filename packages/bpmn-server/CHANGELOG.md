@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Fixed
+- **A receive task receives its message, a send task sends its message** (`messageRef`): neither had the message
+  behaviour (it was loaded from event definitions only), so a receive task moved on only when invoked directly and a
+  send task sent nothing. A send task with a service of its own still calls it.
+- **A service can make its task wait** (`item.context.action = NODE_ACTION.wait`): the answer was not looked at and the
+  task went on at once. It now waits until invoked; the invoke's data is the answer, the service not called again.
+- **A waiting task's inputs are kept** when the case is saved and read back (another server, a restart): they were
+  never saved. A map input (`camunda:map`) is saved as an object.
+- **`bpmn-server init --sample`** makes an application that runs its installed packages: the sample's scripts carry
+  `--conditions=bpmn-source` (it runs OWF from the checkout) and init copied them.
 ### Added
 - **Specs: the rules the engine follows, and the tests that verify them** (`docs/specs.yaml`, the page `docs/docs/specs.md`,
   `npm run specs`). Each rule names its features; a test names the rule in its title, `@spec:<id>` (it holds) and

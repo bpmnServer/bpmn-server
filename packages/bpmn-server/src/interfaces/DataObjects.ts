@@ -1,6 +1,8 @@
 import { ITEM_STATUS, } from './Enums.js';
 
 interface IItemData {
+    /** its inputs (input parameters), kept while it waits */
+    input?: any;
     /** a repeating timer: which firing this is, from 0, and how many there are to be */
     timerCount?: number;
     timerRepeat?: number | string;
