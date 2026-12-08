@@ -19,8 +19,9 @@ and here
 ### Added
 - **The page designer, focused** (`/ui/page/design.html?page=<name>`, administrators): opened in a tab of its own from
   the page list, the customizer or View ▾; the page's blocks as blocks, fitting the window; an empty cell clicked adds
-  a block, a block dragged moves, its corner sizes it; a block clicked shows what panel is inside it (another
-  chosen in its place), Split into 2 horizontally or vertically, Make it tabs (# of tabs, each tab a panel), Remove the block; Save for everyone, Discard, Preview ↗, Product layout.
+  a block, a block dragged moves, its corner sizes it; a block clicked shows what is inside it and its commands,
+  one at a time (Choose its panel, Split into 2 horizontally or vertically, Make it tabs, Remove the block), a panel
+  asked for after a split or a new tab; Save for everyone, Discard, Preview ↗, Product layout.
 - **`/ui/page/` lists the pages, for administrators**: every page of the workspace (title, name, kind, where its layout
   comes from), Open and Design; others get the page builder as before.
 - **To do and Start…, small panels any page may have** (`myTasks`, `processStart`: ui/page/widgets.js): the person's

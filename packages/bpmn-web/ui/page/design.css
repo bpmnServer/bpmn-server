@@ -47,3 +47,8 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .blk.empty .box .t::after { content: ': click to choose its panel'; font-weight: 400; color: #92400e; }
 .pop .tabsrow { justify-content: flex-start; align-items: center; }
 .pop .tabsrow button { flex: none; padding: 0 10px; }
+.pop .cmds { display: grid; gap: 4px; }
+.pop .cmds button { text-align: left; }
+.pop .picks { display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
+.pop .picks button { text-align: left; display: grid; gap: 1px; }
+.pop .picks button:hover, .pop .cmds button:hover:not(:disabled) { border-color: #2563eb; background: #eff6ff; }
