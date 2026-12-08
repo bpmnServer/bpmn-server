@@ -1,6 +1,6 @@
 # OWF – Functional Add-on Groups
 
-*As given (2026-12-01). The concepts of each group: [work-concepts.md](work-concepts.md).*
+*As given (2026-12-01). How the groups became one kind of rule: [work-rules.md](work-rules.md).*
 
 ## 1. Overview
 

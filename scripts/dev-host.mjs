@@ -1,4 +1,4 @@
-// The short loop for changing OWF while a host runs on it (docs/design/dev-loop.md): the host runs on this checkout's packages,
+// The short loop for changing OWF while a host runs on it (CONTRIBUTING.md: The short loop): the host runs on this checkout's packages,
 // bpmn-server and bpmn-web are rebuilt as you save, and the host restarts when they change. Nothing is packed or installed.
 //   node scripts/dev-host.mjs <host folder>        e.g. node scripts/dev-host.mjs ../owf-integration-demo/hr.net/owf-app2
 import { spawn } from 'node:child_process';

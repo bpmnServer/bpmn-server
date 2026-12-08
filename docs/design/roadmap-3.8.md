@@ -76,7 +76,7 @@ The open questions of 2026-11-25, settled so the work can go on. Each can be reo
 4. **Events are out of scope, and notifying people is the application's.** OWF does not poll or push; after a person completes or
    starts something, the application reads the answer and sees the next task. When events are built they are recorded by the
    engine as an outbox (a durable record, the item's id as its key) that the application reads by cursor
-   ([outbox.md](outbox.md): designed 2026-12-01, superseded 2026-12-02 by the host's one Outbox, [communication-interaction.md](communication-interaction.md); the Messaging add-on's outbox, for messages between systems, is
+   (the engine-level outbox, docs/design/outbox.md: designed 2026-12-01, removed 2026-12-08, superseded 2026-12-02 by the host's one Outbox, [communication-interaction.md](communication-interaction.md); the Messaging add-on's outbox, for messages between systems, is
    built: [communication-interaction.md](communication-interaction.md)). `notify`
    (email or anything else) is the application's.
 5. **API v3 stays as it is.** Handoffs and the contract card are additions.

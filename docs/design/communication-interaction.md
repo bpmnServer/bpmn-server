@@ -43,10 +43,10 @@ has it; what each entry does is up to whoever registers for its kind.
 | Messages before their instance exists | Yes: tried again for `INBOX_RACE_MINUTES` (10), then dead |
 
 Not built, for later: queue adapters with samples (§6), the contract card's steps for these, an engine-level feed of what happened
-read by cursor ([outbox.md](outbox.md), superseded). §3, §4, §8 below describe the first design (one transaction on a replica set);
+read by cursor (the engine-level outbox, superseded; its design removed 2026-12-08, in git history as docs/design/outbox.md). §3, §4, §8 below describe the first design (one transaction on a replica set);
 where they differ, this section is what is built.
 
-The engine's own record of what happened, for an application to read by cursor ([outbox.md](outbox.md)), is superseded
+The engine's own record of what happened, for an application to read by cursor (docs/design/outbox.md, removed), is superseded
 by this: one Outbox, in the host.
 
 ## 1. What exists today

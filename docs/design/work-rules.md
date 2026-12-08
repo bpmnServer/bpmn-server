@@ -4,8 +4,8 @@
 tables, named decisions, the people finder, the runner on task and case events and times, the standalone tests
 (`packages/bpmn-server/src/addons/rules/`, user doc [add-ons/policies.md](../docs/add-ons/policies.md)). Not yet at run time: services',
 messages' and people's events, schedules, and the actions the user doc marks *not carried out yet*. The business calendar is future. It replaces the separate scheduling and monitoring
-policies of [scheduling-performance.md](scheduling-performance.md) §2 and §3, and the classification of
-[work-concepts.md](work-concepts.md). Access Control stays its own ([security-policies.md](security-policies.md)).
+policies of [scheduling-performance.md](scheduling-performance.md) §2 and §3, and the classification of work by
+[functional-groups.md](functional-groups.md) (its concept map, work-concepts.md, removed 2026-12-08). Access Control stays its own ([security-policies.md](security-policies.md)).
 
 ## 1. The idea
 
