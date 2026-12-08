@@ -1,0 +1,15 @@
+/* One tree control (ui/tree.js): levels indented, ▸ ▾ to open and close, the selected node marked. */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree-row { display: flex; align-items: center; gap: 2px; padding-left: calc((var(--level, 1) - 1) * 14px); }
+.tree-toggle, .tree-toggle-space { flex: none; width: 20px; height: 22px; }
+.tree-toggle { border: 0; background: none; cursor: pointer; color: #6b7280; font-size: 11px; padding: 0; border-radius: 4px; }
+.tree-toggle:hover { background: #eef1f4; color: #1f2937; }
+.tree-link { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; color: #1f2937; font-size: 14px; text-decoration: none; cursor: pointer; }
+.tree-link:hover, .tree-link:focus { background: #f0f3f6; color: #1f2937; text-decoration: none; outline: none; }
+.tree-link:focus-visible { box-shadow: 0 0 0 2px #93c5fd; }
+li[aria-level="1"] > .tree-row > .tree-link { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; }
+li.is-on > .tree-row > .tree-link { background: #e3edf7; font-weight: 600; }
+.tree-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-count { flex: none; font-size: 12px; color: #6b7280; }
+.tree-dot { color: #d97706; font-size: 10px; }
+.tree-badge { font-size: 11px; } .tree-badge.is-on { color: #15803d; } .tree-badge.is-off { color: #9ca3af; }

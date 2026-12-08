@@ -424,3 +424,16 @@ test('the permissions table saves every row, and refuses to leave nobody an admi
     assert.match(refused.location, /^\/dashboard\/settings\/roles\?/, 'back to Roles and permissions, where the table is');
     assert.equal(JSON.stringify(rolesOf()), before, 'nothing was written');
 });
+
+test('Settings\' areas as a tree (ui/tree.js, B54): each group, its areas, an area\'s sections; the plain links kept without it', async () => {
+  const page = await admin.get('/dashboard/settings');
+  assert.equal(page.status, 200);
+  const data = page.text.match(/id="settings-tree"[^>]*data-tree="([^"]*)"/);
+  assert.ok(data, 'the tree\'s data on the page');
+  const nodes = JSON.parse(data[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+  assert.ok(nodes.length && nodes.every(g => g.id.startsWith('group:') && g.children.length), 'groups, each with its areas');
+  assert.ok(nodes.flatMap(g => g.children).every(p => p.href === '/dashboard/settings/' + p.id), 'each area its page');
+  assert.match(page.text, /mountTree/);
+  assert.match(page.text, /class="settings-nav-item"/, 'the links without the tree');
+  assert.equal((await admin.get('/ui/tree.js')).status, 200);
+});

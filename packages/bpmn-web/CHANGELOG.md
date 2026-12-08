@@ -19,6 +19,11 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **One tree control** (`ui/tree.js`): levels opened and closed, the selected node and its branch shown, which branches
+  are open kept, the keyboard. Settings' areas are a tree: each group, its areas, an area's sections.
+- **A block's size in the designer**: width, height or fit its contents, whether people may resize it; on the page a
+  block's bottom edge resizes its height. **Moving blocks scrolls** the designer. **A click on a diagram's element**
+  of a server case shows its details and what happened to it.
 - **A split tab holds blocks**, each filled by a panel and the same as a page's block: its own bar and controls
   (`{ "panel", "controls" }`), the same designer dialog. **An empty block** (no panel yet) is kept as a container.
 - **A tab split into panels**: in a page file a tab may be a group, `{ "panels": [..], "dir": "column" }`, its panels

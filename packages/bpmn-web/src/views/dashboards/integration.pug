@@ -678,6 +678,7 @@ block intro
 
 block dash
   link(rel="stylesheet", href=asset("/stylesheets/integration.css"))
+  link(rel="stylesheet", href="/ui/tree.css")
   //- the side: every area by group, its settings set of all (this environment's), and a search of all the settings
   .settings-layout
     nav.settings-side(aria-label='Settings areas')
@@ -689,19 +690,27 @@ block dash
         a.settings-nav-item(href='/dashboard/settings/all', class=point && point.id === 'all' ? 'is-on' : '')
           span All settings
           span.settings-count= allPoint.settings.filter(x => !x.partOf).length
-      each g in navGroups
-        .settings-nav-group= g.title
-        each p in g.points
-          - const rows = p.settings.filter(x => !x.partOf)
-          a.settings-nav-item(href='/dashboard/settings/' + p.id, class=point && point.id === p.id ? 'is-on' : '')
-            span
-              = p.title
-              if p.addOnState
-                |  #[+onIcon(p.addOnState)]
-              if p.pending
-                |  #[span.settings-dot(title='a saved change waits for a restart') ●]
-            if rows.length
-              span.settings-count(title='set here, of all')= `${rows.filter(x => x.source !== 'default').length}/${rows.length}`
+      //- the areas as a tree (ui/tree.js, B54): a group, its areas, an area's sections; the links below without it
+      - const slug = x => String(x).toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      - const treeNodes = navGroups.map(g => ({ id: 'group:' + (g.id || g.title), label: g.title, children: g.points.map(p => { const rows = p.settings.filter(x => !x.partOf), secs = [...new Set(p.settings.map(x => x.section).filter(Boolean))]; return { id: p.id, label: p.title, href: '/dashboard/settings/' + p.id, count: rows.length ? `${rows.filter(x => x.source !== 'default').length}/${rows.length}` : '', title: rows.length ? 'set here, of all' : '', dot: !!p.pending, badge: p.addOnState ? { text: p.addOnState.on ? '●' : '○', title: p.addOnState.on ? 'On' : 'Off', cls: p.addOnState.on ? 'is-on' : 'is-off' } : null, children: secs.length > 1 ? secs.map(sec => ({ id: p.id + '#' + sec, label: sec, href: '/dashboard/settings/' + p.id + '#section-' + slug(sec) })) : undefined }; }) }))
+      #settings-tree.settings-tree(data-tree=JSON.stringify(treeNodes), data-selected=point ? point.id : '')
+        each g in navGroups
+          .settings-nav-group= g.title
+          each p in g.points
+            - const rows = p.settings.filter(x => !x.partOf)
+            a.settings-nav-item(href='/dashboard/settings/' + p.id, class=point && point.id === p.id ? 'is-on' : '')
+              span
+                = p.title
+                if p.addOnState
+                  |  #[+onIcon(p.addOnState)]
+                if p.pending
+                  |  #[span.settings-dot(title='a saved change waits for a restart') ●]
+              if rows.length
+                span.settings-count(title='set here, of all')= `${rows.filter(x => x.source !== 'default').length}/${rows.length}`
+      script(type='module').
+        import { mountTree } from '/ui/tree.js';
+        const el = document.getElementById('settings-tree');
+        mountTree(el, { nodes: JSON.parse(el.dataset.tree), key: 'settings', selected: el.dataset.selected || null });
     .settings-main
       if point
         //- one point: what is in place, its main settings, the rest under More settings
