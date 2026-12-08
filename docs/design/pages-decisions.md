@@ -66,6 +66,24 @@ layout, until the open question of layers is settled.
 | T24 | *Built 2026-12-07 (ui/form.js): in the task list's Task tab, and as a pop-up (openFormPopup); a page's items wire to it once the pages read the server's cases.* **One dynamic form, `taskForm`**, on API v3 (`GET /tasks/:id`: its fields, show-if applied for the person; `POST /tasks/:id/choices/:field`: lookups; `POST /tasks/:id/complete`), its fields' rules the server's full form's (`invokeItem.pug`: types, validation, lists and lookups, `owf:showIf`; the application's own form when the model names one). In the task list **in place** (the Task tab; the simplified form there, select and text only, replaced); anywhere else (an item invoked, a case's waiting step) **in place as a pop-up** over the page | — |
 | T25 | *Built 2026-12-07: API v3 assign and release; ui/assign.js (the Task List's choices, its menu and a pop-up on any page). A page's items wire to it once the pages read the server's cases.* **One assignment pop-up**: the task list's Assign to… (Assign to me, a person, a group or team, Release), used in the task list, the case list and the items; on API v3, which lacks assign, offer and release (the task list sends them to `/ui/tasks/data/tasks/:id/assign` today): to add, checked by the assignment policy; a fixture in their shape until then | — |
 
+## Analytics: its decisions (as built 2026-12-01, gathered 2026-12-07)
+
+Dashboard ▸ Analytics (`/dashboard/performance`, `views/dashboards/performance.pug`, `routes/performance.ts`; commits
+8baaf2e3, 59a0d533). Its figures as JSON: `/dashboard/performance/data` (the same report), API v3 `/performance/processes`,
+`/steps`, `/people`.
+
+| Id | Decision | Commit |
+|---|---|---|
+| A1 | **How long cases and their steps take**: the cases that ended in the range, and those running now. A task waits while offered and no one has it, then is worked on. Median, and 90% (nine in ten took no longer) | 8baaf2e3 |
+| A2 | **Filters**: Range (last 7, 30, 90 days, last year; 30 at first), Model (all, or one), Step type (all, or user tasks, service tasks…: the steps only, the cases stay), **Include test runs** (left out unless asked); a change shows at once | 8baaf2e3, 59a0d533 |
+| A3 | Beside the filters: the range's days, how many cases, "the newest N only" when the range had more (at most 5,000), when it was computed | 8baaf2e3 |
+| A4 | **Cases**, by model: Started, Finished, Stopped, Running; case duration (median · 90%); **finished by day or week** as small bars (each its day and count); a model's name picks that model | 8baaf2e3 |
+| A5 | **Steps** (or "User tasks of <model>"): model (when all), step (its id and type on hover), Done, Waiting, Working and Total (median · 90%), **where the time goes** (a bar: waiting grey, working blue, by medians), Open, Oldest open, **On time** (red under 80%), Escalated | 8baaf2e3 |
+| A6 | **People and groups** (only when PERFORMANCE_BY_PERSON is on): a person, the tasks theirs at the end, their working time, theirs open; a group, the tasks offered to it, how long they waited before someone took one, offered to it now | 59a0d533 |
+| A7 | Waiting and working from each case's history, as the case timeline reads it; computed in the server from the cases in the range on each request, nothing stored | 8baaf2e3 |
+| A8 | **For administrators and designers**, and the groups PERFORMANCE_GROUPS names (the page, its menu entry, the API); empty tables say why ("No case ended in the range, and none is running") | 8baaf2e3, 59a0d533 |
+| A9 | *To do (2026-12-07): Analytics as blocks*, its panels by canonical names: `analyticsFilters`, `analyticsCases`, `analyticsSteps`, `analyticsPeople` (shown only when per person is on: B27); its data the same report (`/dashboard/performance/data`); its markup as the page's; designable in the customizer | — |
+
 ## Open: layers (2026-12-07, the product owner's thinking; nothing decided)
 
 Three layers, perhaps: **the layout** (blocks, panels: where things are), **the view** on top of it (the filter: what is
