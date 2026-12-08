@@ -108,9 +108,9 @@ function draw() {
 }
 
 /**
- * A pop-up (B36), one command at a time. A block: what is inside it, then its commands, each doing one thing: Choose its
- * panel, Split into 2 horizontally (left | right), Split into 2 vertically (top / bottom), Make it tabs (or Add a tab),
- * Remove the block. A command that needs a panel then asks for it alone, a list of the page's free panels (Split: the
+ * A pop-up (B36, B38): a block's dialog: its panel (or its tabs) as it is now, each a button to change it; Make it
+ * tabs / Add a tab; Split, the new half on the top, left, right or bottom; its bar and controls, switched in place;
+ * Remove the block. Each command does one thing. A command that needs a panel then asks for it alone, a list of the page's free panels (Split: the
  * new half's; Make it tabs: the new tab's). An empty cell: its panel, from the same list.
  */
 function openPop(kind, at, near, pick = null) {
@@ -118,26 +118,23 @@ function openPop(kind, at, near, pick = null) {
     const box = document.createElement('div');
     box.className = 'pop';
     const free = (D.offered ?? []).filter(n => !used().has(n));
-    const list = slot => D.offered == null ? '<p class="muted small">Reading the panels this page has…</p>'
-        : !free.length ? '<p class="muted small">No panel free: remove a block or a tab first.</p>'
-        : `<div class="picks">${free.map(n => `<button data-pick="${esc(n)}" data-slot="${slot}"><b>${esc(titleOf(n))}</b><span class="about">${esc(REGISTRY.panels?.[n]?.about ?? '')}</span></button>`).join('')}</div>`;
+    // the panels to pick from: the one there now first, ticked; then those free on this page
+    const list = (slot, now = '') => D.offered == null ? '<p class="muted small">Reading the panels this page has…</p>'
+        : `<div class="picks">${now ? `<button data-pick="${esc(now)}" data-slot="${slot}" class="now"><b>✓ ${esc(titleOf(now))}</b><span class="about">There now</span></button>` : ''}${free.map(n => `<button data-pick="${esc(n)}" data-slot="${slot}"><b>${esc(titleOf(n))}</b><span class="about">${esc(REGISTRY.panels?.[n]?.about ?? '')}</span></button>`).join('')}</div>
+          ${free.length ? '' : '<p class="muted small">No other panel free: remove a block or a tab first.</p>'}`;
     if (kind === 'cell') box.innerHTML = `<h2>A new block: its panel <button data-x aria-label="Close">✕</button></h2>${list('new')}`;
     else {
         const b = D.work.blocks[at], names = namesOf(b), p = num(b);
-        if (pick === 'controls') box.innerHTML = `<h2>Bar and controls <button data-x aria-label="Close">✕</button></h2>
-          <div class="cmds">${CONTROLS.map(([k, label]) => `<label class="tog"><input type="checkbox" data-control="${k}" ${b.controls?.[k] === false ? '' : 'checked'} ${k !== 'bar' && b.controls?.bar === false ? 'disabled' : ''}> ${label}</label>`).join('')}</div>
-          <button data-back>Done</button>`;
-        else if (pick != null) box.innerHTML = `<h2>${names.length > 1 ? `Tab ${pick + 1}: its panel` : 'Its panel'} <button data-x aria-label="Close">✕</button></h2>${list(pick)}<button data-later>Later</button>`;
+        if (pick != null) box.innerHTML = `<h2>${names.length > 1 ? `Tab ${pick + 1}: its panel` : 'Its panel'} <button data-x aria-label="Close">✕</button></h2>${list(pick, names[pick])}<button data-later>Later</button>`;
         else box.innerHTML = `<h2>${esc(names.map(titleOf).join(' · '))} <button data-x aria-label="Close">✕</button></h2>
-          <p class="about">${names.length > 1 ? `${names.length} tabs, each a panel` : esc(REGISTRY.panels?.[names[0]]?.about ?? 'Empty: choose its panel.')}</p>
-          <div class="cmds">
-            ${names.map((n, k) => `<button data-choose="${k}">${names.length > 1 ? `Tab ${k + 1}: ${esc(titleOf(n).replace(/…$/, ''))}…` : 'Choose its panel…'}</button>`).join('')}
-            <button data-split="h" ${p.w < 2 ? 'disabled title="One column wide: it cannot be split across"' : ''}>⬌ Split into 2 horizontally</button>
-            <button data-split="v">⬍ Split into 2 vertically</button>
-            <button data-tab>${names.length > 1 ? '+ Add a tab' : '⧉ Make it tabs'}</button>
-            ${names.length > 1 ? '<button data-untab>− Remove the last tab</button>' : ''}
-            <button data-controls>☰ Bar and controls…</button>
-            <button data-remove class="danger">Remove the block</button></div>`;
+          <div class="sect"><b>${names.length > 1 ? 'Its tabs' : 'Its panel'}</b>
+            ${names.map((n, k) => `<button class="cur ${n ? '' : 'none'}" data-choose="${k}" title="Change it">${names.length > 1 ? `<span class="muted small">Tab ${k + 1}</span> ` : ''}${esc(n ? titleOf(n) : 'Empty: choose its panel')} <span class="muted">▾</span></button>`).join('')}
+            <div class="row">${names.length > 1 ? '<button data-tab>+ Add a tab</button><button data-untab>− Remove the last tab</button>' : '<button data-tab>⧉ Make it tabs</button>'}</div></div>
+          <div class="sect"><b>Split: the new half on the</b><div class="sides">
+            <button data-split="t">↑ Top</button><button data-split="l" ${p.w < 2 ? 'disabled title="One column wide"' : ''}>← Left</button>
+            <button data-split="r" ${p.w < 2 ? 'disabled title="One column wide"' : ''}>Right →</button><button data-split="b">↓ Bottom</button></div></div>
+          <div class="sect"><b>Bar and controls</b><div class="togs">${CONTROLS.map(([k, label]) => `<label class="tog"><input type="checkbox" data-control="${k}" ${b.controls?.[k] === false ? '' : 'checked'} ${k !== 'bar' && b.controls?.bar === false ? 'disabled' : ''}> ${label}</label>`).join('')}</div></div>
+          <button data-remove class="danger">Remove the block</button>`;
     }
     document.body.append(box);
     D.pop = { kind, at, near: near ?? D.pop?.near, box, pick };
@@ -150,14 +147,27 @@ function closePop() { const box = D.pop?.box; D.pop = null; box?.remove(); }
 /** The block's pop-up again, by the block as it is now drawn. */
 const reopen = (at, pick = null) => openPop('block', at, document.querySelector(`.blk[data-block="${at}"]`)?.getBoundingClientRect(), pick);
 
-/** A block split in two: across (left | right) or down (top / bottom: a row made for it where it is one row high); the new half empty. */
-function split(bs, at, how) {
-    const b = bs[at], p = num(b);
-    if (how === 'h') { const w1 = Math.ceil(p.w / 2); Object.assign(b, { w: w1 }); bs.push({ panel: '', x: p.x + w1, y: p.y, w: p.w - w1, ...(p.h > 1 ? { h: p.h } : {}) }); return; }
-    if (p.h >= 2) { const h1 = Math.ceil(p.h / 2); Object.assign(b, { h: h1 }); bs.push({ panel: '', x: p.x, y: p.y + h1, w: p.w, h: p.h - h1 }); return; }
-    // one row high: a row under it, for the lower half; what is below moves down, what spans its row grows
-    bs.forEach((o, k) => { if (k === at) return; const q = num(o); if (q.y > p.y) o.y = q.y + 1; else if (q.y + q.h - 1 >= p.y) o.h = q.h + 1; });
-    bs.push({ panel: '', x: p.x, y: p.y + 1, w: p.w });
+/** A block split in two, the new half (empty) on a side: l, r (across), t, b (down: a row made for it where it is one row high). */
+function split(bs, at, side) {
+    const b = bs[at], p = num(b), hh = p.h > 1 ? { h: p.h } : {};
+    if (side === 'l' || side === 'r') {
+        const keep = Math.ceil(p.w / 2), add = p.w - keep;
+        if (side === 'r') { b.w = keep; bs.push({ panel: '', x: p.x + keep, y: p.y, w: add, ...hh }); }
+        else { Object.assign(b, { x: p.x + add, w: keep }); bs.push({ panel: '', x: p.x, y: p.y, w: add, ...hh }); }
+        return;
+    }
+    if (p.h >= 2) {
+        const keep = Math.ceil(p.h / 2), add = p.h - keep, sz = n => n > 1 ? { h: n } : {};
+        if (side === 'b') { b.h = keep; bs.push({ panel: '', x: p.x, y: p.y + keep, w: p.w, ...sz(add) }); }
+        else { b.y = p.y + add; b.h = keep; bs.push({ panel: '', x: p.x, y: p.y, w: p.w, ...sz(add) }); }
+        if (b.h === 1) delete b.h;
+        return;
+    }
+    // one row high: a row made under it (bottom) or at it (top); what is below moves down, what spans that row grows
+    const row = side === 'b' ? p.y + 1 : p.y;
+    bs.forEach((o, k) => { if (k === at) return; const q = num(o); if (q.y >= row) o.y = q.y + 1; else if (q.y + q.h - 1 >= row) o.h = q.h + 1; });
+    if (side === 't') b.y = p.y + 1;
+    bs.push({ panel: '', x: p.x, y: row, w: p.w });
 }
 /** A block's panels set: one, a panel; more, tabs. */
 const setPanels = (b, names) => { if (names.length === 1) { b.panel = names[0]; delete b.panels; delete b.together; } else { b.panels = names; delete b.panel; } };
@@ -167,7 +177,7 @@ document.addEventListener('change', e => {
     const at = D.pop.at, on = e.target.checked;
     change(bs => { const c = { ...(bs[at].controls ?? {}) }; if (on) delete c[k]; else c[k] = false; if (Object.keys(c).length) bs[at].controls = c; else delete bs[at].controls; },
         `${CONTROLS.find(([x]) => x === k)[1]} ${on ? 'on' : 'off'}.`);
-    reopen(at, 'controls');
+    reopen(at);
 });
 document.addEventListener('click', async e => {
     const t = e.target;
@@ -185,12 +195,10 @@ document.addEventListener('click', async e => {
         }
         if (ds.pick) { const k = Number(ds.slot); change(bs => { const n = namesOf(bs[at]); n[k] = ds.pick; setPanels(bs[at], n); }, `${titleOf(ds.pick)} in it.`); return closePop(); }
         if ('later' in ds) return closePop();
-        if ('controls' in ds) return reopen(at, 'controls');
-        if ('back' in ds) return reopen(at);
         if (ds.choose) return reopen(at, Number(ds.choose));
         if (ds.split) {
             // split; then the new half's panel asked for
-            if (change(bs => split(bs, at, ds.split), `Split ${ds.split === 'h' ? 'horizontally' : 'vertically'}.`)) { D.sel = D.work.blocks.length - 1; draw(); reopen(D.sel, 0); }
+            if (change(bs => split(bs, at, ds.split), `Split: the new half on the ${({ l: 'left', r: 'right', t: 'top', b: 'bottom' })[ds.split]}.`)) { D.sel = D.work.blocks.length - 1; draw(); reopen(D.sel, 0); }
             return;
         }
         if ('tab' in ds) { const k = namesOf(D.work.blocks[at]).length; change(bs => setPanels(bs[at], [...namesOf(bs[at]), '']), k === 1 ? 'Made tabs.' : 'A tab added.'); return reopen(at, k); }

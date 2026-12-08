@@ -66,3 +66,13 @@ code { font: 12px ui-monospace, monospace; background: #f1f5f9; padding: 0 4px; 
 .mctl .off { color: #cbd5e1; text-decoration: line-through; }
 .pop label.tog { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border: 1px solid #e3e7eb; border-radius: 6px; cursor: pointer; }
 .blk.swap .box { border: 2px dashed #16a34a; background: #f0fdf4; }
+.pop { width: 330px; }
+.pop .sect { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid #eef1f4; }
+.pop .sect > b { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #64748b; }
+.pop button.cur { text-align: left; font-weight: 600; display: flex; gap: 6px; align-items: baseline; }
+.pop button.cur .muted:last-child { margin-left: auto; }
+.pop button.cur.none { border-style: dashed; color: #92400e; font-weight: 400; }
+.pop .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pop .togs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pop .togs label.tog { padding: 3px 6px; font-size: 13px; }
+.pop .picks button.now { border-color: #16a34a; background: #f0fdf4; }
