@@ -208,6 +208,11 @@ and here
 - **A form field is there only when it has something to show** (docs/docs/form-fields.md): `owf:showIf` on a `camunda:formField` (`data.reason`, `data.kind == 'sick'`, `&&`, `||`, `!`), read as written, no script; a field that is not there is left out and its rules (`required`) are not asked. `engine/ShowIf.ts`: `showIfHolds`, `showIfProblem`, `showIfOf`, `visibleFields`. `verifyModel`: `field-showif`.
 - **A unique case id from the application's service** (docs/docs/case-id.md): `dataStore.nextSequence(name, key)`, a counter that never gives one number twice (also at once and on several servers), kept in the data store (`wf_counters`, under a unique index). The sample's `appServices.newCaseId('LV')` makes `LV-2026-0001` from it, for a start event's script (`return appServices.newCaseId('LV').then(id => { data.caseId = id; })`: a script can't `await`, a promise it returns is waited for). Nothing is added to the model's XML.
 ### Fixed
+- **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
+  gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
+  of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
+  for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
+  left on the way goes on, as if the last branch had arrived.
 - **A new application no longer logs a warning for each of its sample services at every start**: the start compares
   the contract with the delegate's functions only when the contract declares `expressions`; the sample application's has
   only roles. Test: `test/app-contract.test.mjs`.
