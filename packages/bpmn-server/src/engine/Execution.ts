@@ -168,6 +168,8 @@ class Execution extends ServerComponent implements IExecution {
                 const item = t.currentItem, node: any = t.currentNode;
                 if (!item || item.status !== ITEM_STATUS.wait || t.status === TOKEN_STATUS.end || t.status === TOKEN_STATUS.terminated) return false;
                 if (!node || !/Gateway$/.test(node.type ?? '') || node.type === 'bpmn:EventBasedGateway' || node.type === 'bpmn:ExclusiveGateway') return false;
+                // EXPERIMENT (#298): under BPMN's rules a parallel join waits for every flow in, whatever ended elsewhere
+                if (process.env.OWF_GATEWAY_RULES === 'bpmn' && node.type === 'bpmn:ParallelGateway') return false;
                 if (!(node.inbounds?.length > 1) || typeof node.analyzeConvergingTokens !== 'function') return false;
                 return node.analyzeConvergingTokens(item).pendingTokens.length === 0;
             });

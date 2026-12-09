@@ -142,6 +142,32 @@ class Gateway extends Node {
 
     }
 
+    /** The incoming flow a token arrived on at this gateway (EXPERIMENT, #298). */
+    arrivedBy(t: Token): string | null {
+        // by ids: a flow item's element is not always the flow itself (a token read back keeps only its id)
+        const path = t.path ?? [];
+        for (let i = path.length - 1; i >= 0; i--) {
+            const id = (path[i] as any)?.elementId ?? path[i]?.element?.id;
+            if (!id || id == this.id) continue;
+            const flow = this.inbounds.find(f => f.id == id) ?? this.inbounds.find(f => f.from?.id == id);
+            return flow?.id ?? null;
+        }
+        const origin: any = t.originItem?.node;
+        return origin ? (this.inbounds.find(f => f.from?.id == origin.id)?.id ?? null) : null;
+    }
+    /** The incoming flows of this gateway a node reaches without passing it (EXPERIMENT, #298). */
+    incomingReached(node): Set<string> {
+        const reached = new Set<string>(), seen = new Set<string>();
+        const stack = [node];
+        while (stack.length) {
+            const n = stack.pop();
+            for (const f of (n?.outbounds ?? [])) {
+                if (f.to?.id == this.id) { reached.add(f.id); continue; }
+                if (f.to && !seen.has(f.to.id)) { seen.add(f.to.id); stack.push(f.to); }
+            }
+        }
+        return reached;
+    }
     getRelatedTokens(item: Item) {
         let related=[];
         var ex=item.token.execution;
@@ -210,6 +236,21 @@ class Gateway extends Node {
             }
         });
 
+        // EXPERIMENT (discussion #298): BPMN's table 13.3 for an inclusive join, switched on by OWF_GATEWAY_RULES=bpmn
+        if (process.env.OWF_GATEWAY_RULES === 'bpmn' && this.type == BPMN_TYPE.InclusiveGateway) {
+            const occupied = new Set([this.arrivedBy(token), ...waitingTokens.map(t => this.arrivedBy(t))].filter(Boolean));
+            const before = pendingTokens.length;
+            const keep = pendingTokens.filter(t => {
+                const reached = this.incomingReached(t.currentNode);
+                const toEmpty = [...reached].some(f => !occupied.has(f));
+                const toOccupied = [...reached].some(f => occupied.has(f));
+                return toEmpty && !toOccupied;
+            });
+            pendingTokens.length = 0;
+            pendingTokens.push(...keep);
+            if (keep.length != before) token.log(`Gateway(${this.id}) BPMN 13.3: not waited for: ${before - keep.length}`);
+        }
+
         waitingTokens.forEach(t => {
             token.log('Gateway(' +item.element.name+'|'+item.element.id +  ').convergeFlows: ... waitingTokens token id:' + t.id + ' currentNode.id:' + t.currentNode.id);
         });
@@ -227,7 +268,9 @@ class Gateway extends Node {
         // an event-based gateway never joins: its flows in merge, each arrival waits for its events at once (a loop back
         // into it, after a reminder, a complaint). Joined as a converging gateway, a branch's arrival went on as its parent
         // token, from the item before it, and the event that came first no longer cancelled the others.
-        if (this.inbounds.length > 1 && this.type !== BPMN_TYPE.EventBasedGateway) { // converging .....
+        // EXPERIMENT (discussion #298): with OWF_GATEWAY_RULES=bpmn an exclusive merge lets each token through on its own
+        const passThrough = process.env.OWF_GATEWAY_RULES === 'bpmn' && this.type == BPMN_TYPE.ExclusiveGateway;
+        if (this.inbounds.length > 1 && this.type !== BPMN_TYPE.EventBasedGateway && !passThrough) { // converging .....
             item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: Starting a converging gateway this.inbounds.length=' + this.inbounds.length);
             // Branches arriving together: the one that joined them has ended this one; it does not join again
             if (item.token.status == TOKEN_STATUS.end || item.token.status == TOKEN_STATUS.terminated) {
@@ -243,6 +286,19 @@ class Gateway extends Node {
                     item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: not cancelled (a join first): '
                         + result.pendingTokens.filter(t => !racing.includes(t)).map(t => t.id).join(','));
                 result.pendingTokens = racing;
+            }
+            // EXPERIMENT (discussion #298): with OWF_GATEWAY_RULES=bpmn a parallel join waits for a token on every flow
+            // into it (BPMN 13.3.2), not for the live tokens that can reach it: one cancelled on its way leaves it waiting
+            if (process.env.OWF_GATEWAY_RULES === 'bpmn' && this.type == BPMN_TYPE.ParallelGateway) {
+                const occupied = new Set([this.arrivedBy(item.token), ...result.waitingTokens.map(t => this.arrivedBy(t))].filter(Boolean));
+                if (occupied.size < this.inbounds.length) {
+                    item.token.decision({
+                        seq: item.seq, element: `gateway ${label(this)}`, action: 'waits',
+                        why: ['joins its branches (parallel)', `a token on every flow in: ${occupied.size} of ${this.inbounds.length}`],
+                    });
+                    return NODE_ACTION.wait;
+                }
+                result.pendingTokens = [];
             }
             // wait for pending tokens
             if (result.pendingTokens.length > 0) {
