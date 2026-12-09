@@ -52,6 +52,8 @@ and here
 ### Changed
 -->
 ## [Unreleased]
+
+## Release 3.7.6 (2026-12-09)
 ### Added
 - **Export and import of several models at once** (docs/docs/export-import.md): tick processes, decisions and policies on the
   export page, review what each needs (the models it calls, its decisions and policies, notification templates, the

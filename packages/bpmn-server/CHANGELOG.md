@@ -9,11 +9,6 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Fixed
-- **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
-  gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
-  of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
-  for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
-  left on the way goes on, as if the last branch had arrived.
 - **A new application no longer logs a warning for each of its sample services at every start**: the start compares
   the contract with the delegate's functions only when the contract declares `expressions`; the sample application's has
   only roles. Test: `test/app-contract.test.mjs`.
@@ -60,6 +55,14 @@ and here
 -->
 
 ## [Unreleased]
+
+## Release 3.7.6 (2026-12-09)
+### Fixed
+- **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
+  gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
+  of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
+  for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
+  left on the way goes on, as if the last branch had arrived.
 
 ## Release 3.7.5 (2026-11-25)
 ### Added

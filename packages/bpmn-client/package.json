@@ -1,6 +1,6 @@
 {
   "name": "bpmn-client",
-  "version": "3.7.5",
+  "version": "3.7.6",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
