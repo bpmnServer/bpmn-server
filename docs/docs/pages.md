@@ -38,6 +38,11 @@ To show them: link to the address (a menu entry in `ui-shell.json`'s sections, a
 or frame it. HRDemo does both: its menu's **Pages** section, its task and workload screens opening a case at
 `/hr/workflow/ui/page/case-viewer?case=<id>`, and its own `pages/case-viewer.page.json` ("HR case").
 
+## Page UI architecture (planned)
+
+A design for separating a page's layout, its panels and their data (Page, Block, Panel, DataView) is proposed in
+[docs/design/pages.md](../design/pages.md#7-page-ui-architecture-proposed). None of it changes how pages work today.
+
 ## Not yet
 
 The editor's Save keeps a change in the browser; its Run, Fill, Explore and Playground act on the scenarios' recorded

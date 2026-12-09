@@ -63,7 +63,143 @@ skin). Read at each request.
   `workflowAccess.js`: the catalog and the editor are the designers'.
 - `apps/hrdemo/pages/case-viewer.page.json`: "HR case".
 
-## 7. Not yet
+## 7. Page UI architecture (proposed)
+
+The page's visual layout, its panels and its data should remain separate. The page owns the layout and coordinates the
+current selection; a block owns placement and presentation chrome; a panel owns HTML, controls and user actions; a
+DataView owns domain data, validation, saving and subscriptions.
+
+```text
+Page
+├── page definition, layout and selection context
+├── layout tree
+│   ├── Block / panel slot
+│   ├── Split
+│   └── Tabs
+└── DataView registry
+    ├── models
+    ├── selectedModel
+    ├── cases
+    └── selectedCase
+        ├── items
+        ├── rationale
+        └── data
+```
+
+### Page, Block and Panel
+
+- **Page**: page identity, title, layout, selection (`modelId`, `caseId`, `itemId`) and coordination between panels and
+  DataViews.
+- **Block**: position, size, tabs or split children, title-bar controls and other layout chrome. A block does not own
+  domain data.
+- **Panel**: a JavaScript component that displays or edits data and takes actions. A panel receives the DataViews it
+  needs instead of fetching arbitrary data itself.
+
+A block may contain one panel slot or a layout subtree. A panel may be used in different blocks or pages with different
+chrome. Therefore a panel and a DataView are many-to-many: one panel may consume several DataViews, and one DataView
+may feed several panels.
+
+### Panel design
+
+A panel is a focused interaction surface. It should declare what it displays, which DataViews it consumes, and which
+actions it makes available. Panel chrome belongs to the Block; panel content and behavior belong to the Panel.
+
+| Panel type | Purpose | Typical capabilities |
+|---|---|---|
+| **List** | Browse a collection | columns, sorting, paging or virtual scrolling, row selection, empty/loading/error states |
+| **Details** | Inspect one selected entity | read-only and edit modes, field groups, related data, dirty tracking, save/cancel |
+| **Filter** | Narrow a collection | field controls, apply/reset, saved criteria, filter chips, result count |
+| **Form** | Create or edit a command | field validation, defaults, dependencies, submit/cancel, server errors |
+| **Summary** | Show a compact overview | key values, status, metrics, links to details or actions |
+| **Diagram / Timeline** | Explain structure or history | zoom or navigation, selection, synchronized highlighting, focused details |
+
+Every panel should handle the same baseline states: loading, empty, error, read-only, and unauthorized. Empty has two
+cases: with nothing chosen (no case, no run) the panel is not drawn and its block is left out (B30); with a choice
+whose collection is empty, the panel says so. Actions should
+be explicit and predictable: selection changes the page context, filters update the collection query, and save/cancel
+updates or discards the DataView's draft. A panel should not silently fetch unrelated data or own another panel's
+selection.
+
+For reusable panels, keep a small contract:
+
+```text
+Panel definition
+├── consumes: DataViews and selection context
+├── renders: content plus state messages
+├── actions: named commands with enabled/disabled rules
+└── emits: selection, filter, edit, save and cancel events
+```
+
+### DataViews
+
+The page's data should be a graph of DataViews, not the page's layout structure. A DataView may provide:
+
+- loading, data, empty and error states;
+- validation and saving through a service;
+- subscriptions and refresh/invalidation;
+- derived child views.
+
+For example:
+
+```text
+cases
+└── selectedCase
+    ├── items
+    ├── timeline
+    └── rationale
+```
+
+A `ChildDataView` is a view derived from a parent view, not an HTML child. It becomes stale when its parent changes and
+handles the parent's loading, empty-selection and error states. Client validation improves feedback, but the server
+remains authoritative for authorization, validation and persistence.
+
+The current implementation already has Pages, Blocks and named Panels. Fetching, selection, rendering and actions are
+still closely coupled in page modules such as `catalog.js`. A DataView registry is the next architectural layer; it can
+be introduced one vertical slice at a time, for example `cases → selectedCase → items`.
+
+### Layout representation
+
+The layout stays a **12-column grid of blocks** (B1), with a block's panels as tabs (B6) or together (B13), and splits
+inside a block or a tab (B41–B49): the page JSON's `panel`, `panels` and `together` as they are. Decided 2026-12-08
+(B56): no tree of split and tab nodes for now. If the layout's format is to change, it changes before the pages package
+is published (B55), when the format becomes a contract.
+
+### Layout improvements (inspired by DHTMLX)
+
+Already built:
+
+- **Resizing**: smooth, by a block's edges and a split's divider (B17, B47, B49).
+- **Collapse and maximize**: a hidden block folds sideways (B12); a double click on the title bar maximizes it (B19).
+- **Tabs**: made, moved and reordered in the designer (B40).
+- **Undo and redo** in the designer (B48).
+- **Keyboard** in the tree control (B54).
+
+To add, one at a time, within the 12-column grid:
+
+- **Declarative sizing**: `minSize`, `maxSize`, `resizable` and `collapsible` on a block.
+- **Responsive layouts**: below a breakpoint, side blocks move under the main block instead of forcing horizontal
+  scrolling.
+- **User layout state**: a person's widths, folded blocks and open tabs kept per page, with a **Reset layout** action,
+  and versioned so a changed page definition does not apply stale state.
+- **Layout events**: `activate`, `resize`, `collapse`, `expand` and `close`, so panels can refresh or release resources
+  without owning layout state.
+- **Designer parity**: the designer previews resizing, folding, tab changes and the responsive behavior.
+- **Accessibility**: keyboard-accessible splitters and tabs, visible focus, ARIA roles and labels.
+
+These do not change the separation between Page, Block, Panel and DataView.
+
+### Ownership rules
+
+| Concern | Owner |
+|---|---|
+| Position, size, tabs and splits | Block/layout |
+| HTML and controls | Panel |
+| Loading and cached data | DataView |
+| Validation and persistence | Data service/command, with server authority |
+| Selection and coordination | Page context |
+| Authorization | Server |
+
+## 8. Not yet
 
 - The editor's Save keeps the change in the browser (as the prototype's): saving to the server is next.
 - Run, Run all, Fill and Explore in the editor's Scenarios, and the Playground, act on the scenarios' runs; the model
