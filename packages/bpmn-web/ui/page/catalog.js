@@ -17,7 +17,12 @@ const PAGES = {};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let data, viewer = null, shownXml = null, sim = null;
 
-const params = () => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+// what the page shows, from its hash; a case by the address's query too (/ui/page/case-viewer?case=<id>, as HRDemo and the
+// docs link to it), the hash's winning
+const params = () => {
+    const h = Object.fromEntries(new URLSearchParams(location.hash.slice(1))), q = new URLSearchParams(location.search).get('case');
+    return q && !('case' in h) ? { case: q, ...h } : h;
+};
 const go = changes => { location.hash = new URLSearchParams(Object.entries({ ...params(), ...changes }).filter(([, v]) => v !== '' && v != null)).toString(); };
 const subjectOf = p => data.concepts[p.objects[0]]?.subject ?? 'unplaced';
 const nice = s => String(s ?? '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());

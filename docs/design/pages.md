@@ -153,9 +153,11 @@ A `ChildDataView` is a view derived from a parent view, not an HTML child. It be
 handles the parent's loading, empty-selection and error states. Client validation improves feedback, but the server
 remains authoritative for authorization, validation and persistence.
 
-The current implementation already has Pages, Blocks and named Panels. Fetching, selection, rendering and actions are
-still closely coupled in page modules such as `catalog.js`. A DataView registry is the next architectural layer; it can
-be introduced one vertical slice at a time, for example `cases → selectedCase → items`.
+The current implementation already has Pages, Blocks and named Panels; fetching, selection, rendering and actions are
+still coupled in page modules such as `catalog.js`. Decided 2026-12-08 (B57): a DataView is a panel's JSON binding to the
+page's data, not a loader; one orchestrator per page owns the context, the retrieval and the navigation; and this page
+framework moves to MDE as a model-driven UI framework on React. The design: the Claude Doc "A model-driven UI framework
+(MDE)".
 
 ### Layout representation
 

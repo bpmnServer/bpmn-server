@@ -408,6 +408,8 @@ and here
   `routes/zip.ts`, `planExport` and `previewImport` are exported. Test: `apps/testSampleApp/test/web/model-package.test.mjs`.
 
 ### Fixed
+- **A case opened by its address** (`/ui/page/case-viewer?case=<id>`, as HRDemo's task and workload screens and the
+  docs link to it) shows that case: the page read the case only after `#`.
 - **A save from the Test tab keeps the tags the `.feature` had** (`@integration` on a scenario, the feature's own tags and
   description): the tab does not send them back, and they were dropped, so a scenario that calls the outside ran with the others.
 - **A model opened by its file's name (`<name>.bpmn`) is the model `<name>`**: `/model/edit/<name>.bpmn` goes to
