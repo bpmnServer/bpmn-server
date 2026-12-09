@@ -5,6 +5,9 @@
 // Every change checked first (inside the grid, no two blocks over each other: as the server checks it). One bar: the
 // page, Save (for everyone: PUT /ui/page/<name>.json), Discard, Preview ↗, Product layout. The panels a page may have:
 // those its code draws, read from the page itself (window.owfPage.panels(), in a hidden frame).
+// the layout as data and the designer's changes to it: layout.js (tested alone); here they are drawn and wired
+import * as L from './layout.js';
+import { over, namesOf, partName as pn, isGroup, partAt, leavesOf, tidy, flat, takeOut, HERE, putHere, setPanels } from './layout.js';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const csrf = () => decodeURIComponent((document.cookie.match(/(?:^|;\s*)_csrf=([^;]+)/) ?? [])[1] ?? '');
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -14,53 +17,32 @@ const REGISTRY = await fetch('panels.json').then(r => r.json()).catch(() => ({ p
 const D = { undo: [], redo: [], names: [], open: {}, info: null, saved: null, work: null, offered: null, sel: null, note: '', pop: null };
 
 const cols = () => Number(D.work?.columns) || 12;
-const num = b => ({ x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols(), h: Number(b.h) || 1 });
-const over = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const namesOf = b => b.panels ?? [b.panel];
+const num = b => L.num(b, cols());
 // a tab is a panel's name, or a group of panels (B41: { panels, dir: 'column' }): its title its panels', side by side (|) or one above the other (/)
-/** A block inside a split tab (B43): its panel's name, or { panel, controls }: a block like the page's. */
-const pn = p => p && typeof p === 'object' ? p.panel ?? '' : p ?? '';
-/** A split block (B46): { panels: [blocks], dir }; a block in it at a path ("1.0": its 2nd block's 1st block). */
-const isGroup = x => !!x && typeof x === 'object' && Array.isArray(x.panels);
+/** A block in a split block at a path ("1.0": its 2nd block's 1st block). */
 const P = s => String(s).split('.').map(Number);
-const partAt = (g, path) => path.reduce((x, j) => x.panels[j], g);
-const leavesOf = (x, path = []) => isGroup(x) ? x.panels.flatMap((y, j) => leavesOf(y, [...path, j])) : [[x, path]];
-/** A split block with one block left is that block; a split block with none goes. */
-const tidy = x => { if (!isGroup(x)) return x; const panels = x.panels.map(tidy).filter(y => !(isGroup(y) && !y.panels.length)); return panels.length === 1 ? panels[0] : { ...x, panels }; };
 const titleOf = n => n && typeof n === 'object' ? !Array.isArray(n.panels) ? titleOf(pn(n)) : n.panels.map(p => isGroup(p) ? titleOf(p) : titleOf(pn(p))).join(n.dir === 'column' ? ' / ' : ' | ') : !n ? 'Empty container' : REGISTRY.panels?.[n]?.title ?? n;
-/** Every panel of a block, its tabs' groups opened. */
-const flatOf = b => namesOf(b).flatMap(x => leavesOf(x).map(([y]) => pn(y)));
+const flatOf = flat;
 const used = () => new Set(D.work.blocks.flatMap(flatOf).filter(Boolean));
 /** A block's bar and controls (B37): each on unless the page turns it off. */
 const CONTROL_ICONS = [['autoHide', '⇤', 'Auto-hide'], ['min', '—', 'Minimize (a click on the bar folds it)'], ['max', '▢', 'Maximize (a double click on the bar)'], ['close', '✕', 'Close']];
 const CONTROLS = [['bar', 'Title bar'], ...CONTROL_ICONS.map(([k, , label]) => [k, label])];
 const changed = () => JSON.stringify(D.work.blocks) !== JSON.stringify(D.saved.blocks);
 
-/** What is wrong with these blocks, or nothing. */
-function wrong(blocks) {
-    for (const [i, b] of blocks.entries()) {
-        const p = num(b);
-        if (p.x < 0 || p.y < 0 || p.w < 1 || p.h < 1 || p.x + p.w > cols()) return `${namesOf(b).map(titleOf).join(' · ')} would leave the grid`;
-        for (const [k, o] of blocks.entries()) if (k > i && over(p, num(o))) return `${namesOf(b).map(titleOf).join(' · ')} would be over ${namesOf(o).map(titleOf).join(' · ')}`;
-    }
-    return '';
-}
-/** A change, made only if the page stays whole. */
+/** A change, made only if the page stays whole (layout.js tryChange). */
 function change(fn, say = '') {
-    const next = copy(D.work.blocks);
-    fn(next);
-    const bad = wrong(next);
+    const { next, bad } = L.tryChange(D.work.blocks, fn, cols(), titleOf);
     D.note = bad ? `Not done: ${bad}.` : say;
     // each change undone by Ctrl+Z (redone by Ctrl+Y)
-    if (!bad && JSON.stringify(next) !== JSON.stringify(D.work.blocks)) { D.undo.push(copy(D.work.blocks)); D.redo = []; D.work.blocks = next; }
+    if (!bad && JSON.stringify(next) !== JSON.stringify(D.work.blocks)) { L.record(D, D.work.blocks); D.work.blocks = next; }
     draw();
     return !bad;
 }
 /** Undo (or redo) the last change: the blocks as they were. */
 function undo(back = true) {
-    const from = back ? D.undo : D.redo, to = back ? D.redo : D.undo;
-    if (!from.length) { D.note = back ? 'Nothing to undo.' : 'Nothing to redo.'; return bar(); }
-    to.push(copy(D.work.blocks)); D.work.blocks = from.pop(); D.sel = null; D.selTab = null; closePop();
+    const was = L.step(D, D.work.blocks, back);
+    if (!was) { D.note = back ? 'Nothing to undo.' : 'Nothing to redo.'; return bar(); }
+    D.work.blocks = was; D.sel = null; D.selTab = null; closePop();
     D.note = back ? 'Undone.' : 'Redone.'; draw();
 }
 
@@ -226,44 +208,7 @@ function closePop() { const box = D.pop?.box; D.pop = null; box?.remove(); if (D
 /** The block's pop-up again, by the block as it is now drawn. */
 const reopen = (at, pick = null) => openPop('block', at, document.querySelector(`.blk[data-block="${at}"]`)?.getBoundingClientRect(), pick);
 
-/** A block split in two, the new half (empty) on a side: l, r (across), t, b (down: a row made for it where it is one row high). */
-function split(bs, at, side) {
-    const b = bs[at], p = num(b), hh = p.h > 1 ? { h: p.h } : {};
-    if (side === 'l' || side === 'r') {
-        const keep = Math.ceil(p.w / 2), add = p.w - keep;
-        if (side === 'r') { b.w = keep; bs.push({ panel: '', x: p.x + keep, y: p.y, w: add, ...hh }); }
-        else { Object.assign(b, { x: p.x + add, w: keep }); bs.push({ panel: '', x: p.x, y: p.y, w: add, ...hh }); }
-        return;
-    }
-    if (p.h >= 2) {
-        const keep = Math.ceil(p.h / 2), add = p.h - keep, sz = n => n > 1 ? { h: n } : {};
-        if (side === 'b') { b.h = keep; bs.push({ panel: '', x: p.x, y: p.y + keep, w: p.w, ...sz(add) }); }
-        else { b.y = p.y + add; b.h = keep; bs.push({ panel: '', x: p.x, y: p.y, w: p.w, ...sz(add) }); }
-        if (b.h === 1) delete b.h;
-        return;
-    }
-    // one row high: a row made under it (bottom) or at it (top); what is below moves down, what spans that row grows
-    const row = side === 'b' ? p.y + 1 : p.y;
-    bs.forEach((o, k) => { if (k === at) return; const q = num(o); if (q.y >= row) o.y = q.y + 1; else if (q.y + q.h - 1 >= row) o.h = q.h + 1; });
-    if (side === 't') b.y = p.y + 1;
-    bs.push({ panel: '', x: p.x, y: row, w: p.w });
-}
-/** A panel taken out of its place on the page (a block's panel, a tab, a tab's group): an emptied tab or block goes. */
-function takeOut(bs, name) {
-    const strip = x => isGroup(x) ? { ...x, panels: x.panels.map(strip).filter(y => y !== null) } : pn(x) === name ? null : x;
-    for (let i = bs.length - 1; i >= 0; i--) {
-        const items = namesOf(bs[i]).map(strip).filter(x => x !== null).map(tidy).filter(x => !(isGroup(x) && !x.panels.length));
-        if (!items.length) bs.splice(i, 1); else setPanels(bs[i], items);
-    }
-}
-const HERE = '#here#';
-/** A panel put in a place marked HERE (its old place left first: a panel is on a page once); a block's controls kept. */
-function putHere(bs, name) {
-    takeOut(bs, name);
-    const put = p => p === HERE ? name : p && typeof p === 'object' && p.panel === HERE ? { ...p, panel: name } : p;
-    const deep = x => isGroup(x) ? { ...x, panels: x.panels.map(deep) } : put(x);
-    for (const b of bs) setPanels(b, namesOf(b).map(deep));
-}
+const split = (bs, at, side) => L.split(bs, at, side, cols());
 /** A panel inside a block's shown tab clicked: its pick (a tab's group), or, panels together, the block's tab of it. */
 function partPick(i, j) {
     const b = D.work.blocks[i], names = namesOf(b), on = Math.min(names.length - 1, D.open[i] ?? 0);
@@ -280,8 +225,6 @@ function partsHtml(g, path, icons, k) {
             ${x?.controls?.bar === false ? '<div class="mbar nobar">no bar</div>' : `<div class="mbar"><span class="mtitle">${esc(titleOf(pn(x)))}</span><span class="mctl">${icons(x?.controls)}</span></div>`}
             <div class="mpbody">${esc(pn(x) || 'a container')}</div></div>`)).join('')}</div>`;
 }
-/** A block's panels set: one, a panel; more, tabs. */
-const setPanels = (b, names) => { if (names.length === 1) { b.panel = names[0]; delete b.panels; delete b.together; } else { b.panels = names; delete b.panel; } };
 
 document.addEventListener('change', e => {
     const t = e.target, bat = D.pop?.at;
@@ -316,9 +259,8 @@ document.addEventListener('click', async e => {
         if (!b || b.disabled) return;
         const ds = b.dataset;
         if (ds.pick && kind === 'cell') {
-            const [x, y] = at; let w = 1;
             // the block as wide as the free cells to its right in that row
-            while (x + w < cols() && !D.work.blocks.some(o => over(num(o), { x: x + w, y, w: 1, h: 1 }))) w++;
+            const [x, y] = at, w = L.freeWidth(D.work.blocks, x, y, cols());
             if (change(bs => { bs.push({ panel: HERE, x, y, w }); putHere(bs, ds.pick); }, `${titleOf(ds.pick)} added.`)) { D.sel = blockOf(ds.pick); draw(); }
             return closePop();
         }
@@ -335,8 +277,7 @@ document.addEventListener('click', async e => {
         if (ds.pick) { const k = Number(ds.slot); change(bs => { const n = namesOf(bs[at]); n[k] = HERE; setPanels(bs[at], n); putHere(bs, ds.pick); }, `${titleOf(ds.pick)} in it.`); D.sel = blockOf(ds.pick); draw(); return closePop(); }
         if ('later' in ds) return closePop();
         if ('emptyblock' in ds) {
-            const [x, y] = at; let w = 1;
-            while (x + w < cols() && !D.work.blocks.some(o => over(num(o), { x: x + w, y, w: 1, h: 1 }))) w++;
+            const [x, y] = at, w = L.freeWidth(D.work.blocks, x, y, cols());
             if (change(bs => bs.push({ panel: '', x, y, w }), 'An empty container added.')) { D.sel = D.work.blocks.length - 1; draw(); }
             return closePop();
         }
@@ -444,8 +385,7 @@ document.addEventListener('pointerdown', e => {
     const ghost = document.createElement('div'); ghost.className = 'ghost';
     let to = start, moved = false;
     const place = () => {
-        const others = D.work.blocks.filter((_, k) => k !== i);
-        const bad = to.x < 0 || to.y < 0 || to.w < 1 || to.h < 1 || to.x + to.w > cols() || others.some(o => over(to, num(o)));
+        const bad = !L.fits(to, D.work.blocks.filter((_, k) => k !== i), cols());
         ghost.classList.toggle('bad', bad);
         Object.assign(ghost.style, { left: `${to.x * cw}px`, top: `${to.y * rh}px`, width: `${to.w * cw}px`, height: `${to.h * rh}px` });
     };
@@ -457,15 +397,9 @@ document.addEventListener('pointerdown', e => {
         to = sizing ? { ...start, w: axis.includes('w') ? Math.max(1, start.w + dx) : start.w, h: axis.includes('h') ? Math.max(1, start.h + dy) : start.h } : { ...start, x: start.x + dx, y: Math.max(0, start.y + dy) };
         // moved where it does not fit: fitted to the empty space under the pointer (as wide and high as that space, up to its own size)
         if (!sizing) {
-            const others = D.work.blocks.filter((_, k) => k !== i), free = (x, y) => x >= 0 && x < cols() && y >= 0 && !others.some(o => over({ x, y, w: 1, h: 1 }, num(o)));
-            const fits = r => r.x >= 0 && r.y >= 0 && r.x + r.w <= cols() && !others.some(o => over(r, num(o)));
+            const others = D.work.blocks.filter((_, k) => k !== i);
             const g = $('grid').getBoundingClientRect(), cx = Math.floor((m.clientX - g.left) / cw), cy = Math.floor((m.clientY - g.top + $('grid').scrollTop) / rh);
-            if (!fits(to) && free(cx, cy)) {
-                let x = cx; while (x > 0 && free(x - 1, cy) && cx - x + 1 < start.w) x--;
-                let w = 1; while (w < start.w && free(x + w, cy)) w++;
-                let h = 1; while (h < start.h && [...Array(w).keys()].every(c => free(x + c, cy + h))) h++;
-                to = { x, y: cy, w, h };
-            }
+            if (!L.fits(to, others, cols())) to = L.fitToSpace(start, others, cx, cy, cols()) ?? to;
         }
         // over another block (moving, not sizing): its panels and this one's change places
         const pts = sizing ? [] : document.elementsFromPoint(m.clientX, m.clientY);
@@ -493,18 +427,16 @@ document.addEventListener('pointerdown', e => {
         }
         // dropped onto an empty container: it is filled (this block's panel in it, its own place left)
         if (swapWith != null && flatOf(D.work.blocks[swapWith]).every(n => !n)) {
-            const keys = ['panel', 'panels', 'together', 'controls'], name = namesOf(D.work.blocks[i]).map(titleOf).join(' · ');
-            return change(bs => { keys.forEach(k => delete bs[swapWith][k]); keys.filter(k => k in bs[i]).forEach(k => { bs[swapWith][k] = bs[i][k]; }); if (!('panel' in bs[swapWith]) && !('panels' in bs[swapWith])) bs[swapWith].panel = ''; bs.splice(i, 1); },
-                `${name} put in the container.`);
+            const name = namesOf(D.work.blocks[i]).map(titleOf).join(' · ');
+            return change(bs => L.fillContainer(bs, i, swapWith), `${name} put in the container.`);
         }
         if (swapWith != null) {
             // the two blocks keep their places; what is inside them changes places
-            const keys = ['panel', 'panels', 'together', 'controls'], inside = b => Object.fromEntries(keys.filter(k => k in b).map(k => [k, b[k]]));
-            return change(bs => { const a = inside(bs[i]), c = inside(bs[swapWith]); keys.forEach(k => { delete bs[i][k]; delete bs[swapWith][k]; }); Object.assign(bs[i], c); Object.assign(bs[swapWith], a); },
+            return change(bs => L.swapInside(bs, i, swapWith),
                 `${namesOf(D.work.blocks[i]).map(titleOf).join(' · ')} and ${namesOf(D.work.blocks[swapWith]).map(titleOf).join(' · ')} changed places.`);
         }
         if (to.x === start.x && to.y === start.y && to.w === start.w && to.h === start.h) return draw();
-        change(bs => { Object.assign(bs[i], { x: to.x, y: to.y, w: to.w }); if (to.h > 1) bs[i].h = to.h; else delete bs[i].h; }, sizing ? 'Sized.' : to.w !== start.w || to.h !== start.h ? 'Moved, fitted to the space.' : 'Moved.');
+        change(bs => L.moveTo(bs, i, to), sizing ? 'Sized.' : to.w !== start.w || to.h !== start.h ? 'Moved, fitted to the space.' : 'Moved.');
     };
     addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
 });

@@ -351,6 +351,7 @@ and here
 -->
 ## [Unreleased]
 ### Changed
+- **Pages: the layout logic is in one module, `ui/page/layout.js`, apart from the DOM** (docs/design/pages-decisions.md B58): where a block goes, what is over what, splitting, moving, swapping, a person's places and boundaries, undo and redo, as plain functions on the page's JSON, tested alone. The pages and the designer behave as before.
 - **Simulate no longer uses orange or red for what is not an error** (docs/docs/modeler.md): an element that still waits is violet
   (dashed, it was orange), a branch not taken is grey (it was red), and gateways and timers are teal (they were brown). Errors keep red.
 - **The service account a key acts as has defaults: `integration`, in `SYSTEM`.** `API_SERVICE_USER_NAME` and `API_SERVICE_USER_GROUPS` are no longer needed in `.env`: they were the one setting the API could not start without. Set them to use another account. A person's token never read them.

@@ -4,35 +4,23 @@
 // { "panels": ["scenarios", "report", "history"], ... } (B6), or side by side under one title bar: "together": true (B13). A block's panel is drawn by the page's own code (`draw(name)`:
 // its HTML, any classes its styles need, its tab's label, and a count its title bar shows: `count`); a panel the page has no code for is said so. A page says
 // which tab of a block is open (`opts.tab(names)`) and what choosing one does (`opts.onTab(name)`).
+// the layout as data (blocks, places, splits, a person's sizes): layout.js; here it is drawn and its edges wired
+import { partName, flat, blockId, personal, swapPlaces, place, rightNeighbour, tracks, boundary, boundaryTracks, shareRoom, weights, groupSizes } from './layout.js';
+export { flat, partName };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // the panels' titles (panels.json), for a tab's label when its page gives none
 const REG = await fetch(new URL('panels.json', import.meta.url)).then(r => r.json()).catch(() => ({ panels: {} }));
 const label = n => !n ? 'Empty' : esc(REG.panels?.[n]?.title ?? n);
 
-/** A block's identity: its panels (never its place in the page's list). */
-const blockId = b => b.panel ?? flat(b).join('+');
-/** Every panel of a block: its tabs' (a tab a panel, or a group of panels: { panels, dir }: B41). */
+/** Every panel of a tab (a tab a panel, or a group of panels: { panels, dir }: B41). */
 const leaves = x => x && typeof x === 'object' && Array.isArray(x.panels) ? x.panels.flatMap(leaves) : [partName(x)];
-export const flat = b => (Array.isArray(b.panels) ? b.panels : [b.panel]).flatMap(leaves);
-/** A block inside a split tab (B43): its panel's name, or { panel, controls }. */
-export const partName = p => p && typeof p === 'object' ? p.panel ?? '' : p ?? '';
 const offOf = c => Object.keys(c ?? {}).filter(k => c[k] === false).join(' ');
-const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 /** Each person's places (blocks moved by their title bar, B23), kept by the browser: { block: { x, y, w, h } }. */
 const placesKey = page => `owf.places.${page.skin ?? page.title ?? 'page'}`;
 const placesOf = page => { try { return JSON.parse(localStorage.getItem(placesKey(page)) ?? 'null'); } catch { return null; } };
 /** The page's blocks, their places as numbers: this person's places when they are the page's very blocks, each inside
  * the grid, no two over each other; else the page's own (a layout changed since: its places, never a mix). */
-function sized(page, cols) {
-    const own = (page.blocks ?? []).map(b => ({ ...b, x: Number(b.x) || 0, y: Number(b.y) || 0, w: Number(b.w) || cols, h: Number(b.h) || 1 }));
-    const mine = window.owfDesign?.on ? null : placesOf(page);
-    if (!mine || Object.keys(mine).length !== own.length || !own.every(b => mine[blockId(b)])) return own;
-    const moved = own.map(b => ({ ...b, ...mine[blockId(b)] }));
-    const fits = moved.every(b => [b.x, b.y, b.w, b.h].every(Number.isInteger) && b.x >= 0 && b.w >= 1 && b.h >= 1 && b.x + b.w <= cols)
-        && !moved.some((a, i) => moved.some((b, k) => k > i && overlap(a, b)));
-    return fits ? moved : own;
-}
-const place = (b, cols) => `grid-column:${(Number(b.x) || 0) + 1} / span ${Number(b.w) || cols}; grid-row:${(Number(b.y) || 0) + 1} / span ${Number(b.h) || 1}`;
+const sized = (page, cols) => personal(page.blocks, window.owfDesign?.on ? null : placesOf(page), cols);
 
 /** The page's blocks drawn into `el`. */
 export function drawBlocks(el, page, draw, opts = {}) {
@@ -59,7 +47,7 @@ export function drawBlocks(el, page, draw, opts = {}) {
             const group = g => { const kids = g.panels.map(p => p && typeof p === 'object' && Array.isArray(p.panels) ? group(p) : leaf(p)).filter(Boolean);
                 if (!kids.length) return null;
                 // its blocks side by side: each resized by its right edge, as the page's blocks are (B50), the person's sizes kept
-                const id = leaves(g).join('+'), mine = tsizesOf(page)[id], sizes = Array.isArray(mine) && mine.length === kids.length ? mine : Array.isArray(g.sizes) && g.sizes.length === kids.length ? g.sizes : null;
+                const id = leaves(g).join('+'), sizes = groupSizes(tsizesOf(page)[id], g.sizes, kids.length);
                 const row = g.dir !== 'column', edge = j => row && j < kids.length - 1 ? `<span class="blk-resize tresize" data-ti="${j}" title="Drag to make it wider or narrower"></span>` : '';
                 return { key: kids[0].key, tab: kids.map(k => k.tab).join(' · '), count: kids[0].count, cls: kids.map(k => k.cls).join(' '),
                     html: `<div class="together tgroup ${row ? '' : 'col'}" data-tg="${esc(id)}" ${sizes ? `style="grid-template-${row ? 'columns' : 'rows'}: ${sizes.map(w => `minmax(0, ${Number(w)}fr)`).join(' ')}"` : ''}>${kids.map((k, j) => k.html.replace(/<\/(section|div)>$/, `${edge(j)}</$1>`)).join('')}</div>` }; };
@@ -121,17 +109,12 @@ function movable(el) {
         const to = Number(t.dataset.block), { page, blocks } = el._blocks;
         if (to === from || !blocks[from] || !blocks[to]) return;
         if (window.owfDesign?.on) return window.owfDesign.swap(from, to);
-        const places = Object.fromEntries(blocks.map(b => [blockId(b), { x: b.x, y: b.y, w: b.w, h: b.h }]));
-        const a = blockId(blocks[from]), b = blockId(blocks[to]);
-        [places[a], places[b]] = [places[b], places[a]];
+        const places = swapPlaces(blocks, from, to);
         try { localStorage.setItem(placesKey(page), JSON.stringify(places)); } catch { }
         window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
 }
 
-/** `o` starts where `b` ends, in a row `b` is in: it gives or takes the room `b` takes or gives. */
-const rightNeighbour = (b, o) => (Number(o.x) || 0) === (Number(b.x) || 0) + (Number(b.w) || 0)
-    && (Number(o.y) || 0) < (Number(b.y) || 0) + (Number(b.h) || 1) && (Number(b.y) || 0) < (Number(o.y) || 0) + (Number(o.h) || 1);
 
 /** A page's columns: each person's boundary (a block's right edge dragged) kept as where it is, a share of the width: the
  * columns left of it share that share, those right of it the rest. Blocks keep their columns; only the columns' widths
@@ -159,29 +142,23 @@ const tsizesOf = page => { try { return JSON.parse(localStorage.getItem(tsizesKe
 function tresize(e, page, h) {
     e.preventDefault(); e.stopPropagation();
     const tg = h.closest('.tgroup'), kids = [...tg.children], j = Number(h.dataset.ti), x0 = e.clientX;
-    const widths = kids.map(k => k.getBoundingClientRect().width), total = widths.reduce((t, w) => t + w, 0);
+    const widths = kids.map(k => k.getBoundingClientRect().width);
     let now = widths;
     document.body.classList.add('resizing');
     const move = m => {
-        const d = Math.max(60 - widths[j], Math.min(widths[j + 1] - 60, m.clientX - x0));
-        now = widths.map((w, k) => k === j ? w + d : k === j + 1 ? w - d : w);
-        tg.style.gridTemplateColumns = now.map(w => `minmax(0, ${(w / total * kids.length).toFixed(3)}fr)`).join(' ');
+        now = shareRoom(widths, j, m.clientX - x0);
+        tg.style.gridTemplateColumns = weights(now).map(w => `minmax(0, ${w}fr)`).join(' ');
     };
     const up = () => {
         removeEventListener('mousemove', move); removeEventListener('mouseup', up); document.body.classList.remove('resizing');
-        const all = tsizesOf(page); all[tg.dataset.tg] = now.map(w => Number((w / total * kids.length).toFixed(3)));
+        const all = tsizesOf(page); all[tg.dataset.tg] = weights(now);
         try { localStorage.setItem(tsizesKey(page), JSON.stringify(all)); } catch { }
     };
     addEventListener('mousemove', move); addEventListener('mouseup', up);
 }
 const splitKey = page => `owf.split.${page.skin ?? page.title ?? 'page'}`;
 const splitOf = page => { try { return JSON.parse(localStorage.getItem(splitKey(page)) ?? 'null'); } catch { return null; } };
-export function tracksOf(page, cols) {
-    const sp = window.owfDesign?.on ? null : splitOf(page);
-    if (!sp || !(sp.k > 0 && sp.k < cols && sp.r > 0.05 && sp.r < 0.95)) return Array(cols).fill('minmax(0, 1fr)');
-    const left = (100 * sp.r / sp.k).toFixed(4), right = (100 * (1 - sp.r) / (cols - sp.k)).toFixed(4);
-    return Array.from({ length: cols }, (_, c) => `minmax(0, ${c < sp.k ? left : right}fr)`);
-}
+export const tracksOf = (page, cols) => tracks(cols, window.owfDesign?.on ? null : splitOf(page));
 const setTracks = (grid, tracks) => { grid.dataset.tracks = JSON.stringify(tracks); grid.style.gridTemplateColumns = tracks.join(' '); };
 
 /** A block's right edge dragged: the boundary there follows the pointer (between a tenth and nine tenths of the page). */
@@ -192,9 +169,8 @@ function resize(e, el, page, blocks, i, cols) {
     let r = null;
     document.body.classList.add('resizing');
     const move = m => {
-        r = Math.max(0.1, Math.min(0.9, (m.clientX - box.left) / box.width));
-        const left = (100 * r / k).toFixed(4), right = (100 * (1 - r) / (cols - k)).toFixed(4);
-        setTracks(grid, Array.from({ length: cols }, (_, c) => `minmax(0, ${c < k ? left : right}fr)`));
+        r = boundary((m.clientX - box.left) / box.width);
+        setTracks(grid, boundaryTracks(cols, k, r));
     };
     const up = () => {
         document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.classList.remove('resizing');
