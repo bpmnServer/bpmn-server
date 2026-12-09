@@ -152,7 +152,37 @@ class Execution extends ServerComponent implements IExecution {
     private async settle() {
         await this.checkConditions();
         await Promise.all(this.promises);
+        await this.checkJoins();
         await this.checkEnd();
+    }
+    /**
+     * A join left waiting with nothing left to wait for (issue #299; spec join-nothing-left): it waits for the live tokens
+     * that can reach it (Gateway.getRelatedTokens), but is looked at again only when one arrives. When the last of them
+     * ends somewhere else (an end event on another route, an interrupting boundary event, a cancel), nothing arrives:
+     * each operation's end looks at every converging gateway still waiting, and one with none left on the way goes on,
+     * as it would have had the last of them arrived (its own join: Gateway.start). Again, while one going on frees another.
+     */
+    private async checkJoins() {
+        for (let round = 0; round < 20; round++) {
+            const parked = [...this.tokens.values()].find(t => {
+                const item = t.currentItem, node: any = t.currentNode;
+                if (!item || item.status !== ITEM_STATUS.wait || t.status === TOKEN_STATUS.end || t.status === TOKEN_STATUS.terminated) return false;
+                if (!node || !/Gateway$/.test(node.type ?? '') || node.type === 'bpmn:EventBasedGateway' || node.type === 'bpmn:ExclusiveGateway') return false;
+                if (!(node.inbounds?.length > 1) || typeof node.analyzeConvergingTokens !== 'function') return false;
+                return node.analyzeConvergingTokens(item).pendingTokens.length === 0;
+            });
+            if (!parked) return;
+            const item = parked.currentItem, node: any = parked.currentNode;
+            parked.decision({ seq: item.seq, element: `gateway ${node.name ? `'${node.name}' (${node.id})` : node.id}`, action: 'goes on',
+                why: ['it waited for branches still on their way', 'none can reach it any more: they ended elsewhere'] });
+            const ret = await node.start(item);
+            // its own join went on through the branches' parent (Diverge); else it goes on from here, as Node.perform would
+            if (ret === NODE_ACTION.continue) {
+                await node.run(item);
+                await node.continue(item);
+                await item.token.goNext();
+            }
+        }
     }
     private async checkEnd() {
         let active = 0;

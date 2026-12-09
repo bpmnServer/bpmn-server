@@ -211,6 +211,13 @@ specs:
     never: "It waits for a branch not taken, or goes on twice."
     status: holds
     from: P9
+  - id: join-nothing-left
+    area: gateways
+    feature: [inclusive-gateway, parallel-gateway]
+    rule: "A converging inclusive or parallel join that waits for branches still on their way goes on once none can reach it any more: the last of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel). It goes on as the operation that ended that branch finishes, as if the branch had arrived; read back by another server, the same."
+    never: "The join stays waiting with nothing left to wait for, the case running for ever; or it goes on while a branch can still reach it."
+    status: holds
+    from: "issue #299"
   - id: exclusive-merge-racing
     area: gateways
     feature: [exclusive-gateway]

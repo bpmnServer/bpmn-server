@@ -9,6 +9,11 @@ your comment goes here
 and here
 ## [Unreleased]
 ### Fixed
+- **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
+  gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
+  of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
+  for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
+  left on the way goes on, as if the last branch had arrived. Spec `join-nothing-left`.
 - **A receive task receives its message, a send task sends its message** (`messageRef`): neither had the message
   behaviour (it was loaded from event definitions only), so a receive task moved on only when invoked directly and a
   send task sent nothing. A send task with a service of its own still calls it.
