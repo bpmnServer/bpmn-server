@@ -39,6 +39,8 @@ interface IToken {
     firstItem: Item;
     childrenTokens: Token[];
     itemsKey: any;
+    /** The sequence flow the token took to its current node, or null (see Token.via). */
+    via?: string | null;
 
     save(): {
         id: any;
@@ -50,6 +52,8 @@ interface IToken {
         originItem: any;
         startNodeId: any;
         currentNode: any;
+        itemsKey?: any;
+        via?: string | null;
     };
     resume(): void;
     stop(): void;

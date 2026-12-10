@@ -28,13 +28,13 @@
       <bpmn2:outgoing>Flow_1b97yg8</bpmn2:outgoing>
       <bpmn2:outgoing>Flow_10v6m88</bpmn2:outgoing>
     </bpmn2:parallelGateway>
-    <bpmn2:parallelGateway id="Gateway_1ygizi2">
+    <bpmn2:inclusiveGateway id="Gateway_1ygizi2">
       <bpmn2:incoming>Flow_05puufy</bpmn2:incoming>
       <bpmn2:incoming>Flow_0xn9u46</bpmn2:incoming>
       <bpmn2:incoming>Flow_0plizk6</bpmn2:incoming>
       <bpmn2:incoming>Flow_18rgeit</bpmn2:incoming>
       <bpmn2:outgoing>Flow_1egu773</bpmn2:outgoing>
-    </bpmn2:parallelGateway>
+    </bpmn2:inclusiveGateway>
     <bpmn2:userTask id="Activity_0vz8m3u">
       <bpmn2:incoming>Flow_1b97yg8</bpmn2:incoming>
       <bpmn2:outgoing>Flow_0xn9u46</bpmn2:outgoing>

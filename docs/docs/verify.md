@@ -83,7 +83,7 @@ The result:
 | XML and references | `empty-model`, `invalid-xml` (error), `unresolved-reference` (error), `duplicate-id` (error), `xml-warning` |
 | Processes | `no-process` (error), `empty-process`, `no-start-event` (error), `no-end-event` |
 | Flows | `flow-missing-endpoint` (error), `empty-condition` (error), `start-event-incoming`, `end-event-outgoing`, `unreachable`, `no-outgoing` |
-| Gateways | `mixed-gateway`, `default-flow-not-outgoing` (error), `flow-without-condition`, `no-default-flow` (info), `event-gateway-target` (error) |
+| Gateways | `mixed-gateway`, `default-flow-not-outgoing` (error), `flow-without-condition`, `no-default-flow` (info), `event-gateway-target` (error); where BPMN's join rules leave a model waiting or change it ([Gateways](examples/gateways.md#when-branches-meet-bpmns-rules-from-38)): `parallel-join-may-wait`, `parallel-join-loop`, `exclusive-merge-concurrent`, `inclusive-join-loop` (info) |
 | Diagram | `no-diagram`, `not-in-diagram` |
 | The engine's load | `engine-load-failed` (error) |
 | Scripts, conditions, expressions | `script-syntax` (error), `expression-syntax` (error), `empty-script` (info) |

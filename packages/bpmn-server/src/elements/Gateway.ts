@@ -111,26 +111,6 @@ class Gateway extends Node {
         }
         return path;
     }
-    /**
-     * Whether a node races to `target`: reaches it without passing anything that comes after `target` (downstream of
-     * it). A branch that reaches an exclusive merge only that way gets there by a loop, on a later pass (forward to the
-     * join after the merge, round the rework loop, back): it is not racing to the merge, and the merge does not cancel it.
-     * Branches racing to it, each through its own steps and joins before it, are cancelled as before (the first to arrive
-     * goes on). Engine-semantics review 2026-12-06, Q29: a parallel branch beside an exclusive merge that a rework loop
-     * reaches had its waiting task ended, and the join after the merge went on with one branch.
-     */
-    racesTo(node, target): boolean {
-        const after = this.getPotentialPath(target);
-        const seen = new Set<string>();
-        const walk = (n): boolean => {
-            if (!n || seen.has(n.id)) return false;
-            seen.add(n.id);
-            if (n.id == target.id) return true;
-            if (n !== node && after.has(n.id)) return false;
-            return (n.outbounds ?? []).some(flow => walk(flow.to));
-        };
-        return walk(node);
-    }
     // checks to see if a node can reach - has a potential path to - another node
     canReach(node,target) {
 
@@ -142,6 +122,68 @@ class Gateway extends Node {
 
     }
 
+    /** Its incoming sequence flows: the flows a join counts (a message flow brings a message, not a branch). */
+    get joinFlows() {
+        return this.inbounds.filter(f => f.type !== BPMN_TYPE.MessageFlow);
+    }
+    /** Whether it joins or merges: more than one sequence flow in. An event-based gateway never does: its flows merge. */
+    get converges(): boolean {
+        return this.joinFlows.length > 1 && this.type !== BPMN_TYPE.EventBasedGateway;
+    }
+
+    private reachCache: Map<string, Set<string>>;
+    /**
+     * The incoming flows of this gateway that a node can reach without passing through it (BPMN 13.3: a path that does
+     * not visit the gateway). The walk follows sequence flows, and from an activity the flows of its boundary events
+     * too, since a boundary event's flow is a sequence-flow path. The graph does not change once loaded, so each node's
+     * answer is kept.
+     */
+    inboundsReachable(node): Set<string> {
+        this.reachCache ??= new Map();
+        if (!node) return new Set();
+        const cached = this.reachCache.get(node.id);
+        if (cached) return cached;
+        const reached = new Set<string>();
+        if (node.id !== this.id) {
+            const seen = new Set<string>([node.id]);
+            const stack = [node];
+            while (stack.length) {
+                const n = stack.pop();
+                const flows = [...(n.outbounds ?? []), ...(n.attachments ?? []).flatMap(b => b.outbounds ?? [])];
+                for (const f of flows) {
+                    if (f.type === BPMN_TYPE.MessageFlow || !f.to) continue;
+                    if (f.to.id === this.id) { reached.add(f.id); continue; }
+                    if (!seen.has(f.to.id)) { seen.add(f.to.id); stack.push(f.to); }
+                }
+            }
+        }
+        this.reachCache.set(node.id, reached);
+        return reached;
+    }
+
+    /**
+     * The incoming flow a token arrived at this gateway by (its id), or null. Recorded on the token as it moves
+     * (Token.via) and saved with it. A token saved before 3.8 has none: it is worked out from the token's path, the
+     * last flow into this gateway, or the flow from the node it split from.
+     */
+    arrivedBy(t: Token): string | null {
+        const flows = this.joinFlows;
+        if (t.via && flows.some(f => f.id === t.via)) return t.via;
+        const path = t.path ?? [];
+        for (let i = path.length - 1; i >= 0; i--) {
+            const id = (path[i] as any)?.elementId ?? path[i]?.element?.id;
+            if (!id || id === this.id) continue;
+            const flow = flows.find(f => f.id === id) ?? flows.find(f => f.from?.id === id);
+            return flow?.id ?? null;
+        }
+        const origin: any = t.originItem?.node;
+        return origin ? (flows.find(f => f.from?.id === origin.id)?.id ?? null) : null;
+    }
+
+    /**
+     * The other live tokens that bear on this join: those waiting at it, and those on their way that can still reach
+     * one of its incoming flows (inboundsReachable). Tokens of the same loop pass only, when in a loop (#233).
+     */
     getRelatedTokens(item: Item) {
         let related=[];
         var ex=item.token.execution;
@@ -167,9 +209,9 @@ class Gateway extends Node {
                     ((token.currentItem.status != ITEM_STATUS.end && token.currentItem.status != ITEM_STATUS.terminated && token.currentItem.status != ITEM_STATUS.cancelled)
                         || (token.status == TOKEN_STATUS.running && !token['joined']))) {
 
-                    let canReach=this.canReach(token.currentNode,this);
-                    ex.log(`            ..canReach: ${canReach} - token status: ${token.status} - item status ${token.currentItem.status}` );
-                    if (canReach) {
+                    const reaches = token.currentNode.id == this.id || this.inboundsReachable(token.currentNode).size > 0;
+                    ex.log(`            ..reaches: ${reaches} - token status: ${token.status} - item status ${token.currentItem.status}` );
+                    if (reaches) {
                         // fix to bug #233 -- gateway mixes incoming flow for loops
                         //  loops need to be split by using keys
                         //  Rule: gateway inside a loop only waits of the loop flows
@@ -192,33 +234,53 @@ class Gateway extends Node {
         return related;
     }
 
+    /**
+     * Where a join stands as `item`'s token arrives at it, or is looked at again (Execution.checkJoins), by BPMN's rules:
+     * - which incoming flows have a token (`occupied`: the arriving token's, and those of the tokens waiting here);
+     * - parallel (BPMN 13.3.2): it fires once every incoming flow has a token;
+     * - inclusive (BPMN 13.3, table 13.3): it waits for a branch (`pendingTokens`) only while that branch can reach an
+     *   incoming flow with no token yet and none that has one; a branch that can only come back round a loop onto a
+     *   flow that already has a token is not waited for;
+     * - firing, it takes one token from each flow that has one (`consumed`, besides the arriving token); a second token
+     *   on the same flow stays, and fires the join again (Execution.checkJoins).
+     */
     analyzeConvergingTokens(item: Item) {
+        const token = item.token;
         const waitingTokens: Token[] = [];
-        const pendingTokens: Token[] = [];
-        const token=item.token;
-        const related= this.getRelatedTokens(item);
+        const others: Token[] = [];
+        for (const t of this.getRelatedTokens(item)) {
+            if (t.status == TOKEN_STATUS.end || t.status == TOKEN_STATUS.terminated) continue;
+            if (t.currentNode.id == this.id) waitingTokens.push(t);
+            else others.push(t);
+        }
+        // the flows with a token: the arriving one's first, then those waiting here in the order they came
+        const occupied = new Map<string, Token[]>();
+        const unplaced: Token[] = [];
+        for (const t of [token, ...waitingTokens]) {
+            const flow = this.arrivedBy(t);
+            if (flow) occupied.set(flow, [...(occupied.get(flow) ?? []), t]);
+            else if (t !== token) unplaced.push(t);
+        }
+        const empty = this.joinFlows.map(f => f.id).filter(id => !occupied.has(id));
+        let pendingTokens: Token[] = [];
+        let ready: boolean;
+        if (this.type == BPMN_TYPE.ParallelGateway)
+            ready = empty.length == 0;
+        else {
+            pendingTokens = others.filter(t => {
+                const reach = this.inboundsReachable(t.currentNode);
+                return empty.some(f => reach.has(f)) && ![...occupied.keys()].some(f => reach.has(f));
+            });
+            ready = pendingTokens.length == 0;
+        }
+        // one token from each flow; a token whose flow is not known (saved before 3.8, its path lost) is taken, as before
+        const consumed = [...[...occupied.values()].map(list => list[0]).filter(t => t !== token), ...unplaced];
 
-        related.forEach(t=>{
-            if (t.status != TOKEN_STATUS.end && t.status != TOKEN_STATUS.terminated) {
-                if ((t.currentNode.id == this.id)) {
-                    token.log('Gateway(' +item.element.name+'|'+item.element.id + ').convergeFlows: ... child token '+ t.id+' in current gateway => add to waitingTokens currentNode=' + t.currentNode.id);
-                    waitingTokens.push(t);
-                } else {
-                    token.log('Gateway(' +item.element.name+'|'+item.element.id + ').convergeFlows: ... adding to pendingTokens '+ t.id+' node' + t.currentNode.id+' target '+this.id);
-                    pendingTokens.push(t);
-                }
-            }
-        });
-
-        waitingTokens.forEach(t => {
-            token.log('Gateway(' +item.element.name+'|'+item.element.id +  ').convergeFlows: ... waitingTokens token id:' + t.id + ' currentNode.id:' + t.currentNode.id);
-        });
-        token.log('Gateway(' +item.element.name+'|'+item.element.id + ').convergeFlows: '
-            +'  pendingTokens:' + pendingTokens.length 
-            +'  waitingTokens:' + waitingTokens.length );
-
-        return { pendingTokens, waitingTokens};
-
+        token.log('Gateway(' + item.element.name + '|' + item.element.id + ').convergeFlows: flows with a token: '
+            + [...occupied.keys()].join(',') + ' without: ' + empty.join(',')
+            + ' pendingTokens:' + pendingTokens.map(t => t.id).join(',') + ' waitingTokens:' + waitingTokens.map(t => t.id).join(',')
+            + ' ready:' + ready);
+        return { pendingTokens, waitingTokens, occupied, empty, ready, consumed };
     }
 
     async start(item: Item): Promise<NODE_ACTION> {
@@ -227,137 +289,126 @@ class Gateway extends Node {
         // an event-based gateway never joins: its flows in merge, each arrival waits for its events at once (a loop back
         // into it, after a reminder, a complaint). Joined as a converging gateway, a branch's arrival went on as its parent
         // token, from the item before it, and the event that came first no longer cancelled the others.
-        if (this.inbounds.length > 1 && this.type !== BPMN_TYPE.EventBasedGateway) { // converging .....
-            item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: Starting a converging gateway this.inbounds.length=' + this.inbounds.length);
-            // Branches arriving together: the one that joined them has ended this one; it does not join again
-            if (item.token.status == TOKEN_STATUS.end || item.token.status == TOKEN_STATUS.terminated) {
-                item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: token ' + item.token.id + ' was joined already');
-                return NODE_ACTION.end;
-            }
-
-            let result = this.analyzeConvergingTokens(item);
-            // an exclusive merge cancels only the branches racing to it: one that must pass a join first is not racing
-            if (this.type == BPMN_TYPE.ExclusiveGateway) {
-                const racing = result.pendingTokens.filter(t => this.racesTo(t.currentNode, this));
-                if (racing.length < result.pendingTokens.length)
-                    item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: not cancelled (a join first): '
-                        + result.pendingTokens.filter(t => !racing.includes(t)).map(t => t.id).join(','));
-                result.pendingTokens = racing;
-            }
-            // wait for pending tokens
-            if (result.pendingTokens.length > 0) {
-                if (this.type == BPMN_TYPE.ExclusiveGateway) {
-
-                    item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: cancel other pendingTokens.length=' + result.pendingTokens.length);
-                    for (const t of [...result.pendingTokens]) {
-                        item.token.log("..cancel ending token #" + t.id);
-                        t.currentItem.status = ITEM_STATUS.end;
-                        await t.terminate();
-                    }
-                    item.token.decision({
-                        seq: item.seq, element: `gateway ${label(this)}`, action: 'continues',
-                        why: ['joins its branches (exclusive): the first to arrive goes on',
-                            `the others are cancelled (at ${[...new Set(result.pendingTokens.map(t => label(t.currentNode)))].join(', ')})`],
-                    });
-
-                }
-                else {
-                    item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: result.pendingTokens.length = ' + result.pendingTokens.length + ' > 0 return NODE_ACTION.wait');
-                    const at = [...new Set(result.pendingTokens.map(t => label(t.currentNode)))].join(', ');
-                    item.token.decision({
-                        seq: item.seq, element: `gateway ${label(this)}`, action: 'waits',
-                        why: ['joins its branches', `waits for ${result.pendingTokens.length} still on the way (at ${at})`],
-                    });
-                    return NODE_ACTION.wait;
-                }
-            }
-            else if (item.token.type==TOKEN_TYPE.Diverge){
-                // No pending tokens
-                let parentToken = item.token.parentToken;
-                let convergingGatewayCurrentNode = item.token.currentNode;
-
-                item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: let us converge now waitingTokens.length=' + result.waitingTokens.length);
-                item.token.log('..let us converge now ');
-                // The gateway is one item: the branches that waited here gave theirs; this one, which goes on, takes the
-                // first one's seq and start (when the first branch arrived), and theirs are dropped
-                const arrivedAs = item.seq;
-                const logs: any[] = item.token.execution.instance?.logs ?? [];
-                for (const t of result.waitingTokens) {
-                    item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: ..converging ending token ' + t.id);
-                    item.token.log("..converging ending token #" + t.id);
-                    const waited = t.currentItem;
-                    waited.status = ITEM_STATUS.end;
-                    await t.end(true);
-                    //await t.terminate();
-                    if (waited !== item && waited.node?.id === this.id) {
-                        if (waited.seq != null && (item.seq == null || waited.seq < item.seq)) item.seq = waited.seq;
-                        if (waited.startedAt && (!item.startedAt || waited.startedAt < item.startedAt)) item.startedAt = waited.startedAt;
-                        const at = t.path.indexOf(waited);
-                        if (at >= 0) t.path.splice(at, 1);
-                    }
-                }
-                // the log as one item: this branch's start is its arrival at the gateway
-                if (item.seq !== arrivedAs) {
-                    const action = (seq, what) => `{"seq":${seq},"type":'${this.type}',"id":'${this.id}',"action":'${what}'}`;
-                    const started = logs.findIndex(l => l?.message === action(arrivedAs, 'Started'));
-                    if (started >= 0) logs[started].message = action(item.seq, 'Arrived');
-                }
-
-                
-                // -------------------------------------------------------------------------------------------------
-                // Create a new Token at converging  gateway
-                // -------------------------------------------------------------------------------------------------
-                //item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: Creating a new Token at converging  gateway ..... ');
-                //await Token.startNewToken(TOKEN_TYPE.Primary,item.token.execution, item.token.currentNode, null, item.token, item, null);
-                //item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: new Token created ');
-
-                item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: converged! all waiting tokens ended');
-                item.token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'continues', why: ['joins its branches: all have arrived'] });
-
-                const oldCurrentToken = item.token;
-                // it is ended once the parent has gone on: until then, it is not on its way anywhere
-                oldCurrentToken['joined'] = true;
-
-                // -------------------------------------------------------------------------------------------------
-                // Move the waiting token at diverging gateway
-                // -------------------------------------------------------------------------------------------------
-                if (parentToken) {
-                    item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: converged! restart the parent token from this item! parentToken='+parentToken.id);
-                    //item.token.moveToCurrentNode()
-                    parentToken.status = TOKEN_STATUS.running;
-                    parentToken.setCurrentNode(convergingGatewayCurrentNode);
-                    item.token = parentToken;
-                    //await item.token.signal(null);
-                    const ret = await parentToken.currentNode.run(item);
-                    let result = await parentToken.currentNode.continue(item);
-                    result = await parentToken.goNext();
-                
-                            
-                    // -------------------------------------------------------------------------------------------------
-                    // end current token
-                    // -------------------------------------------------------------------------------------------------
-                    oldCurrentToken.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: ending current child token ' + oldCurrentToken.id);
-                    oldCurrentToken.currentItem.status = ITEM_STATUS.end;
-                    await oldCurrentToken.terminate();
-                
-                    item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: all token terminate return NODE_ACTION.end');
-                    return NODE_ACTION.end;
-                }
-            }
-            else { // there are still pending tokens need to be cancelled or ended
-                for (const t of [...result.waitingTokens]) {
-                    item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: ..converging ending token ' + t.id);
-                    t.currentItem.status = ITEM_STATUS.end;
-                    await t.end(true);
-                }
-               return NODE_ACTION.continue;
+        if (!this.converges)
+            return;
+        item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: Starting a converging gateway, flows in: ' + this.joinFlows.length);
+        // Branches arriving together: the one that joined them has ended this one; it does not join again
+        if (item.token.status == TOKEN_STATUS.end || item.token.status == TOKEN_STATUS.terminated) {
+            item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: token ' + item.token.id + ' was joined already');
+            return NODE_ACTION.end;
         }
 
+        // an exclusive merge (BPMN 13.3.2): each token passes through by itself; nothing waits and nothing is cancelled
+        if (this.type == BPMN_TYPE.ExclusiveGateway) {
+            const onTheirWay = this.getRelatedTokens(item).filter(t => t.status != TOKEN_STATUS.end && t.status != TOKEN_STATUS.terminated);
+            if (onTheirWay.length)
+                item.token.decision({
+                    seq: item.seq, element: `gateway ${label(this)}`, action: 'continues',
+                    why: ['merges its flows (exclusive): each branch passes through by itself',
+                        `the others are not waited for nor cancelled (at ${[...new Set(onTheirWay.map(t => label(t.currentNode)))].join(', ')})`],
+                });
+            return this.goOn(item, []);
         }
+
+        const state = this.analyzeConvergingTokens(item);
+        if (!state.ready) {
+            item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: not ready, return NODE_ACTION.wait');
+            const names = (ids: string[]) => ids.map(id => label(this.joinFlows.find(f => f.id == id) ?? id)).join(', ');
+            const why = this.type == BPMN_TYPE.ParallelGateway
+                ? ['joins its branches (parallel): a token on every flow in',
+                    `${state.occupied.size} of ${this.joinFlows.length}: waits for ${names(state.empty)}`]
+                : ['joins its branches',
+                    `waits for ${state.pendingTokens.length} still on the way (at ${[...new Set(state.pendingTokens.map(t => label(t.currentNode)))].join(', ')})`];
+            item.token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'waits', why });
+            return NODE_ACTION.wait;
+        }
+        const left = state.waitingTokens.filter(t => !state.consumed.includes(t));
+        return this.goOn(item, state.consumed, ['joins its branches: all have arrived',
+            ...(left.length ? [`one from each flow; ${left.length} more waiting on a flow already taken: it joins again`] : [])]);
     }
 
-    
+    /**
+     * Goes on from a converging gateway, after ending the tokens it took from its flows (`consumed`). When the arriving
+     * token is a branch of a split and no other branch of that split is still live (the join its last branch reaches),
+     * the branches' parent token goes on from here, as one item. While another branch is still live (it may reach
+     * another join, or this one on a later pass), the arriving token goes on by itself, and the parent waits for the
+     * join that the last of them reaches.
+     */
+    async goOn(item: Item, consumed: Token[], why: string[] = null): Promise<NODE_ACTION> {
+        const token = item.token;
+        const decide = () => { if (why) token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'continues', why }); };
+        const parentToken = token.parentToken;
+        const live = (t: Token) => t.status != TOKEN_STATUS.end && t.status != TOKEN_STATUS.terminated && !t['joined'];
+        const descends = (t: Token) => { for (let p = t.parentToken; p; p = p.parentToken) if (p.id == parentToken.id) return true; return false; };
+        const branchesLive = (token.type == TOKEN_TYPE.Diverge && parentToken)
+            ? ([...token.execution.tokens.values()] as Token[]).filter(t => t !== token && !consumed.includes(t) && live(t) && descends(t))
+            : [];
+
+        if (token.type != TOKEN_TYPE.Diverge || !parentToken || branchesLive.length) {
+            if (branchesLive.length)
+                token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: goes on with token ' + token.id
+                    + '; branches still live: ' + branchesLive.map(t => t.id).join(','));
+            for (const t of consumed) {
+                item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: ..converging ending token ' + t.id);
+                t.currentItem.status = ITEM_STATUS.end;
+                await t.end(true);
+            }
+            decide();
+            return NODE_ACTION.continue;
+        }
+
+        // the join its last branch reaches: the parent goes on
+        const convergingGatewayCurrentNode = token.currentNode;
+        item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: let us converge now consumed.length=' + consumed.length);
+        // The gateway is one item: the branches that waited here gave theirs; this one, which goes on, takes the
+        // first one's seq and start (when the first branch arrived), and theirs are dropped
+        const arrivedAs = item.seq;
+        const logs: any[] = item.token.execution.instance?.logs ?? [];
+        for (const t of consumed) {
+            item.token.log("..converging ending token #" + t.id);
+            const waited = t.currentItem;
+            waited.status = ITEM_STATUS.end;
+            await t.end(true);
+            if (waited !== item && waited.node?.id === this.id) {
+                if (waited.seq != null && (item.seq == null || waited.seq < item.seq)) item.seq = waited.seq;
+                if (waited.startedAt && (!item.startedAt || waited.startedAt < item.startedAt)) item.startedAt = waited.startedAt;
+                const at = t.path.indexOf(waited);
+                if (at >= 0) t.path.splice(at, 1);
+            }
+        }
+        // the log as one item: this branch's start is its arrival at the gateway
+        if (item.seq !== arrivedAs) {
+            const action = (seq, what) => `{"seq":${seq},"type":'${this.type}',"id":'${this.id}',"action":'${what}'}`;
+            const started = logs.findIndex(l => l?.message === action(arrivedAs, 'Started'));
+            if (started >= 0) logs[started].message = action(item.seq, 'Arrived');
+        }
+
+        item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: converged! the tokens taken ended');
+        decide();
+        const oldCurrentToken = item.token;
+        // it is ended once the parent has gone on: until then, it is not on its way anywhere
+        oldCurrentToken['joined'] = true;
+
+        // the parent token goes on from this item
+        item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: converged! restart the parent token from this item! parentToken='+parentToken.id);
+        parentToken.status = TOKEN_STATUS.running;
+        parentToken.setCurrentNode(convergingGatewayCurrentNode);
+        parentToken.via = oldCurrentToken.via;
+        item.token = parentToken;
+        await parentToken.currentNode.run(item);
+        await parentToken.currentNode.continue(item);
+        await parentToken.goNext();
+
+        // end the branch's own token
+        oldCurrentToken.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: ending current child token ' + oldCurrentToken.id);
+        oldCurrentToken.currentItem.status = ITEM_STATUS.end;
+        await oldCurrentToken.terminate();
+
+        item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: all token terminate return NODE_ACTION.end');
+        return NODE_ACTION.end;
+    }
 }
+
 
 /**
  *  ExclusiveGatway:
