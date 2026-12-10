@@ -1,20 +1,26 @@
-# Releases: 3.7.6, 3.8, 3.9
+# Releases: 3.7.7, 3.8, 3.9
 
-**Status:** the plan as of 2026-12-08. Written for contributors: what each coming release holds, where its detail is,
-and where help and review are welcome. Released versions are on npm: `latest` is 3.6.1, `next` is 3.7.5.
+**Status:** the plan as of 2026-12-09. Written for contributors: what each coming release holds, where its detail is,
+and where help and review are welcome. Released versions are on npm: `latest` is 3.6.1, `next` is 3.7.6 (released 2026-12-09).
 
 | Release | What it is | Branch | State |
 |---|---|---|---|
-| **3.7.6** | Bug fixes only, on 3.7.5 | `release/3.7.6`, from `3.7.6` | Planned: next |
+| **3.7.6** | #299, export/import, the licence | `release/3.7.6`, tag `v3.7.6` | Released 2026-12-09 (npm `next`) |
+| **3.7.7** | The other known bug fixes, on 3.7.6 | not made yet | Planned; may go into 3.8 instead |
 | **3.8** | Application integration, side by side | `3.8` | Built in part; not released |
 | **3.9** | Specs, conditional events, the new product UI | `3.9` (includes 3.8) | In progress |
 
-## 3.7.6: every known bug fix, before 3.8
+## 3.7.6: released
 
-3.8 is a feature release with breaking changes, and 3.9 is some way off, so the engine's fixes ship first, on their own,
-from 3.7.5. The fixes were found by the engine's specs (below) and by issues; each comes with its regression test.
+Released 2026-12-09 from what `release/3.7.6` held: a converging gateway left waiting once nothing can reach it any more
+goes on ([#299](https://github.com/bpmnServer/bpmn-server/issues/299)), with export/import and the licence. The fixes
+below were not in it. Published by the tag-triggered workflow, the first release it published; on npm under `next`.
 
-- A converging gateway left waiting once nothing can reach it any more ([#299](https://github.com/bpmnServer/bpmn-server/issues/299)).
+## The other known bug fixes: 3.7.7 or 3.8, not decided
+
+3.8 is a feature release with breaking changes, and 3.9 is some way off, so the engine's fixes should ship on their own
+first. The fixes were found by the engine's specs (below) and by issues; each comes with its regression test.
+
 - An error a called case does not catch reaches its caller's error boundary (it went on as if the called case had succeeded).
 - A standard loop reads its `loopCondition` and `loopMaximum`.
 - What a step's end does (its output parameters) is done before the flow goes on; a call activity's boundary events work.
@@ -28,7 +34,7 @@ from 3.7.5. The fixes were found by the engine's specs (below) and by issues; ea
   stays closed; a task whose element the model no longer has no longer breaks the task list; SQLite on Node 22.5–22.12
   says what is missing; bpmn-web's swapped setting descriptions, the menu on a phone.
 
-Still to decide for 3.7.6: whether a terminate end event in a sub-process ending only that sub-process (BPMN 10.5.3; it
+Still to decide for that release: whether a terminate end event in a sub-process ending only that sub-process (BPMN 10.5.3; it
 ended the whole case) ships in a patch, as it changes how existing models behave. Also: a test naming each closed bug
 issue. Every fix is also merged into `3.8`.
 
@@ -54,7 +60,7 @@ Held past 3.8: tenants and quotas, workspaces, Work Management.
 
 - **Specs**, a catalog of the engine's rules: [specs.yaml](../specs.yaml), its page [specs.md](../docs/specs.md). Each
   rule names its tests (`@spec:<id>`, and `@never:<id>` for what it forbids); a rule still a decision runs as `todo`.
-  The rounds so far found the fixes listed under 3.7.6.
+  The rounds so far found the fixes listed under 3.7.7.
 - **Conditional events**, phase 1 built: [conditional-events.md](conditional-events.md).
 - **The product UI**: pages as JSON, blocks and panels, a page designer: [ui-3.9.md](ui-3.9.md), [pages.md](pages.md);
   the pages and their designer to become a package of their own: [pages-package.md](pages-package.md).
@@ -70,7 +76,7 @@ Held past 3.8: tenants and quotas, workspaces, Work Management.
   others racing to it are cancelled). Both change how existing models behave, so we see them as opt-ins on the gateway
   (`owf:` attributes) first, the default in a major version perhaps.
 - **The specs' open decisions**: the catalog's Gaps list them; each is a question on how the engine should behave.
-- **The 3.7.6 fixes**: a review of each fix against BPMN, and models from real use that the specs do not reach.
+- **The 3.7.7 fixes**: a review of each fix against BPMN, and models from real use that the specs do not reach.
 
-How: a pull request against `3.9` (or `release/3.7.6` for a fix), with its rule in `docs/specs.yaml` and its tests;
+How: a pull request against `3.9` (or a `release/3.7.7` branch from `v3.7.6`, once made, for a fix), with its rule in `docs/specs.yaml` and its tests;
 see [AGENTS.md](../../AGENTS.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md).

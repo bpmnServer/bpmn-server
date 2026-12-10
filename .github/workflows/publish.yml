@@ -31,6 +31,9 @@ on:
         description: 'Dry run: build, test and pack, publish nothing'
         type: boolean
         default: true
+      packages:
+        description: 'Only these packages, space separated (bpmn-web); empty: all four, in their order'
+        required: false
 
 permissions:
   contents: write      # the GitHub release
@@ -54,7 +57,7 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
       DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && 'true' || 'false' }}
       # in the order of their dependencies: bpmn-web needs bpmn-server; bpmn-mcp pins bpmn-server and bpmn-client
-      PACKAGES: bpmn-server bpmn-client bpmn-web bpmn-mcp
+      PACKAGES: ${{ github.event.inputs.packages || 'bpmn-server bpmn-client bpmn-web bpmn-mcp' }}
     steps:
       - uses: actions/checkout@v4
         with:
