@@ -147,6 +147,8 @@ and here
   `scope`, HRDemo's projects and their parts) the tab, the Project dropdown and a task's breadcrumb failed: they read the
   Project Work prototype's store, which a server has not. They read the application's tree; a part's breadcrumb is top
   first; the prototype's store is not asked for (it was a 404). `#target=<projectId>/<partId>` opens the list on a part.
+- **Test all paths and a field with choices** (`modeler/src/testing/TestPanel.js`): a value a condition makes up to be false (`not Error1` for `== 'Error1'`) is no longer tried in a field with choices, which the form refuses since its choices are checked; the field's own choices cover it (the Error events model: 8 of 43 runs failed).
+- **Who may do what with a case, on a side-by-side host** (`routes/caseAccess.ts`): with no user manager listing its users, the people asked about are the application's resources (`appServices.resources()`, as the policies see them), not no one (roadmap 3.8, fix 6).
 - **A task offered to one group or user saved as text** (`"legal"`) was named by its letters on the case's timeline
   (`l, e, g, a, l`); it is the name (`routes/caseTimeline.ts`).
 - **Every .env setting is under This environment** on the Settings page (`routes/integration.ts`, `arrangeAreas`): a
