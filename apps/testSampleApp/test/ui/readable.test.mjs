@@ -103,39 +103,40 @@ function valuesInModel() {
     });
 }
 
-/** Select the element and open every group and list item; what the panel's fields show. */
+/** Select the element and open every group and list item; what the panel's fields show. All in the page, in one call:
+ *  the panel draws in a microtask after a click (Preact), so a round waits a task (setTimeout 0), not a frame or a
+ *  fixed time; the selection waits two frames. Was a call per round with 30ms pauses: 60s of this file's 66 (2026-12-10). */
 async function shownFor(id) {
-    await page.evaluate(id => {
+    return page.evaluate(async id => {
+        const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const task = () => new Promise(r => setTimeout(r, 0));
         const m = window.bpmnModeler, element = m.get('elementRegistry').get(id);
+        const panel = () => document.getElementById('js-properties-panel');
         document.activeElement?.blur();
         m.get('selection').select(element === m.get('canvas').getRootElement() ? [] : element);
-    }, id);
-    for (let round = 0; round < 6; round++) {
-        const opened = await page.evaluate(() => {
+        await frame();
+        for (let round = 0; round < 6; round++) {
             let n = 0;
-            for (const h of document.querySelectorAll('#js-properties-panel .bio-properties-panel-group-header:not(.open)')) { h.click(); n++; }
-            for (const h of document.querySelectorAll('#js-properties-panel .bio-properties-panel-collapsible-entry-header')) {
+            for (const h of panel().querySelectorAll('.bio-properties-panel-group-header:not(.open)')) { h.click(); n++; }
+            for (const h of panel().querySelectorAll('.bio-properties-panel-collapsible-entry-header')) {
                 const entry = h.closest('.bio-properties-panel-collapsible-entry');
                 if (entry && !entry.classList.contains('open')) { h.click(); n++; }
             }
-            return n;
-        });
-        if (!opened) break;
-        await page.waitForTimeout(30);
-    }
-    // code fields make their editor in an effect, just after they render
-    await page.waitForFunction(() => [...document.querySelectorAll('#js-properties-panel .bpmn-server-code-editor')].every(e => e.querySelector('.cm-editor')));
-    return page.evaluate(() => {
-        const panel = document.getElementById('js-properties-panel'), texts = [];
-        panel.querySelectorAll('input:not([type=checkbox]), textarea').forEach(e => texts.push(e.value));
-        panel.querySelectorAll('select').forEach(e => texts.push(e.value, e.selectedOptions[0]?.textContent || ''));
-        panel.querySelectorAll('.cm-content').forEach(e => texts.push(e.innerText));
+            if (!n) break;
+            await task();
+        }
+        // code fields make their editor in an effect, just after they render
+        for (let i = 0; i < 300 && ![...panel().querySelectorAll('.bpmn-server-code-editor')].every(e => e.querySelector('.cm-editor')); i++) await frame();
+        const texts = [];
+        panel().querySelectorAll('input:not([type=checkbox]), textarea').forEach(e => texts.push(e.value));
+        panel().querySelectorAll('select').forEach(e => texts.push(e.value, e.selectedOptions[0]?.textContent || ''));
+        panel().querySelectorAll('.cm-content').forEach(e => texts.push(e.innerText));
         // read-only values (a connector's summary): each marked with the value it shows
-        panel.querySelectorAll('[data-value]').forEach(e => texts.push(e.dataset.value));
-        const toggles = Object.fromEntries([...panel.querySelectorAll('[data-entry-id] input[type=checkbox]')]
+        panel().querySelectorAll('[data-value]').forEach(e => texts.push(e.dataset.value));
+        const toggles = Object.fromEntries([...panel().querySelectorAll('[data-entry-id] input[type=checkbox]')]
             .map(e => [e.closest('[data-entry-id]').dataset.entryId, e.checked]));
         return { texts, toggles };
-    });
+    }, id);
 }
 
 const norm = s => String(s).replace(/\s+/g, ' ').trim();
