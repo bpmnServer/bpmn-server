@@ -67,10 +67,16 @@ const select = (page, id) => page.evaluate(id => {
 }, id);
 const groupHeader = (page, label) => page.locator('.bio-properties-panel-group-header', { hasText: label }).first();
 const groupTitles = page => page.locator('.bio-properties-panel-group-header-title').allInnerTexts();
+/** The group open, and seen open: a click toggles it, and the panel may draw again between reading and clicking (then
+ *  the click closes it), so it is clicked again until it stays open. */
 async function openGroup(page, label) {
     const header = groupHeader(page, label);
-    if (!/\bopen\b/.test(await header.getAttribute('class')))
+    for (let i = 0; i < 3; i++) {
+        if (/\bopen\b/.test(await header.getAttribute('class'))) return;
         await header.click();
+        await header.evaluate(h => new Promise(r => { const t = setTimeout(r, 1000); new MutationObserver((_, o) => { if (h.classList.contains('open')) { clearTimeout(t); o.disconnect(); r(); } }).observe(h, { attributes: true }); if (h.classList.contains('open')) { clearTimeout(t); r(); } })).catch(() => {});
+    }
+    assert.match(await header.getAttribute('class'), /\bopen\b/, `the ${label} group opens`);
 }
 
 async function save(page, model) {
