@@ -321,7 +321,7 @@ class Token implements IToken {
             // await this.processError(); done by the event with code
         }
         else if (ret == NODE_ACTION.abort) {
-            this.execution.terminate();
+            await this.execution.terminate();
             this.logE('Token('+this.id +').execute:end executing currentNodeId=' + this.currentNode.id+ " item.seq=" +item.seq + " is done!");
             return;     
 
@@ -381,6 +381,9 @@ class Token implements IToken {
         else {
             this.currentItem.statusDetails={bpmnError:errorCode,callingEvent:callingEvent.id};
             this.log("Aborting due to bpmnError",errorCode)
+            // a called case: its caller's call activity raises it (CallActivity), as BPMN passes an error up
+            if (this.execution.instance)
+                this.execution.instance['uncaughtError'] = { code: errorCode, elementId: callingEvent?.elementId ?? null };
             // what raised it ran (an error end event, a task): ended, not cancelled with the rest
             if (this.currentItem && this.currentItem.status !== ITEM_STATUS.end) {
                 this.currentItem.status = ITEM_STATUS.end;
@@ -550,11 +553,11 @@ class Token implements IToken {
 
         await Loop.cancel(this.currentItem);
 
-        this.childrenTokens.forEach(async ct => {
+        // its children terminated before it returns (F04: they were started and not waited for)
+        for (const ct of this.childrenTokens) {
             this.log('Token('+this.id +').terminate: terminating  child....'+ct.id);
-
             await ct.terminate();
-        });
+        }
 
         if (this.currentItem)
         this.log('Token('+this.id +').terminate: terminating is done!'+this.currentNode.id+' status='+this.currentItem.status);

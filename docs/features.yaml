@@ -74,11 +74,11 @@ features:
   - id: call-activity
     area: modeling
     name: "Call activity"
-    what: "Starts another model as a child instance and waits for it."
+    what: "Starts another model as a child instance and waits for it; its boundary events (timer, message…) as a task's; cancelled, it cancels the case it called."
     xml: ["bpmn:callActivity"]
     docs: [docs/docs/examples/callProcess.md]
     code: [packages/bpmn-server/src/elements/Tasks.ts]
-    tests: [apps/testSampleApp/processes/CallTask.engine.feature]
+    tests: [apps/testSampleApp/processes/CallTask.engine.feature, packages/bpmn-server/test/call-activity-boundary.test.mjs]
   - id: manual-task
     area: modeling
     name: "Manual task, plain task"
@@ -106,11 +106,11 @@ features:
   - id: transaction
     area: modeling
     name: "Transaction, compensation and cancel"
-    what: "A transaction sub-process; compensation handlers; a cancel end event and boundary."
+    what: "A transaction sub-process; compensation handlers; a cancel end event and boundary. A compensate throw event naming an activity compensates its completed runs; naming none, every completed activity of its scope, the latest first."
     xml: ["bpmn:transaction", "bpmn:compensateEventDefinition", "bpmn:cancelEventDefinition"]
     docs: [docs/docs/examples/transactions.md]
     code: [packages/bpmn-server/src/elements/Transaction.ts, packages/bpmn-server/src/elements/behaviours/TransEvents.ts]
-    tests: [apps/testSampleApp/processes/Trans.engine.feature, packages/bpmn-server/test/transactions.test.mjs]
+    tests: [apps/testSampleApp/processes/Trans.engine.feature, packages/bpmn-server/test/transactions.test.mjs, packages/bpmn-server/test/compensation.test.mjs]
   - id: ad-hoc-sub-process
     area: modeling
     name: "Ad hoc sub-process"
@@ -126,7 +126,7 @@ features:
     xml: ["bpmn:exclusiveGateway"]
     docs: [docs/docs/examples/gateways.md, docs/docs/examples/conditionalFlow.md, docs/docs/execution.md]
     code: [packages/bpmn-server/src/elements/Gateway.ts, packages/bpmn-server/src/elements/Flow.ts]
-    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature, apps/testSampleApp/processes/test_gateway1.engine.feature]
+    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature, apps/testSampleApp/processes/test_gateway1.engine.feature, packages/bpmn-server/test/exclusive-merge-join.test.mjs]
   - id: parallel-gateway
     area: modeling
     name: "Parallel gateway"
@@ -150,7 +150,7 @@ features:
     xml: ["bpmn:eventBasedGateway"]
     docs: [docs/docs/examples/ebg.md]
     code: [packages/bpmn-server/src/elements/Gateway.ts]
-    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature]
+    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature, packages/bpmn-server/test/terminate-scope.test.mjs]
     examples: [apps/testSampleApp/examples/invoice.test.ts]
   - id: complex-gateway
     area: modeling
@@ -171,11 +171,11 @@ features:
   - id: end-events
     area: modeling
     name: "End events, terminate"
-    what: "A path ends; a terminate end event ends the whole instance."
+    what: "A path ends; a terminate end event ends everything of its scope: in the process, the whole instance; in a sub-process, that sub-process (its other paths cancelled; it completes and the flow after it goes on)."
     xml: ["bpmn:endEvent"]
     docs: [docs/docs/execution.md]
     code: [packages/bpmn-server/src/elements/Events.ts, packages/bpmn-server/src/elements/behaviours/Terminate.ts]
-    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature]
+    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature, packages/bpmn-server/test/terminate-scope.test.mjs]
     examples: [apps/testSampleApp/examples/invoice.test.ts]
   - id: boundary-events
     area: modeling
@@ -239,12 +239,13 @@ features:
   - id: standard-loop
     area: modeling
     name: "Standard loop"
-    what: "A task repeated until its loop condition no longer holds."
+    what: "A task repeated while its loop condition holds (tested after each round), at most loopMaximum times, or until a script calls end(); its rounds work on the case's data, so the condition reads what a round set; the step after it once. Not supported: testBefore (the condition before the first round)."
     xml: ["bpmn:standardLoopCharacteristics"]
     status: partial
-    note: "In the code and the docs; not tested."
+    note: "testBefore is not read: the first round always runs."
     docs: [docs/docs/examples/loop.md]
-    code: [packages/bpmn-server/src/elements/behaviours/Loop.ts]
+    code: [packages/bpmn-server/src/elements/behaviours/Loop.ts, packages/bpmn-server/src/engine/Loop.ts]
+    tests: [packages/bpmn-server/test/standard-loop.test.mjs]
   - id: pools-lanes
     area: modeling
     name: "Pools, lanes and message flows"
@@ -293,7 +294,7 @@ features:
     xml: ["camunda:inputOutput"]
     docs: [docs/docs/data.md]
     code: [packages/bpmn-server/src/elements/behaviours/IOBehaviour.ts]
-    tests: [apps/testSampleApp/processes/test-service-input.engine.feature, packages/bpmn-server/test/element-paths.test.mjs]
+    tests: [apps/testSampleApp/processes/test-service-input.engine.feature, packages/bpmn-server/test/element-paths.test.mjs, packages/bpmn-server/test/engine-ordering.test.mjs]
   - id: listeners
     area: modeling
     name: "Scripts on events (listeners)"

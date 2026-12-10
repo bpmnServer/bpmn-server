@@ -8,7 +8,58 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 your comment goes here
 and here
 ## [Unreleased]
+### Fixed
+- **A receive task receives its message, a send task sends its message** (`messageRef`): neither had the message
+  behaviour (it was loaded from event definitions only), so a receive task moved on only when invoked directly and a
+  send task sent nothing. A send task with a service of its own still calls it.
+- **A service can make its task wait** (`item.context.action = NODE_ACTION.wait`): the answer was not looked at and the
+  task went on at once. It now waits until invoked; the invoke's data is the answer, the service not called again.
+- **A waiting task's inputs are kept** when the case is saved and read back (another server, a restart): they were
+  never saved. A map input (`camunda:map`) is saved as an object.
+- **`bpmn-server init --sample`** makes an application that runs its installed packages: the sample's scripts carry
+  `--conditions=bpmn-source` (it runs OWF from the checkout) and init copied them.
 ### Added
+- **Specs: the rules the engine follows, and the tests that verify them** (`docs/specs.yaml`, the page `docs/docs/specs.md`,
+  `npm run specs`). Each rule names its features; a test names the rule in its title, `@spec:<id>` (it holds) and
+  `@never:<id>` (what it forbids does not happen). 82 rules to start, from the engine-semantics review: its probes are in
+  the suite now (`test/specs-*.test.mjs`); the seven rules still to decide run as todo. Probing round 6 (transactions,
+  tokens: `specs-6-transactions`, `specs-7-tokens`) and tests already there named as specs: 118 rules.
+### Fixed
+- **A cancelled transaction compensates the latest done first** (BPMN 10.6.4), as a compensate throw in a scope does
+  since 3.9; and a compensate throw naming a completed transaction the same. It compensated in the order the steps were
+  done. A transaction's end is awaited (it was not).
+- The crash tests close what they opened (a server process, the courier) when one fails, and check a dead server's lock
+  only while it cannot be stale yet: under the full suite's load a failure left a server running and the run never ended.
+- **A terminate end event in a sub-process ends that sub-process only** (BPMN 10.5.3): its other paths are cancelled,
+  it completes and the flow after it goes on; the steps beside it go on. It ended the whole case.
+- **The model check: a prefix used and never declared** (`namespace-not-declared`, warning): `camunda:` without
+  `xmlns:camunda` (or any prefix): the parser ignored what carried it, silently (a loop's collection, a form, a policy).
+- **Compensation outside a transaction**: a compensate throw event that names an activity compensates that activity's
+  completed runs; one that names none compensates every completed activity of its scope that has a compensation handler,
+  the latest done first. Only a transaction was compensated: a throw naming another activity did nothing, one naming
+  none threw a TypeError (caught, printed). A compensation boundary event no longer interrupts (its activity is done):
+  the throw was cancelled and the case never reached its end.
+- **Conditional events** (3.9, `elements/behaviours/Conditional.ts`, docs/docs/conditional-events.md): an event that waits
+  until a condition on the case's data becomes true: an intermediate catch event (already true when reached, it passes
+  at once), a boundary event (interrupting: cancels its task; non-interrupting: fires on each change to true, not while
+  it stays true) and an event sub-process start; after an event-based gateway, the first to fire cancels the others.
+  Checked when a step's data is applied and at the end of each operation, before the case is saved: nothing polls;
+  what one fires can make another hold, up to 10 rounds. A condition is evaluated as a flow's; one that throws does not
+  fire. `engine.updateData(query, data)`: a case's data changed without invoking a step, its conditions checked. Model
+  check: `condition-not-defined` (error), `condition-reads-time` (warning). Not yet: a process's own conditional start
+  event (`evaluateConditions`, phase 2).
+- **`modelSummary(source)`** (3.9, `engine/ModelNeeds.ts`): what a catalog shows of a model, from its text: its process's name
+  and documentation, and `owf:category` and `owf:keywords` on its process.
+- **`IAppDelegate.mayViewWorkload`** (3.9, optional): whether a person may see another's or a team's workload (bpmn-web's GET /api/v3/workload).
+- **Crash tests** (`test/crash.test.mjs`, `test/crash/child.mjs`): a server in its own process on a SQLite file, killed between steps, before and after an outbox delivery, and in the middle of a service's work, then started again; a mock external service (an HTTP courier) applies each key once. What each crash leaves, and how it is recovered, is in the messaging docs.
+- **An outbox entry carries the request it was made in** (3.9, `IOutboxEntry.correlation`: id and trace id): delivered under it, by a later pass too, so what its handler sends on has the same `traceparent` / `X-Correlation-Id`; its status row names it (`correlationId`).
+- **A service sends by the case's outbox** (3.9, `context.outbox.add(kind, data, key?)` in a step's context): kept in the case, saved with the step's state, delivered after the save by the host's handler for the kind (`registrations.addOutboxHandler`), at least once; a step that fails (`Node.failed`) sends nothing it added.
+- **`Outbox.statusOf(instanceId)`** (3.9): how an instance's entries went (`wf_outbox_status`), newest first; the Playground's record of a case.
+- **The Playground's `this`** (3.9): the step chosen as a model's script has it: its fields (`assignee`, `candidateGroups`, `candidateUsers`, `dueDate`, `priority`, `itemKey`, `input`, `output`, `vars`…) and `this.data`, the working copy itself (a change to it is a change to `data`); with no step, the case.
+- **The Playground's evaluation** (`engine/Playground.ts`, 3.9): `evaluateInPlayground({ expression, language, kind, data |
+  instance, itemId })`: a JavaScript or FEEL expression, or a JavaScript script, on a copy of data given, a case's or one of
+  its items' (the scope chain); its value, what a script would change (not applied), the services it called (not called),
+  the names it could read; statements asked as an expression run as a script; `data` with a case is a working copy in place of its stored data, `result.data` the data after a change; `result.logs` what `console.log`, `log`, `alert` and `debug` said. JavaScript in the sandbox (QuickJS, a time limit), whatever the server's script handler.
 - **Camunda 8's ad hoc sub-processes** (`elements/Tasks.ts`): one with a job of its own (`zeebe:taskDefinition`, an AI
   agent) runs the job first, its answer the item's output; the elements its answer activates (a Camunda job result's
   `activateElements`, each an id or `{ elementId, variables }`) run, then the job again, until it activates none or says
@@ -107,6 +158,34 @@ and here
 - `ConnectorInput.documentKey` (`{ name, key }`): `add` reads a document that needs a key with it, in that header; `refresh` reads it with the connector's own key, where this server holds it. A refused document says it needs a key (`HTTP 401: it needs a key`), or that the key was refused.
 
 ### Fixed
+- **An event-based gateway with more than one flow in is a merge** (3.9): a loop back into it (a reminder, a
+  complaint) waits for its events again, and the one that comes first cancels the others. It was joined as a converging
+  gateway: an arrival on a branch went on as its parent token, from the item before, and the first event no longer
+  cancelled the others (a payment's timer kept waiting, the case stayed running; each reminder added a payment wait).
+- **A case ends when a signal another branch threw ends its last branch** (3.9): a signal thrown on one branch, caught by
+  a boundary event on another's waiting task, interrupts it and that branch goes to its end; when it was the last, the
+  case stayed `running` with every token ended (the invoke checked for its end before that branch settled). Checked again
+  before saving, as a start already did. Found writing the catalog's Product Recall.
+- **An error a called case does not catch is passed to its caller** (engine-semantics review 2026-12-06, round 3, R7): its
+  call activity raises it, and an error boundary on the call takes it, whether the called case fails at once or later.
+  It ended, and the caller went on as if it had succeeded (its error handler cancelled). New: `engine.raiseError(itemQuery,
+  code)`, a BPMN error raised at a waiting item (`test/call-activity-error.test.mjs`).
+- **An exclusive merge cancels only the branches racing to it** (engine-semantics review 2026-12-06, Q29;
+  `Gateway.racesTo`): a branch that reaches it only through the steps after it (a rework loop back before the split)
+  is not cancelled; it comes on a later pass, and the join after the merge waits for it. Its waiting task was recorded
+  done without anyone completing it, and the join went on with one branch. Branches racing to the merge, through their
+  own steps and joins before it, are cancelled as before (Complex Approval Process; `test/exclusive-merge-join.test.mjs`).
+- **The engine-semantics review, round 2 (2026-12-06; bpmn-internal work/execution-specification/review-2026-12-06.md).**
+  A standard loop reads its `loopCondition` (another round while it holds, tested after each round) and its
+  `loopMaximum`; its rounds work on the case's data (each had data of its own, `<step>.<n>`, which the condition never
+  saw), and an ended loop goes on once (the step after it ran twice). Before, the condition was ignored: a loop of
+  automatic steps went round for ever (`test/standard-loop.test.mjs`). A sub-process whose parallel branches all run at
+  once, to a join inside it, goes on once: the join's walk failed on the sub-process's own token, left at the flow it
+  split on (`test/subprocess-continue.test.mjs`).
+- **What converting BPMN Kit's Camunda 8 models to OWF tests found** (2026-12-05, `test/camunda8-kit.test.mjs`): a test's `@stub` names a service by its Camunda 8 job type (`zeebe:taskDefinition type`); a stub's answer is copied into the engine's context, as a real service's is (FEEL's `string()` refused an object made in the stub's: "not implemented: string(literal)"); an interrupting boundary event cancels only the activity it is attached to (on a sub-process it also marked the flow into an error end event, which ran, cancelled, so coverage counted it untested). An AI agent (an ad hoc sub-process with a job of its own) whose tools all finish at once completes within its own start and goes on once: it went on twice, the second time from the flow it had already taken ("this.currentNode.getOutbounds is not a function"); as a sub-process, its activities that end while it starts do not signal it.
+- **What a step's end does is done before the flow goes on** (the engine-semantics review, 2026-12-05): `Node.end` awaits its behaviours' end and exit in order (an output parameter was evaluated after the next step had read the data: with the sandbox script handler, a gateway right after the task took the wrong flow); `Token.terminate`, `Execution.terminate`, the terminate end event, the exclusive join's, the converging gateway's and the event-based gateway's cancellations wait for each token they end (they started them and went on). `IToken.terminate` and `IExecution.terminate` return a promise.
+- **A call activity's boundary events** (`CallActivity`): started, as a task's (a timer or a message on a call did nothing); an interrupting one cancels the call and the case it called (`terminated`); the calling case cancelled, the called case is cancelled too. `Node.interrupted(item)`: what an interrupting boundary event calls on the activity it cuts short.
+- **A sub-process cut short by an error whose steps all ran at once is `cancelled`** (`Node.execute`): an interrupting boundary event that fired within the sub-process's own start cancelled it, then its start's end set it `end` again and ran its end listeners a second time. It stays `cancelled`, ended once (the known gap of 2026-12-04).
 - **SQLite on Node 22.5 to 22.12** says what is missing: `node:sqlite` there needs `--experimental-sqlite` (it was:
   "needs Node.js 22.5 or later; this is v22.12.0"); without the flag from 22.13. The docs say 22.13.
 - **A task whose element the model no longer has** no longer fails the task list (`Definition.getNodeInfo`: no form key, not an
@@ -129,6 +208,11 @@ and here
 - **A form field is there only when it has something to show** (docs/docs/form-fields.md): `owf:showIf` on a `camunda:formField` (`data.reason`, `data.kind == 'sick'`, `&&`, `||`, `!`), read as written, no script; a field that is not there is left out and its rules (`required`) are not asked. `engine/ShowIf.ts`: `showIfHolds`, `showIfProblem`, `showIfOf`, `visibleFields`. `verifyModel`: `field-showif`.
 - **A unique case id from the application's service** (docs/docs/case-id.md): `dataStore.nextSequence(name, key)`, a counter that never gives one number twice (also at once and on several servers), kept in the data store (`wf_counters`, under a unique index). The sample's `appServices.newCaseId('LV')` makes `LV-2026-0001` from it, for a start event's script (`return appServices.newCaseId('LV').then(id => { data.caseId = id; })`: a script can't `await`, a promise it returns is waited for). Nothing is added to the model's XML.
 ### Fixed
+- **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
+  gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
+  of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
+  for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
+  left on the way goes on, as if the last branch had arrived.
 - **A new application no longer logs a warning for each of its sample services at every start**: the start compares
   the contract with the delegate's functions only when the contract declares `expressions`; the sample application's has
   only roles. Test: `test/app-contract.test.mjs`.
@@ -561,6 +645,11 @@ and here
   re-read) logged it each time, though it was scheduled only once.
 - `SecureUser.qualifyModels` gives the query back when the security rules are off, as the other `qualify*` do (it gave
   `true`).
+- **A query for a field that is `undefined` matches a document without it, on SQLite too** (`DocumentQuery`): `undefined`
+  is `null`, as MongoDB's driver sends it. A document read back from JSON has no key where one kept in memory had
+  `undefined`, so on SQLite the models' start events (`findEvents({ 'events.subType': undefined })`) were not found.
+- **A connector written out from the database (before 3.7) keeps only the key fields it had**: no `setBy: undefined`,
+  which one store kept, another dropped and MongoDB would make `null`.
 
 ### Removed
 - **`IUserService`**: the engine never used it (who acts is the `IUserInfo` each call carries; a task's assignee and

@@ -56,14 +56,15 @@ test('the end event inside a sub-process ran: end, with its time; the boundary e
   await server.shutdown();
 });
 
-test('an error end event caught outside: it ran (end); out through the boundary event, not the normal way', async () => {
+test('an error end event caught outside: it ran (end); out through the boundary event, not the normal way @spec:error-caught-outside @never:error-caught-outside', async () => {
   const { server, execution } = await start({ fail: true });
   const { instance } = execution;
   assert.equal(one(instance, 'Fail').status, 'end');
   assert.ok(one(instance, 'Fail').endedAt);
   assert.equal(one(instance, 'OnFail').status, 'end', 'the boundary event fired');
-  // known gap: a sub-process whose steps all run at once (none waits) records 'end' before the error reaches its
-  // boundary event; it does not go on (Next never starts). With a step that waits it is 'cancelled'.
+  // its steps all ran at once (none waits): cancelled all the same, its end listeners run once (until 2026-12-05 'end')
+  assert.equal(one(instance, 'Sub').status, 'cancelled', 'the sub-process the error cut short');
+  assert.ok(one(instance, 'Sub').endedAt);
   assert.equal(one(instance, 'Next'), undefined, 'not the normal way out');
   assert.deepEqual(instance.items.filter(i => i.status === 'wait').map(i => i.elementId), ['Fix']);
   await server.shutdown();

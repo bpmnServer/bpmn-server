@@ -130,7 +130,10 @@ async function callService(item: Item, serviceName: string): Promise<any> {
     }
 
     if (stub) {
+        // a stub's code runs in a context of its own: its answer copied into this one, as a real service's would be (FEEL's
+        // string() did not take an object made there: "not implemented: string(literal)")
         ret = await stub(item.input, item.data);
+        try { if (ret !== null && typeof ret === 'object') ret = structuredClone(ret); } catch { /* not cloneable: as it is */ }
     } else if (typeof method === 'function') {
         ret = await (method as Function).call(owner, item.input, context);
     } else {
@@ -203,6 +206,10 @@ class ServiceTask extends Node {
 
     async run(item: Item): Promise<NODE_ACTION> {
 
+        // a service that asked its task to wait (item.context.action = NODE_ACTION.wait) is answered by the task's invoke:
+        // its data is the answer, the service not called again (spec service-wait)
+        if (item.status == ITEM_STATUS.wait)
+            return NODE_ACTION.end;
         item.context.action = null;
         item.context.item = item;
         const connector = this.connector;
@@ -321,7 +328,13 @@ function camundaAttr(def, name: string): string {
 }
 class SendTask extends ServiceTask {
 
-    get isCatching(): boolean { return false; } 
+    get isCatching(): boolean { return false; }
+    /** A send task naming a message sends it (its message behaviour, as it starts); with no service of its own, that is all. */
+    async run(item: Item): Promise<NODE_ACTION> {
+        if (this.def.messageRef && !this.def.implementation && !this.def.delegateExpression && !this.jobType && !this.connector)
+            return NODE_ACTION.end;
+        return super.run(item);
+    }
     /*
     async run(item): Promise<NODE_ACTION> {
 
@@ -491,24 +504,33 @@ class AdHocSubProcess extends Node {
         await this.childProcess.start(token.execution, token);
         await this.startBoundaryEvents(item, token);
 
-        if (this.jobType) {
-            if (await this.runJob(item))
-                item.status = ITEM_STATUS.start;     // done at once: it goes on as a task would
-        }
-        else {
-            let nodes = this.getAdHocNodes();
-            const collection = this.adHoc.activeElementsCollection;
-            if (collection) {
-                const ids = await token.execution.scriptHandler.evaluateCondition(item, collection, undefined, 'activeElementsCollection');
-                const wanted = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
-                nodes = this.childProcess.childrenNodes.filter(n => wanted.has(n.id));
-                token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `activates ${nodes.map(n => n.id).join(', ') || 'nothing'}`,
-                    why: ['activeElementsCollection', [collection], `result: ${JSON.stringify(ids)}`] });
+        // while it starts, its activities that end do not signal this item (adHocTokenEnded): when they complete it
+        // within this start, this start goes on, once (as SubProcess.start). It did both: an agent whose tools ran at
+        // once went on twice, the second time from the flow it had already taken.
+        item['starting'] = true;
+        try {
+            if (this.jobType) {
+                if (await this.runJob(item))
+                    item.status = ITEM_STATUS.start;     // done at once: it goes on as a task would
             }
-            if (nodes.length)
-                await this.activate(item, nodes.map(node => ({ node })));
-            else
-                item.status = ITEM_STATUS.start;
+            else {
+                let nodes = this.getAdHocNodes();
+                const collection = this.adHoc.activeElementsCollection;
+                if (collection) {
+                    const ids = await token.execution.scriptHandler.evaluateCondition(item, collection, undefined, 'activeElementsCollection');
+                    const wanted = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
+                    nodes = this.childProcess.childrenNodes.filter(n => wanted.has(n.id));
+                    token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `activates ${nodes.map(n => n.id).join(', ') || 'nothing'}`,
+                        why: ['activeElementsCollection', [collection], `result: ${JSON.stringify(ids)}`] });
+                }
+                if (nodes.length)
+                    await this.activate(item, nodes.map(node => ({ node })));
+                else
+                    item.status = ITEM_STATUS.start;
+            }
+        }
+        finally {
+            delete item['starting'];
         }
 
         if (item.status == ITEM_STATUS.wait)
@@ -578,7 +600,7 @@ class AdHocSubProcess extends Node {
         if (this.jobType && active.length == 0 && ended.currentNode.type != BPMN_TYPE.EndEvent) {
             if (!(await this.runJob(item)))
                 return;
-            await item.token.signal(null);
+            await this.completed(item);
             return;
         }
         let done = active.length == 0 || ended.currentNode.type == BPMN_TYPE.EndEvent;
@@ -594,6 +616,14 @@ class AdHocSubProcess extends Node {
             return;
         for (const t of active)
             await t.terminate();
+        await this.completed(item);
+    }
+    /** Done: it goes on, by its start when that is still running (start returns continue), else by a signal. */
+    async completed(item: Item) {
+        if (item['starting']) {
+            item.status = ITEM_STATUS.start;
+            return;
+        }
         await item.token.signal(null);
     }
     async end(item,cancel) {
@@ -669,6 +699,12 @@ class CallActivity extends Node {
         if (execution.operation === 'start' || execution.options?.['calledBy'] === execution.instance.parentItemId) return;
         const itemId = execution.instance.parentItemId;
         const engine = execution.server.engine;
+        // it ended on an error nothing in it caught: the caller's call activity raises it (its error boundary takes it)
+        const error = execution.instance['uncaughtError'];
+        if (error?.code) {
+            await engine.raiseError({ "items.id": itemId }, error.code, execution.userName, { calledCaseEnded: true });
+            return;
+        }
         await engine.invoke({ "items.id": itemId }, execution.instance.data, execution.userName);
 
     }
@@ -696,6 +732,10 @@ class CallActivity extends Node {
         // item's user), in the caller's tenant: it has a user, and its instance is isolated as the caller's is
         const userName = token.execution.userName ?? token.execution.getItems()[0]?.userName ?? null;
 
+        // its boundary events (a timer, a message, an escalation on the call): as any task's (Node.start); they were never
+        // started, and did nothing
+        await this.startBoundaryEvents(item, token);
+
         const response = await context.engine.start(modelName, item.input, null, userName,
             { parentItemId: item.id, calledBy: item.id, ...(instance.tenantId != null ? { tenantId: instance.tenantId } : {}), ...(instance.flags?.stubbed ? { flags: { stubbed: instance.flags.stubbed } } : {}) });
 
@@ -703,6 +743,13 @@ class CallActivity extends Node {
 
         token.log('..response :' + response.execution.status);
 
+        // ended within its start on an error nothing in it caught: raised here, as BPMN passes it to the caller
+        const error = response.instance?.['uncaughtError'];
+        if (error?.code) {
+            token.log('..the called case ended on the error ' + error.code + ': raised on the call activity');
+            await token.processError(error.code, item);
+            return NODE_ACTION.end;
+        }
         if (response.execution.status == EXECUTION_STATUS.end) {
             // ended within its start: its data comes back here (it was lost)
             await this.setInput(item, response.instance.data);
@@ -710,6 +757,29 @@ class CallActivity extends Node {
         }
         else
             return NODE_ACTION.wait;
+    }
+
+    /**
+     * Cancelled (an interrupting boundary event on it, its scope cancelled, the case cancelled): the case it called is
+     * cancelled too (engine.cancel: `terminated`), as BPMN has it; it ran on, and its end then invoked a call activity
+     * that was no longer waiting.
+     */
+    async end(item: Item, cancel: Boolean = false) {
+        if (cancel == true && item.status === ITEM_STATUS.wait && !item['ending'])
+            await this.interrupted(item);
+        return super.end(item, cancel);
+    }
+    /** Its case cut short: the case it called is cancelled (Event.terminate calls it for an interrupting boundary event). */
+    async interrupted(item: Item) {
+        // the called case ended (it raised the error this boundary took): nothing left to cancel, and it is mid-call
+        if (item['ending'])
+            return;
+        const server = item.token.execution.server;
+        const called = await server.dataStore.findInstances({ parentItemId: item.id, status: EXECUTION_STATUS.running }, 'summary');
+        for (const instance of called ?? []) {
+            item.token.log('..call activity cancelled: cancelling the case it called ' + instance.id);
+            await server.engine.cancel({ id: instance.id }, item.token.execution.userName);
+        }
     }
 }
 

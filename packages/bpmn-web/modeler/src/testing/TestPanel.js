@@ -1495,7 +1495,10 @@ export default class TestPanel {
         for (const field of this._formFields(elementId)) {
             if (field.type === 'enum') field.values.forEach(v => options.push({ ...base, [field.id]: v.id }));
             if (field.type === 'boolean') options.push({ ...base, [field.id]: true });
-            (asked.get(field.id) ?? []).forEach(value => options.push({ ...base, [field.id]: value }));
+            // a field with choices takes only its choices (tried above): a value a condition makes up to be false
+            // ('not Error1' for == 'Error1') is not one of them, and the form refuses it
+            const allowed = field.type === 'enum' ? value => field.values.some(v => v.id === String(value)) : () => true;
+            (asked.get(field.id) ?? []).filter(allowed).forEach(value => options.push({ ...base, [field.id]: value }));
         }
         const seen = new Set();
         return options.filter(option => {

@@ -111,6 +111,26 @@ class Gateway extends Node {
         }
         return path;
     }
+    /**
+     * Whether a node races to `target`: reaches it without passing anything that comes after `target` (downstream of
+     * it). A branch that reaches an exclusive merge only that way gets there by a loop, on a later pass (forward to the
+     * join after the merge, round the rework loop, back): it is not racing to the merge, and the merge does not cancel it.
+     * Branches racing to it, each through its own steps and joins before it, are cancelled as before (the first to arrive
+     * goes on). Engine-semantics review 2026-12-06, Q29: a parallel branch beside an exclusive merge that a rework loop
+     * reaches had its waiting task ended, and the join after the merge went on with one branch.
+     */
+    racesTo(node, target): boolean {
+        const after = this.getPotentialPath(target);
+        const seen = new Set<string>();
+        const walk = (n): boolean => {
+            if (!n || seen.has(n.id)) return false;
+            seen.add(n.id);
+            if (n.id == target.id) return true;
+            if (n !== node && after.has(n.id)) return false;
+            return (n.outbounds ?? []).some(flow => walk(flow.to));
+        };
+        return walk(node);
+    }
     // checks to see if a node can reach - has a potential path to - another node
     canReach(node,target) {
 
@@ -135,7 +155,12 @@ class Gateway extends Node {
                 {p+=''+token.path[i].node.id+'->'; }
             ex.log(`        ..token: ${token.id} - ${token.status} - ${token.type} current: ${token.currentNode.id} from ${branch} child of ${parent} path: ${p} ` );
 
-            if (token.currentItem) 
+            // a token left at a flow split into branches (a sub-process's own token, kept to end it): its branches are
+            // the tokens on their way, not it. It made the join's walk fail inside a sub-process whose branches ran at once
+            if (token.currentItem && !(token.currentNode as any)?.outbounds) {
+                ex.log(`            ..not on its way: ${token.id} is at a flow (it split)`);
+            }
+            else if (token.currentItem)
             {
                 // a running token whose item has ended is on its way to its next node: still to arrive
                 if ( (token.id != item.token.id) &&
@@ -199,7 +224,10 @@ class Gateway extends Node {
     async start(item: Item): Promise<NODE_ACTION> {
 
         item.token.log('Gateway(' + item.element.name+'|'+item.element.id + ').start: node.type=' + item.node.type);
-        if (this.inbounds.length > 1) { // converging .....
+        // an event-based gateway never joins: its flows in merge, each arrival waits for its events at once (a loop back
+        // into it, after a reminder, a complaint). Joined as a converging gateway, a branch's arrival went on as its parent
+        // token, from the item before it, and the event that came first no longer cancelled the others.
+        if (this.inbounds.length > 1 && this.type !== BPMN_TYPE.EventBasedGateway) { // converging .....
             item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: Starting a converging gateway this.inbounds.length=' + this.inbounds.length);
             // Branches arriving together: the one that joined them has ended this one; it does not join again
             if (item.token.status == TOKEN_STATUS.end || item.token.status == TOKEN_STATUS.terminated) {
@@ -208,16 +236,24 @@ class Gateway extends Node {
             }
 
             let result = this.analyzeConvergingTokens(item);
+            // an exclusive merge cancels only the branches racing to it: one that must pass a join first is not racing
+            if (this.type == BPMN_TYPE.ExclusiveGateway) {
+                const racing = result.pendingTokens.filter(t => this.racesTo(t.currentNode, this));
+                if (racing.length < result.pendingTokens.length)
+                    item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: not cancelled (a join first): '
+                        + result.pendingTokens.filter(t => !racing.includes(t)).map(t => t.id).join(','));
+                result.pendingTokens = racing;
+            }
             // wait for pending tokens
             if (result.pendingTokens.length > 0) {
                 if (this.type == BPMN_TYPE.ExclusiveGateway) {
 
                     item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: cancel other pendingTokens.length=' + result.pendingTokens.length);
-                    result.pendingTokens.forEach(async t => {
+                    for (const t of [...result.pendingTokens]) {
                         item.token.log("..cancel ending token #" + t.id);
                         t.currentItem.status = ITEM_STATUS.end;
                         await t.terminate();
-                    });
+                    }
                     item.token.decision({
                         seq: item.seq, element: `gateway ${label(this)}`, action: 'continues',
                         why: ['joins its branches (exclusive): the first to arrive goes on',
@@ -309,13 +345,11 @@ class Gateway extends Node {
                 }
             }
             else { // there are still pending tokens need to be cancelled or ended
-                result.waitingTokens.forEach(async t => {
+                for (const t of [...result.waitingTokens]) {
                     item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: ..converging ending token ' + t.id);
-                    item.token.log("..converging ending token #" + t.id);
                     t.currentItem.status = ITEM_STATUS.end;
                     await t.end(true);
-                    //await t.terminate();
-               });
+                }
                return NODE_ACTION.continue;
         }
 
@@ -363,7 +397,7 @@ class EventBasedGateway extends Gateway {
         this.working = true;
         const self = this;
 
-        endingItem.token.execution.tokens.forEach(async function (token) {
+        for (const token of [...endingItem.token.execution.tokens.values()]) {
 
             if (token.status == TOKEN_STATUS.wait && token.currentItem.id != endingItem.id) {
                 if (token.originItem && token.originItem.node.id == self.id)
@@ -378,7 +412,7 @@ class EventBasedGateway extends Gateway {
                     await token.terminate();
                 }
             }
-        });
+        }
         this.working = false;
     }
 }

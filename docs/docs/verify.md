@@ -88,6 +88,7 @@ The result:
 | The engine's load | `engine-load-failed` (error) |
 | Scripts, conditions, expressions | `script-syntax` (error), `expression-syntax` (error), `empty-script` (info) |
 | Timers | `timer-not-defined` (error), `timer-invalid` (error): ISO 8601 durations and dates, cron expressions |
+| Namespaces | `namespace-not-declared` (warning): a prefix used (`camunda:`, `owf:`) without its `xmlns:` declaration; the parser ignores what carries it |
 | Services | `service-not-named` (info), `service-not-found` (info), `unknown-app-service` |
 | Connectors ([more](connectors.md#checking-models)) | `connector-not-named` (error), `connector-and-service` (error), `connector-unknown` (error), `connector-unreadable` (error), `connector-operation-unknown` (error), `connector-input-missing` (error), `connector-disabled`, `connector-operation-disabled`, `connector-input-unknown` |
 | Decisions ([more](decisions.md#when-something-is-wrong)) | `decision-not-named`, `decision-not-found`, `decision-invalid`, `decision-result-not-saved`, `decision-input-from-data` (info) |

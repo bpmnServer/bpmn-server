@@ -63,7 +63,7 @@ async function server(issued) {
 const waitingAt = async (srv, name, elementId) =>
   (await srv.dataStore.findInstances({ name }, 'full')).filter(i => i.items.some(it => it.elementId === elementId && it.status === 'wait'));
 
-test('a message thrown starts the process whose start event catches it', async () => {
+test('a message thrown starts the process whose start event catches it @spec:message-starts-process', async () => {
   const issued = [];
   const srv = await server(issued);
   const { instance } = await srv.engine.start('SendsOrder', { order: 7 });
@@ -73,7 +73,7 @@ test('a message thrown starts the process whose start event catches it', async (
   await srv.shutdown();
 });
 
-test('a message nobody catches goes to the delegate\'s issueMessage', async () => {
+test('a message nobody catches goes to the delegate\'s issueMessage @spec:message-uncaught-delegate', async () => {
   const issued = [];
   const srv = await server(issued);
   const { instance } = await srv.engine.start('SendsNobody', {});
@@ -82,7 +82,7 @@ test('a message nobody catches goes to the delegate\'s issueMessage', async () =
   await srv.shutdown();
 });
 
-test('a signal thrown reaches every instance waiting for it; one nobody waits for is issued', async () => {
+test('a signal thrown reaches every instance waiting for it; one nobody waits for is issued @spec:signal-thrown-all', async () => {
   const issued = [];
   const srv = await server(issued);
   await srv.engine.start('Waiter', {});
@@ -123,7 +123,7 @@ const selfSignal = head.replace('D_ID', 'D_Self') + `
   </bpmn:process>
 </bpmn:definitions>`;
 
-test('a signal starts the processes whose start event catches it, and reaches the throwing instance\'s own branch', async () => {
+test('a signal starts the processes whose start event catches it, and reaches the throwing instance\'s own branch @spec:signal-thrown-all', async () => {
   const issued = [];
   const srv = await server(issued);
   fs.writeFileSync(path.join(srv.configuration.definitionsPath, 'OnGo.bpmn'), signalStarted);
@@ -142,7 +142,7 @@ test('a signal starts the processes whose start event catches it, and reaches th
   await srv.shutdown();
 });
 
-test('a throw with no message or signal named does nothing', async () => {
+test('a throw with no message or signal named does nothing @spec:throw-nothing-named @never:throw-nothing-named', async () => {
   const srv = await server([]);
   assert.equal(await srv.engine.throwSignal(null, {}), null);
   assert.equal(await srv.engine.throwMessage(null, {}), null);

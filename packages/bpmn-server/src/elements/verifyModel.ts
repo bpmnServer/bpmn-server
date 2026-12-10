@@ -210,6 +210,15 @@ class ModelVerifier {
                 this.add('warning', 'xml-warning', message, w.element);
         });
 
+        // a prefix used and never declared (camunda: without xmlns:camunda): the parser drops what carries it, silently
+        // (a collection, a form, an owf: policy never read). Found with a catalog model whose loop ran once.
+        const declared = new Set([...source.matchAll(/\sxmlns:([A-Za-z_][\w.-]*)\s*=/g)].map(m => m[1]));
+        const used = new Set([...source.matchAll(/<\/?([A-Za-z_][\w.-]*):[A-Za-z_]/g), ...source.matchAll(/\s([A-Za-z_][\w.-]*):[A-Za-z_][\w.-]*\s*=\s*["']/g)]
+            .map(m => m[1]).filter(p => p !== 'xmlns' && p !== 'xml'));
+        const undeclared = [...used].filter(p => !declared.has(p)).sort();
+        if (undeclared.length)
+            this.add('warning', 'namespace-not-declared', `${undeclared.map(p => `${p}:`).join(', ')} used but not declared (xmlns:${undeclared[0]}=…): what carries ${undeclared.length > 1 ? 'them' : 'it'} is ignored.`);
+
         const root = parsed.rootElement;
         const processes = (root.rootElements || []).filter(e => is(e, 'bpmn:Process'));
         if (!processes.length)

@@ -2,7 +2,7 @@ import { Node } from './Node.js';
 import { Behaviour_names } from './behaviours/BehaviourLoader.js';
 import { Loop } from '../engine/Loop.js';
 import { TOKEN_TYPE } from '../engine/Token.js';
-import { NODE_ACTION } from '../interfaces/Enums.js';
+import { NODE_ACTION, NODE_SUBTYPE } from '../interfaces/Enums.js';
 import { Item } from "../engine/Item.js";
 import { ITEM_STATUS, TOKEN_STATUS } from '../interfaces/Enums.js';
 
@@ -47,10 +47,16 @@ class Event extends Node {
         if (!item.token.parentToken)
             return;
         item.token.log('BoundaryEvent(' + item.node.id + ').run: isCancelling .. parentToken: '+item.token.parentToken.id);
-        // the activity it interrupts is cancelled (so it does not run on), and when
+        // the activity it interrupts is cancelled (so it does not run on), and when. Only that activity: on a sub-process,
+        // its token's current item is what is inside it (a flow already taken, a step): that ran, or is cancelled as its
+        // token ends; the sub-process's own item is cancelled below. (A flow into an error end event was recorded cancelled.)
         const interrupted = item.token.parentToken.currentItem;
-        interrupted.status = ITEM_STATUS.cancelled;
-        if (!interrupted.endedAt) interrupted.endedAt = new Date();
+        if (interrupted && interrupted.node === item.node.attachedTo) {
+            const wasWaiting = interrupted.status === ITEM_STATUS.wait;
+            interrupted.status = ITEM_STATUS.cancelled;
+            if (!interrupted.endedAt) interrupted.endedAt = new Date();
+            if (wasWaiting) await interrupted.node.interrupted(interrupted);
+        }
         /* fix bug #86
         */
         item.status = ITEM_STATUS.end;
@@ -124,7 +130,8 @@ class BoundaryEvent extends Event {
         //    return;   why would I call run if am cancelling?
         var ret=await super.run(item);
 
-        if (this.isCancelling) {
+        // a compensation boundary event never interrupts: its activity is done; it runs the activity's handler
+        if (this.isCancelling && this.subType !== NODE_SUBTYPE.compensate) {
             
             item.token.status=TOKEN_STATUS.terminated;
             await Event.terminate(item);

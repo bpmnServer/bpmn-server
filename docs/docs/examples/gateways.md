@@ -5,7 +5,7 @@ same symbol behaves differently depending on whether paths leave it (splitting) 
 
 | Gateway | Splitting: which paths are taken | Joining: what it waits for |
 |---|---|---|
-| **Exclusive** (XOR) ![exclusive](../bpmn/BPMN_exclusive_gateway-59x59.png) | One. The first path whose condition is true; the one with no condition if none is | The first branch to arrive. The others are cancelled |
+| **Exclusive** (XOR) ![exclusive](../bpmn/BPMN_exclusive_gateway-59x59.png) | One. The first path whose condition is true; the one with no condition if none is | The first branch to arrive. The others racing to it are cancelled; a branch that reaches it only by a loop back (through the steps after it) is not: it comes on a later pass |
 | **Inclusive** ![inclusive](../bpmn/BPMN_inclusive_gateway-59x59.png) | Every path whose condition is true | Every branch that is still running |
 | **Parallel** ![parallel](../bpmn/BPMN_parallel_gateway-59x59.png) | All of them, with no conditions | Every branch |
 | **Event-based** ![event-based](../bpmn/BPMN_event_based_gateway-59x59.png) | It waits. Each path begins with an event, and the first event to happen wins; the others are cancelled | The first branch to arrive |
