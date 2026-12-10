@@ -28,6 +28,7 @@ and here
   the policies' marks in time order under its day, who had it and how long it waited and was worked on, a click saying
   its step, following the page's filter; the browser keeps the choice.
 ### Fixed
+- **Test all paths and a field with choices** (`modeler/src/testing/TestPanel.js`): a value a condition makes up to be false (`not Error1` for `== 'Error1'`) is no longer tried in a field with choices, which the form refuses since its choices are checked; the field's own choices cover it (the Error events model: 8 of 43 runs failed).
 - **Who may do what with a case, on a side-by-side host** (`routes/caseAccess.ts`): with no user manager listing its users, the people asked about are the application's resources (`appServices.resources()`, as the policies see them), not no one (roadmap 3.8, fix 6).
 - **A task offered to one group or user saved as text** (`"legal"`) was named by its letters on the case's timeline
   (`l, e, g, a, l`); it is the name (`routes/caseTimeline.ts`).
