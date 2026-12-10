@@ -64,6 +64,8 @@ test('the timeline: a lane per step, the task by who had it; a bar says its step
     // drag across the time: zoomed into it, the bars wider; Fit: all again
     const width = async () => Number(await page.locator('#caseTimeline rect.tl-bar').first().getAttribute('width') ?? 0);
     const before = await width();
+    // the filter cleared draws the timeline again: its picture, once it is there (a slower runner was between the two)
+    await page.locator('#caseTimeline svg').waitFor({ state: 'visible' });
     const box = await page.locator('#caseTimeline svg').boundingBox();
     await page.mouse.move(box.x + 200, box.y + 50);
     await page.mouse.down();
