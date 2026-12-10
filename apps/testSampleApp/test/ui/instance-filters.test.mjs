@@ -111,6 +111,7 @@ test('the diagram numbers its elements by their items\' seq, as the items table;
     assert.equal(submit, '3', "Submit's badge is its seq (from 1)");
     // Simulate, as the editor's: paused on the first change; Step; details from the Rationale; Play the rest; Stop
     await page.waitForSelector('#startSimulation:not([disabled])');
+    await page.clock.install();     // Play's pauses (450ms a change) on the page's clock, moved on below
     await page.click('#startSimulation');
     const panel = page.locator('#simulation .test-sim-panel');
     assert.equal(await panel.isVisible(), true);
@@ -135,7 +136,9 @@ test('the diagram numbers its elements by their items\' seq, as the items table;
     await panel.locator('.test-sim-step').click();
     assert.match(await panel.locator('.test-sim-details .test-sim-details-item').innerText(), /· (done|taken)$/);
     await panel.locator('.test-sim-play').click();
-    await page.waitForFunction(() => /^End of the run \(/.test(document.querySelector('#simulation .test-sim-text')?.textContent || ''), null, { timeout: 30000 });
+    const end = panel.locator('.test-sim-text:text("End of the run (")');
+    for (let i = 0; i < 300 && !(await end.count()); i++) await page.clock.runFor(1000);
+    await end.waitFor({ timeout: 5000 });
     assert.ok(await page.locator('.djs-element.test-passed').count() > 0, 'done: green');
     assert.equal(await page.locator('.djs-element.test-waiting').count(), 1, 'Approve still waits: orange');
     await panel.locator('.test-sim-stop').click();
