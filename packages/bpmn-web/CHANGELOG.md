@@ -28,6 +28,7 @@ and here
   the policies' marks in time order under its day, who had it and how long it waited and was worked on, a click saying
   its step, following the page's filter; the browser keeps the choice.
 ### Fixed
+- **Who may do what with a case, on a side-by-side host** (`routes/caseAccess.ts`): with no user manager listing its users, the people asked about are the application's resources (`appServices.resources()`, as the policies see them), not no one (roadmap 3.8, fix 6).
 - **A task offered to one group or user saved as text** (`"legal"`) was named by its letters on the case's timeline
   (`l, e, g, a, l`); it is the name (`routes/caseTimeline.ts`).
 - **Every .env setting is under This environment** on the Settings page (`routes/integration.ts`, `arrangeAreas`): a

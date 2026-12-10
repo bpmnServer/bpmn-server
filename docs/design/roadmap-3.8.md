@@ -136,21 +136,30 @@ The imports first, so the catalog can go on.
    the pool and lane bands, moving steps only vertically into their lane's band (53 of the 54 have lanes overlapping),
    redrawing only the flows between lanes; on the editor's Import and the API's save. A model saved without a diagram is
    already laid out in its lanes (`layout.ts`).
+   *Moved to 3.9 (2026-12-10):* import and catalog work, not integration.
 4. **Records:** a boundary event that never fired is `end` without `endedAt`; an end event inside a sub-process has no
    `endedAt`. *Done 2026-12-04:* a cancelled step is `cancelled` with its `endedAt`; a step that ran is `end` with its
    `endedAt` (an end event inside a sub-process, an error end event).
 5. **Identity on every request, both ways** ([request-identity.md](request-identity.md)): the whole user profile (user,
    role and group ids, tenant) and a unique request id on each request, trusted by the service key and checked against
    the user's privileges. Written, with its impact on the code; not built.
+   *Moved to 3.9 (2026-12-10):* large, and decision 3 keeps the identity adapter out of 3.8.
 6. **The case's "who may" list on a side-by-side host:** `caseAccess.ts` reads the application's `resources()` when there
    is no user manager (today an empty list there).
+   *Done 2026-12-10:* with no user manager listing its users, the application's resources, each with its groups.
 7. **`test:issues`: the parallel join and the inclusive gateway** (employee-onboarding) fail, from before 2026-12-03.
    *Done 2026-12-04:* not the engine: the test model had a stray condition (` data.title`, saved from the editor on
    2026-11-06) on a flow into the parallel join; removed.
 8. **A sub-process cut short by an error, all its steps done at once** (none waits): its item is recorded `end`, not
    `cancelled` (the error is handled after its start has gone on); the case goes the right way. Known gap (2026-12-04).
+   *Done 2026-12-05* (f9ff73f2 on 3.9, ported to 3.8).
 
 ## What is not in 3.8, and why
+
+**The rest of the scope table's "To do" column moves to 3.9 (2026-12-10):** the identity adapter (2), the page composition
+(3, phase 2), the integration configuration (4), interactive simulation and the state per capability (6), the module in the
+application (7) and one documentation path for each journey (8). 3.8 releases what the table's "State today" column says is
+built, with 3.9's engine fixes and the specs catalog, and without the new UI (3.95).
 
 Tenants and quotas serve a shared public server, not an application integrating with OWF. Work Management is an optional
 second subsystem with its own store; the architecture does not need it to release 3.8. Both stay in the design notes and
