@@ -90,24 +90,27 @@ class Execution extends ServerComponent implements IExecution {
         return this.tokens.get(id);
     }
     /**
-     * A join left waiting with nothing left to wait for (issue #299): it waits for the live tokens that can reach it
-     * (Gateway.getRelatedTokens), but is looked at again only when one arrives. When the last of them ends somewhere
-     * else (an end event on another route, an interrupting boundary event, a cancel), nothing arrives: each operation's
-     * end (checkEnd) looks at every converging gateway still waiting, and one with none left on the way goes on, as it
-     * would have had the last of them arrived (its own join: Gateway.start). Again, while one going on frees another.
+     * A join left waiting that can now go on (issue #299; spec join-nothing-left): a join is looked at when a token
+     * arrives at it, but what it waits for can also change without an arrival. An inclusive join waits for the branches
+     * that can still reach a flow with no token (Gateway.analyzeConvergingTokens): when the last of them ends somewhere
+     * else (an end event on another route, an interrupting boundary event, a cancel), nothing arrives. And a join that
+     * took one token from each flow leaves a second token on a flow waiting, to fire it again. Each operation's end
+     * (checkEnd) looks at every join still waiting, and one that is ready goes on, as it would have had its last branch
+     * arrived (Gateway.start). Again, while one going on frees another. A parallel join is ready only with a token on every flow.
      */
     private async checkJoins() {
         for (let round = 0; round < 20; round++) {
             const parked = [...this.tokens.values()].find(t => {
                 const item = t.currentItem, node: any = t.currentNode;
                 if (!item || item.status !== ITEM_STATUS.wait || t.status === TOKEN_STATUS.end || t.status === TOKEN_STATUS.terminated) return false;
-                if (!node || !/Gateway$/.test(node.type ?? '') || node.type === 'bpmn:EventBasedGateway' || node.type === 'bpmn:ExclusiveGateway') return false;
-                if (!(node.inbounds?.length > 1) || typeof node.analyzeConvergingTokens !== 'function') return false;
-                return node.analyzeConvergingTokens(item).pendingTokens.length === 0;
+                // an exclusive merge never waits (each token passes through); an event-based gateway never joins
+                if (!node || !/Gateway$/.test(node.type ?? '') || node.type === 'bpmn:ExclusiveGateway') return false;
+                if (!node.converges || typeof node.analyzeConvergingTokens !== 'function') return false;
+                return node.analyzeConvergingTokens(item).ready;
             });
             if (!parked) return;
             const item = parked.currentItem, node: any = parked.currentNode;
-            parked.log(`Gateway(${node.name ?? ''}|${node.id}) goes on: it waited for branches still on their way, none can reach it any more (they ended elsewhere)`);
+            parked.log(`Gateway(${node.name ?? ''}|${node.id}) goes on: it waited for branches still on their way, or a token on a flow already taken; nothing it waits for can still arrive`);
             const ret = await node.start(item);
             // its own join went on through the branches' parent (Diverge); else it goes on from here, as Node.perform would
             if (ret === NODE_ACTION.continue) {

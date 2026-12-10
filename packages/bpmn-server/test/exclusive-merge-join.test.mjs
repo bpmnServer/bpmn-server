@@ -1,9 +1,9 @@
 // @features: exclusive-gateway
-// An exclusive merge cancels the branches racing to it (the first to arrive goes on: docs/docs/examples/gateways.md), but
-// not a parallel branch that reaches it only through the steps after it (a rework loop back before the split): that one
-// comes on a later pass, and the join after the merge waits for it. Engine-semantics review 2026-12-06 (bpmn-internal work/execution-specification/review-2026-12-06.md,
-// Q29): the other branch's waiting task was recorded done without anyone completing it, and the join went on with one
-// branch (a supplier's bank call-back skipped).
+// An exclusive merge lets each token through by itself (BPMN 13.3.2; from 3.8): nothing waits at it, and nothing is
+// cancelled. Before 3.8 the first branch racing to it went on and the others were cancelled (except one reaching it
+// only through the steps after it: engine-semantics review 2026-12-06, Q29). A model that needs one way on after
+// branches run at once joins them with an inclusive or parallel gateway; the model check warns
+// (exclusive-merge-concurrent).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,20 +14,21 @@ const head = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="t">`;
 const flow = (id, s, t, cond) => `<bpmn:sequenceFlow id="${id}" sourceRef="${s}" targetRef="${t}">${cond ? `<bpmn:conditionExpression>${cond}</bpmn:conditionExpression>` : ''}</bpmn:sequenceFlow>`;
 
-// a supplier's checks: the bank call-back beside the security path (automatic for most), to a join; a correction loops back
+// a supplier's checks: the bank call-back beside the security path (automatic for most), to a join; a correction loops
+// back, through an exclusive merge before the split (a parallel gateway waits for a token on every flow in)
 const CHECKS = `${head}<bpmn:process id="Checks" isExecutable="true">
-  <bpmn:startEvent id="S" /><bpmn:parallelGateway id="Split" /><bpmn:userTask id="Callback" />
+  <bpmn:startEvent id="S" /><bpmn:exclusiveGateway id="Again" /><bpmn:parallelGateway id="Split" /><bpmn:userTask id="Callback" />
   <bpmn:exclusiveGateway id="Kind" default="toAuto" />
   <bpmn:scriptTask id="Auto" scriptFormat="JavaScript"><bpmn:script>data.securityOk = true;</bpmn:script></bpmn:scriptTask>
   <bpmn:userTask id="Review" /><bpmn:exclusiveGateway id="Merge" /><bpmn:parallelGateway id="Join" />
   <bpmn:exclusiveGateway id="Good" default="toFix" /><bpmn:userTask id="Fix" /><bpmn:endEvent id="E" />
-  ${flow('f1', 'S', 'Split')}${flow('f2', 'Split', 'Callback')}${flow('f3', 'Split', 'Kind')}
+  ${flow('f1', 'S', 'Again')}${flow('f0', 'Again', 'Split')}${flow('f2', 'Split', 'Callback')}${flow('f3', 'Split', 'Kind')}
   ${flow('toReview', 'Kind', 'Review', '${data.critical == true}')}${flow('toAuto', 'Kind', 'Auto')}${flow('f6', 'Auto', 'Merge')}${flow('f7', 'Review', 'Merge')}
   ${flow('f8', 'Merge', 'Join')}${flow('f9', 'Callback', 'Join')}${flow('f10', 'Join', 'Good')}
-  ${flow('toEnd', 'Good', 'E', '${data.bankOk == true}')}${flow('toFix', 'Good', 'Fix')}${flow('f13', 'Fix', 'Split')}
+  ${flow('toEnd', 'Good', 'E', '${data.bankOk == true}')}${flow('toFix', 'Good', 'Fix')}${flow('f13', 'Fix', 'Again')}
 </bpmn:process></bpmn:definitions>`;
 
-// two parallel branches racing to an exclusive merge: the first goes on, the other is cancelled (as documented)
+// two parallel branches to an exclusive merge: each passes through
 const RACE = `${head}<bpmn:process id="Race" isExecutable="true">
   <bpmn:startEvent id="S" /><bpmn:parallelGateway id="Split" /><bpmn:userTask id="A" /><bpmn:userTask id="B" />
   <bpmn:exclusiveGateway id="First" /><bpmn:userTask id="After" />
@@ -42,7 +43,7 @@ async function serverWith(models) {
 const read = (server, id) => server.dataStore.findInstance({ id }, 'full');
 const statuses = (inst, el) => inst.items.filter(i => i.elementId === el).map(i => i.status);
 
-test('a branch that reaches the exclusive merge only through the join is not cancelled: it is waited for there @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
+test('the security path passes the merge; the bank call-back is waited for at the join, not cancelled @spec:exclusive-merge-pass-through', async () => {
   const server = await serverWith({ Checks: CHECKS });
   const { id } = await server.engine.start('Checks', { critical: false });
   let inst = await read(server, id);
@@ -55,7 +56,7 @@ test('a branch that reaches the exclusive merge only through the join is not can
   await server.shutdown();
 });
 
-test('through the correction loop: the second pass waits for the call-back again @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
+test('through the correction loop: the second pass waits for the call-back again @spec:exclusive-merge-pass-through', async () => {
   const server = await serverWith({ Checks: CHECKS });
   const { id } = await server.engine.start('Checks', { critical: false });
   await server.engine.invoke({ id, 'items.elementId': 'Callback', 'items.status': 'wait' }, { bankOk: false });
@@ -68,17 +69,24 @@ test('through the correction loop: the second pass waits for the call-back again
   await server.shutdown();
 });
 
-test('branches racing to an exclusive merge: the first goes on, the other is cancelled (unchanged) @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
+test('two branches to an exclusive merge: the first passes through, the other is not cancelled and passes too @spec:exclusive-merge-pass-through @never:exclusive-merge-pass-through', async () => {
   const server = await serverWith({ Race: RACE });
   const { id } = await server.engine.start('Race', {});
   await server.engine.invoke({ id, 'items.elementId': 'A' }, {});
-  const inst = await read(server, id);
-  assert.deepEqual(statuses(inst, 'B'), ['end'], 'B cancelled by the merge (its item ended)');
-  assert.deepEqual(statuses(inst, 'After'), ['wait'], 'After once');
+  let inst = await read(server, id);
+  assert.deepEqual(statuses(inst, 'B'), ['wait'], 'B is not cancelled');
+  assert.deepEqual(statuses(inst, 'After'), ['wait'], 'After, for A');
+  await server.engine.invoke({ id, 'items.elementId': 'B' }, {});
+  inst = await read(server, id);
+  assert.deepEqual(statuses(inst, 'After'), ['wait', 'wait'], 'After again, for B');
+  await server.engine.invoke({ id, 'items.id': inst.items.find(i => i.elementId === 'After' && i.status === 'wait').id }, {});
+  await server.engine.invoke({ id, 'items.elementId': 'After', 'items.status': 'wait' }, {});
+  inst = await read(server, id);
+  assert.equal(inst.status, 'end');
   await server.shutdown();
 });
 
-// a race whose branches have joins of their own before the merge (Complex Approval Process's first stage): still a race
+// branches with joins of their own before the merge (Complex Approval Process's first stage)
 const STAGES = `${head}<bpmn:process id="Stages" isExecutable="true">
   <bpmn:startEvent id="S" /><bpmn:parallelGateway id="Split" /><bpmn:userTask id="Exec" />
   <bpmn:parallelGateway id="Pair" /><bpmn:userTask id="F1" /><bpmn:userTask id="F2" /><bpmn:parallelGateway id="PairJoin" />
@@ -87,12 +95,16 @@ const STAGES = `${head}<bpmn:process id="Stages" isExecutable="true">
   ${flow('f6', 'F1', 'PairJoin')}${flow('f7', 'F2', 'PairJoin')}${flow('f8', 'PairJoin', 'First')}${flow('f9', 'Exec', 'First')}${flow('f10', 'First', 'Next')}
 </bpmn:process></bpmn:definitions>`;
 
-test('a racing branch with a join of its own before the merge is still racing: the first to arrive cancels it @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
+test('a branch with a join of its own before the merge: it is not cancelled when another passes first, and passes when joined @spec:exclusive-merge-pass-through @never:exclusive-merge-pass-through', async () => {
   const server = await serverWith({ Stages: STAGES });
   const { id } = await server.engine.start('Stages', {});
   await server.engine.invoke({ id, 'items.elementId': 'Exec' }, {});
-  const inst = await read(server, id);
-  assert.equal(inst.items.filter(i => ['F1', 'F2'].includes(i.elementId) && i.status === 'wait').length, 0, 'the pair cancelled');
-  assert.deepEqual(statuses(inst, 'Next'), ['wait'], 'Next once');
+  let inst = await read(server, id);
+  assert.equal(inst.items.filter(i => ['F1', 'F2'].includes(i.elementId) && i.status === 'wait').length, 2, 'the pair still waits');
+  assert.deepEqual(statuses(inst, 'Next'), ['wait'], 'Next, for Exec');
+  await server.engine.invoke({ id, 'items.elementId': 'F1' }, {});
+  await server.engine.invoke({ id, 'items.elementId': 'F2' }, {});
+  inst = await read(server, id);
+  assert.deepEqual(statuses(inst, 'Next'), ['wait', 'wait'], 'Next again, for the pair');
   await server.shutdown();
 });

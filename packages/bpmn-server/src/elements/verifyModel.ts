@@ -362,6 +362,123 @@ class ModelVerifier {
             if (is(node, 'bpmn:SubProcess'))
                 this.verifyContainer(node);
         }
+        this.verifyJoins(nodes, incomingOf, outgoingOf);
+    }
+
+    /**
+     * Converging gateways follow BPMN's rules (from 3.8; docs/docs/examples/gateways.md): an exclusive merge lets each
+     * token through, an inclusive join waits only for branches that can reach a flow with no token yet and none that has
+     * one (BPMN table 13.3), a parallel join waits for a token on every flow in. These checks say where that leaves a
+     * model waiting for ever, or changes what it did before 3.8:
+     * - parallel-join-loop: a flow into a parallel join can have a token only once the join has gone on (a loop back
+     *   into it; nothing reaches it from a start event without passing the join). On the first pass it has none, and
+     *   the join waits for it for ever. Merge the loop with an exclusive gateway before the join.
+     * - parallel-join-may-wait: a choice (a gateway's, conditions on a step's flows, a boundary event) has ways that
+     *   bring a token to different flows of the parallel join, one of them to some of its flows only: taken, the join
+     *   waits for ever for the others. An inclusive join waits only for the branches still on their way.
+     * - exclusive-merge-concurrent: two branches of a split can reach an exclusive merge at once, by different flows.
+     *   Each passes through, and what follows runs once for each; before 3.8 the first went on and the others were
+     *   cancelled. A parallel or inclusive join runs it once.
+     * - inclusive-join-loop (information): a step on one branch of a split can reach a flow into the inclusive join
+     *   that another branch can bring a token to (round a loop, or by a choice): once that flow has a token, the join
+     *   no longer waits for the step's branch; before 3.8 it waited.
+     * Each container (process, sub-process) is checked by itself, as a join sees only the tokens of its own scope.
+     */
+    verifyJoins(nodes, incomingOf, outgoingOf) {
+        const boundaries = nodes.filter(n => is(n, 'bpmn:BoundaryEvent'));
+        const starts = nodes.filter(n => is(n, 'bpmn:StartEvent'));
+        const attached = n => boundaries.filter(b => b.attachedToRef === n);
+        // a node's ways on: its sequence flows, and its boundary events' (a boundary event's flow is a path as well)
+        const next = n => [...(outgoingOf.get(n) || []), ...attached(n).flatMap(b => outgoingOf.get(b) || [])];
+        // the nodes reached from `from` (itself included), not going on from those `stop` holds
+        const reached = (from, stop = (_n) => false) => {
+            const seen = new Set([from]), stack = [from];
+            while (stack.length) {
+                const n = stack.pop();
+                if (n !== from && stop(n)) continue;
+                for (const f of next(n))
+                    if (f.targetRef && !seen.has(f.targetRef)) { seen.add(f.targetRef); stack.push(f.targetRef); }
+            }
+            return seen;
+        };
+        // the flows into `join` a flow leads to, not passing `join` (nor what `stop` holds)
+        const flowsInto = (join, flow, stop = (_n) => false) => {
+            const found = new Set();
+            if (!flow.targetRef) return found;
+            if (flow.targetRef === join) return found.add(flow);
+            if (stop(flow.targetRef)) return found;
+            for (const n of reached(flow.targetRef, n => n === join || stop(n)))
+                for (const f of next(n)) if (n !== join && f.targetRef === join && !(n !== flow.targetRef && stop(n))) found.add(f);
+            return found;
+        };
+        const same = (a: Set<any>, b: Set<any>) => a.size === b.size && [...a].every(x => b.has(x));
+        const differ = (sets: Set<any>[]) => sets.some(set => !same(set, sets[0]));
+        const name = n => n.name ? `'${n.name}' (${n.id})` : n.id;
+        const flowNames = (flows: Iterable<any>) => [...flows].map(f => f.name || f.id).join(', ');
+        const gateway = n => is(n, 'bpmn:Gateway');
+        const joiningGateway = n => is(n, 'bpmn:ParallelGateway') || is(n, 'bpmn:InclusiveGateway');
+        // a split: each branch runs at once (a parallel or inclusive gateway, or a step with two flows out)
+        const fork = n => (outgoingOf.get(n) || []).length > 1
+            && (is(n, 'bpmn:ParallelGateway') || is(n, 'bpmn:InclusiveGateway') || !gateway(n));
+        // a choice: not every way on is taken (a gateway that chooses, flows with conditions, a boundary event)
+        const choice = n => next(n).length > 1 && !is(n, 'bpmn:ParallelGateway')
+            && (gateway(n) || attached(n).length > 0 || (outgoingOf.get(n) || []).some(f => f.conditionExpression || n.default === f));
+
+        for (const join of nodes) {
+            const into = incomingOf.get(join) || [];
+            if (into.length < 2 || !gateway(join) || is(join, 'bpmn:EventBasedGateway') || is(join, 'bpmn:ComplexGateway')) continue;
+            if (is(join, 'bpmn:ParallelGateway')) {
+                // flows that can have a token only once the join has gone on: none reaches them from a start not passing it
+                const fromStart = new Set(starts.flatMap(st => [...reached(st, n => n === join)]));
+                const first = into.filter(f => fromStart.has(f.sourceRef) && f.sourceRef !== join);
+                const back = into.filter(f => !first.includes(f));
+                if (first.length && back.length) {
+                    this.add('warning', 'parallel-join-loop',
+                        `Parallel join ${name(join)} waits for a token on every flow in, and ${flowNames(back)} comes back from after it: on the first pass it has none, so the join waits for ever. Merge the loop with an exclusive gateway before it.`, join);
+                    continue;
+                }
+                // a choice whose ways differ in the flows they bring a token to, one of them to some of its flows only
+                const chosen = nodes.find(c => c !== join && choice(c) && (() => {
+                    const sets = next(c).map(f => flowsInto(join, f));
+                    return differ(sets) && sets.some(set => set.size > 0 && set.size < into.length);
+                })());
+                if (chosen)
+                    this.add('warning', 'parallel-join-may-wait',
+                        `Parallel join ${name(join)} waits for a token on every flow in, but at ${name(chosen)} a branch can go a way that does not bring one to each: the join would then wait for ever. If not every branch always arrives, use an inclusive join.`, join);
+            }
+            else if (is(join, 'bpmn:ExclusiveGateway')) {
+                // branches racing to it: reaching it, each by its own flow, before any join brings them together
+                const stopAt = fk => n => n === fk || joiningGateway(n) && (incomingOf.get(n) || []).length > 1;
+                const racing = nodes.find(fk => fk !== join && fork(fk) && (() => {
+                    const sets = next(fk).map(f => flowsInto(join, f, stopAt(fk))).filter(set => set.size);
+                    return sets.length > 1 && differ(sets);
+                })());
+                if (racing)
+                    this.add('warning', 'exclusive-merge-concurrent',
+                        `Exclusive merge ${name(join)} can be reached at once by the branches of ${name(racing)}: each passes through, and what follows runs once for each (before 3.8 the first went on and the others were cancelled). To run it once, use an inclusive or parallel join.`, join);
+            }
+            else if (is(join, 'bpmn:InclusiveGateway')) {
+                // a step on one branch of a split that can reach a flow another branch of it can bring a token to
+                // (a branch is followed up to the first join on it: past a join, the branches it brings together are one)
+                const merged = n => joiningGateway(n) && (incomingOf.get(n) || []).length > 1;
+                const reach = n => new Set(next(n).flatMap(f => [...flowsInto(join, f, merged)]));
+                let step = null;
+                for (const fk of nodes.filter(n => n !== join && fork(n))) {
+                    const ways = outgoingOf.get(fk) || [];
+                    const sets = ways.map(f => flowsInto(join, f, merged));
+                    ways.forEach((way, i) => {
+                        if (step || !way.targetRef || merged(way.targetRef)) return;
+                        const others = new Set(sets.filter((_, j) => j !== i).flatMap(set => [...set]));
+                        step = [...reached(way.targetRef, n => n === join || merged(n))].find(n => n !== join && !gateway(n)
+                            && [...reach(n)].some(f => others.has(f))) ?? null;
+                    });
+                    if (step) break;
+                }
+                if (step)
+                    this.add('info', 'inclusive-join-loop',
+                        `Inclusive join ${name(join)} can be reached from ${name(step)} by a flow another branch also brings a token to: once that flow has one, the join no longer waits for a branch at ${name(step)} (BPMN 13.3; before 3.8 it waited for it).`, join);
+            }
+        }
     }
 
     verifyGateway(gateway, incoming, outgoing) {
