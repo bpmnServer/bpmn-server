@@ -77,11 +77,26 @@ async function addCheck(page, { at = 'end', kind, node, count, status, path, op,
     if (value !== undefined) await row.locator('.test-check-value').fill(String(value));
 }
 
+/** The page's timers on Playwright's clock: time still flows, and a test may move it on (runFor). Once per page. */
+const clocked = new WeakSet();
+async function onClock(page) {
+    if (clocked.has(page)) return;
+    clocked.add(page);
+    await page.clock.install();
+}
+/** Play to the end of the run, its pauses (450ms a change, longer on a card) on the page's clock: the same changes in
+ *  the same order, without waiting for them in real time (they were most of this file's time). */
+async function playToEnd(page) {
+    const end = page.locator('.test-sim-text:text("End of the run (")');
+    for (let i = 0; i < 300 && !(await end.count()); i++) await page.clock.runFor(1000);
+    await end.waitFor({ timeout: 5000 });
+}
 /** Simulate: its panel opens paused on the first change; Play shows the rest. */
 async function simulateAll(page) {
+    await onClock(page);
     await page.click('.test-simulate');
     await page.click('.test-sim-play');
-    await page.waitForSelector('.test-sim-text:text("End of the run (")', { timeout: 30000 });
+    await playToEnd(page);
 }
 
 const marked = (page, marker) => page.evaluate(m => [...document.querySelectorAll(`.djs-element.${m}`)].map(e => e.dataset.elementId).sort(), marker);
@@ -195,6 +210,7 @@ test('Run repeats the saved steps on a new instance; Simulate numbers its path; 
 
     // one change at a time: its panel opens, paused on the first
     assert.equal(await page.locator('.test-sim-panel').isVisible(), false);
+    await onClock(page);
     await page.click('.test-simulate');
     assert.equal(await page.locator('.test-sim-panel').isVisible(), true);
     assert.equal(await page.locator('.test-sim-play').innerText(), '▶ Play');
@@ -202,7 +218,7 @@ test('Run repeats the saved steps on a new instance; Simulate numbers its path; 
     assert.match(await page.locator('.test-sim-text').innerText(), /^1 of \d+: \w{3} \d+ \w{3} \d\d:\d\d · Leave requested \(Requested\) started$/);
     assert.equal(await page.locator('.test-sim-back').isDisabled(), true, 'nothing before the first');
     const first = await page.locator('.djs-element.test-started, .djs-element.test-passed').count();
-    await page.waitForTimeout(1200);
+    await page.clock.runFor(1200);
     assert.equal(await page.locator('.djs-element.test-started, .djs-element.test-passed').count(), first, 'nothing moves until Step or Play');
     await page.click('.test-sim-step');
     await page.click('.test-sim-step');
@@ -215,7 +231,7 @@ test('Run repeats the saved steps on a new instance; Simulate numbers its path; 
     await page.locator('.test-sim-details-on').uncheck();
     assert.equal(await page.locator('.test-sim-details').isVisible(), false);
     await page.click('.test-sim-play');                       // play the rest
-    await page.waitForSelector('.test-sim-text:text("End of the run (")', { timeout: 20000 });
+    await playToEnd(page);
     const numbers = await page.evaluate(() => [...document.querySelectorAll('.test-seq')]
         .map(b => [b.closest('.djs-overlays').getAttribute('data-container-id'), Number(b.textContent)]));
     const order = numbers.sort((a, b) => a[1] - b[1]).map(([id]) => id);
@@ -271,14 +287,18 @@ test('a joining gateway waits by itself: it is shown, but is not a step to run',
         window.simulated = [];
         const state = id => { const c = document.querySelector(`.djs-element[data-element-id="${id}"]`).classList; return c.contains('test-passed') ? 'done' : c.contains('test-started') ? 'started' : c.contains('test-waiting') ? 'waiting' : null; };
         const last = {};
-        window.watch = setInterval(() => ['A', 'B', 'Join', 'After'].forEach(id => {
+        // every change of a mark as it is made (not sampled: the simulation's pauses are on the page's clock)
+        window.watch = new MutationObserver(() => ['A', 'B', 'Join', 'After'].forEach(id => {
             const s = state(id);
             if (s !== last[id]) { last[id] = s; if (s) window.simulated.push(`${id} ${s}`); }
-        }), 30);
+        }));
+        window.watch.observe(document.querySelector('#js-canvas'), { subtree: true, attributes: true, attributeFilter: ['class'] });
     });
     await simulateAll(page);
-    const simulated = await page.evaluate(() => { clearInterval(window.watch); return window.simulated; });
+    const simulated = await page.evaluate(() => { window.watch.disconnect(); return window.simulated; });
     const at = event => simulated.lastIndexOf(event);     // the simulation's, after the live run's marks
+    const events = ['A done', 'Join started', 'B done', 'Join done', 'After started', 'After waiting'];
+    assert.deepEqual(events.filter(e => at(e) < 0), [], `each change recorded: ${simulated.join(' → ')}`);
     // started (blue) and done (green) apart; what still waits turns waiting (orange) at the end
     assert.ok(at('A done') < at('Join started') && at('Join started') < at('B done') && at('B done') < at('Join done')
         && at('Join done') < at('After started') && at('After started') < at('After waiting'), simulated.join(' → '));
