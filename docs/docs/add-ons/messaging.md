@@ -3,7 +3,7 @@
 Every OWF server has an **outbox**: what a case sends (a message to another case, a signal, a notification, an item's snapshot) is
 kept **in the case itself**, saved with its state in the same write, and delivered **after the save**. A case never sends from a
 state that was not saved, and a stop between the save and the delivery loses nothing: the outbox's pass delivers it when the server
-is back. This is the engine's, on every store (MongoDB, SQLite, memory), with nothing to turn on. [How it works](../../design/communication-interaction.md)
+is back. This is the engine's, on every store (MongoDB, SQLite, memory), with nothing to turn on. [How it works](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/communication-interaction.md)
 
 The **Messaging** add-on adds an **inbox** for what comes in from outside, applied once, and the delivery adapters (a connector's
 operation, a webhook; a queue a package adds) that [item sync](item-sync.md) sends through. It is **off** until `app-config.json`
