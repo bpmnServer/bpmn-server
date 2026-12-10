@@ -64,7 +64,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build -w bpmn-server
+      # the engine's tests load the host's add-ons (bpmn-web), as an application does
+      - run: npm run build
       - name: The engine, on MongoDB 8
         run: npm test -w bpmn-server
 

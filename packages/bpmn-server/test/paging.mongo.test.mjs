@@ -19,7 +19,7 @@ test('MongoDB: the paged search, as the other stores page', { skip: !URL && 'BPM
   t.after(async () => { await client.db(DB).dropDatabase(); await client.close(); });
   const store = new MongoDB({ db_url: URL }, quiet());
   const { server } = await makeServer({ store, extra: { database: { MongoDB: { db_url: URL, db: DB } } } });
-  t.after(async () => { await server.shutdown(); await (await store.getClient()).close(); });
+  t.after(async () => { await server.shutdown(); await store.close(); });
 
   const at = (day) => new Date(`2026-01-0${day}T00:00:00Z`);
   const instances = client.db(DB).collection('wf_instances');
@@ -79,7 +79,7 @@ test('MongoDB: paging by a shared value, by text that reads as a date or a numbe
   t.after(async () => { await client.db(db).dropDatabase(); await client.close(); });
   const store = new MongoDB({ db_url: URL }, quiet());
   const { server } = await makeServer({ store, extra: { database: { MongoDB: { db_url: URL, db } } } });
-  t.after(async () => { await server.shutdown(); await (await store.getClient()).close(); });
+  t.after(async () => { await server.shutdown(); await store.close(); });
 
   const instances = client.db(db).collection('wf_instances');
   await instances.deleteMany({});
