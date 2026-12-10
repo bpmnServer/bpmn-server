@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
+import { signIn } from '../support/signedIn.mjs';
 
 // element templates are a preview in 3.7.1, off unless ELEMENT_TEMPLATES=on (docs/design/roadmap.md)
 
@@ -64,10 +65,7 @@ async function openEditor(model) {
     page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(web.base + '/login');
-    await page.fill('#userName', 'designer');
-    await page.fill('#password', PASSWORD);
-    await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+    await signIn(page.context(), web, 'designer');
     await page.goto(`${web.base}/model/edit/${model}`);
     await page.waitForSelector('#js-canvas .djs-shape');
     await page.waitForFunction(() => window.bpmnModeler.get('elementTemplates').getAll().length > 0);

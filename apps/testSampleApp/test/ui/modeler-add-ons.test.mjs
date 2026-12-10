@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
+import { signIn } from '../support/signedIn.mjs';
 
 const MODEL = 'AddOnsOff';
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -47,10 +48,7 @@ async function openEditor(model) {
     page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(web.base + '/login');
-    await page.fill('#userName', 'admin');
-    await page.fill('#password', PASSWORD);
-    await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+    await signIn(page.context(), web, 'admin');
     await page.goto(`${web.base}/model/edit/${model}`);
     await page.waitForSelector('#js-problems-counts .count, #js-problems-status:text("No problems")');
     return { page, errors, close: () => context.close() };

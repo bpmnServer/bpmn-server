@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
+import { signIn } from '../support/signedIn.mjs';
 
 const FEEL = 'amount > 1000 and approved = true';
 const flowEdge = 'BPMNEdge';
@@ -52,10 +53,7 @@ async function openEditor() {
   page.on('dialog', d => d.accept());
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(web.base + '/login');
-  await page.fill('#userName', 'designer');
-  await page.fill('#password', PASSWORD);
-  await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+  await signIn(page.context(), web, 'designer');
   await page.goto(`${web.base}/model/edit/feel-model`);
   await page.waitForSelector('#js-canvas .djs-shape');
   return { page, errors, close: () => context.close() };

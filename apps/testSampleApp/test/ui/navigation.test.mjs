@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
+import { signIn } from '../support/signedIn.mjs';
 
 let web, browser;
 test.before(async () => {
@@ -25,10 +26,7 @@ async function openEditor(model) {
     page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(web.base + '/login');
-    await page.fill('#userName', 'designer');
-    await page.fill('#password', PASSWORD);
-    await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+    await signIn(page.context(), web, 'designer');
     await page.goto(`${web.base}/model/edit/${model}`);
     await page.waitForSelector('#js-canvas .djs-shape');
     return { page, errors, close: () => context.close() };

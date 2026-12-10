@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
+import { signIn } from '../support/signedIn.mjs';
 
 const SAMPLES = FIXTURES;
 
@@ -32,10 +33,7 @@ async function openReport(model, xml) {
     page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(web.base + '/login');
-    await page.fill('#userName', 'designer');
-    await page.fill('#password', PASSWORD);
-    await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+    await signIn(page.context(), web, 'designer');
     await page.goto(`${web.base}/model/edit/${model}`);
     await page.waitForSelector('#js-problems-counts .count, #js-problems-status:text("No problems")');
     assert.equal(await page.locator('#js-print').isVisible(), false, 'Print belongs to the report');
@@ -249,12 +247,8 @@ test('an instance\'s page shows the same report as the editor (of the instance\'
         return text;
     });
     const { instance } = await web.bpmnServer.engine.start('report-instance', {});
-    await page.goto(`${web.base}/logout`).catch(() => {});
-    await page.context().clearCookies();
-    await page.goto(web.base + '/login');
-    await page.fill('#userName', 'admin');
-    await page.fill('#password', PASSWORD);
-    await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+    await page.context().clearCookies();     // someone else: the designer's kept session is not logged out
+    await signIn(page.context(), web, 'admin');
     await page.goto(`${web.base}/instanceDetails?id=${instance.id}`);
     await page.click('#showDoc');
     await page.waitForSelector('#model-report .report-element');

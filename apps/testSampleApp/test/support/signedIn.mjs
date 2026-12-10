@@ -23,6 +23,14 @@ async function sessionOf(browser, web, userName) {
 }
 
 /**
+ * A test's own context signed in as `userName`: the kept session's cookies added, no login page (about 0.9s a sign-in).
+ * Never log out of it: the session is kept for every test of the run; to be someone else, clear the cookies.
+ */
+export async function signIn(context, web, userName = 'designer') {
+    await context.addCookies((await sessionOf(context.browser(), web, userName)).cookies);
+}
+
+/**
  * A new context and page signed in as `userName`, local requests only, its page errors collected.
  * `options`: { viewport, init (a function run in the page before its scripts), timeout }.
  */

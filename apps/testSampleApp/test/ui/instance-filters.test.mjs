@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
+import { signIn } from '../support/signedIn.mjs';
 
 let web, browser, instanceId;
 test.before(async () => {
@@ -30,10 +31,7 @@ async function openInstance(id = instanceId) {
     page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(web.base + '/login');
-    await page.fill('#userName', 'admin');
-    await page.fill('#password', PASSWORD);
-    await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+    await signIn(page.context(), web, 'admin');
     await page.goto(`${web.base}/instanceDetails?id=${id}`);
     await page.click('#logs-heading');       // the logs, open: by their heading
     return { page, errors, close: () => context.close() };
@@ -198,10 +196,7 @@ test('Simulate moves: a flow taken draws itself and a token travels it, a starte
     // less motion asked for: the changes show without moving
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const still = await context.newPage();
-    await still.goto(web.base + '/login');
-    await still.fill('#userName', 'admin');
-    await still.fill('#password', PASSWORD);
-    await Promise.all([still.waitForURL(url => !url.pathname.startsWith('/login')), still.click('button[type=submit]')]);
+    await signIn(still.context(), web, 'admin');
     await still.goto(`${web.base}/instanceDetails?id=${invoice}`);
     await still.waitForSelector('#startSimulation:not([disabled])');
     await still.click('#startSimulation');

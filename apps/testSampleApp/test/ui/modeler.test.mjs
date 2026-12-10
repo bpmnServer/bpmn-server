@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
+import { signIn } from '../support/signedIn.mjs';
 
 let web, browser;
 test.before(async () => {
@@ -35,10 +36,7 @@ async function openEditor(model, viewport = { width: 1440, height: 900 }) {
     page.setDefaultTimeout(20000);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto(web.base + '/login');
-    await page.fill('#userName', 'admin');
-    await page.fill('#password', PASSWORD);
-    await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+    await signIn(page.context(), web, 'admin');
     await page.goto(`${web.base}/model/edit/${model}`);
     await page.waitForSelector('#js-canvas .djs-element[data-element-id="Submit"]');
     return { page, errors, context };
