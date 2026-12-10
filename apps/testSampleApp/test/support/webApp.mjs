@@ -114,7 +114,7 @@ export function exitIfAlone() {
 /** What only a start of its own can test. */
 const OWN_START = ['remoteEngine', 'userManager', 'hostSettings', 'envFile', 'engineCalls', 'users'];
 /** Settings the app reads once, when it starts: another value needs a start of its own. */
-const READ_AT_START = ['API_RATE_LIMIT', 'API_TRACE', 'DISABLE_ADMIN', 'REQUIRE_AUTHENTICATION', 'ENFORCE_SECURITY', 'ENGINE_AT'];
+const READ_AT_START = ['APP_ENV', 'API_RATE_LIMIT', 'API_TRACE', 'DISABLE_ADMIN', 'REQUIRE_AUTHENTICATION', 'ENFORCE_SECURITY', 'ENGINE_AT'];
 const needsOwnStart = (options) => OWN_START.some(o => o in options)
     || READ_AT_START.some(k => options.env && k in options.env && options.env[k] !== (process.env[k] ?? ''));
 let shared;

@@ -30,7 +30,6 @@ areas:
   data: Data and its scope
   durability: Read back by another server, two actions at once
   calls: Calls on a case — start, invoke, without waiting
-  conditional: Conditional events
   model: The model check
   tasks: Tasks and their inputs and outputs
 
@@ -753,52 +752,6 @@ specs:
     feature: [health-operations]
     rule: "A server asked to stop finishes and saves what is running, and refuses new work."
     never: "New work starts while it stops."
-    status: holds
-    from: existing tests
-  - id: conditional-intermediate
-    area: conditional
-    feature: [conditional-event]
-    rule: "An intermediate conditional event passes at once when its condition is already true; otherwise it waits, and the invoke that makes it true fires it in the same operation."
-    status: holds
-    from: existing tests
-  - id: conditional-boundary
-    area: conditional
-    feature: [conditional-event, boundary-events]
-    rule: "A conditional boundary event: interrupting, its condition becoming true cancels the task and takes its path; non-interrupting, it fires on each change to true."
-    never: "It fires again while the condition stays true."
-    status: holds
-    from: existing tests
-  - id: conditional-event-subprocess
-    area: conditional
-    feature: [conditional-event, event-sub-process]
-    rule: "A conditional event sub-process starts when its condition becomes true, in any step of the case."
-    status: holds
-    from: existing tests
-  - id: conditional-after-gateway
-    area: conditional
-    feature: [conditional-event, event-based-gateway]
-    rule: "After an event-based gateway, a condition becoming true fires first and the others are cancelled."
-    never: "The timer fires after it."
-    status: holds
-    from: existing tests
-  - id: conditional-cascade
-    area: conditional
-    feature: [conditional-event]
-    rule: "Conditions that one event's data makes true settle in the same operation (up to 10 rounds)."
-    status: holds
-    from: existing tests
-  - id: conditional-cannot-evaluate
-    area: conditional
-    feature: [conditional-event, expressions]
-    rule: "A condition that cannot be evaluated does not fire, and the case goes on."
-    never: "It fires, or the case stops."
-    status: holds
-    from: existing tests
-  - id: update-data
-    area: conditional
-    feature: [conditional-event, engine-api]
-    rule: "updateData changes a case's data without invoking a step; it is refused on a case that has ended."
-    never: "An ended case is changed."
     status: holds
     from: existing tests
   - id: signal-interrupts-branch
