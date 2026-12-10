@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
+import { signedInPage } from '../support/signedIn.mjs';
 
 const SHOTS = fileURLToPath(new URL('./screenshots/', import.meta.url));
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -24,19 +25,35 @@ test.after(async () => {
   exitIfAlone();
 });
 
-/** A signed-in page that records script errors and failed local assets. */
-async function signedIn(userName) {
-  const context = await browser.newContext();
-  // only the app itself: external CDNs (fonts, styles) would make the tests slow and network-dependent
-  await context.route('**/*', route => route.request().url().startsWith(web.base) ? route.continue() : route.abort());
-  const page = await context.newPage();
-  page.setDefaultTimeout(20000);
+/** A page's problems: script errors and failed local assets. */
+function watched(page) {
   const problems = [];
   page.on('pageerror', e => problems.push('script error: ' + e.message));
   page.on('response', r => {
     if (r.status() >= 400 && r.url().startsWith(web.base) && /\/(javascripts|stylesheets|js|vendor|webfonts)\//.test(r.url()))
       problems.push(`${r.status()} ${new URL(r.url()).pathname}`);
   });
+  return problems;
+}
+
+/** A signed-in page that records script errors and failed local assets: the session signed in once per user
+ *  (test/support/signedIn.mjs), not through the login page each time (19 sign-ins, about 0.9s each). `home`: opened on
+ *  the page signing in lands on. */
+async function signedIn(userName, { home = false } = {}) {
+  const { page, close } = await signedInPage(browser, web, userName, { viewport: { width: 1280, height: 720 } });
+  const problems = watched(page);
+  if (home) await page.goto(web.base + '/');
+  return { page, problems, close };
+}
+
+/** Signed in through the login page, in a session of its own: for what signing in, or out, does. */
+async function signedInByForm(userName) {
+  const context = await browser.newContext();
+  // only the app itself: external CDNs (fonts, styles) would make the tests slow and network-dependent
+  await context.route('**/*', route => route.request().url().startsWith(web.base) ? route.continue() : route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  const problems = watched(page);
   await page.goto(web.base + '/login');
   await page.fill('#userName', userName);
   await page.fill('#password', PASSWORD);
@@ -60,7 +77,7 @@ test('a wrong password stays on the login page', async () => {
 });
 
 test('the workbench: pick a model, see its preview, search the catalog, zoom', async () => {
-  const { page, problems, close } = await signedIn('admin');
+  const { page, problems, close } = await signedIn('admin', { home: true });
   await page.waitForSelector('#process');
   await page.selectOption('#process', MODEL);
   assert.equal(await page.textContent('#selected-model-name'), MODEL);
@@ -85,7 +102,7 @@ test('the workbench: pick a model, see its preview, search the catalog, zoom', a
 });
 
 test('regular users get no designer or administration controls', async () => {
-  const { page, problems, close } = await signedIn('staff');
+  const { page, problems, close } = await signedInByForm('staff');
   // signing in lands a user on My work; the Workbench is a click away
   assert.equal(new URL(page.url()).pathname, '/dashboard');
   await page.goto(web.base + '/');
@@ -101,7 +118,7 @@ test('regular users get no designer or administration controls', async () => {
 });
 
 test('run a process, then complete its task from the task list', async () => {
-  const { page, problems, close } = await signedIn('admin');
+  const { page, problems, close } = await signedIn('admin', { home: true });
   await page.selectOption('#process', MODEL);
   await Promise.all([page.waitForURL(/\/instanceDetails\?id=/), page.click('#execLink')]);
   const id = instanceIdOf(page);
@@ -275,7 +292,8 @@ test('the end-user home lists processes, tasks and instances', async () => {
 });
 
 test('the account page shows the user, and logging out ends the session', async () => {
-  const { page, problems, close } = await signedIn('staff');
+  // its own session: logging out ends it, and the other tests' kept session stays signed in
+  const { page, problems, close } = await signedInByForm('staff');
   await page.goto(`${web.base}/account`);
   assert.match(await page.content(), /staff/);
   await page.goto(`${web.base}/logout`);
