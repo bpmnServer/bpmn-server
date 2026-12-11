@@ -4,6 +4,15 @@ Released with bpmn-server, bpmn-web and bpmn-client, with the same version.
 
 ## [Unreleased]
 
+## Release 3.8.0 (2026-12-11)
+3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
+### Changed
+- Moves with the others to 3.8.0: it depends on bpmn-server and bpmn-client of its own version. No changes of its own.
+
+## Release 3.7.6 (2026-12-09)
+### Changed
+- Moves with the others to 3.7.6: it depends on bpmn-server and bpmn-client of its own version. No changes of its own.
+
 ## Release 3.7.5 (2026-11-25)
 ### Changed
 - Moves with the others to 3.7.5: it depends on bpmn-server and bpmn-client of its own version. No changes of its own.

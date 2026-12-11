@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 <!---
 your comment goes here
 and here
+-->
 ## [Unreleased]
+
+## Release 3.8.0 (2026-12-11)
+3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
 ### Added
 - **Settings: the areas on the side of every page, All settings, and settings that are one thing** (`routes/integration.ts`):
   every Settings page lists the areas by group (this environment's each with its settings set of all, *4/12*) with a search;
@@ -222,9 +226,6 @@ and here
 
 
 ### Changed
--->
-## [Unreleased]
-### Changed
 - **Simulate no longer uses orange or red for what is not an error** (docs/docs/modeler.md): an element that still waits is violet
   (dashed, it was orange), a branch not taken is grey (it was red), and gateways and timers are teal (they were brown). Errors keep red.
 - **The service account a key acts as has defaults: `integration`, in `SYSTEM`.** `API_SERVICE_USER_NAME` and `API_SERVICE_USER_GROUPS` are no longer needed in `.env`: they were the one setting the API could not start without. Set them to use another account. A person's token never read them.
@@ -270,16 +271,6 @@ and here
   operations, then they go to `returnTo`. The
   groups SYSTEM, ADMIN and DESIGNER are refused, as for a token. `hrdemo2` (the HR application on its own) and
   `sampleApp2` (OWF beside it), in the `owf-integration-demo` repository, are the working example. Tests: `apps/testSampleApp/test/web/embed-handoff.test.mjs`, `embed-start.test.mjs`.
-- **Export and import of several models at once** (docs/docs/export-import.md): tick processes, decisions and policies on the
-  export page, review what each needs (the models it calls, its decisions and policies, notification templates, the
-  connectors it names, its tests and diagram, and the cases its tests made (`test-cases/`, which the model guide's
-  examples link to; each an option); what is missing is said) and download one `.zip` with a `manifest.json` of
-  checksums, or one file alone. A connector never carries its key; security policies and connectors are an
-  administrator's. The import reads a `.bpmn` at once, as before, and a `.zip` or a `.dmn` after a preview (new, the same,
-  different, refused): you take what you choose, and replace only what you tick. Refused: names that leave the folder or
-  are not a package's, damaged, encrypted or oversize archives (500 files, 10 MB a file, 50 MB), files that do not match
-  the manifest, a newer package version, and, for a designer, security policies and connectors. `zip` and `unzip` of
-  `routes/zip.ts`, `planExport` and `previewImport` are exported. Test: `apps/testSampleApp/test/web/model-package.test.mjs`.
 
 ### Fixed
 - **A save from the Test tab keeps the tags the `.feature` had** (`@integration` on a scenario, the feature's own tags and
@@ -301,6 +292,21 @@ and here
   store; and a pass that fails is logged, not thrown (`logger.error` throws, which made it an unhandled rejection).
 - **The editor's options are escaped in the page**: a `<` in an add-on's description (the policy notation's `<assign>`)
   ended the `<script>` that holds them early; it is written `\u003c`.
+
+## Release 3.7.6 (2026-12-09)
+### Added
+- **Export and import of several models at once** (docs/docs/export-import.md): tick processes, decisions and policies on the
+  export page, review what each needs (the models it calls, its decisions and policies, notification templates, the
+  connectors it names, its tests and diagram, and the cases its tests made (`test-cases/`, which the model guide's
+  examples link to; each an option); what is missing is said) and download one `.zip` with a `manifest.json` of
+  checksums, or one file alone. A connector never carries its key; security policies and connectors are an
+  administrator's. The import reads a `.bpmn` at once, as before, and a `.zip` or a `.dmn` after a preview (new, the same,
+  different, refused): you take what you choose, and replace only what you tick. Refused: names that leave the folder or
+  are not a package's, damaged, encrypted or oversize archives (500 files, 10 MB a file, 50 MB), files that do not match
+  the manifest, a newer package version, and, for a designer, security policies and connectors. `zip` and `unzip` of
+  `routes/zip.ts`, `planExport` and `previewImport` are exported. Test: `apps/testSampleApp/test/web/model-package.test.mjs`.
+
+### Fixed
 - **bpmn-web declares its license**: `license: MIT` in `package.json` and a `LICENSE` file, as bpmn-server, bpmn-client and
   bpmn-mcp have. Up to 3.7.5, npm showed it as having none.
 

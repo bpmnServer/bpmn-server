@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 <!---
 your comment goes here
 and here
+-->
 ## [Unreleased]
+
+## Release 3.8.0 (2026-12-11)
+3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
 ### Fixed
 - **A receive task receives its message, a send task sends its message** (`messageRef`): neither had the message
   behaviour (it was loaded from event definitions only), so a receive task moved on only when invoked directly and a
@@ -232,11 +236,6 @@ and here
 - **A form field is there only when it has something to show** (docs/docs/form-fields.md): `owf:showIf` on a `camunda:formField` (`data.reason`, `data.kind == 'sick'`, `&&`, `||`, `!`), read as written, no script; a field that is not there is left out and its rules (`required`) are not asked. `engine/ShowIf.ts`: `showIfHolds`, `showIfProblem`, `showIfOf`, `visibleFields`. `verifyModel`: `field-showif`.
 - **A unique case id from the application's service** (docs/docs/case-id.md): `dataStore.nextSequence(name, key)`, a counter that never gives one number twice (also at once and on several servers), kept in the data store (`wf_counters`, under a unique index). The sample's `appServices.newCaseId('LV')` makes `LV-2026-0001` from it, for a start event's script (`return appServices.newCaseId('LV').then(id => { data.caseId = id; })`: a script can't `await`, a promise it returns is waited for). Nothing is added to the model's XML.
 ### Fixed
-- **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
-  gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
-  of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
-  for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
-  left on the way goes on, as if the last branch had arrived.
 - **A new application no longer logs a warning for each of its sample services at every start**: the start compares
   the contract with the delegate's functions only when the contract declares `expressions`; the sample application's has
   only roles. Test: `test/app-contract.test.mjs`.
@@ -290,10 +289,13 @@ and here
   `formRules: false` in the configuration turns the rules off. A validate script's error, an execution error before,
   is now `FORM_INVALID`. Test: `test/form-rules.test.mjs`.
 
-### Changed
--->
-
-## [Unreleased]
+## Release 3.7.6 (2026-12-09)
+### Fixed
+- **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
+  gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
+  of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
+  for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
+  left on the way goes on, as if the last branch had arrived.
 
 ## Release 3.7.5 (2026-11-25)
 ### Added
@@ -1115,7 +1117,6 @@ Fix #257
 -  with saveSource option = true, started workflow should continue with the definition it started, however, svg was not refreshed, this release fixes this issue
 -  fix design: svg is now saved with the instance in db
 
-
 ## Release 2.3.5  -- 2025-04-09
 = enhance `dataStore.find` added more scenarios see docs/data_find.md
 
@@ -1304,7 +1305,6 @@ Fix Issue #194 , loops inside loops
     restarting an already completed instance at a particular node
  
 
-
 ## Release 2.0.1 -- 2024-02
 - Moved webApp as a separate Repo 
 - Changed install procedure 
@@ -1340,7 +1340,6 @@ Fix Issue #194 , loops inside loops
 -- Add assignment fields to Item class
 -- see [userAssignment](security.md) for details
 
-
 ## Release 1.3.22 -- 2023-05-18
 -Fixed Issue with DataObject interface 
 -Added item.vars to storage
@@ -1362,7 +1361,6 @@ Fix Issue #194 , loops inside loops
   - definitions/delete
   - definitions/rename
 
-
 ## Release 1.3.10 -- 2022-09-20
 - SendTask is working same as Service Task - Issue #58
 - Support Repeat Timers using format R3/PT3S
@@ -1373,7 +1371,6 @@ Fix Issue #194 , loops inside loops
 -   Cancel Transaction
 -   Compensate Transaction
 - Added Color scheme for Activity Status
-
 
 ## Release 1.3.9    - 2022-07-09
 
@@ -1390,8 +1387,6 @@ Fix Issue #194 , loops inside loops
 - Fix issue with editing element name in property panel [#54](https://github.com/bpmnServer/bpmn-server/issues/54)
 - Include tmp folder in install [#56](https://github.com/bpmnServer/bpmn-server/issues/56)
 - Minor changes to UI - preserve the last process
-
-
 
 ## Release 1.3.4    - 2022-01-09
 
@@ -1411,17 +1406,13 @@ Now engines are removed as they complete
 
 Now FindItems returns all the items within the instance that meet the condition
 
-
-
 ## Release 1.3.2    - 2022-30-08
 
 Fixed import process error due to old version of connect-busboy
 
-
 ## Release 1.3.1    - 2022-30-08
 
 Fixed compile error with updated tsc
-
 
 ## Release 1.3.0    - 2022-21-08
 
@@ -1487,11 +1478,9 @@ Handling Input and Output has changed please [this for details](data.md#Input-Ou
 	</bpmn:conditionExpression>
 ```
 
-
 ## Release 1.2.5    - 2022-16-08
 Added API
     engine/status
-
 
 ## Release 1.2.4    - 2022-08-08
 ### Added:
@@ -1499,7 +1488,6 @@ Added API
 - Access Control Rules 
 - Client API can specify the userId 
 - Improved documentation
-
 
 ## Release 1.2.0    - 2022-08-08
 
