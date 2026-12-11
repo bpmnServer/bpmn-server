@@ -57,12 +57,15 @@ Every page of these docs, as the menu has them. Generated from `mkdocs.yml` by `
 - [Scripts and expressions](scripting.md): BPMN-Server provides scripting throughout the workflow.
 - [Decisions (DMN)](decisions.md): A business rule task evaluates a DMN decision: a decision table (or a literal expression) kept in its own file, next to the models.
 - [Labels](labels.md): A case is known by what identifies it: Car: Porsche 911 · Buyer: staff, not only by its case id.
+- [Documentation, instructions and confirmation](documentation.md): A model's documentation says three things to the people who work with it:
+- [Showing a field only when it has something to show](form-fields.md): A form shows the fields its task needs.
+- [A model's own case ID](case-id.md): A case is known by its id (data.caseId): the label Leave #LV-2026-0007, the lists' caseId column, a search.
 - [Form rules](form-rules.md): The engine checks a task's form rules when the task is completed.
 - [Lists and lookups in forms](form-lookups.md): A form field can offer choices from your application: a drop-down of departments, or a search for an employee.
 - [A process explained](process-guide.md): Every process has a guide for the people who work in it: How this process goes, at /guide/<process>.
 - [Timers](timers.md): All Timers are persisted, therefore, if the Node.js session is restared timers will pickup where they left ## Timer Types
-- [Conditional events](conditional-events.md): An event that waits until a condition on the case's data becomes true: checked as the data changes, nothing polls.
-- [Pages](pages.md): The catalog, the editor, the cases and a case: each a JSON file; an application changes them or adds its own.
+- [Conditional events](conditional-events.md): A conditional event waits until a condition on the case's data becomes true.
+- [Pages](pages.md): OWF's pages for an application's people: the model catalog, the model editor, the cases and one case.
 - **BPMN by example**
   - [Overview](examples.md): Each page here takes one BPMN element or pattern: what it does in OmniWorkflow, the model's XML for it, and what the engine does when it runs.
   - [Service task](examples/serviceTask.md): A service task is a step the process does by itself, with no person involved.
@@ -88,7 +91,7 @@ Every page of these docs, as the menu has them. Generated from `mkdocs.yml` by `
 
 - [Integration, step by step](integration/integration-guide.md): Two ways to put OmniWorkflow in an application: embedded in your own server, or remote, called over HTTP.
 - [Handoffs: a person sent to one page of OWF](handoffs.md): An application that runs OWF beside it signs its people in and keeps their sessions.
-- [Handoffs: a person sent to one page of OWF](handoffs.md): An application that runs OWF beside it signs its people in and keeps their sessions.
+- [The browser test of an integrated application](e2e.md): bpmn-web-e2e replays the flows in your models' .feature files (the tests npm test already runs in the engine) in a real browser, through the application's own pages, as…
 - [Integrating your application](customization.md): OmniWorkflow is an embeddable execution engine, not a stand-alone process server.
 - [Calling it from your application (C#, Python, curl)](integration-examples.md): Any application that can make HTTP calls can run workflows: C#, Java, Python, Go, PHP, Ruby, or Node.js.
 - [Connectors (REST APIs)](connectors.md): A service task can call a connector instead of a service.
@@ -104,6 +107,7 @@ Every page of these docs, as the menu has them. Generated from `mkdocs.yml` by `
 
 ## Add-ons
 
+- [Policies](add-ons/policies.md): A policy says how work is performed: who does a task, by when, who is told, what happens when it is late, and who may see and do what.
 - [Assignment](add-ons/assignment.md): The Assignment add-on decides who works on each task, and who may start a process.
 - [Assignment policies](assignment-policies.md): A user task can say who works on it by naming an assignment policy: a decision table, kept with the models, whose first matching rule assigns the task when it starts.
 - [Notifications](add-ons/notification.md): The Notifications add-on tells people what happens to their work.
@@ -113,6 +117,9 @@ Every page of these docs, as the menu has them. Generated from `mkdocs.yml` by `
 - [Model Options](add-ons/modeling.md): The Model Options add-on decides what the model editor offers, each part switched on or off on its own.
 - [Extended Forms](add-ons/forms.md): The Extended Forms add-on gives a form field its choices from a source, as the form is filled.
 - [AI Agents](add-ons/ai.md): The AI Agents add-on lets a person give their AI agent a link to this site: the agent then works as them.
+- [Messaging](add-ons/messaging.md): Every OWF server has an outbox: what a case sends (a message to another case, a signal, a notification, an item's snapshot) is kept in the case itself, saved with its state in…
+- [Action links](add-ons/endpoints.md): An interaction endpoint is a secret address, /e/<token>, that does one engine operation for someone with no sign-in: start a process, complete a user task, deliver a message or…
+- [Item sync](add-ons/item-sync.md): An application may want its user tasks in its own relational database, to list, join and report on them as it likes.
 
 ## Operate
 
@@ -129,6 +136,7 @@ Every page of these docs, as the menu has them. Generated from `mkdocs.yml` by `
 ## Reference
 
 - [Features](features.md): What bpmn-server, bpmn-web and bpmn-client do, area by area, each with where it is documented, its code and its tests.
+- [Specs](specs.md): The rules the engine follows, one behaviour each, and the tests that verify them.
 - [Settings (.env)](settings.md): An application has two places for settings.
 - [API v3](api-v3.md): Every call acts as one user: a user's token (Authorization: Bearer), or the service key (x-api-key) for the service account.
 - [Engine and client classes](api/readme.md): bpmn-server
