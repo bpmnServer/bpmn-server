@@ -12,6 +12,7 @@ the old behavior. Run the model check before you start: it names the gateways wh
 3. **Check your models against 3.8's rules** after the upgrade, before you start cases on them: `npm run verify`. The
    warnings `parallel-join-may-wait`, `parallel-join-loop` and `exclusive-merge-concurrent` mark the gateways that run
    differently (below).
+4. **Finish the cases waiting at a parallel join** that a branch can bypass ([Cases already running](#cases-already-running)).
 
 ## Upgrade
 
@@ -41,11 +42,37 @@ The changelogs have every change: [bpmn-server](https://github.com/bpmnServer/bp
 [bpmn-web](https://github.com/bpmnServer/bpmn-server/blob/main/packages/bpmn-web/CHANGELOG.md),
 [bpmn-client](https://github.com/bpmnServer/bpmn-server/blob/main/packages/bpmn-client/CHANGELOG.md).
 
+### An application made by `init` before 3.8
+
+`npx bpmn-server init` before 3.8 gave the sample *Buy Used Car* an inclusive split (`gateway_1`) and a **parallel**
+join (`gateway_2`). Under 3.8 that join waits for all three of its flows, and only one or two ever come: the case stops
+before *Drive*, and the model's own scenarios fail with `task_Drive found 0 items`. `npm run verify` warns
+`parallel-join-may-wait gateway_2`. Make `gateway_2` an inclusive gateway (in the modeler, or `bpmn:parallelGateway` to
+`bpmn:inclusiveGateway` in the file), as 3.8's `init` does. Do the same for any model of yours that took this one as its start.
+
 ## Cases already running
 
 A case waiting at a step goes on under 3.8's rules from its next step. A token saved before 3.8 has no record of the flow
 it arrived by; it is worked out from its path. A case waiting at a join that 3.8 reads differently (above) may go on, or
-wait, where 3.7 would not have: finish such cases before you upgrade, or check them after it.
+wait, where 3.7 would not have.
+
+**Finish cases that are waiting at such a join before you upgrade.** A case whose tokens wait at a parallel join that
+`parallel-join-may-wait` names does not move on after the upgrade, even once the model is fixed and the server
+restarted: the join it waits at is in the case as it was saved. `restart` on the join's item does not release it (the
+join has no save point). Completing the join's waiting item does release it, but each waiting token fires: the step
+after the join can start more than once. Check the case and end the extra step.
+
+## How this upgrade was tested
+
+An application made by `npx bpmn-server@3.7.6 init` on MongoDB, with three cases left waiting (Buy Used Car at a task
+before the join and after one branch; Leave Application at Approve, with its reminder timer), upgraded to the 3.8.0
+packages:
+
+- The server started on the 3.7 database; every case read back. Leave Application's Approve completed and the case ended.
+- `npm run verify` warned only `parallel-join-may-wait gateway_2` on Buy Used Car; its two scenarios failed as above.
+  With `gateway_2` inclusive, verify was clean, all scenarios passed (15, one `@integration` skipped), and a case
+  waiting before the join went through it to *Drive*.
+- The case already waiting at the old parallel join stayed there; completing the join's item released it, with *Drive* twice.
 
 ## After the upgrade
 
