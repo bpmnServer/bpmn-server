@@ -19,6 +19,7 @@
       <bpmn:incoming>Flow_10svhxa</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:parallelGateway id="Gateway_1lu1guo">
+      <bpmn:documentation>The model check warns here (parallel-join-may-wait), and that is expected: leave it. This model pins escalation events as filed: changing the join changes what it tests.</bpmn:documentation>
       <bpmn:incoming>Flow_1606zf2</bpmn:incoming>
       <bpmn:incoming>Flow_1haiaet</bpmn:incoming>
       <bpmn:outgoing>Flow_10svhxa</bpmn:outgoing>

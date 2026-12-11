@@ -74,8 +74,18 @@ A model that relied on the old rules is changed instead. The model check says wh
 |---|---|---|
 | `parallel-join-may-wait` (warning) | A choice can leave a flow into a parallel join without a token: it would wait for ever | An inclusive join |
 | `parallel-join-loop` (warning) | A loop comes back into a parallel join: its flow has no token on the first pass | An exclusive merge before it |
-| `exclusive-merge-concurrent` (warning) | Branches can reach an exclusive merge at once: what follows runs once for each | An inclusive or parallel join, to run it once |
+| `exclusive-merge-concurrent` (warning) | Branches can reach an exclusive merge at once: what follows runs once for each | An inclusive or parallel join, to run it once; for "the first one wins", a sub-process ended by a terminate end event (below) |
 | `inclusive-join-loop` (information) | A branch can reach the join by a flow another branch brings a token to: the join no longer waits for it | Nothing, if going on sooner is right |
+
+Each firing of a join is one item in the case's history, with the first arrival's start, whichever branch goes on.
+
+**The first one wins.** An exclusive merge no longer cancels the branches behind the first. To let the first approval
+(or reply, or result) end the others, put the branches in a sub-process and end each with a terminate end event: the
+first to reach it ends that sub-process only, cancelling what still waits in it, and the flow after the sub-process
+goes on (`Complex Approval Process.bpmn` does this for three stages). When the branches are one task for a list of
+people, a multi-instance task with a completion condition of one does the same.
+
+The model check (see [Checking a model](../verify.md#the-join-checks-are-an-estimate)) is an estimate, not a proof.
 
 `docs/specs.yaml` has each rule, with its tests (`exclusive-merge-pass-through`, `inclusive-join-waits`,
 `inclusive-join-loop`, `parallel-join-every-flow` and the others in the gateways area).
@@ -108,4 +118,5 @@ In the sample application's `apps/testSampleApp/processes/`, each with its `.fea
 | `leave-request.bpmn` | An exclusive gateway on the number of days |
 | `Buy Used Car.bpmn` | An inclusive split and join that skip steps not needed |
 | `Multi-Approval.bpmn` | Parallel branches joined again |
+| `Complex Approval Process.bpmn` | Stages where the first approval wins: sub-processes ended by a terminate end event |
 | `Event Based Gateway.bpmn` | An event-based gateway with a timer as the deadline |

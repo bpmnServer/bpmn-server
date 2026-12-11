@@ -139,10 +139,15 @@ and here
   `join-multi-instance`; `join-nothing-left` is now the inclusive join's. **The model check says where a model changes**
   (`verifyModel`, spec `model-join-rules`): `parallel-join-may-wait` and `parallel-join-loop` (it would wait for ever),
   `exclusive-merge-concurrent` (what follows runs once per branch), warnings; `inclusive-join-loop`, information.
-  Models changed for it: the Buy Used Car copies, test_gateway3, Issue124-1 and -1A and test-escalation (a parallel join
-  a branch can bypass: now inclusive); the catalog's Invoicing (a reminder loop back into a parallel gateway: merged by
-  an exclusive gateway first); the scenarios of test-exclusive-gateway, test_gateway4 and Complex Approval Process
-  (their exclusive merges no longer cancel).
+  Each firing of a join is one item, whichever way it goes on (spec `join-one-item-per-firing`): until now a join that
+  went on with the arriving branch kept an item for each branch that had waited. Models changed for it: the Buy Used
+  Car copies, test_gateway3, Issue124-1 and -1A and test-escalation (a parallel join a branch can bypass: now
+  inclusive); Multi-Approval, Users Vote and ad hoc (an exclusive merge branches could reach at once: now an inclusive
+  join, so what follows runs once); the catalog's Invoicing (a reminder loop back into a parallel gateway: merged by an
+  exclusive gateway first); Complex Approval Process, remodelled: each of its first three stages is a sub-process ended
+  by a terminate end event, so the first approval wins and cancels the others (spec `terminate-subprocess`); the
+  scenarios of test-exclusive-gateway and test_gateway4 (their exclusive merges no longer cancel). Issue 233, Issue193,
+  Signal, test-escalation2, test-exclusive-gateway and test_gateway4 keep a join warning on purpose, noted on the gateway.
 - **A cancelled step is `cancelled`, with when** (`elements/Node.ts`, `Events.ts`): a boundary event that never fired, an
   event sub-process's start that never did, the events an event-based gateway did not take, a step a sub-process's end or
   a boundary event cut short: status `cancelled` and its `endedAt`; until 3.8 they were `end` with no `endedAt`, so a

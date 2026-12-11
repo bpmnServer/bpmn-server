@@ -70,6 +70,7 @@ item.token.execution.appDelegate.collService().assign_method(item, data, [{name:
     </bpmn2:sequenceFlow>
     <bpmn2:sequenceFlow id="Flow_0el4ex2" sourceRef="Gateway_1vaib6t" targetRef="Collaboration_0t2r4h0" />
     <bpmn2:parallelGateway id="Gateway_1vaib6t">
+      <bpmn2:documentation>The model check warns here (parallel-join-loop), and that is expected: leave it. This model pins issue #193 as filed: changing the join changes what it tests.</bpmn2:documentation>
       <bpmn2:extensionElements>
         <camunda:executionListener event="start">
           <camunda:script scriptFormat="JavaScript">let instanceData = item.token.execution.instance.data;

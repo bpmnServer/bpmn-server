@@ -63,6 +63,7 @@
     <bpmn2:sequenceFlow id="Flow_0lfvzqb" sourceRef="Activity_1j0jypn" targetRef="Gateway_01cljh1" />
     <bpmn2:sequenceFlow id="Flow_1halgts" sourceRef="Activity_0h61osn" targetRef="Gateway_01cljh1" />
     <bpmn2:parallelGateway id="Gateway_01cljh1">
+      <bpmn2:documentation>The model check warns here (parallel-join-may-wait), and that is expected: leave it. This model pins signal boundary events as filed: changing the join changes what it tests.</bpmn2:documentation>
       <bpmn2:incoming>Flow_1jwaeax</bpmn2:incoming>
       <bpmn2:incoming>Flow_0lfvzqb</bpmn2:incoming>
       <bpmn2:incoming>Flow_1halgts</bpmn2:incoming>

@@ -249,6 +249,13 @@ specs:
     status: holds
     from: "discussion #298"
     bpmn: "As BPMN has it: tokens are not tied to the split that made them."
+  - id: join-one-item-per-firing
+    area: gateways
+    feature: [inclusive-gateway, parallel-gateway]
+    rule: "Each firing of a join is one item, whichever way it goes on (the arriving branch, or the split's parent token): it takes the first arrival's seq and start, and the items the other branches waited with are not kept apart."
+    never: "The same join shows once or several times in the items, the log or the Rationale depending on whether another branch of the split is still live."
+    status: holds
+    from: "discussion #298 (PR review)"
   - id: inclusive-join-boundary-path
     area: gateways
     feature: [inclusive-gateway, boundary-events]

@@ -224,6 +224,50 @@ test('G9 a join inside a sub-process sees only the tokens of that sub-process: a
   await server.shutdown();
 });
 
+// ============================================================================================ one item per firing
+test('G13 three branches, two meet while the third still runs: one item for the join, with the first arrival\'s seq and start @spec:join-one-item-per-firing @never:join-one-item-per-firing', async () => {
+  const { server, id } = await run('G13', `<bpmn:startEvent id="S" /><bpmn:parallelGateway id="Split" />${user('A')}${user('B')}${user('C')}
+    <bpmn:inclusiveGateway id="J1" />${user('Mid')}<bpmn:parallelGateway id="J2" />${user('Next')}<bpmn:endEvent id="E" />
+    ${flow('f1', 'S', 'Split')}${flow('f2', 'Split', 'A')}${flow('f3', 'Split', 'B')}${flow('f4', 'Split', 'C')}${flow('f5', 'A', 'J1')}${flow('f6', 'B', 'J1')}
+    ${flow('f7', 'J1', 'Mid')}${flow('f8', 'Mid', 'J2')}${flow('f9', 'C', 'J2')}${flow('f10', 'J2', 'Next')}${flow('f11', 'Next', 'E')}`);
+  await complete(server, id, 'A');
+  let inst = await stored(server, id);
+  const [first] = items(inst, 'J1');
+  assert.ok(first, 'A waits at J1: ' + summary(inst));
+  await new Promise(r => setTimeout(r, 15));   // so the second arrival starts later
+  await complete(server, id, 'B');
+  inst = await stored(server, id);
+  const j1 = items(inst, 'J1');
+  assert.equal(waiting(inst, 'C').length, 1, 'C still runs: ' + summary(inst));
+  assert.equal(j1.length, 1, 'one item for the firing, not one per branch: ' + summary(inst));
+  assert.equal(j1[0].status, 'end');
+  assert.equal(j1[0].seq, first.seq, 'the first arrival\'s seq');
+  assert.equal(new Date(j1[0].startedAt).getTime(), new Date(first.startedAt).getTime(), 'the first arrival\'s start');
+  await complete(server, id, 'Mid');
+  await complete(server, id, 'C');
+  inst = await stored(server, id);
+  assert.equal(items(inst, 'J2').length, 1, 'J2, where the last branch arrives, one item too: ' + summary(inst));
+  await server.shutdown();
+});
+
+test('G14 a join fired on each pass of a loop (the #299 model), and twice by two tokens on one flow: one item per firing, not per token @spec:join-one-item-per-firing @never:join-one-item-per-firing', async () => {
+  const loop = await run('G14', twoStreams('inclusiveGateway'));
+  let inst = await stored(loop.server, loop.id);
+  assert.equal(items(inst, 'Join').length, 1, 'first pass: ' + summary(inst));
+  await complete(loop.server, loop.id, 'TaskA', { route: 'again' });
+  inst = await stored(loop.server, loop.id);
+  assert.equal(items(inst, 'Join').length, 2, 'second pass: ' + summary(inst));
+  await loop.server.shutdown();
+  // two tokens on fx and one on fy: two firings, two items (not three)
+  const perflow = await run('G14b', perFlow);
+  await complete(perflow.server, perflow.id, 'T3');
+  inst = await stored(perflow.server, perflow.id);
+  assert.equal(items(inst, 'After').length, 2, summary(inst));
+  assert.equal(items(inst, 'Join').length, 2, 'one per firing: ' + summary(inst));
+  assert.equal(new Set(items(inst, 'Join').map(i => i.seq)).size, 2, 'each its own seq');
+  await perflow.server.shutdown();
+});
+
 // ==================================================================================================== parallel join
 test('G10 a parallel join goes on only with a token on every flow in: a branch that ends elsewhere leaves it waiting @spec:parallel-join-every-flow @never:parallel-join-every-flow', async () => {
   const { server, id } = await run('G10', twoStreams('parallelGateway', { loop: false }));
