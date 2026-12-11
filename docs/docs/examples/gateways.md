@@ -5,9 +5,9 @@ same symbol behaves differently depending on whether paths leave it (splitting) 
 
 | Gateway | Splitting: which paths are taken | Joining: what it waits for |
 |---|---|---|
-| **Exclusive** (XOR) ![exclusive](../bpmn/BPMN_exclusive_gateway-59x59.png) | One. The first path whose condition is true; the one with no condition if none is | The first branch to arrive. The others racing to it are cancelled; a branch that reaches it only by a loop back (through the steps after it) is not: it comes on a later pass |
-| **Inclusive** ![inclusive](../bpmn/BPMN_inclusive_gateway-59x59.png) | Every path whose condition is true | Every branch that is still running |
-| **Parallel** ![parallel](../bpmn/BPMN_parallel_gateway-59x59.png) | All of them, with no conditions | Every branch |
+| **Exclusive** (XOR) ![exclusive](../bpmn/BPMN_exclusive_gateway-59x59.png) | One. The first path whose condition is true; the one with no condition if none is | Nothing: each branch passes through by itself, as it arrives. Nothing is cancelled |
+| **Inclusive** ![inclusive](../bpmn/BPMN_inclusive_gateway-59x59.png) | Every path whose condition is true | The branches still on their way to a flow into it that has no token yet |
+| **Parallel** ![parallel](../bpmn/BPMN_parallel_gateway-59x59.png) | All of them, with no conditions | A token on every flow into it |
 | **Event-based** ![event-based](../bpmn/BPMN_event_based_gateway-59x59.png) | It waits. Each path begins with an event, and the first event to happen wins; the others are cancelled | The first branch to arrive |
 
 ## An exclusive gateway: one path
@@ -34,19 +34,61 @@ unconditional, the case stops there, and the model's checks warn about it before
 ## A parallel gateway: every path, then wait for them all
 
 Two parallel gateways are used together: one to split, one to join. The branches run independently, and the join
-waits until every one of them has arrived.
+waits until every one of them has arrived: until each flow into it has a token.
 
 ```xml
 <bpmn:parallelGateway id="split" />           <!-- two or more outgoing flows -->
 <bpmn:parallelGateway id="join" />            <!-- the same number incoming -->
 ```
 
-A branch that waits at a user task holds the join until that task is done.
+A branch that waits at a user task holds the join until that task is done. A branch that can end somewhere else (a
+choice that leads elsewhere, a boundary event that interrupts it) leaves the join waiting for ever: use an inclusive
+join there. A loop back into a parallel gateway does the same, as the loop's flow has no token on the first pass:
+merge the loop with an exclusive gateway first.
 
 ## An inclusive gateway: some paths
 
 It splits like an exclusive gateway, except that **every** true condition is taken, so two or three branches may run.
-Joining, it waits for the branches that are actually running, not for every path drawn.
+Joining, it waits for the branches that are actually running, not for every path drawn: for each branch that can still
+reach one of its flows that has no token yet, and none that has one. A branch that could only come back round a loop
+onto a flow that already has a token is not waited for; when it comes, the join goes on again. A path through a
+boundary event counts, and a join inside a sub-process sees only the branches of that sub-process.
+
+## When branches meet: BPMN's rules (from 3.8)
+
+From 3.8, converging gateways follow BPMN 2.0 (section 13.3), with no setting to choose:
+
+| Join | Before 3.8 | From 3.8 |
+|---|---|---|
+| Exclusive merge | The first branch racing to it went on; the others were cancelled | Each branch passes through; nothing waits, nothing is cancelled |
+| Inclusive join | Waited for every live branch that could reach it, by any path | Waits for a branch only while it can reach a flow with no token yet and none that has one (table 13.3) |
+| Parallel join | Waited for the live branches that could reach it | Waits for a token on every flow into it |
+
+Firing, a join takes one token from each flow that has one: a second token on the same flow waits, and fires the join
+again. A join that fires while another branch of the same split is still running goes on with its own branch; the
+split's branches come together where the last of them arrives.
+
+A model that relied on the old rules is changed instead. The model check says where:
+
+| Check | What it means | The change |
+|---|---|---|
+| `parallel-join-may-wait` (warning) | A choice can leave a flow into a parallel join without a token: it would wait for ever | An inclusive join |
+| `parallel-join-loop` (warning) | A loop comes back into a parallel join: its flow has no token on the first pass | An exclusive merge before it |
+| `exclusive-merge-concurrent` (warning) | Branches can reach an exclusive merge at once: what follows runs once for each | An inclusive or parallel join, to run it once; for "the first one wins", a sub-process ended by a terminate end event (below) |
+| `inclusive-join-loop` (information) | A branch can reach the join by a flow another branch brings a token to: the join no longer waits for it | Nothing, if going on sooner is right |
+
+Each firing of a join is one item in the case's history, with the first arrival's start, whichever branch goes on.
+
+**The first one wins.** An exclusive merge no longer cancels the branches behind the first. To let the first approval
+(or reply, or result) end the others, put the branches in a sub-process and end each with a terminate end event: the
+first to reach it ends that sub-process only, cancelling what still waits in it, and the flow after the sub-process
+goes on (`Complex Approval Process.bpmn` does this for three stages). When the branches are one task for a list of
+people, a multi-instance task with a completion condition of one does the same.
+
+The model check (see [Checking a model](../verify.md#the-join-checks-are-an-estimate)) is an estimate, not a proof.
+
+`docs/specs.yaml` has each rule, with its tests (`exclusive-merge-pass-through`, `inclusive-join-waits`,
+`inclusive-join-loop`, `parallel-join-every-flow` and the others in the gateways area).
 
 ## An event-based gateway: whichever happens first
 
@@ -63,8 +105,9 @@ the first event to happen takes its path. The others are cancelled, so a timer m
 A gateway records its decision in the case's Rationale, so the reason a branch was taken is not a guess:
 
 - splitting: which paths were taken, and which conditions were true or false;
-- joining: how many branches it is still waiting for and where they are;
-- an exclusive join: that the first branch went on, and where the cancelled ones were.
+- joining: how many branches it is still waiting for and where they are (a parallel join: how many of its flows have
+  a token);
+- an exclusive merge: that each branch passes through, and where the others still on their way are.
 
 ## Models to look at
 
@@ -73,6 +116,7 @@ In the sample application's `apps/testSampleApp/processes/`, each with its `.fea
 | Model | Shows |
 |---|---|
 | `leave-request.bpmn` | An exclusive gateway on the number of days |
-| `Buy Used Car.bpmn` | Exclusive gateways that skip steps not needed |
+| `Buy Used Car.bpmn` | An inclusive split and join that skip steps not needed |
 | `Multi-Approval.bpmn` | Parallel branches joined again |
+| `Complex Approval Process.bpmn` | Stages where the first approval wins: sub-processes ended by a terminate end event |
 | `Event Based Gateway.bpmn` | An event-based gateway with a timer as the deadline |

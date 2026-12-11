@@ -76,6 +76,13 @@ class Token implements IToken {
     output: {};
     messageMatchingKey: {};
     itemsKey=null; // for loop items
+    /**
+     * The sequence flow the token took to its current node (its id), or null: it started there (a start event, a
+     * boundary event, a round of a loop) or was moved there without a flow. A converging gateway reads it to know which
+     * of its incoming flows have a token (BPMN 13.3); it is saved with the token, so a join read back by another server
+     * still knows. Saved before 3.8, a token has none: the gateway works it out from the token's path (Gateway.arrivedBy).
+     */
+    via: string | null = null;
 
     get data():any {
         return this.execution.getData(this.dataPath);
@@ -150,10 +157,11 @@ class Token implements IToken {
      * @param data
      */
     static async startNewToken(type: TOKEN_TYPE, execution, startNode, dataPath, parentToken: Token,
-        originItem: Item, loop: Loop, data = null, noExecute = false, itemsKey=null) {
+        originItem: Item, loop: Loop, data = null, noExecute = false, itemsKey=null, via: string | null = null) {
 
             const token = new Token(type,execution,  startNode ,dataPath, parentToken, originItem);
-        
+        token.via = via;
+
         if (parentToken && parentToken.itemsKey)
             token.itemsKey=parentToken.itemsKey;
         
@@ -192,7 +200,7 @@ class Token implements IToken {
         return {
             id: this.id, type: this.type, status: this.status, dataPath: this.dataPath, loopId,
             parentToken, originItem, startNodeId: this.startNodeId,
-            currentNode: this.currentNode.id , itemsKey: this.itemsKey
+            currentNode: this.currentNode.id , itemsKey: this.itemsKey, via: this.via
         };
     }
     static load(execution: Execution , da :any ) : Token {
@@ -206,6 +214,7 @@ class Token implements IToken {
         token._currentNode = currentNode;
         token.status = da.status;
         token.itemsKey=da.itemsKey;
+        token.via = da.via ?? null;     // none when saved before 3.8
         token.path = [];
         return token;
     }
@@ -705,6 +714,8 @@ class Token implements IToken {
 
     setCurrentNode(newCurrentNode:Node){
         this.log('Token('+this.id +').setCurrentNode():  newCurrentNode.id=' + newCurrentNode.id+' currentNode='+this.currentNode);
+        // moved to another node without a flow (goNext sets the flow it took after this): it did not arrive by one
+        if (newCurrentNode !== this._currentNode) this.via = null;
         this._currentNode = newCurrentNode;
     
       }
@@ -784,7 +795,8 @@ class Token implements IToken {
                 let nextNode = flowItem.element['to'];
                 self.log('Token(' + self.id + ').goNext(): ... currentNodeId(' + self.currentNode.name + '|' + self.currentNode.id + ') processing  Flow(' + flowItem.element.id + ") to " + nextNode.id);
                 if (nextNode) {
-                    promises.push(Token.startNewToken(TOKEN_TYPE.Diverge, self.execution, nextNode, null, self, thisItem, null));
+                    promises.push(Token.startNewToken(TOKEN_TYPE.Diverge, self.execution, nextNode, null, self, thisItem, null,
+                        null, false, null, flowItem.element.id));
                 }
             });
             if (this.type!=TOKEN_TYPE.SubProcess)
@@ -802,6 +814,7 @@ class Token implements IToken {
                 self.log('Token(' + self.id + ').goNext(): ... currentNodeId(' + self.currentNode.name + '|' + self.currentNode.id + ') processing  Flow(' + flowItem.element.id + ") to " + nextNode.id);
                 if (nextNode) {
                         self._currentNode = nextNode;
+                        self.via = flowItem.element.id;
 //                        await self.execute(null);
                         promises.push(self.execute(null));
                 }

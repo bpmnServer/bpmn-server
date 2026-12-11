@@ -122,27 +122,27 @@ features:
   - id: exclusive-gateway
     area: modeling
     name: "Exclusive gateway, conditions, default flow"
-    what: "Takes one flow, the first whose condition holds, else the default flow."
+    what: "Takes one flow, the first whose condition holds, else the default flow; merging, lets each branch through by itself (BPMN)."
     xml: ["bpmn:exclusiveGateway"]
     docs: [docs/docs/examples/gateways.md, docs/docs/examples/conditionalFlow.md, docs/docs/execution.md]
     code: [packages/bpmn-server/src/elements/Gateway.ts, packages/bpmn-server/src/elements/Flow.ts]
-    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature, apps/testSampleApp/processes/test_gateway1.engine.feature, packages/bpmn-server/test/exclusive-merge-join.test.mjs]
+    tests: [apps/testSampleApp/processes/Event Based Gateway.engine.feature, apps/testSampleApp/processes/test_gateway1.engine.feature, packages/bpmn-server/test/exclusive-merge-join.test.mjs, packages/bpmn-server/test/specs-10-gateway-rules.test.mjs]
   - id: parallel-gateway
     area: modeling
     name: "Parallel gateway"
-    what: "Splits into all its flows; a join waits for every branch, as one item."
+    what: "Splits into all its flows; a join waits for a token on every flow in (BPMN), as one item."
     xml: ["bpmn:parallelGateway"]
     docs: [docs/docs/examples/gateways.md]
     code: [packages/bpmn-server/src/elements/Gateway.ts]
-    tests: [packages/bpmn-server/test/engine.test.mjs, apps/testSampleApp/processes/test_gateway2.engine.feature, apps/testSampleApp/test/web/scenarios.test.mjs]
+    tests: [packages/bpmn-server/test/engine.test.mjs, packages/bpmn-server/test/specs-10-gateway-rules.test.mjs, apps/testSampleApp/processes/test_gateway2.engine.feature, apps/testSampleApp/test/web/scenarios.test.mjs]
   - id: inclusive-gateway
     area: modeling
     name: "Inclusive gateway"
-    what: "Takes every flow whose condition holds; its join waits for the branches taken."
+    what: "Takes every flow whose condition holds; its join waits for the branches still on their way to a flow with no token (BPMN table 13.3)."
     xml: ["bpmn:inclusiveGateway"]
     docs: [docs/docs/examples/gateways.md]
-    code: [packages/bpmn-server/src/elements/Gateway.ts]
-    tests: [apps/testSampleApp/test/custom/buy-used-car.test.ts, apps/testSampleApp/processes/test_gateway3.engine.feature]
+    code: [packages/bpmn-server/src/elements/Gateway.ts, packages/bpmn-server/src/engine/Token.ts, packages/bpmn-server/src/engine/Execution.ts]
+    tests: [apps/testSampleApp/test/custom/buy-used-car.test.ts, apps/testSampleApp/processes/test_gateway3.engine.feature, packages/bpmn-server/test/specs-10-gateway-rules.test.mjs, packages/bpmn-server/test/specs-9-joins.test.mjs]
   - id: event-based-gateway
     area: modeling
     name: "Event-based gateway"

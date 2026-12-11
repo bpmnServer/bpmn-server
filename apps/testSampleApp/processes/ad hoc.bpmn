@@ -21,11 +21,11 @@
       <bpmn2:incoming>Flow_0nujm5r</bpmn2:incoming>
       <bpmn2:outgoing>Flow_1hk1z9d</bpmn2:outgoing>
     </bpmn2:userTask>
-    <bpmn2:exclusiveGateway id="Gateway_0nud00b">
+    <bpmn2:inclusiveGateway id="Gateway_0nud00b">
       <bpmn2:incoming>Flow_1hk1z9d</bpmn2:incoming>
       <bpmn2:incoming>Flow_0y00zms</bpmn2:incoming>
       <bpmn2:outgoing>Flow_1uslrr7</bpmn2:outgoing>
-    </bpmn2:exclusiveGateway>
+    </bpmn2:inclusiveGateway>
     <bpmn2:sequenceFlow id="Flow_1uslrr7" sourceRef="Gateway_0nud00b" targetRef="Event_0uishsm" />
     <bpmn2:serviceTask id="Activity_11xk48c" name="Task 1">
       <bpmn2:incoming>Flow_0zfta1d</bpmn2:incoming>

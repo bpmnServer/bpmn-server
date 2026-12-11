@@ -8,12 +8,12 @@
       <bpmn:incoming>flow_gw1_clean</bpmn:incoming>
       <bpmn:outgoing>flow_clean_gw2</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:parallelGateway id="gateway_2">
+    <bpmn:inclusiveGateway id="gateway_2">
       <bpmn:incoming>flow_repair_gw2</bpmn:incoming>
       <bpmn:incoming>flow_clean_gw2</bpmn:incoming>
       <bpmn:incoming>flow_gw1_gw2</bpmn:incoming>
       <bpmn:outgoing>flow_gw2_drive</bpmn:outgoing>
-    </bpmn:parallelGateway>
+    </bpmn:inclusiveGateway>
     <bpmn:userTask id="task_repair" name="Repair">
       <bpmn:incoming>flow_gw1_repair</bpmn:incoming>
       <bpmn:outgoing>flow_repair_gw2</bpmn:outgoing>

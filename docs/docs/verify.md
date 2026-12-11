@@ -83,7 +83,7 @@ The result:
 | XML and references | `empty-model`, `invalid-xml` (error), `unresolved-reference` (error), `duplicate-id` (error), `xml-warning` |
 | Processes | `no-process` (error), `empty-process`, `no-start-event` (error), `no-end-event` |
 | Flows | `flow-missing-endpoint` (error), `empty-condition` (error), `start-event-incoming`, `end-event-outgoing`, `unreachable`, `no-outgoing` |
-| Gateways | `mixed-gateway`, `default-flow-not-outgoing` (error), `flow-without-condition`, `no-default-flow` (info), `event-gateway-target` (error) |
+| Gateways | `mixed-gateway`, `default-flow-not-outgoing` (error), `flow-without-condition`, `no-default-flow` (info), `event-gateway-target` (error); where BPMN's join rules leave a model waiting or change it ([Gateways](examples/gateways.md#when-branches-meet-bpmns-rules-from-38)): `parallel-join-may-wait`, `parallel-join-loop`, `exclusive-merge-concurrent`, `inclusive-join-loop` (info) |
 | Diagram | `no-diagram`, `not-in-diagram` |
 | The engine's load | `engine-load-failed` (error) |
 | Scripts, conditions, expressions | `script-syntax` (error), `expression-syntax` (error), `empty-script` (info) |
@@ -97,3 +97,17 @@ The result:
 | Called processes | `call-activity-no-target` (error), `called-model-missing` |
 
 Codes not marked are warnings.
+
+### The join checks are an estimate
+
+The four join checks (`parallel-join-may-wait`, `parallel-join-loop`, `exclusive-merge-concurrent`,
+`inclusive-join-loop`) read the model's flows, not a run of it: no warning is not a guarantee that a join never
+waits for ever or that a merge never runs twice. They do not see:
+
+- for `exclusive-merge-concurrent`, branches made at once by a non-interrupting boundary event or by an event
+  sub-process (only gateways, and steps with two flows out, count as splits);
+- more than one start event in a process or sub-process: the checks take them as one way in.
+
+Each container (the process, each sub-process) is checked by itself, as a join sees only the tokens of its own scope.
+A model that pins a known behaviour can keep a warning on purpose; say so in the gateway's documentation, as the
+sample models do (`Issue 233`, `Signal`).

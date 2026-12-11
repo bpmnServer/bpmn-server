@@ -124,6 +124,30 @@ and here
   `thrower`; a throw is tried again later.
 
 ### Changed (breaking)
+- **Converging gateways follow BPMN's rules** (`elements/Gateway.ts`; discussion #298; docs/examples/gateways.md), with no
+  setting: an **exclusive merge** lets each token through by itself, nothing waiting and nothing cancelled (until 3.8 the
+  first branch racing to it went on and the others were cancelled); an **inclusive join** waits for a branch only while
+  it can reach an incoming flow with no token yet and none that has one (BPMN table 13.3: until 3.8 it waited for every
+  live branch that could reach it, so one that could come back round a loop held it); a **parallel join** waits for a
+  token on every incoming flow (until 3.8, for the live branches that could reach it). Paths through boundary events
+  count. Firing, a join takes one token from each flow, and a second token on a flow fires it again; a join that fires
+  while another branch of the same split is live goes on with its own branch, the split's parent token going on at the
+  join its last branch reaches. The flow a token arrived by is saved with it (`via`); a token saved before has none, and
+  it is worked out from its path. Specs `exclusive-merge-pass-through` (replaces `exclusive-merge-racing`),
+  `inclusive-join-waits`, `inclusive-join-loop`, `inclusive-join-one-per-flow`, `inclusive-join-sibling-alive`,
+  `inclusive-join-boundary-path`, `inclusive-join-scope`, `inclusive-join-readback`, `parallel-join-every-flow`,
+  `join-multi-instance`; `join-nothing-left` is now the inclusive join's. **The model check says where a model changes**
+  (`verifyModel`, spec `model-join-rules`): `parallel-join-may-wait` and `parallel-join-loop` (it would wait for ever),
+  `exclusive-merge-concurrent` (what follows runs once per branch), warnings; `inclusive-join-loop`, information.
+  Each firing of a join is one item, whichever way it goes on (spec `join-one-item-per-firing`): until now a join that
+  went on with the arriving branch kept an item for each branch that had waited. Models changed for it: the Buy Used
+  Car copies, test_gateway3, Issue124-1 and -1A and test-escalation (a parallel join a branch can bypass: now
+  inclusive); Multi-Approval, Users Vote and ad hoc (an exclusive merge branches could reach at once: now an inclusive
+  join, so what follows runs once); the catalog's Invoicing (a reminder loop back into a parallel gateway: merged by an
+  exclusive gateway first); Complex Approval Process, remodelled: each of its first three stages is a sub-process ended
+  by a terminate end event, so the first approval wins and cancels the others (spec `terminate-subprocess`); the
+  scenarios of test-exclusive-gateway and test_gateway4 (their exclusive merges no longer cancel). Issue 233, Issue193,
+  Signal, test-escalation2, test-exclusive-gateway and test_gateway4 keep a join warning on purpose, noted on the gateway.
 - **A cancelled step is `cancelled`, with when** (`elements/Node.ts`, `Events.ts`): a boundary event that never fired, an
   event sub-process's start that never did, the events an event-based gateway did not take, a step a sub-process's end or
   a boundary event cut short: status `cancelled` and its `endedAt`; until 3.8 they were `end` with no `endedAt`, so a

@@ -1,8 +1,9 @@
 // @features: multi-instance
-// A multi-instance task after a gateway, on a branch an exclusive merge closes (the first branch to reach it goes on,
-// the others are cancelled): found writing testSampleApp's Complex Approval Process scenario.
-// - The loop's branch cancelled: its token (the one at the loop's own item) is ended too. It stayed running, and the
-//   instance never ended.
+// A multi-instance task after a gateway, on a branch an exclusive merge closes: found writing testSampleApp's Complex
+// Approval Process scenario, when the merge cancelled the branches after the first (before 3.8). From 3.8 each branch
+// passes the merge by itself (BPMN; spec exclusive-merge-pass-through), and the same two faults are guarded:
+// - The loop's token (the one at the loop's own item) ends with its branch: it stayed running, and the instance never
+//   ended.
 // - The loop's branch done first: its token, whose path is empty, borrows its first round's item (Token.goNext,
 //   issue 186); that item was saved twice.
 import test from 'node:test';
@@ -42,13 +43,24 @@ async function server() {
 const saved = async (srv, id) => (await srv.dataStore.findInstances({ id }, 'full'))[0];
 const ids = doc => doc.items.map(i => i.id);
 
-test('the loop\'s branch cancelled by an exclusive merge: the instance still ends', async () => {
+const done = async (srv, id, element) => {
+  const doc = await saved(srv, id);
+  const item = doc.items.find(i => i.elementId === element && i.status === 'wait');
+  await srv.engine.invoke({ id, 'items.id': item.id }, {});
+};
+
+test('the other branch passes the merge too, the loop\'s rounds after it: each runs After, and the instance ends', async () => {
   const srv = await server();
   const { id } = await srv.engine.start('LoopMerge', {});
   await srv.engine.invoke({ id, 'items.elementId': 'Quick' }, {});
   let doc = await saved(srv, id);
-  assert.equal(doc.items.filter(i => i.elementId === 'Rounds' && i.status === 'wait').length, 0, 'the rounds are cancelled');
-  await srv.engine.invoke({ id, 'items.elementId': 'After' }, {});
+  assert.equal(doc.items.filter(i => i.elementId === 'Rounds' && i.status === 'wait').length, 2, 'the rounds still wait');
+  await srv.engine.invoke({ id, 'items.elementId': 'Rounds', 'items.itemKey': '0' }, {});
+  await srv.engine.invoke({ id, 'items.elementId': 'Rounds', 'items.itemKey': '1' }, {});
+  doc = await saved(srv, id);
+  assert.equal(doc.items.filter(i => i.elementId === 'After').length, 2, 'After for each branch');
+  await done(srv, id, 'After');
+  await done(srv, id, 'After');
   doc = await saved(srv, id);
   assert.equal(doc.status, 'end', `tokens not ended: ${JSON.stringify(doc.tokens.filter(t => !['end', 'terminated'].includes(t.status)).map(t => [t.id, t.status, t.currentNode]))}`);
   await srv.shutdown();
@@ -61,8 +73,10 @@ test('the loop\'s branch done first: each item is saved once, and the instance e
   await srv.engine.invoke({ id, 'items.elementId': 'Rounds', 'items.itemKey': '1' }, {});
   let doc = await saved(srv, id);
   assert.equal(new Set(ids(doc)).size, ids(doc).length, `an item saved twice: ${doc.items.map(i => i.elementId + (i.itemKey ?? '')).join(', ')}`);
-  assert.equal(doc.items.filter(i => i.elementId === 'Quick' && i.status === 'wait').length, 0, 'Quick is cancelled');
-  await srv.engine.invoke({ id, 'items.elementId': 'After' }, {});
+  assert.equal(doc.items.filter(i => i.elementId === 'Quick' && i.status === 'wait').length, 1, 'Quick still waits');
+  await srv.engine.invoke({ id, 'items.elementId': 'Quick' }, {});
+  await done(srv, id, 'After');
+  await done(srv, id, 'After');
   doc = await saved(srv, id);
   assert.equal(new Set(ids(doc)).size, ids(doc).length);
   assert.equal(doc.status, 'end');

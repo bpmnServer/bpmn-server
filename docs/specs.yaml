@@ -210,14 +210,90 @@ specs:
     never: "It waits for a branch not taken, or goes on twice."
     status: holds
     from: P9
-  - id: exclusive-merge-racing
+  - id: join-nothing-left
+    area: gateways
+    feature: [inclusive-gateway]
+    rule: "An inclusive join that waits for branches still on their way goes on once none of them can reach it any more: the last of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel). It goes on as the operation that ended that branch finishes, as if the branch had arrived; read back by another server, the same. (A parallel join waits for a token on every flow in: parallel-join-every-flow.)"
+    never: "The join stays waiting with nothing left to wait for, the case running for ever; or it goes on while a branch can still reach it."
+    status: holds
+    from: "issue #299"
+  - id: inclusive-join-waits
+    area: gateways
+    feature: [inclusive-gateway]
+    rule: "An inclusive join waits for a branch that can reach one of its flows with no token yet and none that has one (a rework loop inside that branch included), then goes on once."
+    never: "It goes on before that branch arrives."
+    status: holds
+    from: "discussion #298"
+    bpmn: "BPMN table 13.3."
+  - id: inclusive-join-loop
+    area: gateways
+    feature: [inclusive-gateway]
+    rule: "An inclusive join does not wait for a branch that can reach it only by flows that already have a token (it can come round a loop onto one): it goes on, and that branch, arriving later, fires it again."
+    never: "It waits for a branch that can only come round on a later pass."
+    status: holds
+    from: "discussion #298"
+    bpmn: "BPMN table 13.3. Before 3.8 OWF waited for every live branch that could reach the join by any path (as Camunda 7 does)."
+  - id: inclusive-join-one-per-flow
+    area: gateways
+    feature: [inclusive-gateway, parallel-gateway]
+    rule: "A join that fires takes one token from each incoming flow that has one; a second token on the same flow stays, and fires the join again."
+    never: "Two arrivals on one flow fire it once, or a token is lost."
+    status: holds
+    from: "discussion #298"
+    bpmn: "BPMN 13.3.2 and table 13.3. Before 3.8 a join ended every token waiting at it."
+  - id: inclusive-join-sibling-alive
+    area: gateways
+    feature: [inclusive-gateway, parallel-gateway]
+    rule: "A join that fires while another branch of the same split is still live goes on with the arriving branch's token; the split's parent token goes on once, at the join the last of its branches reaches."
+    never: "The parent token goes on twice, or the other branch's join never fires."
+    status: holds
+    from: "discussion #298"
+    bpmn: "As BPMN has it: tokens are not tied to the split that made them."
+  - id: join-one-item-per-firing
+    area: gateways
+    feature: [inclusive-gateway, parallel-gateway]
+    rule: "Each firing of a join is one item, whichever way it goes on (the arriving branch, or the split's parent token): it takes the first arrival's seq and start, and the items the other branches waited with are not kept apart."
+    never: "The same join shows once or several times in the items, the log or the Rationale depending on whether another branch of the split is still live."
+    status: holds
+    from: "discussion #298 (PR review)"
+  - id: inclusive-join-boundary-path
+    area: gateways
+    feature: [inclusive-gateway, boundary-events]
+    rule: "An inclusive join counts the flows of a branch's boundary events among its paths: it waits for a branch that can still reach an empty flow of it through a boundary event; when that branch ends elsewhere, the join goes on."
+    never: "It goes on while a boundary event can still bring that branch to it."
+    status: holds
+    from: "discussion #298"
+    bpmn: "BPMN table 13.3 counts every sequence-flow path; a boundary event's flow is one. Before 3.8 OWF followed none."
+  - id: inclusive-join-scope
+    area: gateways
+    feature: [inclusive-gateway, sub-process]
+    rule: "A join inside a sub-process sees only the tokens of that sub-process: a branch outside it does not hold it."
+    never: "A token outside the sub-process holds the join inside it."
+    status: holds
+    from: "discussion #298"
+  - id: parallel-join-every-flow
+    area: gateways
+    feature: [parallel-gateway]
+    rule: "A parallel join goes on once every incoming flow has a token, and not before: a branch that ends elsewhere leaves it waiting (the model check warns: parallel-join-may-wait, parallel-join-loop)."
+    never: "It goes on with an incoming flow that has no token."
+    status: holds
+    from: "discussion #298"
+    bpmn: "BPMN 13.3.2. Before 3.8 OWF's parallel join waited for the live branches that could reach it, as its inclusive join did."
+  - id: exclusive-merge-pass-through
     area: gateways
     feature: [exclusive-gateway]
-    rule: "An exclusive merge cancels only the branches racing to it (reaching it without passing anything after it); a branch that reaches it only through the steps after it is waited for."
-    never: "A branch that comes on a later pass is cancelled."
+    rule: "An exclusive merge lets each token through by itself, as it arrives: nothing waits at it, and nothing is cancelled; what follows runs once for each branch that passes (the model check warns where branches can arrive at once: exclusive-merge-concurrent)."
+    never: "A branch is cancelled, or waited for, at an exclusive merge."
     status: holds
-    from: Q29
-    fixed: 2216c520
+    from: "discussion #298 (replaces exclusive-merge-racing, Q29)"
+    bpmn: "BPMN 13.3.2. Before 3.8 the first branch racing to the merge went on and the others were cancelled."
+  - id: join-multi-instance
+    area: gateways
+    feature: [inclusive-gateway, parallel-gateway, multi-instance]
+    rule: "A join after a parallel multi-instance task waits for all its rounds; a join inside a multi-instance sub-process joins each round's branches once."
+    never: "It goes on before the last round, or a round's join fires twice."
+    status: holds
+    from: "discussion #298"
   - id: exclusive-merge-loop
     area: gateways
     feature: [exclusive-gateway]
@@ -649,6 +725,13 @@ specs:
     rule: "A case saved inside a sub-process, read back by a new server, completes; the step after runs once."
     status: holds
     from: P14, Q17
+  - id: inclusive-join-readback
+    area: durability
+    feature: [inclusive-gateway, parallel-gateway]
+    rule: "A join half done, read back by another server, knows the flow each waiting token arrived by (saved with the token), and fires as before."
+    never: "It fires early, or waits for ever, after a read back."
+    status: holds
+    from: "discussion #298"
   - id: readback-join-half
     area: durability
     feature: [parallel-gateway]
@@ -807,6 +890,13 @@ specs:
     status: holds
     from: round 5
     fixed: d33b6a7c
+  - id: model-join-rules
+    area: model
+    feature: [verify-model, parallel-gateway, exclusive-gateway, inclusive-gateway]
+    rule: "The model check says where BPMN's join rules leave a model waiting or change what it does: a parallel join a choice can leave a flow of without a token (parallel-join-may-wait) or a loop comes back into (parallel-join-loop), an exclusive merge branches can reach at once (exclusive-merge-concurrent), warnings; an inclusive join a branch can reach by a flow another branch brings a token to (inclusive-join-loop), information."
+    never: "It warns of a parallel split and join, a rework loop inside a branch, an exclusive merge after a choice, or a loop merged before its split."
+    status: holds
+    from: "discussion #298"
   - id: duplicate-id-said
     area: model
     feature: [verify-model]

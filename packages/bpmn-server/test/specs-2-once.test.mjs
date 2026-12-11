@@ -432,14 +432,16 @@ test('Q28 a sequential multi-instance task: the element of the round being worke
 });
 
 // =============================================================================================== 6: joins around loops
-test('Q29 an exclusive merge in one parallel branch that a loop also reaches: the other branch\'s task is not cancelled @spec:exclusive-merge-racing @never:exclusive-merge-racing', async () => {
+// (a rework loop back before a parallel split goes through an exclusive merge: a parallel gateway waits for a token on
+// every flow in, spec parallel-join-every-flow, so one that a loop also enters would wait for it on the first pass)
+test('Q29 an exclusive merge in one parallel branch that a loop also reaches: the other branch\'s task is not cancelled @spec:exclusive-merge-pass-through @never:exclusive-merge-pass-through', async () => {
   const { server, id } = await run('Q29', `<bpmn:process id="Q29" isExecutable="true">
-    <bpmn:startEvent id="S" /><bpmn:parallelGateway id="Split" /><bpmn:userTask id="Call" />
+    <bpmn:startEvent id="S" /><bpmn:exclusiveGateway id="Again" /><bpmn:parallelGateway id="Split" /><bpmn:userTask id="Call" />
     <bpmn:exclusiveGateway id="Kind" default="toAuto" />${script('Auto', 'data.ok = true;')}<bpmn:userTask id="Review" /><bpmn:exclusiveGateway id="Merge" />
     <bpmn:parallelGateway id="Join" /><bpmn:exclusiveGateway id="Good" default="toFix" /><bpmn:userTask id="Fix" /><bpmn:endEvent id="E" />
-    ${flow('f1', 'S', 'Split')}${flow('f2', 'Split', 'Call')}${flow('f3', 'Split', 'Kind')}
+    ${flow('f1', 'S', 'Again')}${flow('f0', 'Again', 'Split')}${flow('f2', 'Split', 'Call')}${flow('f3', 'Split', 'Kind')}
     ${flow('toReview', 'Kind', 'Review', '${data.critical == true}')}${flow('toAuto', 'Kind', 'Auto')}${flow('f6', 'Auto', 'Merge')}${flow('f7', 'Review', 'Merge')}
-    ${flow('f8', 'Merge', 'Join')}${flow('f9', 'Call', 'Join')}${flow('f10', 'Join', 'Good')}${flow('toEnd', 'Good', 'E', '${data.bankOk == true}')}${flow('toFix', 'Good', 'Fix')}${flow('f13', 'Fix', 'Split')}
+    ${flow('f8', 'Merge', 'Join')}${flow('f9', 'Call', 'Join')}${flow('f10', 'Join', 'Good')}${flow('toEnd', 'Good', 'E', '${data.bankOk == true}')}${flow('toFix', 'Good', 'Fix')}${flow('f13', 'Fix', 'Again')}
   </bpmn:process>`, { critical: false });
   const inst = await stored(server, id);
   assert.equal(waiting(inst, 'Call').length, 1, summary(inst));
@@ -448,10 +450,10 @@ test('Q29 an exclusive merge in one parallel branch that a loop also reaches: th
 
 test('Q30 a parallel split and join inside a rework loop: each pass joins once, After once @spec:parallel-in-loop @never:parallel-in-loop', async () => {
   const { server, id } = await run('Q30', `<bpmn:process id="Q30" isExecutable="true">
-    <bpmn:startEvent id="S" /><bpmn:parallelGateway id="G" /><bpmn:userTask id="A" /><bpmn:userTask id="B" /><bpmn:parallelGateway id="J" />
+    <bpmn:startEvent id="S" /><bpmn:exclusiveGateway id="M" /><bpmn:parallelGateway id="G" /><bpmn:userTask id="A" /><bpmn:userTask id="B" /><bpmn:parallelGateway id="J" />
     <bpmn:exclusiveGateway id="Ok" default="again" /><bpmn:userTask id="After" />
-    ${flow('f1', 'S', 'G')}${flow('f2', 'G', 'A')}${flow('f3', 'G', 'B')}${flow('f4', 'A', 'J')}${flow('f5', 'B', 'J')}${flow('f6', 'J', 'Ok')}
-    ${flow('done', 'Ok', 'After', '${data.ok == true}')}${flow('again', 'Ok', 'G')}</bpmn:process>`);
+    ${flow('f1', 'S', 'M')}${flow('f0', 'M', 'G')}${flow('f2', 'G', 'A')}${flow('f3', 'G', 'B')}${flow('f4', 'A', 'J')}${flow('f5', 'B', 'J')}${flow('f6', 'J', 'Ok')}
+    ${flow('done', 'Ok', 'After', '${data.ok == true}')}${flow('again', 'Ok', 'M')}</bpmn:process>`);
   await server.engine.invoke({ id, 'items.elementId': 'A', 'items.status': 'wait' }, { ok: false });
   await server.engine.invoke({ id, 'items.elementId': 'B', 'items.status': 'wait' }, { ok: false });
   let inst = await stored(server, id);
