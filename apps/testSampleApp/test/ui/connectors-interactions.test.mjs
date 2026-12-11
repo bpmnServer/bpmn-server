@@ -469,8 +469,8 @@ test('the Problems tab: a connector task is checked as one (not "a Camunda setti
     await fresh();
     const problems = async () => {
         await page.click('#js-tab-problems');     // an earlier test left the Test tab open, and it stays
-        await page.waitForSelector('#js-problems-counts .count, #js-problems-status:text("No problems")');
-        await page.waitForTimeout(800);       // the server's check, after the editor's own
+        // the check now (the server's and the editor's), not after the editor's pause once a change is made
+        await page.evaluate(() => window.bpmnModeler.get('problems').check());
         return page.locator('#js-problems .problem').allInnerTexts();
     };
     await openModel(MODEL);
@@ -486,7 +486,6 @@ test('the Problems tab: a connector task is checked as one (not "a Camunda setti
     await done();
     assert.match(await page.innerText(`${SUMMARY}-problem`), /Required inputs with no value: id/);
     await page.click('#js-save');
-    await page.waitForTimeout(800);
     found = (await problems()).join(' | ');
     assert.match(found, /needs the input 'id'/, found);
     await edit();
