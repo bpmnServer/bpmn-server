@@ -86,6 +86,14 @@ Every page of these docs, as the menu has them. Generated from `mkdocs.yml` by `
   - [Subprocess](examples/subProcess.md): A subprocess groups steps inside a process.
   - [Transactions](examples/transactions.md): A transaction is a subprocess whose steps belong together: either they all stand, or the ones that already finished are undone.
   - [Ad-hoc subprocess](examples/adHoc.md): Ad-Hoc subprocess allow you to choose the activity you like to invoke: - On start of subprocess; all activities start in a wait state - User can Invoke 'Execute' any task -…
+- **Try a feature**
+  - [Overview](walkthroughs.md): Each page here is a short walkthrough of one feature: what to set up, what to do, and what you should see.
+  - [Load a client through a data object](walkthroughs/load-client-data.md): A data object connected to an element is loaded by the application when the element runs, and kept in the case's data.
+  - [Use ${...} expressions](walkthroughs/model-expressions.md): Model Start → Needs approval?
+  - [Retry a failed task](walkthroughs/retry-task.md): A task whose work throws stays in the case with status error, for an administrator to run again.
+  - [Review with Report and History](walkthroughs/report-and-history.md): Open Leave Application in the sample application, or model Start → Review (user task) → End in a local one.
+  - [Revise a model with running cases](walkthroughs/revise-running-model.md): With SAVE_SOURCE=true (in the application's .env, before it starts), each case keeps the model it started with, so a corrected model does not reach the cases already running.
+  - [Keep a waiting case in SQLite](walkthroughs/sqlite-resume.md): A SQLite file needs no database server: cases, models, locks, users and sessions are kept in it.
 
 ## Integration
 

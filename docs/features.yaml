@@ -445,7 +445,7 @@ features:
     area: engine
     name: "Upgrading running instances"
     what: "Instances started on an earlier version of a model carry on after the model changes."
-    docs: [docs/docs/advanced.md]
+    docs: [docs/docs/walkthroughs/revise-running-model.md]
     code: [packages/bpmn-web/src/runtime/upgradeRunning.ts]
     tests: [packages/bpmn-server/test/upgrade-running.test.mjs]
   - id: app-delegate

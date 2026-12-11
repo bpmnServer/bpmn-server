@@ -10,6 +10,7 @@ data stores:
 A bpmn-web application needs no code for SQLite: `DATABASE=sqlite:./data/bpmn.sqlite` in `.env` keeps everything in that
 file: instances, models, locks, and the users and sessions too (since 3.7, on the same store as the instances). `npx
 bpmn-server setup` offers it. A MongoDB server's users and sessions stay where they were.
+[Try it: keep a waiting case in SQLite](walkthroughs/sqlite-resume.md).
 
 - `SqliteDocumentStore(file)` keeps everything in one SQLite file (Node's built-in `node:sqlite`, Node 22.13 or later;
   22.5 to 22.12 with --experimental-sqlite): no database server, for small installs, demos and desktop use. Several servers may share the file.

@@ -86,6 +86,8 @@ the report as a PDF.
 The report is also what [History](#history) compares: as text, the model's problems and the decisions' and
 policies' tables left out (they are not in the model file).
 
+[Try it: review a model with Report and History](walkthroughs/report-and-history.md).
+
 ## Testing a model
 
 The **Test** tab keeps test scenarios for the model and runs them. The scenarios are on the left, each with the result

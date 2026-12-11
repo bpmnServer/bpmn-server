@@ -140,6 +140,7 @@ An exception is not a BPMN error: by default an error event does not catch it. T
 exception's message (`statusDetails.error`, with its `code` when it has one). The instance waits there: its page
 shows **failed at** the task and why, and an administrator's **Retry** runs the task's work again, then the
 instance goes on (`engine.retry({ 'items.id': id })`, `api.engine.retry(...)`).
+[Try it: retry a failed task](walkthroughs/retry-task.md).
 
 #### Exceptions as BPMN errors
 A service, send or script task can choose otherwise: **Exceptions raise a BPMN error** in its properties

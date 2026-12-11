@@ -175,6 +175,14 @@ nav:
     - Subprocess: examples/subProcess.md
     - Transactions: examples/transactions.md
     - Ad-hoc subprocess: examples/adHoc.md
+  - Try a feature:
+    - Overview: walkthroughs.md
+    - Load a client through a data object: walkthroughs/load-client-data.md
+    - Use ${...} expressions: walkthroughs/model-expressions.md
+    - Retry a failed task: walkthroughs/retry-task.md
+    - Review with Report and History: walkthroughs/report-and-history.md
+    - Revise a model with running cases: walkthroughs/revise-running-model.md
+    - Keep a waiting case in SQLite: walkthroughs/sqlite-resume.md
 
 - Integration:
   - 'Integration, step by step': integration/integration-guide.md
