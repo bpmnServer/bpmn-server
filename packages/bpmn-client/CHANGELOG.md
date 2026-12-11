@@ -7,16 +7,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 <!---
 your comment goes here
 and here
+-->
 ## [Unreleased]
+
+## Release 3.8.0 (2026-12-11)
+3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
 ### Added
 - **`client.policies`** (API v3's policies): `list({ kind? })`, `get(name, { kind? })`, `save(name, { text, feature? } or
   { xml, tests? }, { kind? })` (with `base`), `check`, `test`, `delete(name, { kind?, force? })`; `PolicyKind`.
 - **`tasks.complete` and `processes.start` return `confirmation`** when the model has one (types; docs/docs/documentation.md).
-### Added
 
-### Changed
--->
-## [Unreleased]
 ### Added
 - **`instances.diagram(id)`** on `BPMNClient3`: the model's picture of a case, `{ id, name, svg }`, each element with its `data-element-id` (`GET /instances/{id}/diagram`).
 - **`handoffs.instance(userName, groups, instanceId, { returnTo, minutes })`** on `BPMNClient3`: a handoff to a case (`page: { type: 'instance', id }`), its page for an end user in a frame of the application (docs/docs/handoffs.md).
@@ -25,6 +25,10 @@ and here
   `handoffs.issue(userName, groups, page, options)`, asks for a one-visit link that sends one of the application's people to a
   task's or a start form in OWF with no second sign-in (`POST /api/v3/handoffs`, docs/docs/handoffs.md). Tests: `test/unit/client3.test.mjs`,
   `test/contract/client3.test.mjs`.
+
+## Release 3.7.6 (2026-12-09)
+### Changed
+- Moves with the others to 3.7.6. No changes of its own.
 
 ## Release 3.7.5 (2026-11-25)
 ### Added
@@ -101,7 +105,6 @@ bpmn-web on bpmn-server 3.2.0 (runtime model reads: `model.list`, `findStartEven
 ### cli enhancements
 - support double quotes, so parameters like: `name "Buy Used Car" ` can now work
 - support backspace on input
-
 
 ## Release 2.1.0 -- 2024-03
 - added engine.restart
