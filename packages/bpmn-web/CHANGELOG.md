@@ -77,6 +77,7 @@ and here
   level); `404 POLICIES_OFF` with the Policies add-on off. In the OpenAPI document. `attachingModels` takes the attribute
   (`assignmentPolicy`, `securityPolicy`, `notificationPolicy`) to find a decision table's models.
 ### Changed
+- **Dependencies:** `mongodb` ~7.9 (was ~7.7) and `mongoose` ^9.13.3 (was ^9.8.0); `cross-spawn` 7.1.2 in the lockfiles (root and docs).
 - **Settings: not offered** (they still work in `.env`): `DISABLE_SIGNUP`, `SIGNUP_VERIFY_EMAIL`, `SIGNUP_GROUPS`,
   `ALLOW_INSECURE_NO_AUTH`, `API_SERVICE_TENANT_ID`, `API_SERVICE_MODELS_OWNER` (`NOT_OFFERED`). `ENFORCE_SECURITY` is part of the
   Security policies row (read only when it is `false`). The list of other areas at the foot of an area's page gave way to the side.
