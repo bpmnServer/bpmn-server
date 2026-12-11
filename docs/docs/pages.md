@@ -41,9 +41,9 @@ or frame it. HRDemo does both: its menu's **Pages** section, its task and worklo
 ## Page UI architecture (planned)
 
 A design for separating a page's layout, its panels and their data (Page, Block, Panel, DataView) is proposed in
-[docs/design/pages.md](../design/pages.md#7-page-ui-architecture-proposed). None of it changes how pages work today.
+[docs/design/pages.md](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/pages.md#7-page-ui-architecture-proposed). None of it changes how pages work today.
 
 ## Not yet
 
 The editor's Save keeps a change in the browser; its Run, Fill, Explore and Playground act on the scenarios' recorded
-runs (the model editor's own Test tab runs them for real). The design: [docs/design/pages.md](../design/pages.md).
+runs (the model editor's own Test tab runs them for real). The design: [docs/design/pages.md](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/pages.md).

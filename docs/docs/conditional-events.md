@@ -54,5 +54,5 @@ that reads the time.
 ## Not yet
 
 - A process's own conditional start event: starting a case when data holds needs an outside trigger
-  (`evaluateConditions`, phase 2 of [the design](../design/conditional-events.md)).
+  (`evaluateConditions`, phase 2 of [the design](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/conditional-events.md)).
 - `camunda:variableName` is read and kept, not yet used to narrow which changes re-check the condition.
