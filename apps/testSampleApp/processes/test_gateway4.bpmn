@@ -59,6 +59,7 @@
       <bpmn2:outgoing>Flow_10m3hh6</bpmn2:outgoing>
     </bpmn2:userTask>
     <bpmn2:exclusiveGateway id="Gateway_2">
+      <bpmn2:documentation>The model check warns here (exclusive-merge-concurrent), and that is expected: leave it. This model shows an exclusive merge letting each branch through (BPMN); its scenarios rely on that.</bpmn2:documentation>
       <bpmn2:incoming>Flow_1b3myy6</bpmn2:incoming>
       <bpmn2:incoming>Flow_15g8vur</bpmn2:incoming>
       <bpmn2:incoming>Flow_0mp8abz</bpmn2:incoming>

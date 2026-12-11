@@ -328,44 +328,16 @@ class Gateway extends Node {
     }
 
     /**
-     * Goes on from a converging gateway, after ending the tokens it took from its flows (`consumed`). When the arriving
-     * token is a branch of a split and no other branch of that split is still live (the join its last branch reaches),
-     * the branches' parent token goes on from here, as one item. While another branch is still live (it may reach
-     * another join, or this one on a later pass), the arriving token goes on by itself, and the parent waits for the
-     * join that the last of them reaches.
+     * A firing of the join is one item, whichever way it goes on (the arriving token, or the branches' parent): the
+     * tokens it takes (`consumed`) end, and the items they waited here with are dropped from their paths, so the
+     * instance's items, its log and the Rationale show the join once per firing. The item that goes on (the arriving
+     * token's) takes the first arrival's seq and start; its log line reads as that arrival.
      */
-    async goOn(item: Item, consumed: Token[], why: string[] = null): Promise<NODE_ACTION> {
-        const token = item.token;
-        const decide = () => { if (why) token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'continues', why }); };
-        const parentToken = token.parentToken;
-        const live = (t: Token) => t.status != TOKEN_STATUS.end && t.status != TOKEN_STATUS.terminated && !t['joined'];
-        const descends = (t: Token) => { for (let p = t.parentToken; p; p = p.parentToken) if (p.id == parentToken.id) return true; return false; };
-        const branchesLive = (token.type == TOKEN_TYPE.Diverge && parentToken)
-            ? ([...token.execution.tokens.values()] as Token[]).filter(t => t !== token && !consumed.includes(t) && live(t) && descends(t))
-            : [];
-
-        if (token.type != TOKEN_TYPE.Diverge || !parentToken || branchesLive.length) {
-            if (branchesLive.length)
-                token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: goes on with token ' + token.id
-                    + '; branches still live: ' + branchesLive.map(t => t.id).join(','));
-            for (const t of consumed) {
-                item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: ..converging ending token ' + t.id);
-                t.currentItem.status = ITEM_STATUS.end;
-                await t.end(true);
-            }
-            decide();
-            return NODE_ACTION.continue;
-        }
-
-        // the join its last branch reaches: the parent goes on
-        const convergingGatewayCurrentNode = token.currentNode;
-        item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: let us converge now consumed.length=' + consumed.length);
-        // The gateway is one item: the branches that waited here gave theirs; this one, which goes on, takes the
-        // first one's seq and start (when the first branch arrived), and theirs are dropped
+    private async takeAsOne(item: Item, consumed: Token[]) {
         const arrivedAs = item.seq;
         const logs: any[] = item.token.execution.instance?.logs ?? [];
         for (const t of consumed) {
-            item.token.log("..converging ending token #" + t.id);
+            item.token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: ..converging ending token #' + t.id);
             const waited = t.currentItem;
             waited.status = ITEM_STATUS.end;
             await t.end(true);
@@ -382,7 +354,38 @@ class Gateway extends Node {
             const started = logs.findIndex(l => l?.message === action(arrivedAs, 'Started'));
             if (started >= 0) logs[started].message = action(item.seq, 'Arrived');
         }
+    }
 
+    /**
+     * Goes on from a converging gateway, after ending the tokens it took from its flows (`consumed`). When the arriving
+     * token is a branch of a split and no other branch of that split is still live (the join its last branch reaches),
+     * the branches' parent token goes on from here, as one item. While another branch is still live (it may reach
+     * another join, or this one on a later pass), the arriving token goes on by itself, and the parent waits for the
+     * join that the last of them reaches.
+     */
+    async goOn(item: Item, consumed: Token[], why: string[] = null): Promise<NODE_ACTION> {
+        const token = item.token;
+        const decide = () => { if (why) token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'continues', why }); };
+        const parentToken = token.parentToken;
+        const live = (t: Token) => t.status != TOKEN_STATUS.end && t.status != TOKEN_STATUS.terminated && !t['joined'];
+        const descends = (t: Token) => { for (let p = t.parentToken; p; p = p.parentToken) if (p.id == parentToken.id) return true; return false; };
+        const branchesLive = (token.type == TOKEN_TYPE.Diverge && parentToken)
+            ? ([...token.execution.tokens.values()] as Token[]).filter(t => t !== token && !consumed.includes(t) && live(t) && descends(t))
+            : [];
+
+        // one item for this firing, whichever way it goes on
+        await this.takeAsOne(item, consumed);
+
+        if (token.type != TOKEN_TYPE.Diverge || !parentToken || branchesLive.length) {
+            if (branchesLive.length)
+                token.log('Gateway(' + item.element.name + '|' + item.element.id + ').start: goes on with token ' + token.id
+                    + '; branches still live: ' + branchesLive.map(t => t.id).join(','));
+            decide();
+            return NODE_ACTION.continue;
+        }
+
+        // the join its last branch reaches: the parent goes on
+        const convergingGatewayCurrentNode = token.currentNode;
         item.token.log('Gateway(' + item.element.name+'|'+item.element.id +  ').start: converged! the tokens taken ended');
         decide();
         const oldCurrentToken = item.token;
