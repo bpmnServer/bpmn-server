@@ -95,6 +95,8 @@ test('the browser test replays the .feature flows through an application and wri
             login: { url: '/login', user: '#userName', password: '#password', submit: 'button[type=submit]' },
             users: { Employee: { userName: 'david', password: 'x' } },
             start: '/start?process={process}', task: '/task?item={task}', todo: '/',
+            // two scenarios fail at a check on purpose: each waited the default 10 s for the case to get there
+            checkTimeoutSec: 1,
         }));
         const { results, evidence } = await runE2E({ configFile: path.join(home, 'e2e.config.json') });
         const by = name => results.find(r => r.name.startsWith(name));

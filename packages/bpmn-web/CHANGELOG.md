@@ -19,6 +19,7 @@ and here
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
 ### Added
+- **`checkTimeoutSec` in the browser test's config** (`bpmn-web-e2e`, `e2e.config.json`): how long a `@check` waits for the case to get there before it fails; the default stays 10 s.
 - **One tree control** (`ui/tree.js`): levels opened and closed, the selected node and its branch shown, which branches
   are open kept, the keyboard. Settings' areas are a tree: each group, its areas, an area's sections.
 - **A block's size in the designer**: width, height or fit its contents, whether people may resize it; on the page a

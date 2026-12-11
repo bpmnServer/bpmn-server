@@ -44,6 +44,8 @@ export interface E2EConfig {
     /** a form's submit button (default `button[type=submit]`) */
     submit?: string;
     readyTimeoutSec?: number;
+    /** how long a `@check` waits for the case to get there before it fails (default 10) */
+    checkTimeoutSec?: number;
 }
 export interface E2EOptions { configFile: string; scenario?: string; feature?: string; headed?: boolean }
 export interface ScenarioResult { feature: string; name: string; status: 'passed' | 'failed' | 'not run'; ms: number; why?: string; failedStep?: string; evidence: string[] }
@@ -266,7 +268,7 @@ async function runScenario(browser, config: E2EConfig, scenario: FeatureScenario
                     const id = instances.get(action.alias);
                     if (!id) throw new Error(`nothing is named :${action.alias}`);
                     let verdict: ReturnType<typeof evaluate> | undefined;
-                    for (const until = Date.now() + 10000; Date.now() < until; await sleep(500)) {
+                    for (const until = Date.now() + (config.checkTimeoutSec ?? 10) * 1000; Date.now() < until; await sleep(500)) {
                         const answer = await call(`${api}/instances/${encodeURIComponent(id)}`);
                         verdict = evaluate(action.check, answer.body);
                         if (verdict.ok) break;

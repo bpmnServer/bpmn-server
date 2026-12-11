@@ -33,6 +33,7 @@ Everything about the application is in this file; nothing about it is in the run
 | `contract` | The path to the application's `app-contract.json`, from the config file's folder: its `models` are the models integrated (unless `models` is given) and its `tests`, when it lists any, are the only scenarios replayed |
 | `field` | A form control's selector, `{id}` the field's id (default `[id="{id}"],[name="{id}"]`): **each control must carry the field's id** |
 | `submit` | The form's submit button (default `button[type=submit]`) |
+| `checkTimeoutSec` | How long a `@check` waits for the case to get there before it fails (default 10) |
 
 ## What a step does
 
@@ -42,7 +43,7 @@ Everything about the application is in this file; nothing about it is in the run
 | `@start process:"Leave Application" as :leave` | Opens the start page, fills the table's fields, submits; the case is named `:leave` |
 | `@invoke element:Request in :leave` and its table | Finds the person's waiting task, checks To do shows it, opens it, fills the fields by id, submits |
 | `@invoke ... is refused` | The form must be refused (400) and the page must show each message OWF gave |
-| `@check :leave status is "end"`, `data.days is 5`, `passed element:Tell 1 times`, `has 1 items of element:Request`, `last element:Approve status is "wait"` | Read through the application's proxy (`GET <apiBase>/instances/{id}`); a check waits up to 10 s for the case to get there |
+| `@check :leave status is "end"`, `data.days is 5`, `passed element:Tell 1 times`, `has 1 items of element:Request`, `last element:Approve status is "wait"` | Read through the application's proxy (`GET <apiBase>/instances/{id}`); a check waits up to `checkTimeoutSec` (10 s) for the case to get there |
 | `@stub ...` | Ignored: in the browser the real services answer |
 
 A table cell is what the feature reads as a value (`"Ann"`, `50`, `true`): the person types its text. Any other step is **not
