@@ -42,6 +42,34 @@ The models (`workflow/processes/`) call the HR API through the connector `hr`, m
 pointed at this server at every start, with the key `HR_SERVICE_KEY`. Assign Employee's assignment shows on the HR
 pages.
 
+## OrangeHRM
+
+The HR demo can also read the employees of an [OrangeHRM](https://www.orangehrm.com/) 5 server, such as the one the
+OrangeHRM sample runs with Docker (`C:/mde/ws/orangeHRM`, http://localhost:8080, 40 sample employees). OrangeHRM's API
+takes OAuth2 tokens that expire after 30 minutes, and each refresh replaces the refresh token; a connector holds one
+fixed key. So the HR application keeps the tokens and refreshes them (`server/orangehrm.js`), and the workflows call
+it through the connector `orangehrm` with a key of their own, as they call the HR API:
+
+- `GET /api/orangehrm/employees?search=&limit=&offset=` and `GET /api/orangehrm/employees/{empNumber}`: the employees,
+  flat (name, job title, department, status, supervisors). A person signed in to the HR application, or the key
+  `ORANGEHRM_SERVICE_KEY` (header `x-orangehrm-key`); its document, `/api/orangehrm/openapi.json`, is open.
+- The model **OrangeHRM Employee** looks one up by its employee number; one OrangeHRM does not have ends at
+  *Not in OrangeHRM*. Its scenarios need OrangeHRM, so `npm test` skips them (`@integration`); *Run all* in the model
+  editor runs them.
+
+To set it up: authorize an OAuth client in OrangeHRM with the sample's `oauth-callback.mjs` (its README), which writes
+the tokens to the sample's `.env`; then in this `.env`:
+
+```
+ORANGEHRM_ENV_FILE=C:/mde/ws/orangeHRM/.env    # the file with the OAuth client and its tokens
+ORANGEHRM_SERVICE_KEY=<a key of your own>       # the key the workflows call /api/orangehrm with
+#ORANGEHRM_URL=http://localhost:8080            # OrangeHRM's address
+```
+
+A refresh writes the new tokens back to that file, so the sample's scripts and the HR demo share them. Without these
+settings there is no `orangehrm` connector, and `/api/orangehrm` says it is not set up. When OWF's connectors learn to
+refresh OAuth2 tokens themselves, the connector can call OrangeHRM directly.
+
 ## Resource Planning (OR-Tools)
 
 `/hr/planning` (under Work; Managers and HR), from `C:/bp/or-tools/design.md`: who does how many hours of the open work,
@@ -63,7 +91,7 @@ changed by it: allocation is not permission.
 ## Its models
 
 HR's own: Leave Application, Assign Employee, employee-onboarding, Scope Approval, Deliver Work Package; and the hr
-connector's samples (List Employees, Retrieve Employee, get Employee) and GitHub repository. The generic samples (Hello,
+connector's samples (List Employees, Retrieve Employee, get Employee), GitHub repository and OrangeHRM Employee (above). The generic samples (Hello,
 Buy Used Car, Business Rules) are the sample application's (apps/testSampleApp), not here.
 
 ## HRDemo on a public server, with its developer
