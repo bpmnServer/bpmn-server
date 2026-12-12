@@ -1,0 +1,69 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OrangeHRM",
+    "version": "1.0.0",
+    "description": "OrangeHRM's employees, through the HR demo application (it keeps OrangeHRM's OAuth2 tokens and refreshes them)."
+  },
+  "paths": {
+    "/employees": {
+      "get": {
+        "operationId": "listEmployees",
+        "summary": "List or search OrangeHRM's employees",
+        "parameters": [
+          { "name": "search", "in": "query", "required": false, "description": "Part of a name or an employee ID, such as Chen or 0034", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "required": false, "description": "How many, at most (default 50, at most 200)", "schema": { "type": "integer" } },
+          { "name": "offset", "in": "query", "required": false, "description": "How many to skip", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The employees found, and how many there are in all",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": { "type": "integer" },
+                    "employees": { "type": "array", "items": { "$ref": "#/components/schemas/Employee" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employees/{empNumber}": {
+      "get": {
+        "operationId": "getEmployee",
+        "summary": "One OrangeHRM employee",
+        "parameters": [
+          { "name": "empNumber", "in": "path", "required": true, "description": "OrangeHRM's employee number, such as 34", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "The employee", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Employee" } } } },
+          "404": { "description": "No such employee" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Employee": {
+        "type": "object",
+        "properties": {
+          "empNumber": { "type": "integer" },
+          "employeeId": { "type": "string" },
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "name": { "type": "string" },
+          "jobTitle": { "type": "string" },
+          "department": { "type": "string" },
+          "status": { "type": "string" },
+          "supervisors": { "type": "array", "items": { "type": "object", "properties": { "empNumber": { "type": "integer" }, "name": { "type": "string" } } } },
+          "terminated": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

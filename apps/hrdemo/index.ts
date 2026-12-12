@@ -8,6 +8,7 @@ import { start } from 'bpmn-web';
 import { config, connectorsPath } from './workflow/settings/config.js';
 import { AppDelegate } from './workflow/delegates/appDelegate.js';
 import { hrRoutes, hrConnector } from './server/routes.js';
+import { orangehrmRoutes, orangehrmConnector } from './server/orangehrm.js';
 import { loadHrData, persistHrChanges } from './server/store.js';
 import { hrPages } from './server/pages.js';
 import { HrUserManager } from './server/userManager.js';
@@ -32,6 +33,8 @@ const webApp = await start({
     routes: app => {
         persistHrChanges(app);
         hrRoutes(app);
+        // OrangeHRM's employees, when it is set up (server/orangehrm.js)
+        orangehrmRoutes(app);
         planningRoutes(app, () => owf);
         if (serve !== 'api') hrPages(app);
     },
@@ -44,3 +47,4 @@ const webApp = await start({
 });
 owf = webApp.bpmnServer;
 await hrConnector(webApp.bpmnServer);
+await orangehrmConnector(webApp.bpmnServer);

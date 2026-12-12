@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="orangehrm-employee" targetNamespace="http://bpmn.io/schema/bpmn" xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL BPMN20.xsd">
+  <bpmn2:process id="OrangeHRM_Employee" name="OrangeHRM Employee" isExecutable="false">
+    <bpmn2:documentation>Looks up an employee in OrangeHRM by its employee number, through the connector orangehrm (the HR demo keeps OrangeHRM's OAuth2 tokens: server/orangehrm.js).</bpmn2:documentation>
+    <bpmn2:startEvent id="Start" name="Employee number">
+      <bpmn2:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="empNumber" label="OrangeHRM employee number" type="string" />
+        </camunda:formData>
+      </bpmn2:extensionElements>
+      <bpmn2:outgoing>Flow_start</bpmn2:outgoing>
+    </bpmn2:startEvent>
+    <bpmn2:sequenceFlow id="Flow_start" sourceRef="Start" targetRef="LookUp" />
+    <bpmn2:serviceTask id="LookUp" name="Look up in OrangeHRM">
+      <bpmn2:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="empNumber">${data.empNumber}</camunda:inputParameter>
+            <camunda:outputParameter name="name">${output.name}</camunda:outputParameter>
+            <camunda:outputParameter name="employeeId">${output.employeeId}</camunda:outputParameter>
+            <camunda:outputParameter name="jobTitle">${output.jobTitle}</camunda:outputParameter>
+            <camunda:outputParameter name="department">${output.department}</camunda:outputParameter>
+            <camunda:outputParameter name="supervisors">${output.supervisors}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>orangehrm/getEmployee</camunda:connectorId>
+        </camunda:connector>
+      </bpmn2:extensionElements>
+      <bpmn2:incoming>Flow_start</bpmn2:incoming>
+      <bpmn2:outgoing>Flow_found</bpmn2:outgoing>
+    </bpmn2:serviceTask>
+    <bpmn2:sequenceFlow id="Flow_found" sourceRef="LookUp" targetRef="Found" />
+    <bpmn2:endEvent id="Found" name="Found">
+      <bpmn2:incoming>Flow_found</bpmn2:incoming>
+    </bpmn2:endEvent>
+    <bpmn2:boundaryEvent id="LookUpFailed" name="Not found" attachedToRef="LookUp">
+      <bpmn2:outgoing>Flow_notFound</bpmn2:outgoing>
+      <bpmn2:errorEventDefinition id="ErrorEventDefinition_lookUp" />
+    </bpmn2:boundaryEvent>
+    <bpmn2:sequenceFlow id="Flow_notFound" sourceRef="LookUpFailed" targetRef="NotFound" />
+    <bpmn2:endEvent id="NotFound" name="Not in OrangeHRM">
+      <bpmn2:incoming>Flow_notFound</bpmn2:incoming>
+    </bpmn2:endEvent>
+  </bpmn2:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="OrangeHRM_Employee">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="192" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="168" y="225" width="85" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LookUp_di" bpmnElement="LookUp">
+        <dc:Bounds x="300" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Found_di" bpmnElement="Found">
+        <dc:Bounds x="502" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="505" y="225" width="31" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NotFound_di" bpmnElement="NotFound">
+        <dc:Bounds x="432" y="292" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="405" y="335" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="LookUpFailed_di" bpmnElement="LookUpFailed">
+        <dc:Bounds x="362" y="222" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="395" y="255" width="49" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_start_di" bpmnElement="Flow_start">
+        <di:waypoint x="228" y="200" />
+        <di:waypoint x="300" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_found_di" bpmnElement="Flow_found">
+        <di:waypoint x="400" y="200" />
+        <di:waypoint x="502" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_notFound_di" bpmnElement="Flow_notFound">
+        <di:waypoint x="380" y="258" />
+        <di:waypoint x="380" y="310" />
+        <di:waypoint x="432" y="310" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn2:definitions>
