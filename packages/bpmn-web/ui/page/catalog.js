@@ -36,7 +36,10 @@ async function start() {
     if (EDIT) for (const href of ['https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css', 'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css',
         'https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn-embedded.css', 'vendor/properties-panel.css'])
         document.head.insertBefore(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }), document.head.querySelector('link[href="catalog.css"]'));
-    data = await (await fetch('data/catalog.json')).json();
+    // the catalog's file is made by scripts/generate.mjs and not kept in the repository: without it, an empty catalog. The
+    // Cases and Instance Details pages show the server's cases (SERVER), and do not ask for it
+    const none = { processes: [], industries: {}, concepts: {} };
+    data = SW.cases || SW.single ? none : await fetch('data/catalog.json').then(r => r.ok ? r.json() : null).catch(() => null) ?? none;
     if (SW.cases || SW.single) await loadServerCases();
     // the pages laid out as blocks (pages/<name>.page.json, an application's over it): read once
     for (const name of new Set(['cases', 'case-viewer', 'catalog', 'editor', pageName()])) PAGES[name] = await fetch(`${name}.json`).then(r => r.ok ? r.json() : null).catch(() => null);

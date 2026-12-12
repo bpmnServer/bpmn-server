@@ -115,7 +115,8 @@ test('a page\'s blocks: a right edge dragged moves the boundary and is kept; a t
     // B23: a block's title bar dropped onto another: the two swap places, kept for this person
     const filters = page.locator('.blocks > .blk[data-panel="caseFilters"]'), list = page.locator('.blocks > .blk[data-panel="caseList"]');
     const was = await list.evaluate(b => b.style.gridColumn);
-    await filters.locator('.pctl').dragTo(list);
+    // dropped near the list's top, not its centre: with the cases of a full run the list is taller than the window
+    await filters.locator('.pctl').dragTo(list, { targetPosition: { x: 60, y: 12 } });
     await page.waitForFunction(() => !!localStorage.getItem('owf.places.cases'));
     await page.waitForFunction(w => document.querySelector('.blocks > .blk[data-panel="caseList"]')?.style.gridColumn !== w, was);
     const places = await page.evaluate(() => JSON.parse(localStorage.getItem('owf.places.cases')));

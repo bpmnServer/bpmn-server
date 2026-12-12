@@ -515,7 +515,7 @@ specs:
     feature: [errors-escalations]
     rule: "An escalation thrown while a parallel branch raises an error ends the same way whatever the timing."
     status: open
-    question: "Round 5: whether the case ends `end` or `cancelled` depends on which comes first. A rule to write, then a probe."
+    question: "Round 5: whether the case ends `end` or `cancelled` depends on which comes first. A rule to write, then a probe. Seen again 2026-12-12 in Error events (Raise Escalation, Error 1): the throw event, with no flow out, is `cancelled` when its sub-process ends first and `end` when the process-level handler does (about 1 run in 13); its check is left out of the scenario until the rule is written. Also to decide: that handler's start event is interrupting (BPMN's default), yet the sub-process and the process go on."
     from: round 5
 # ------------------------------------------------------------------------------------------------------ compensation
   - id: compensate-activity

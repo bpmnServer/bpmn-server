@@ -211,7 +211,10 @@ test('a policy that cannot be read does not let a manager complete her own appro
   });
 });
 
-test("the instance page: a save point's copy of the data is read as the case's is (it was shown whole)", async () => {
+test("the instance page: a save point's copy of the data is read as the case's is (it was shown whole)", {
+  // save points are turned on here, in this process: an engine in a process of its own (TEST_REMOTE_ENGINE) saves without them
+  skip: process.env.TEST_REMOTE_ENGINE ? 'the engine is in a process of its own (TEST_REMOTE_ENGINE)' : false,
+}, async () => {
   web.bpmnServer.dataStore.enableSavePoints = true;
   try {
     const id = await askLeave(sam);
