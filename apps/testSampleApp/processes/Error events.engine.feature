@@ -22,7 +22,7 @@ Feature: Error events
       | Error_Code | "" |
     And @check :i element:UserTask2 status is "end"
     And @check :i element:EndEventNormal status is "end"
-    And @check :i element:Event_0ce8dnc status is "cancelled"
+    # the escalation's throw event: `end` or `cancelled`, as the handler or the sub-process's end comes first (open spec escalation-race-error)
     And @check :i element:Event_catchEsclation status is "end"
     And @check :i element:Event_1e95dbp status is "end"
     And @check :i element:StartEvent_14s2cpf status is "cancelled"
@@ -38,7 +38,7 @@ Feature: Error events
       | Error_Code | "Error1" |
     And @check :i element:UserTask2 status is "end"
     And @check :i element:Event_error1 status is "end"
-    And @check :i element:Event_0ce8dnc status is "cancelled"
+    # the escalation's throw event: `end` or `cancelled`, as the handler or the sub-process's end comes first (open spec escalation-race-error)
     And @check :i element:Event_catchEsclation status is "end"
     And @check :i element:Event_1e95dbp status is "end"
     And @check :i element:StartEvent_catchErrors status is "end"

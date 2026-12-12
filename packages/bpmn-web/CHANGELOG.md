@@ -10,6 +10,7 @@ and here
 -->
 ## [Unreleased]
 ### Changed
+- **The pages work without the catalog's file** (`ui/page/data/catalog.json`, made by `scripts/generate.mjs`, not in the repository): Cases and Instance Details no longer ask for it (they show the server's cases), and the Catalog, the Editor and the page designer start with an empty catalog. Before, its 404 broke the page: the Cases and page-designer UI tests failed wherever the file had not been made, on CI too.
 - **A page by its own address** (`/ui/page/<name>`) is the page its JSON names (Cases, Instance Details, the Editor
   opened the Catalog before); the page list's Instance Details opens the newest case.
 - **One Simulate and one Timeline on every page** (Catalog, Editor, Cases, Instance Details): Simulate as the Task
