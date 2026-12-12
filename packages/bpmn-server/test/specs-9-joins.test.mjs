@@ -2,7 +2,7 @@
 // Specs (docs/specs.yaml), verified: issue #299, a converging gateway left waiting once nothing can reach it. An
 // inclusive join waits for the branches that can still reach a flow with no token yet (Gateway.analyzeConvergingTokens);
 // when the last of them ends somewhere else (an end event on another route, a boundary event), the join is checked again
-// as the operation ends (Execution.checkEnd: checkJoins). A parallel join waits for a token on every flow in (from 3.8: spec
+// as the operation ends (Execution.checkJoins, from settle and checkEnd). A parallel join waits for a token on every flow in (from 3.8: spec
 // parallel-join-every-flow), so a branch ending elsewhere leaves it waiting, as BPMN has it.
 // Each title names its spec (@spec:<id>, and @never:<id> where it shows what the rule forbids does not happen).
 import test from 'node:test';
