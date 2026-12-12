@@ -9,6 +9,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { startWebApp, PASSWORD, FIXTURES, exitIfAlone } from '../support/webApp.mjs';
 import { signIn } from '../support/signedIn.mjs';
+import { openGroup as openPanelGroup } from '../support/panel.mjs';
 
 const SAMPLES = FIXTURES;
 const CONDITIONS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -70,13 +71,7 @@ const groupTitles = page => page.locator('.bio-properties-panel-group-header-tit
 /** The group open, and seen open: a click toggles it, and the panel may draw again between reading and clicking (then
  *  the click closes it), so it is clicked again until it stays open. */
 async function openGroup(page, label) {
-    const header = groupHeader(page, label);
-    for (let i = 0; i < 3; i++) {
-        if (/\bopen\b/.test(await header.getAttribute('class'))) return;
-        await header.click();
-        await header.evaluate(h => new Promise(r => { const t = setTimeout(r, 1000); new MutationObserver((_, o) => { if (h.classList.contains('open')) { clearTimeout(t); o.disconnect(); r(); } }).observe(h, { attributes: true }); if (h.classList.contains('open')) { clearTimeout(t); r(); } })).catch(() => {});
-    }
-    assert.match(await header.getAttribute('class'), /\bopen\b/, `the ${label} group opens`);
+    return openPanelGroup(page, label);
 }
 
 async function save(page, model) {

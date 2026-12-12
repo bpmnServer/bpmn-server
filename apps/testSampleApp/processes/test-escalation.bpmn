@@ -42,11 +42,11 @@
       <bpmn2:escalationEventDefinition id="EscalationEventDefinition_1yyo3u1" />
     </bpmn2:boundaryEvent>
     <bpmn2:sequenceFlow id="Flow_01z9e2g" sourceRef="Activity_097d22s" targetRef="Gateway_08psqmz" />
-    <bpmn2:parallelGateway id="Gateway_08psqmz">
+    <bpmn2:inclusiveGateway id="Gateway_08psqmz">
       <bpmn2:incoming>Flow_01z9e2g</bpmn2:incoming>
       <bpmn2:incoming>Flow_0s15d5j</bpmn2:incoming>
       <bpmn2:outgoing>Flow_1djz0p4</bpmn2:outgoing>
-    </bpmn2:parallelGateway>
+    </bpmn2:inclusiveGateway>
     <bpmn2:sequenceFlow id="Flow_1djz0p4" sourceRef="Gateway_08psqmz" targetRef="Event_end" />
     <bpmn2:endEvent id="Event_end">
       <bpmn2:incoming>Flow_1djz0p4</bpmn2:incoming>

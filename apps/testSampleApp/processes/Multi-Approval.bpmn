@@ -53,12 +53,12 @@
           <bpmn2:outgoing>Flow_0x0gkkz</bpmn2:outgoing>
           <bpmn2:outgoing>Flow_0vmdi4t</bpmn2:outgoing>
         </bpmn2:inclusiveGateway>
-        <bpmn2:exclusiveGateway id="Gateway_04swq36">
+        <bpmn2:inclusiveGateway id="Gateway_04swq36">
           <bpmn2:incoming>Flow_0jefexl</bpmn2:incoming>
           <bpmn2:incoming>Flow_0e3n50k</bpmn2:incoming>
           <bpmn2:incoming>Flow_0kqcowx</bpmn2:incoming>
           <bpmn2:outgoing>Flow_09r3p19</bpmn2:outgoing>
-        </bpmn2:exclusiveGateway>
+        </bpmn2:inclusiveGateway>
         <bpmn2:sequenceFlow id="Flow_09r3p19" sourceRef="Gateway_04swq36" targetRef="Gateway_0mhsdzq" />
         <bpmn2:parallelGateway id="Gateway_0mhsdzq">
           <bpmn2:incoming>Flow_09r3p19</bpmn2:incoming>

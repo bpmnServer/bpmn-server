@@ -1,6 +1,6 @@
 # 3.8: application integration
 
-**Status:** scope agreed November 25, 2026. This page replaces the 3.8 items scattered through other notes; the
+**Status:** scope agreed November 25, 2026; delivery phases clarified November 26, 2026. This page replaces the 3.8 items scattered through other notes; the
 architecture it serves is [target-architecture.md](target-architecture.md), the contract it extends is
 [integration-protocol.md](integration-protocol.md) (on `main`).
 
@@ -8,19 +8,29 @@ architecture it serves is [target-architecture.md](target-architecture.md), the 
 
 3.8 is about **one thing: integrating an existing application with OWF, side by side**. The application keeps its users,
 authentication and business data. OWF runs beside it, not inside it, and the two meet through an identity the application
-vouches for, OWF's API and pages, and connectors OWF uses to call the application back.
+vouches for, OWF's API and connectors OWF uses to call the application back. UI embedding is an optional subsequent increment.
 
 **Held past 3.8:** tenants and quotas, workspaces per user, fencing, the console and backup per workspace
 ([multi-app-tenants.md](multi-app-tenants.md)), and Work Management with its own store and a unified My Work page. The
 engine's isolation from the host is done in 3.7 ([engine-isolation.md](engine-isolation.md)), but for its step 6, the console on the API.
 
+## Delivery order
+
+**Phase 1 — services only.** Deliver the two-way service integration, identity, contract, connector permissions and service-level tests first. No browser SDK, embedded pages, UI refactoring or new UI composition is needed. Workbench UI is not a Phase 1 dependency; use existing tools, manual configuration or agent-assisted discovery.
+
+**Phase 2 — shared OWF UI components and embedding.** Establish reusable components in the standalone OWF UI first; compose OWF pages from them, then expose the same implementation through a versioned JavaScript SDK with two application-owned DOM containers: controller and details. OWF manages selection and rendering without taking over host navigation. No duplicate internal/external views. This work is entirely outside Phase 1.
+
+**Phase 3 — optional advanced composition.** Host form handoff, shared details and standalone widgets. Phase 2 and 3 release assignments are not fixed. See [Side-by-side integration design](embedded-ui-integration.md) for interfaces and acceptance criteria.
+
 ## What 3.8 contains
+
+The table records the overall integration work; UI-dependent portions are deferred beyond the services-only first delivery.
 
 | # | Item | State today | To do |
 |---|---|---|---|
 | 1 | **A portable package** (export and import of several models with their dependencies; 3.7.6) | Designed ([target-architecture.md](target-architecture.md) section 8) | Built in 3.7.6, before 3.8 |
 | 2 | **An identity adapter**: the application's signed, short-lived token (or a shared identity provider, or a server-to-server call for a user) validated for issuer, audience, signature and expiry; no user id or role from a browser is trusted | Part: API v3 tokens for a user, the user manager, the service key | A validating adapter, and its settings |
-| 3 | **The OWF Host beside the application**: OWF's pages embedded in or linked from the application, its API called by the application's back end | Part: the separated deployment (host and engine apart), API v3, embedded pages by link | The composition: how pages are embedded (an open decision, below) |
+| 3 | **The OWF Host beside the application**: its API called by the application's back end; optional embedded UI later | Part: the separated deployment (host and engine apart), API v3, embedded pages by link | Phase 1: services. Phase 2: controller/details SDK (decided) |
 | 4 | **The application contract as the one entry point**: the functions, roles, forms, events and permitted operations an application offers, referring to OpenAPI operations rather than copying them | Part: `app-contract.json` (functions, roles, pages), connectors with an operations allowlist, `verify` against the contract | The integration configuration that binds them ([integration-protocol.md](integration-protocol.md) section 3) |
 | 5 | **The Integration Workbench**, version 1: the contract card on the Settings page (the application's APIs, pages, roles, and how it connects), **Make connector** from an API's own document, and **Test**; manual, with the user's own AI agent through MCP as an option | Built: the card, Make connector and Test | Decision 1 below: the rest of the guided flow is not in 3.8 |
 | 6 | **Progressive integration**: each capability proposed, simulated (a stub tied to a real or proposed interface) or connected; no production writes by default | Part: Gherkin test stubs | Interactive simulation, the state per capability |
@@ -126,21 +136,30 @@ The imports first, so the catalog can go on.
    the pool and lane bands, moving steps only vertically into their lane's band (53 of the 54 have lanes overlapping),
    redrawing only the flows between lanes; on the editor's Import and the API's save. A model saved without a diagram is
    already laid out in its lanes (`layout.ts`).
+   *Moved to 3.9 (2026-12-10):* import and catalog work, not integration.
 4. **Records:** a boundary event that never fired is `end` without `endedAt`; an end event inside a sub-process has no
    `endedAt`. *Done 2026-12-04:* a cancelled step is `cancelled` with its `endedAt`; a step that ran is `end` with its
    `endedAt` (an end event inside a sub-process, an error end event).
 5. **Identity on every request, both ways** ([request-identity.md](request-identity.md)): the whole user profile (user,
    role and group ids, tenant) and a unique request id on each request, trusted by the service key and checked against
    the user's privileges. Written, with its impact on the code; not built.
+   *Moved to 3.9 (2026-12-10):* large, and decision 3 keeps the identity adapter out of 3.8.
 6. **The case's "who may" list on a side-by-side host:** `caseAccess.ts` reads the application's `resources()` when there
    is no user manager (today an empty list there).
+   *Done 2026-12-10:* with no user manager listing its users, the application's resources, each with its groups.
 7. **`test:issues`: the parallel join and the inclusive gateway** (employee-onboarding) fail, from before 2026-12-03.
    *Done 2026-12-04:* not the engine: the test model had a stray condition (` data.title`, saved from the editor on
    2026-11-06) on a flow into the parallel join; removed.
 8. **A sub-process cut short by an error, all its steps done at once** (none waits): its item is recorded `end`, not
    `cancelled` (the error is handled after its start has gone on); the case goes the right way. Known gap (2026-12-04).
+   *Done 2026-12-05* (f9ff73f2 on 3.9, ported to 3.8).
 
 ## What is not in 3.8, and why
+
+**The rest of the scope table's "To do" column moves to 3.9 (2026-12-10):** the identity adapter (2), the page composition
+(3, phase 2), the integration configuration (4), interactive simulation and the state per capability (6), the module in the
+application (7) and one documentation path for each journey (8). 3.8 releases what the table's "State today" column says is
+built, with 3.9's engine fixes and the specs catalog, and without the new UI (3.95).
 
 Tenants and quotas serve a shared public server, not an application integrating with OWF. Work Management is an optional
 second subsystem with its own store; the architecture does not need it to release 3.8. Both stay in the design notes and

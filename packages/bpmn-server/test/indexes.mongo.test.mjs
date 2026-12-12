@@ -51,7 +51,7 @@ test('MongoDB: the common queries use indexes, not a scan of every instance', { 
   t.after(async () => { await client.db(DB).dropDatabase(); await client.close(); });
   const store = new MongoDB({ db_url: URL }, quiet());
   const { server } = await makeServer({ store, extra: { database: { MongoDB: { db_url: URL, db: DB } } } });
-  t.after(async () => { await server.shutdown(); await (await store.getClient()).close(); });
+  t.after(async () => { await server.shutdown(); await store.close(); });
   const instances = client.db(DB).collection('wf_instances');
 
   const names = (await instances.indexes()).map(i => i.name);

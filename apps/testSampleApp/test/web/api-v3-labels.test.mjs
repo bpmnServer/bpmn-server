@@ -100,7 +100,10 @@ test("a completion answers the ended task's end label; completed tasks filter to
     assert.ok(stored.items.every(i => i.label === undefined));
 });
 
-test("a case's label follows the model it runs: its own with SAVE_SOURCE, else the current one", async () => {
+test("a case's label follows the model it runs: its own with SAVE_SOURCE, else the current one", {
+    // it turns on the store's saveSource in this process; an engine in a process of its own saves with its own store
+    skip: process.env.TEST_REMOTE_ENGINE ? 'the engine is in a process of its own (TEST_REMOTE_ENGINE)' : false,
+}, async () => {
     const ds = web.bpmnServer.dataStore, saveSource = ds.saveSource;
     ds.saveSource = true;
     try {

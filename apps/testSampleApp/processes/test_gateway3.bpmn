@@ -53,12 +53,12 @@
       <bpmn:incoming>flow_gw2_drive</bpmn:incoming>
       <bpmn:outgoing>flow_drive_end</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:parallelGateway id="gateway_2">
+    <bpmn:inclusiveGateway id="gateway_2">
       <bpmn:incoming>flow_repair_gw2</bpmn:incoming>
       <bpmn:incoming>Flow_g1_g2</bpmn:incoming>
       <bpmn:incoming>Flow_07kuffb</bpmn:incoming>
       <bpmn:outgoing>flow_gw2_drive</bpmn:outgoing>
-    </bpmn:parallelGateway>
+    </bpmn:inclusiveGateway>
     <bpmn:sequenceFlow id="Flow_g1_g2" sourceRef="gateway_1" targetRef="gateway_2" />
     <bpmn:sequenceFlow id="Flow_1kz788a" sourceRef="Buy_Supplies" targetRef="Event_1srpc8e" />
     <bpmn:sequenceFlow id="Flow_1sfiywa" sourceRef="task_clean" targetRef="Buy_Supplies" />

@@ -43,6 +43,7 @@
         <bpmn2:sequenceFlow id="Flow_11m1fxs" sourceRef="Gateway_0v40jql" targetRef="Activity_Z" />
         <bpmn2:sequenceFlow id="Flow_1fhz1n0" sourceRef="Activity_Z" targetRef="Gateway_0dmplyu" />
         <bpmn2:parallelGateway id="Gateway_0dmplyu">
+          <bpmn2:documentation>The model check warns here (parallel-join-may-wait), and that is expected: leave it. This model pins issue #233 (a join inside a loop) as filed: changing the join changes what it tests.</bpmn2:documentation>
           <bpmn2:incoming>Flow_1fhz1n0</bpmn2:incoming>
           <bpmn2:incoming>Flow_0dx6fj8</bpmn2:incoming>
           <bpmn2:outgoing>Flow_0u5dx35</bpmn2:outgoing>

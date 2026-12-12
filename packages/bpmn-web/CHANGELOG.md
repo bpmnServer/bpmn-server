@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 <!---
 your comment goes here
 and here
+-->
 ## [Unreleased]
 ### Changed
 - **A page by its own address** (`/ui/page/<name>`) is the page its JSON names (Cases, Instance Details, the Editor
@@ -18,6 +19,9 @@ and here
 - **Performance is called Analytics** (the menus, the page, the shell): how long work takes, by process. Its address
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
+
+## Release 3.8.0 (2026-12-11)
+3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
 ### Added
 - **`checkTimeoutSec` in the browser test's config** (`bpmn-web-e2e`, `e2e.config.json`): how long a `@check` waits for the case to get there before it fails; the default stays 10 s.
 - **One tree control** (`ui/tree.js`): levels opened and closed, the selected node and its branch shown, which branches
@@ -197,6 +201,7 @@ and here
   level); `404 POLICIES_OFF` with the Policies add-on off. In the OpenAPI document. `attachingModels` takes the attribute
   (`assignmentPolicy`, `securityPolicy`, `notificationPolicy`) to find a decision table's models.
 ### Changed
+- **Dependencies:** `mongodb` ~7.9 (was ~7.7) and `mongoose` ^9.13.3 (was ^9.8.0); `cross-spawn` 7.1.2 in the lockfiles (root and docs).
 - **Settings: not offered** (they still work in `.env`): `DISABLE_SIGNUP`, `SIGNUP_VERIFY_EMAIL`, `SIGNUP_GROUPS`,
   `ALLOW_INSECURE_NO_AUTH`, `API_SERVICE_TENANT_ID`, `API_SERVICE_MODELS_OWNER` (`NOT_OFFERED`). `ENFORCE_SECURITY` is part of the
   Security policies row (read only when it is `false`). The list of other areas at the foot of an area's page gave way to the side.
@@ -400,16 +405,6 @@ and here
   operations, then they go to `returnTo`. The
   groups SYSTEM, ADMIN and DESIGNER are refused, as for a token. `hrdemo2` (the HR application on its own) and
   `sampleApp2` (OWF beside it), in the `owf-integration-demo` repository, are the working example. Tests: `apps/testSampleApp/test/web/embed-handoff.test.mjs`, `embed-start.test.mjs`.
-- **Export and import of several models at once** (docs/docs/export-import.md): tick processes, decisions and policies on the
-  export page, review what each needs (the models it calls, its decisions and policies, notification templates, the
-  connectors it names, its tests and diagram, and the cases its tests made (`test-cases/`, which the model guide's
-  examples link to; each an option); what is missing is said) and download one `.zip` with a `manifest.json` of
-  checksums, or one file alone. A connector never carries its key; security policies and connectors are an
-  administrator's. The import reads a `.bpmn` at once, as before, and a `.zip` or a `.dmn` after a preview (new, the same,
-  different, refused): you take what you choose, and replace only what you tick. Refused: names that leave the folder or
-  are not a package's, damaged, encrypted or oversize archives (500 files, 10 MB a file, 50 MB), files that do not match
-  the manifest, a newer package version, and, for a designer, security policies and connectors. `zip` and `unzip` of
-  `routes/zip.ts`, `planExport` and `previewImport` are exported. Test: `apps/testSampleApp/test/web/model-package.test.mjs`.
 
 ### Fixed
 - **A case opened by its address** (`/ui/page/case-viewer?case=<id>`, as HRDemo's task and workload screens and the
@@ -433,6 +428,21 @@ and here
   store; and a pass that fails is logged, not thrown (`logger.error` throws, which made it an unhandled rejection).
 - **The editor's options are escaped in the page**: a `<` in an add-on's description (the policy notation's `<assign>`)
   ended the `<script>` that holds them early; it is written `\u003c`.
+
+## Release 3.7.6 (2026-12-09)
+### Added
+- **Export and import of several models at once** (docs/docs/export-import.md): tick processes, decisions and policies on the
+  export page, review what each needs (the models it calls, its decisions and policies, notification templates, the
+  connectors it names, its tests and diagram, and the cases its tests made (`test-cases/`, which the model guide's
+  examples link to; each an option); what is missing is said) and download one `.zip` with a `manifest.json` of
+  checksums, or one file alone. A connector never carries its key; security policies and connectors are an
+  administrator's. The import reads a `.bpmn` at once, as before, and a `.zip` or a `.dmn` after a preview (new, the same,
+  different, refused): you take what you choose, and replace only what you tick. Refused: names that leave the folder or
+  are not a package's, damaged, encrypted or oversize archives (500 files, 10 MB a file, 50 MB), files that do not match
+  the manifest, a newer package version, and, for a designer, security policies and connectors. `zip` and `unzip` of
+  `routes/zip.ts`, `planExport` and `previewImport` are exported. Test: `apps/testSampleApp/test/web/model-package.test.mjs`.
+
+### Fixed
 - **bpmn-web declares its license**: `license: MIT` in `package.json` and a `LICENSE` file, as bpmn-server, bpmn-client and
   bpmn-mcp have. Up to 3.7.5, npm showed it as having none.
 
@@ -868,6 +878,12 @@ and here
   (JavaScript, the default) counted as a value; it counts only when it is not the default (FEEL).
 - **The Test tab's Run is offered for a scenario with no steps** (a start, then what is expected checked: a process that
   runs to its end by itself, or stops at its first wait); it was greyed out until steps were recorded.
+
+### Fixed
+- **A sequence flow with no condition shows its Condition group as empty again** in the editor's panel: the Language
+  (JavaScript, the default) counted as a value; it counts only when it is not the default (FEEL).
+- **The editor's History tab: a version's row wider than its list scrolls in it** (`.history-list`), no longer under
+  the comparison beside it, where its buttons (Delete, Restore, View) could not be clicked. Seen with Linux's wider fonts.
 
 ### Removed
 - **`/user`, a second copy of the workflow pages** (`routes/endUser.ts`, the `user/` views): nothing linked to it. Its

@@ -30,13 +30,13 @@
       <bpmn2:incoming>Flow_1eepb5l</bpmn2:incoming>
       <bpmn2:outgoing>Flow_0zno2m7</bpmn2:outgoing>
     </bpmn2:serviceTask>
-    <bpmn2:parallelGateway id="Gateway_058kijr">
+    <bpmn2:inclusiveGateway id="Gateway_058kijr">
       <bpmn2:incoming>Flow_16p8jms</bpmn2:incoming>
       <bpmn2:incoming>Flow_0zno2m7</bpmn2:incoming>
       <bpmn2:incoming>Flow_1k3xaap</bpmn2:incoming>
       <bpmn2:incoming>Flow_1to4re8</bpmn2:incoming>
       <bpmn2:outgoing>Flow_1h98b2b</bpmn2:outgoing>
-    </bpmn2:parallelGateway>
+    </bpmn2:inclusiveGateway>
     <bpmn2:boundaryEvent id="Event_085ti83" attachedToRef="Activity_1tqs2gy">
       <bpmn2:outgoing>Flow_1k3xaap</bpmn2:outgoing>
       <bpmn2:timerEventDefinition id="TimerEventDefinition_0ln966l">

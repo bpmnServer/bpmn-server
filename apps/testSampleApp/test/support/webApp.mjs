@@ -79,7 +79,7 @@ function definitionsFolder() {
 /** The engine in a process of its own, on the same database and models; what ENGINE_AT then points to. */
 function startEngineProcess(port = '0') {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, ['--import', 'tsx', 'engine.ts'], { cwd: ROOT, env: { ...process.env, ENGINE_PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] });
+        const child = spawn(process.execPath, ['--import', 'tsx', 'engine.ts'], { cwd: ROOT, env: { ...process.env, ENGINE_PORT: port, SECRETS_KEY: process.env.SECRETS_KEY || TEST_SECRETS_KEY }, stdio: ['ignore', 'pipe', 'inherit'] });
         let output = '';
         child.stdout.on('data', chunk => {
             output += chunk;
@@ -111,10 +111,16 @@ export function exitIfAlone() {
     if (runsAlone()) setImmediate(() => process.exit(0));
 }
 
+/**
+ * The key connector keys are encrypted with, as the tests set it in this process when they need it
+ * (process.env.SECRETS_KEY ??= ...): an engine in a process of its own (TEST_REMOTE_ENGINE) is given it from its start,
+ * since what a test sets later never reaches it. This process gets none, so the Settings page can still generate one.
+ */
+const TEST_SECRETS_KEY = 'a test encryption key';
 /** What only a start of its own can test. */
 const OWN_START = ['remoteEngine', 'userManager', 'hostSettings', 'envFile', 'engineCalls', 'users'];
 /** Settings the app reads once, when it starts: another value needs a start of its own. */
-const READ_AT_START = ['API_RATE_LIMIT', 'API_TRACE', 'DISABLE_ADMIN', 'REQUIRE_AUTHENTICATION', 'ENFORCE_SECURITY', 'ENGINE_AT'];
+const READ_AT_START = ['APP_ENV', 'API_RATE_LIMIT', 'API_TRACE', 'DISABLE_ADMIN', 'REQUIRE_AUTHENTICATION', 'ENFORCE_SECURITY', 'ENGINE_AT'];
 const needsOwnStart = (options) => OWN_START.some(o => o in options)
     || READ_AT_START.some(k => options.env && k in options.env && options.env[k] !== (process.env[k] ?? ''));
 let shared;
