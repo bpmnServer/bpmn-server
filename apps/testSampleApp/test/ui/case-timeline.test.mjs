@@ -64,6 +64,13 @@ test('the timeline: a lane per step, the task by who had it; a bar says its step
     // drag across the time: zoomed into it, the bars wider; Fit: all again
     const width = async () => Number(await page.locator('#caseTimeline rect.tl-bar').first().getAttribute('width') ?? 0);
     const before = await width();
+    // the filter cleared draws the timeline again, and again when the page beside it changes size (its ResizeObserver):
+    // its picture once it stays the same one, a few frames and a moment on (a slower runner measured the first one, gone)
+    await page.waitForFunction(() => new Promise(done => {
+        const svg = document.querySelector('#caseTimeline svg');
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() =>
+            done(!!svg && svg.isConnected && svg === document.querySelector('#caseTimeline svg')), 250)));
+    }));
     const box = await page.locator('#caseTimeline svg').boundingBox();
     await page.mouse.move(box.x + 200, box.y + 50);
     await page.mouse.down();

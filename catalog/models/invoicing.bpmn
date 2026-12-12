@@ -7,9 +7,13 @@
     <bpmn:messageFlow id="MessageFlow_0sogxjq" name="Check" sourceRef="UserTask_18i4l0w" targetRef="ReceiveTask_16xzizy" />
   </bpmn:collaboration>
   <bpmn:process id="Process_1" isExecutable="false">
-    <bpmn:parallelGateway id="ParallelGateway_0ybg30o">
+    <bpmn:exclusiveGateway id="ExclusiveGateway_reminder_merge">
       <bpmn:incoming>SequenceFlow_0tnwran</bpmn:incoming>
       <bpmn:incoming>SequenceFlow_1o4f339</bpmn:incoming>
+      <bpmn:outgoing>SequenceFlow_reminder_merge</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="ParallelGateway_0ybg30o">
+      <bpmn:incoming>SequenceFlow_reminder_merge</bpmn:incoming>
       <bpmn:outgoing>SequenceFlow_04bkwzh</bpmn:outgoing>
       <bpmn:outgoing>SequenceFlow_16pjcf7</bpmn:outgoing>
     </bpmn:parallelGateway>
@@ -49,8 +53,9 @@
       <bpmn:incoming>SequenceFlow_04bkwzh</bpmn:incoming>
       <bpmn:outgoing>SequenceFlow_1o5881a</bpmn:outgoing>
     </bpmn:receiveTask>
-    <bpmn:sequenceFlow id="SequenceFlow_1o4f339" sourceRef="ServiceTask_01jk7ub" targetRef="ParallelGateway_0ybg30o" />
-    <bpmn:sequenceFlow id="SequenceFlow_0tnwran" sourceRef="ServiceTask_0hxiufq" targetRef="ParallelGateway_0ybg30o" />
+    <bpmn:sequenceFlow id="SequenceFlow_1o4f339" sourceRef="ServiceTask_01jk7ub" targetRef="ExclusiveGateway_reminder_merge" />
+    <bpmn:sequenceFlow id="SequenceFlow_0tnwran" sourceRef="ServiceTask_0hxiufq" targetRef="ExclusiveGateway_reminder_merge" />
+    <bpmn:sequenceFlow id="SequenceFlow_reminder_merge" sourceRef="ExclusiveGateway_reminder_merge" targetRef="ParallelGateway_0ybg30o" />
     <bpmn:sequenceFlow id="SequenceFlow_04bkwzh" sourceRef="ParallelGateway_0ybg30o" targetRef="ReceiveTask_16xzizy" />
     <bpmn:sequenceFlow id="SequenceFlow_16pjcf7" sourceRef="ParallelGateway_0ybg30o" targetRef="IntermediateCatchEvent_0i2rmds" />
     <bpmn:sequenceFlow id="SequenceFlow_1ikhmoc" sourceRef="IntermediateCatchEvent_0i2rmds" targetRef="ServiceTask_01jk7ub" />
@@ -118,6 +123,13 @@
           <dc:Bounds x="707" y="306" width="90" height="20" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ExclusiveGateway_reminder_merge_di" bpmnElement="ExclusiveGateway_reminder_merge" isMarkerVisible="true">
+        <dc:Bounds x="526" y="365" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="SequenceFlow_reminder_merge_di" bpmnElement="SequenceFlow_reminder_merge">
+        <di:waypoint xsi:type="dc:Point" x="576" y="390" />
+        <di:waypoint xsi:type="dc:Point" x="582" y="390" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNShape id="ParallelGateway_0ybg30o_di" bpmnElement="ParallelGateway_0ybg30o">
         <dc:Bounds x="582" y="365" width="50" height="50" />
         <bpmndi:BPMNLabel>
@@ -164,9 +176,7 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="SequenceFlow_0tnwran_di" bpmnElement="SequenceFlow_0tnwran">
         <di:waypoint xsi:type="dc:Point" x="518" y="390" />
-        <di:waypoint xsi:type="dc:Point" x="554" y="390" />
-        <di:waypoint xsi:type="dc:Point" x="554" y="390" />
-        <di:waypoint xsi:type="dc:Point" x="582" y="390" />
+        <di:waypoint xsi:type="dc:Point" x="526" y="390" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="570" y="387" width="90" height="20" />
         </bpmndi:BPMNLabel>
@@ -204,8 +214,8 @@
       <bpmndi:BPMNEdge id="SequenceFlow_1o4f339_di" bpmnElement="SequenceFlow_1o4f339">
         <di:waypoint xsi:type="dc:Point" x="800" y="430" />
         <di:waypoint xsi:type="dc:Point" x="800" y="449" />
-        <di:waypoint xsi:type="dc:Point" x="607" y="449" />
-        <di:waypoint xsi:type="dc:Point" x="607" y="415" />
+        <di:waypoint xsi:type="dc:Point" x="551" y="449" />
+        <di:waypoint xsi:type="dc:Point" x="551" y="415" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="725" y="423" width="90" height="20" />
         </bpmndi:BPMNLabel>

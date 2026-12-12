@@ -7,7 +7,9 @@ import { startWebApp, exitIfAlone } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => {
-    web = await startWebApp({ engineCalls: (server) => ({ 'app.instances': async () => (await server.dataStore.findInstances({}, 'summary')).length }) });
+    // the calls are given to the engine in this process: an engine in a process of its own has its application's
+    // calls from its own start (TEST_REMOTE_ENGINE starts one, which these could not reach)
+    web = await startWebApp({ env: { ENGINE_AT: 'local' }, engineCalls: (server) => ({ 'app.instances': async () => (await server.dataStore.findInstances({}, 'summary')).length }) });
 });
 test.after(async () => { await web?.stop(); exitIfAlone(); });
 
