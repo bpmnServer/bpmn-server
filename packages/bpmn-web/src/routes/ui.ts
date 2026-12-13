@@ -154,7 +154,9 @@ export class Ui extends Common {
                 menu: config.menu !== false, sections, ...(scope ? { scope } : {}), ...(places ? { places } : {}) };
         };
         router.get('/data/me', (req: any, res) => res.json({
-            userName: req.user?.userName, guest: req.user?.guest === true, groups: req.user?.userGroups ?? [], may: may(req), version: VERSION,
+            userName: req.user?.userName, guest: req.user?.guest === true,
+            // a viewer guest (GUEST_ACCESS=viewer): sees a designer's pages; changing anything asks them to sign in
+            ...(req.user?.viewer === true ? { viewer: true } : {}), groups: req.user?.userGroups ?? [], may: may(req), version: VERSION,
             environment: process.env.APP_ENV_LABEL || process.env.APP_ENV || '',
             shell: shellOf(req),
         }));

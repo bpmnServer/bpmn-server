@@ -187,6 +187,12 @@
       "type": "string",
       "x-restart": true
     },
+    "GOOGLE_CLIENT_ID": {
+      "description": "Sign in with Google: the OAuth client id (Google Cloud, a Web application client whose authorized JavaScript origins name this site). The sign-in and sign-up pages then offer Google's button; an account with that email is signed in, or one is made with `SIGNUP_GROUPS` (none with `DISABLE_SIGNUP`). Unset: no Google sign-in",
+      "x-where": "env",
+      "x-group": "access",
+      "type": "string"
+    },
     "SIGNUP_VERIFY_EMAIL": {
       "description": "`true`: sign-up sends a verification email, and the account gets its groups only once it is verified",
       "x-where": "env",
@@ -912,11 +918,11 @@
       "type": "string"
     },
     "GUEST_ACCESS": {
-      "description": "A visitor not signed in: `true` (a catalog site): the model catalog only; `designer` (a try site): a designer, who makes, changes and runs models (administration and settings still ask to sign in). Unset: everyone signs in",
+      "description": "A visitor not signed in: `true` (a catalog site): the model catalog only; `designer`: a designer, who makes, changes and runs models (administration and settings still ask to sign in); `viewer` (a try site with Google sign-in): sees what a designer sees but changes and runs nothing, and is asked to sign in for that. Unset: everyone signs in",
       "x-where": "env",
       "x-group": "server",
       "type": "string",
-      "enum": ["true", "designer"]
+      "enum": ["true", "designer", "viewer"]
     },
     "TRY_URL": {
       "description": "A catalog site's try site (https://…): a model's Try opens it there, which takes the model from this catalog. Unset: no Try",

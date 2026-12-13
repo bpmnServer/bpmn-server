@@ -8,6 +8,7 @@ import express from 'express';
  */
 import { UserController as userController } from '../controllers/user.js';
 import { signupDisabled } from '../roles.js';
+import { googleLocals, postGoogleSignIn } from '../google.js';
 
 /** DISABLE_SIGNUP=true: the sign-up pages answer as if they did not exist. */
 export function signupEnabled(req, res, next) {
@@ -37,14 +38,16 @@ export class Account extends Common{
 		 */
 		router.get('/admin', this.adminEnabled, userController.admin);
 		// sign-in off: nothing to sign in to; an old bookmark of the sign-in page opens the Workbench
-		router.get('/login', (req, res, next) => process.env.REQUIRE_AUTHENTICATION === 'false' ? res.redirect('/') : next(), userController.getLogin);
+		router.get('/login', (req, res, next) => process.env.REQUIRE_AUTHENTICATION === 'false' ? res.redirect('/') : next(), googleLocals, userController.getLogin);
 		router.post('/login', userController.postLogin);
+		// GOOGLE_CLIENT_ID: sign in with Google (google.ts); the button is on the sign-in and sign-up pages
+		router.post('/auth/google', postGoogleSignIn);
 		router.get('/logout', userController.logout);
 		router.get('/forgot', userController.getForgot);
 		router.post('/forgot', userController.postForgot);
 		router.get('/reset/:token', userController.getReset);
 		router.post('/reset/:token', userController.postReset);
-		router.get('/signup', signupEnabled, userController.getSignup);
+		router.get('/signup', signupEnabled, googleLocals, userController.getSignup);
 		router.post('/signup', signupEnabled, userController.postSignup);
 		router.get('/account/edit/:id', this.isAuthenticated, this.isAdmin, userController.getEdit);
 		router.post('/account/edit', this.isAuthenticated, this.isAdmin, userController.postEdit);
@@ -56,13 +59,8 @@ export class Account extends Common{
 		router.post('/account/delete', this.isAuthenticated, userController.postDeleteAccount);
 		router.get('/account/unlink/:provider', this.isAuthenticated, userController.getOauthUnlink);
 
-		// The OAuth sign-in/authorization routes that ship with the upstream
-		// hackathon-starter template were removed: their passport strategies are
-		// not registered (the strategy packages are not dependencies), so every
-		// one of these endpoints threw "Unknown authentication strategy" at
-		// runtime. Local username/password (passport-local) is the supported login.
-		// Re-add a provider by installing its passport-* package, registering the
-		// strategy in config/passport.ts, and restoring its routes here.
+		// The OAuth routes of the hackathon-starter template were removed (their passport strategies were never
+		// registered). Sign-in is by user name and password, and by Google when GOOGLE_CLIENT_ID is set (google.ts).
 
 		return router;
 

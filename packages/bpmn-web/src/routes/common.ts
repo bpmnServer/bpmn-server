@@ -13,18 +13,24 @@ export function answerMessage(req, res, status: number, message: string) {
 
 /**
  * A visitor not signed in, on a site that lets guests in. GUEST_ACCESS=true (a catalog site): the model catalog only.
- * GUEST_ACCESS=designer (a try site): a designer, who makes, changes and runs models; administration and settings ask
- * them to sign in.
+ * GUEST_ACCESS=designer: a designer, who makes, changes and runs models; administration and settings ask them to sign in.
+ * GUEST_ACCESS=viewer (a try site with Google sign-in): sees what a designer sees, changes and runs nothing: anything but
+ * looking (GET, HEAD) asks them to sign in, and signing up (or with Google) makes them a designer (SIGNUP_GROUPS).
  */
 export const GUEST = Object.freeze({ userName: 'guest', name: 'Guest', userGroups: ['GUEST'], guest: true });
 export const GUEST_DESIGNER = Object.freeze({ userName: 'guest', name: 'Guest', userGroups: ['GUEST', 'DESIGNER'], guest: true });
-export const guestKind = (): 'catalog' | 'designer' | null =>
-    process.env.GUEST_ACCESS === 'true' ? 'catalog' : process.env.GUEST_ACCESS === 'designer' ? 'designer' : null;
+export const GUEST_VIEWER = Object.freeze({ userName: 'guest', name: 'Guest', userGroups: ['GUEST', 'DESIGNER'], guest: true, viewer: true });
+export const guestKind = (): 'catalog' | 'designer' | 'viewer' | null => {
+    const kind = process.env.GUEST_ACCESS;
+    return kind === 'true' ? 'catalog' : kind === 'designer' || kind === 'viewer' ? kind : null;
+};
+/** What a viewer guest is told when they try to change something. */
+export const SIGN_IN_TO_CHANGE = 'Sign in to make or change models and run them: visitors may only look';
 /** Where a guest may go: a designer guest, anywhere a designer may; a catalog guest, the shell, who they are, the catalog. */
 export function guestMay(req): boolean {
     const kind = guestKind();
     if (!kind) return false;
-    if (kind === 'designer') return true;
+    if (kind === 'designer' || kind === 'viewer') return true;
     const url = String(req.originalUrl ?? req.url ?? '').split('?')[0];
     if (!(url === '/ui' || url.startsWith('/ui/'))) return false;
     if (url.startsWith('/ui/tasks/')) return false;
@@ -51,10 +57,20 @@ export class Common {
             // a guest (GUEST_ACCESS=true): a visitor not signed in reaches the shell and its model catalog, nothing else
             // (no case, no model page, no run, no playground); the rest asks them to sign in, as an administrator does
             if (guestMay(req)) {
-                const designer = guestKind() === 'designer';
-                req.user = designer ? GUEST_DESIGNER : GUEST;
+                const kind = guestKind();
+                // a viewer looks: anything else asks them to sign in, back on the page they were on
+                if (kind === 'viewer' && !/^(GET|HEAD|OPTIONS)$/i.test(req.method)) {
+                    if (req.accepts?.('html') && !req.xhr && !req.is?.('application/json') && !req.get?.('x-requested-with')) {
+                        if (req.session && req.get?.('referer')) {
+                            try { const back = new URL(req.get('referer')); if (back.host === req.get('host')) req.session.returnTo = back.pathname + back.search; } catch { /* none */ }
+                        }
+                        return res.redirect(303, '/login');
+                    }
+                    return res.status(401).json({ error: { code: 'SIGN_IN', message: SIGN_IN_TO_CHANGE }, errors: SIGN_IN_TO_CHANGE });
+                }
+                req.user = kind === 'designer' ? GUEST_DESIGNER : kind === 'viewer' ? GUEST_VIEWER : GUEST;
                 req.isAdmin = false;
-                req.isDesigner = designer;
+                req.isDesigner = kind !== 'catalog';
                 return next();
             }
             // back here after signing in
