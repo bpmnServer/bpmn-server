@@ -9,6 +9,8 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Security
+- **Development dependencies without known vulnerabilities** (Dependabot): glob 15.0.3 and minimatch 11.0.13 everywhere (root and docs overrides), mocha 12.0.3 (mocha-cakes-2 uses it too), rimraf 6.1.5; the HR demo on vite 6.4 and react-router 7.18. `npm audit` finds nothing in the root, docs or HR demo lock files. Nothing an installation runs changed.
 ### Fixed
 - **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
   gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
