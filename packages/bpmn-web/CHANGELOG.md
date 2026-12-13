@@ -29,6 +29,8 @@ and here
 ### Added
 - **Notification policies: the `started` event**, asked once the case's own start event is done (its data and who
   started it known). A task past its due date stays the policies' rules language's (`1 day after <due date>`).
+  A notification table without an `event` input answers every event, so it is now asked when a case starts too: add
+  an `event` input (`not("started")`) to keep it as it was.
 - **A model's security policies are checked** (docs/docs/add-ons/security.md): `security-policy-not-found`, `-invalid`
   (not COLLECT, a `$(...)` cell), `-output` (not an action, or a value it doesn't take), `-input`, `-task` (not a user
   task of the process).

@@ -95,18 +95,18 @@ test('a server the host starts has the policies: the task is assigned by its pol
     const { id } = await server.engine.start('Request', { amount: 1 }, null, 'ann');
     const [instance] = await server.dataStore.findInstances({ id }, 'full');
     assert.equal(instance.items.find(i => i.elementId === 'Approve').assignee, 'boss');
-    assert.deepEqual((await notifications(server)).map(n => n.event), ['assigned'], 'once, as the task starts, after its policy: on the engine\'s assign');
+    assert.deepEqual((await notifications(server)).map(n => n.event), ['started', 'assigned'], 'the case started (a table with no event column answers every event), then the task once, as it starts, after its policy: on the engine\'s assign');
     // a person reassigns it: through the same step, so told again; what decided it is theirs now
     const task = instance.items.find(i => i.elementId === 'Approve');
     await server.engine.assign({ 'items.id': task.id }, {}, { assignee: 'bob' }, 'ann');
     let [after] = await server.dataStore.findInstances({ id }, 'full');
     assert.deepEqual(after.items.find(i => i.elementId === 'Approve').assignment, { userName: 'ann' });
-    assert.deepEqual((await notifications(server)).map(n => n.event), ['assigned', 'assigned'], 'the new assignee is told');
+    assert.deepEqual((await notifications(server)).map(n => n.event), ['started', 'assigned', 'assigned'], 'the new assignee is told');
     // the same people again (a form sends every field): no one told, and what decided it stays
     await server.engine.assign({ 'items.id': task.id }, {}, { assignee: 'bob' }, 'carl');
     [after] = await server.dataStore.findInstances({ id }, 'full');
     assert.deepEqual(after.items.find(i => i.elementId === 'Approve').assignment, { userName: 'ann' });
-    assert.equal((await notifications(server)).length, 2);
+    assert.equal((await notifications(server)).length, 3);
     await server.shutdown();
 });
 
