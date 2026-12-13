@@ -174,6 +174,16 @@ class Definition implements IDefinition{
             return null;
         }
 
+        // two elements sharing an id (the definitions and a process): the parser warns and gives no processes; said as
+        // such, not a TypeError below (spec duplicate-id-said; the model check says it too: duplicate-id)
+        const duplicate = (definition?.warnings ?? []).map(w => String(w?.message ?? w)).find(m => /duplicate ID/i.test(m));
+        if (duplicate || !definition?.rootElement?.rootElements) {
+            const id = /duplicate ID <([^>]*)>/i.exec(duplicate ?? '')?.[1];
+            throw new Error(duplicate
+                ? `The model '${this.name}' cannot be loaded: two elements share the id '${id ?? '?'}'; each id must be unique`
+                : `The model '${this.name}' cannot be loaded: it has no processes`);
+        }
+
         // loading again starts over: the lists are filled below, flows appended, so a second load listed each flow twice
         this.processes = new Map();
         this.nodes = new Map();

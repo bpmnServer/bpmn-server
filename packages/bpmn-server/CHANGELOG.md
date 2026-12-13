@@ -30,6 +30,8 @@ and here
 - **A sub-process completes when its last branch ends**, as a process does: the first end event reached ended it and
   cancelled its other branches. Spec `sub-separate-ends`.
 ### Fixed
+- **A model where two elements share an id** (the definitions and a process) fails to load with that said, as the
+  model check says it (`duplicate-id`): it failed with a bare TypeError. Spec `duplicate-id-said`.
 - **A message, timer or signal start in an event sub-process waits for its event**: it fired as soon as its scope
   started (so a message thrown later started a new case at it).
 - **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel

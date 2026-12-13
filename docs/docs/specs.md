@@ -8,7 +8,7 @@ A test names the spec it verifies in its title: `@spec:<id>` shows the rule hold
 what the rule forbids does not happen (**−**). A **decision** is a rule proposed where the engine does otherwise today;
 its tests run as todo until it is decided.
 
-**145 specs:** 144 hold, 0 decisions, 1 open.
+**145 specs:** 145 hold, 0 decisions, 0 open.
 
 ## Sub-processes and call activities — completing, ending once, terminate
 
@@ -203,7 +203,7 @@ its tests run as todo until it is decided.
 |---|---|---|---|---|---|
 | `namespace-not-declared` | The model check warns of a prefix used and never declared. | The attribute is dropped without a word. | holds (fixed d33b6a7c) | [verify-model](https://github.com/bpmnServer/bpmn-server/blob/main/packages/bpmn-server/test/verify-model.test.mjs "a prefix used and never declared is warned about: what carries it is ignored") | [verify-model](https://github.com/bpmnServer/bpmn-server/blob/main/packages/bpmn-server/test/verify-model.test.mjs "a prefix used and never declared is warned about: what carries it is ignored") |
 | `model-join-rules` | The model check says where BPMN's join rules leave a model waiting or change what it does: a parallel join a choice can leave a flow of without a token (parallel-join-may-wait) or a loop comes back into (parallel-join-loop), an exclusive merge branches can reach at once (exclusive-merge-concurrent), warnings; an inclusive join a branch can reach by a flow another branch brings a token to (inclusive-join-loop), information. | It warns of a parallel split and join, a rework loop inside a branch, an exclusive merge after a choice, or a loop merged before its split. | holds | [specs-10-gateway-rules](https://github.com/bpmnServer/bpmn-server/blob/main/packages/bpmn-server/test/specs-10-gateway-rules.test.mjs "G12 the model check warns where BPMN\'s join rules leave a model waiting, or change what it does") | [specs-10-gateway-rules](https://github.com/bpmnServer/bpmn-server/blob/main/packages/bpmn-server/test/specs-10-gateway-rules.test.mjs "G12 the model check warns where BPMN\'s join rules leave a model waiting, or change what it does") |
-| `duplicate-id-said` | Two elements sharing an id (the definitions and a process) are reported as such. |  | **open**: Today the model fails to load with a bare TypeError. Found by round 4 (T6). |  |  |
+| `duplicate-id-said` | Two elements sharing an id (the definitions and a process) are reported as such. |  | holds | [definition-load](https://github.com/bpmnServer/bpmn-server/blob/main/packages/bpmn-server/test/definition-load.test.mjs "two elements sharing an id (the definitions and a process): loading says so, as the model check does") |  |
 
 ## Tasks and their inputs and outputs
 
@@ -228,6 +228,6 @@ its tests run as todo until it is decided.
 ## Gaps
 
 - **Decisions for the product owner:** none
-- **Open:** `duplicate-id-said`
+- **Open:** none
 - **Holds, no positive test:** none
 - **Says never, no negative test:** none

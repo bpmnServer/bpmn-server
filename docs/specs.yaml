@@ -953,8 +953,7 @@ specs:
     area: model
     feature: [verify-model]
     rule: "Two elements sharing an id (the definitions and a process) are reported as such."
-    status: open
-    question: "Today the model fails to load with a bare TypeError. Found by round 4 (T6)."
+    status: holds
     from: T6
 # -------------------------------------------------------------------------------------------------------------- tasks
   - id: io-input-own

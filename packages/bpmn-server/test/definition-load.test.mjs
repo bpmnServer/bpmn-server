@@ -45,3 +45,15 @@ test('a user task whose form has no fields is described (the instance page reads
   assert.doesNotThrow(() => definition.getJson());
   await made.server.shutdown();
 });
+
+test('two elements sharing an id (the definitions and a process): loading says so, as the model check does @spec:duplicate-id-said', async () => {
+  const source = `<?xml version="1.0" encoding="UTF-8"?>
+    <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Order" targetNamespace="urn:test">
+      <bpmn:process id="Order" isExecutable="true"><bpmn:startEvent id="s" /></bpmn:process>
+    </bpmn:definitions>`;
+  const server = { appDelegate: { moddleOptions: {} }, logger: {}, listener: { emit: async () => {} } };
+  await assert.rejects(new Definition('Order', source, server).load(), /two elements share the id 'Order'/);
+  const { verifyModel } = await import('../dist/index.js');
+  const checked = await verifyModel(source);
+  assert.ok(checked.issues.some(i => i.code === 'duplicate-id'), checked.issues.map(i => i.code).join());
+});
