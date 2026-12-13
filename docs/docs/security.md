@@ -282,6 +282,22 @@ Signing up has settings of its own:
 | `SIGNUP_GROUPS` | none | The user groups of an account that signs up, separated by commas. `DESIGNER`: it can design. |
 | `SITE_URL` | the request's | The address links in emails use. Set it on a public server. |
 
+### Sign in with Google
+
+With `GOOGLE_CLIENT_ID` set (an OAuth client id from Google Cloud: a *Web application* client whose *Authorized
+JavaScript origins* list this site, such as `https://try.omniworkflow.com`), the sign-in and sign-up pages offer
+Google's button. The server checks the ID token Google gives the browser (Google's signature, this client id, not
+expired, a verified email) and signs in:
+
+- the account already linked to that Google account;
+- else the account with that email address, which is then linked (its groups stay as they are);
+- else, unless `DISABLE_SIGNUP=true`, a new account: its user name from the email (`ann.lee@gmail.com` → `ann.lee`), its
+  groups `SIGNUP_GROUPS`, no password.
+
+With `GUEST_ACCESS=viewer` a visitor who has not signed in sees what a designer sees but changes and runs nothing: saving,
+running or anything else that is not looking asks them to sign in. A try site sets both, with `SIGNUP_GROUPS=DESIGNER`:
+visitors look, and signing in with Google lets them design.
+
 ## Handling Access Control
 
 Here is a typical flow of a Process:

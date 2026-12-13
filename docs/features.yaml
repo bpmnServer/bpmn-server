@@ -801,10 +801,10 @@ features:
   - id: users
     area: pages
     name: "Users and groups"
-    what: "Sign up, sign in, accounts, groups (ADMIN, DESIGNER, ...); the first administrator."
+    what: "Sign up, sign in, accounts, groups (ADMIN, DESIGNER, ...); the first administrator. Sign in with Google where GOOGLE_CLIENT_ID is set (3.9): an account linked by its Google account or email, or made with SIGNUP_GROUPS; GUEST_ACCESS=viewer lets visitors look and asks them to sign in to change or run anything."
     docs: [docs/docs/security.md, docs/docs/bpmn-web.md]
-    code: [packages/bpmn-web/src/userAccess/UserService.ts, packages/bpmn-web/src/userAccess/UserManager.ts]
-    tests: [apps/testSampleApp/test/web/users.test.mjs, apps/testSampleApp/test/web/auth.test.mjs, apps/testSampleApp/test/web/signup.test.mjs]
+    code: [packages/bpmn-web/src/userAccess/UserService.ts, packages/bpmn-web/src/userAccess/UserManager.ts, packages/bpmn-web/src/userAccess/google.ts, packages/bpmn-web/src/routes/common.ts]
+    tests: [apps/testSampleApp/test/web/users.test.mjs, apps/testSampleApp/test/web/auth.test.mjs, apps/testSampleApp/test/web/signup.test.mjs, apps/testSampleApp/test/web/google-signin.test.mjs]
   - id: ai-links
     area: pages
     name: "Links for AI agents"

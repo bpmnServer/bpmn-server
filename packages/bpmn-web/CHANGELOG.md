@@ -9,6 +9,9 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Added
+- **Sign in with Google** (`GOOGLE_CLIENT_ID`): the sign-in and sign-up pages offer Google's button; the server checks Google's ID token itself (Google's keys, the client id, expiry, a verified email) and signs in the account linked to that Google account, else the one with its email (then linked), else a new one with `SIGNUP_GROUPS` (none with `DISABLE_SIGNUP`). Unset, nothing changes. For try.omniworkflow.com.
+- **`GUEST_ACCESS=viewer`**: a visitor not signed in sees what a designer sees and changes and runs nothing; anything but looking asks them to sign in (a form to the sign-in page, a script `401 SIGN_IN`). `/ui/data/me` says `viewer: true`.
 ### Changed
 - **The pages work without the catalog's file** (`ui/page/data/catalog.json`, made by `scripts/generate.mjs`, not in the repository): Cases and Instance Details no longer ask for it (they show the server's cases), and the Catalog, the Editor and the page designer start with an empty catalog. Before, its 404 broke the page: the Cases and page-designer UI tests failed wherever the file had not been made, on CI too.
 - **A page by its own address** (`/ui/page/<name>`) is the page its JSON names (Cases, Instance Details, the Editor

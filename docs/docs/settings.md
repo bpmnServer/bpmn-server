@@ -48,7 +48,7 @@ by `npm run features`: edit the schema, not these tables.
 | `SSL_CERT_PATH` | With `HTTPS=true`: the certificate file |
 | `SSL_KEY_PATH` | With `HTTPS=true`: the certificate's private key file |
 | `UI_SHELL` | The application's place in the new shell (/ui/): a JSON file of its brand, home, sections of pages and whether today's pages are offered (`classic`). Unset, `ui-shell.json` in the application's folder; none there, the shell is OWF's alone |
-| `GUEST_ACCESS` | A visitor not signed in: `true` (a catalog site): the model catalog only; `designer` (a try site): a designer, who makes, changes and runs models (administration and settings still ask to sign in). Unset: everyone signs in |
+| `GUEST_ACCESS` | A visitor not signed in: `true` (a catalog site): the model catalog only; `designer`: a designer, who makes, changes and runs models (administration and settings still ask to sign in); `viewer` (a try site with Google sign-in): sees what a designer sees but changes and runs nothing, and is asked to sign in for that. Unset: everyone signs in |
 | `TRY_URL` | A catalog site's try site (https://…): a model's Try opens it there, which takes the model from this catalog. Unset: no Try |
 | `CATALOG_SITE_URL` | A try site's catalog (https://…): the catalog it takes models from; its model editor then has Install and Add to catalog. Unset: neither |
 | `CATALOG_REPO_URL` | The catalog's repository on GitHub (https://github.com/<owner>/<repo>): Contribute opens a pull request there by GitHub's upload page. Unset: Contribute says how without a link |
@@ -108,6 +108,7 @@ by `npm run features`: edit the schema, not these tables.
 | `REQUIRE_AUTHENTICATION` | On unless set to `false` (`init` writes `true`). `false`: no sign-in on the pages, whoever reaches them is an administrator: for development only |
 | `SESSION_SECRET` | **A secret, required in production.** Secures sessions and CSRF tokens |
 | `SIGNUP_GROUPS` | The groups a new account gets, comma separated (with `SIGNUP_VERIFY_EMAIL`, once verified) |
+| `GOOGLE_CLIENT_ID` | Sign in with Google: the OAuth client id (Google Cloud, a Web application client whose authorized JavaScript origins name this site). The sign-in and sign-up pages then offer Google's button; an account with that email is signed in, or one is made with `SIGNUP_GROUPS` (none with `DISABLE_SIGNUP`). Unset: no Google sign-in |
 | `SIGNUP_VERIFY_EMAIL` | `true`: sign-up sends a verification email, and the account gets its groups only once it is verified |
 | `READ_ONLY` | `true`: people use the server but can't change it. They start cases and complete tasks; the models, decision tables, policies, tests, roles, connectors, settings and users can't be changed, through a page or an API. For a public demo. See [Environments](environments.md#read-only) |
 | `READ_ONLY_EXCEPT_GROUP` | With READ_ONLY=true: the group whose members may change the processes and the setup all the same (a public demo's developers, with an account no page lists). Unset: no one |

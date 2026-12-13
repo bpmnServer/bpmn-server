@@ -37,7 +37,6 @@ const awaitHandlerFactory = (middleware) => {
         }
     }
 }
-var bpmnAPI;
 
 export class Model extends Common {
     config() {
@@ -47,7 +46,9 @@ export class Model extends Common {
         const definitions = bpmnServer.definitions;
         // the host changes a model through model access, the engine told (docs/design/engine-isolation.md)
         const models = bpmnServer.models;
-        bpmnAPI = new BPMNAdminAPI(bpmnServer);   // the designer reads and saves models
+        // the designer reads and saves models: this app's own (a module variable was the last app started's, in a
+        // process with two apps the list read a stopped one's store)
+        const bpmnAPI = new BPMNAdminAPI(bpmnServer);
 
 
         var router = express.Router();
