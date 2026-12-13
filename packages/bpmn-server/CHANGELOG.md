@@ -29,6 +29,8 @@ and here
   case went on as if the step had ended well. Spec `node-end-failure`.
 - **A sub-process completes when its last branch ends**, as a process does: the first end event reached ended it and
   cancelled its other branches. Spec `sub-separate-ends`.
+### Security
+- **Development dependencies without known vulnerabilities** (Dependabot): glob 15.0.3 and minimatch 11.0.13 everywhere (root and docs overrides), mocha 12.0.3 (mocha-cakes-2 uses it too), rimraf 6.1.5; the HR demo on vite 6.4 and react-router 7.18. `npm audit` finds nothing in the root, docs or HR demo lock files. Nothing an installation runs changed.
 ### Fixed
 - **A repeating boundary event outlived its task** when the path it fired waited (a user task): a non-interrupting
   timer cycle (`R3/PT1H`) went on firing after its task had ended, and a non-interrupting conditional boundary kept the

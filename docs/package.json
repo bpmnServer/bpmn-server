@@ -32,7 +32,7 @@
     "name": "ralphhanna"
   },
   "devDependencies": {
-    "glob": "^11.0.3",
+    "glob": "^15.0.3",
     "markdown-toc": "^1.2.0",
     "nodemon": "^3.0.1",
     "rimraf": "^5.0.5",
@@ -45,6 +45,8 @@
     "node": ">=20.0.0"
   },
   "overrides": {
+    "glob": "$glob",
+    "minimatch": "^11.0.13",
     "gray-matter": "^4.0.3"
   }
 }
