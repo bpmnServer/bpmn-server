@@ -371,9 +371,18 @@ class Token implements IToken {
         this.log('Token(' + this.id + ').retry: item=' + item.id + ' ' + item.elementId);
         this.status = TOKEN_STATUS.running;
         item.status = ITEM_STATUS.start;
-        const { error, code, ...kept } = (item.statusDetails ?? {}) as any;
+        const { error, code, bpmnError, callingEvent, ...kept } = (item.statusDetails ?? {}) as any;
         item.statusDetails = Object.keys(kept).length ? kept : undefined;
-        const ret = await item.node.perform(item);
+        let ret;
+        if (item.node.type === 'bpmn:CallActivity') {
+            // its work is its start (the called case): started again, its boundary events with it (the first try's cancelled)
+            await item.node.cancelBoundaryEvents(item);
+            ret = await item.node.start(item);
+            if (ret == NODE_ACTION.wait) item.status = ITEM_STATUS.wait;
+            else if (ret != NODE_ACTION.end) ret = await item.node.perform(item);
+        }
+        else
+            ret = await item.node.perform(item);
         if (ret == NODE_ACTION.wait) {
             this.status = TOKEN_STATUS.wait;
             return;
@@ -405,6 +414,20 @@ class Token implements IToken {
             this.currentItem.status = ITEM_STATUS.end;     // it ran: an error end event, a task that raised it
             if (!this.currentItem.endedAt) this.currentItem.endedAt = new Date();
             await this.end(true);
+        }
+        else if (callingEvent?.node?.type !== 'bpmn:EndEvent' && !this.execution.instance?.parentItemId) {
+            // raised by a step (a task's service or script) and caught nowhere: the step fails, as one that throws
+            // does (spec uncaught-bpmn-error): its item `error` with the code, retriable after a fix (Node.failed).
+            // An error end event ends the case (error-end-uncaught); a called case passes it to its caller (below).
+            this.currentItem.statusDetails={bpmnError:errorCode,callingEvent:callingEvent.id};
+            this.decision({ seq: callingEvent?.seq, element: callingEvent?.node?.name || callingEvent?.elementId, action: `raises the BPMN error ${errorCode}`,
+                why: ['nothing catches it: no boundary event on it, no event sub-process around it', 'the step fails, to be retried after a fix'] });
+            const error: any = new Error(`BPMN error ${errorCode} raised by ${callingEvent?.elementId}: nothing catches it`);
+            error.code = errorCode;
+            error.bpmnError = errorCode;
+            // failed as a step that throws: `error`, saved, thrown to the caller (also from a call activity's start and
+            // from raiseError, where no step's run catches it)
+            await callingEvent.node.failed(callingEvent, error);
         }
         else {
             this.currentItem.statusDetails={bpmnError:errorCode,callingEvent:callingEvent.id};

@@ -463,7 +463,7 @@ test('P17 an escalation from inside a sub-process, interrupting boundary: the su
 });
 
 // ---- P18: an exclusive gateway with no flow true and no default: the case says so
-test('P18 exclusive gateway, no condition true, no default: an error, not a silent end @spec:exclusive-no-way-out', { todo: 'spec exclusive-no-way-out: a decision for the product owner (docs/specs.yaml)' }, async () => {
+test('P18 exclusive gateway, no condition true, no default: an error, not a silent end @spec:exclusive-no-way-out', async () => {
   let err = null, server, id;
   try {
     ({ server, id } = await run('P18', `<bpmn:process id="P18" isExecutable="true">
@@ -477,6 +477,31 @@ test('P18 exclusive gateway, no condition true, no default: an error, not a sile
     assert.notEqual(inst.status, 'end', 'a case with no way on is not "done": ' + summary(inst));
     await server.shutdown();
   } else console.log('P18 threw', err?.message);
+});
+
+// ---- P18b: the gateway with no way out fails as a step does: error, the reason kept; the data fixed, a retry goes on
+test('P18b exclusive gateway with no way out: the step failed (NO_WAY_OUT), retried after the data is fixed it goes on @spec:exclusive-no-way-out', async () => {
+  let thrown = null, server, id;
+  const dir = definitionsFolder();
+  fs.writeFileSync(path.join(dir, 'P18b.bpmn'), `${head}<bpmn:process id="P18b" isExecutable="true">
+      <bpmn:startEvent id="S" /><bpmn:exclusiveGateway id="G" /><bpmn:userTask id="A" /><bpmn:userTask id="B" />
+      ${flow('f1', 'S', 'G')}${flow('fa', 'G', 'A', 'data.x == 1')}${flow('fb', 'G', 'B', 'data.x == 2')}
+    </bpmn:process></bpmn:definitions>`);
+  ({ server } = await makeServer({ dir }));
+  try { await server.engine.start('P18b', { x: 3 }); } catch (e) { thrown = e; }
+  assert.match(thrown?.message ?? '', /no way out/, 'the call fails with the reason');
+  let [inst] = await server.dataStore.findInstances({ name: 'P18b' }, 'full');
+  id = inst.id;
+  const g = items(inst, 'G')[0];
+  assert.equal(g.status, 'error', summary(inst));
+  assert.equal(g.statusDetails?.code, 'NO_WAY_OUT');
+  assert.notEqual(inst.status, 'end', summary(inst));
+  await server.engine.updateData({ id }, { x: 2 });
+  await server.engine.retry({ id, 'items.elementId': 'G', 'items.status': 'error' });
+  inst = await stored(server, id);
+  assert.equal(st(inst, 'B'), 'wait', summary(inst));
+  assert.equal(items(inst, 'A').length, 0, summary(inst));
+  await server.shutdown();
 });
 
 // ---- P13: boundary error on a task raised by a script (exceptionsAsErrors not needed: an error end in sub)

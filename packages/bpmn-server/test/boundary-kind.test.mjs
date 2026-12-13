@@ -64,7 +64,11 @@ test('an error is caught by its error boundary event, and by no escalation bound
   assert.ok(reached(instance, 'ErrorHandled'), 'the error boundary event for E1 caught it');
   assert.ok(!reached(instance, 'OtherHandled'), 'the escalation boundary event did not');
   assert.ok(!reached(instance, 'Next'));
-  const other = (await srv.engine.start('FailsOther', {})).instance;
+  // an error E2 nothing catches: the task fails (spec uncaught-bpmn-error)
+  let thrown = null;
+  try { await srv.engine.start('FailsOther', {}); } catch (e) { thrown = e; }
+  assert.match(thrown?.message ?? '', /E2/, 'nothing catches E2: the task fails');
+  const other = (await srv.dataStore.findInstances({ name: 'FailsOther' }, 'full'))[0];
   assert.ok(!reached(other, 'ErrorHandled'), 'an error E2: not the boundary event for E1');
   assert.ok(!reached(other, 'OtherHandled'), 'nor the escalation boundary event, as a catch-all');
   await srv.shutdown();

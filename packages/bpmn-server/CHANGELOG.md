@@ -16,6 +16,12 @@ and here
   it: before, the case could end under a handler still running. Before 3.9 every event sub-process ran beside the main
   flow. Specs `event-subprocess-interrupting`, `event-subprocess-error-interrupts`, `escalation-race-error` (the
   escalation in *Error events* that ended `end` or `cancelled` by timing ends the same way every time).
+- **A BPMN error nothing catches fails its step**: a task whose service or script raises it (`bpmnError`) is `error`
+  with the code, the call fails with it, and `engine.retry` runs the step again once the cause is fixed. The case
+  ended `end`, as if it had finished. A call activity whose called case raises one fails so; its retry starts the
+  called case again. An error end event nothing catches still ends the case. Spec `uncaught-bpmn-error`.
+- **An exclusive gateway with no way out fails as a step does** (`NO_WAY_OUT`), retriable once the data is fixed: the
+  case ended there. Spec `exclusive-no-way-out`.
 - **A sub-process completes when its last branch ends**, as a process does: the first end event reached ended it and
   cancelled its other branches. Spec `sub-separate-ends`.
 ### Fixed

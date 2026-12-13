@@ -314,9 +314,9 @@ specs:
     area: gateways
     feature: [exclusive-gateway]
     rule: "An exclusive gateway with no flow that holds and no default fails as a step does (error, retriable after a fix)."
-    status: decision
-    question: "Today the case ends `end`, silently but for its log; the model check warns. BPMN raises an exception. Decide with uncaught-bpmn-error."
+    status: holds
     from: P18
+    bpmn: "BPMN 13.3.2: an exclusive gateway with no flow to take raises an exception. Before 3.9 the case ended `end`, silently but for its log."
   - id: condition-cannot-evaluate
     area: gateways
     feature: [exclusive-gateway, expressions]
@@ -445,9 +445,10 @@ specs:
     area: errors
     feature: [errors-escalations, failed-retry]
     rule: "A BPMN error nothing catches leaves the step `error` with the error's code, retriable after a fix."
-    status: decision
-    question: "Today the case ends `end`, as if it had finished; only the log says why. Camunda 7 ended the process; Camunda 8 raises an incident. Decide with exclusive-no-way-out."
+    never: "The case goes on, or ends as if done."
+    status: holds
     from: R4
+    bpmn: "Camunda 8 raises an incident, as OWF does now: the step `error`, retriable. Before 3.9 the case ended `end`. An error end event nothing catches still ends the case (error-end-uncaught); a called case still passes it to its caller (call-error-to-caller), where its call activity fails so if nothing catches it there."
   - id: failed-step-data
     area: errors
     feature: [failed-retry]

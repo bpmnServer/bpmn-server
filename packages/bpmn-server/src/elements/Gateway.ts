@@ -420,6 +420,36 @@ class Gateway extends Node {
  * */
 class XORGateway extends Gateway {
 
+    /**
+     * No flow that holds and no default: the gateway fails as a step does (spec exclusive-no-way-out): its item is
+     * `error`, the call fails with the reason, and a retry (after the data is fixed) looks again. The flows that held
+     * are kept for getOutbounds, not evaluated twice.
+     */
+    async run(item: Item): Promise<NODE_ACTION> {
+        const ret = await super.run(item);
+        if (this.outbounds.some(f => f.type !== BPMN_TYPE.MessageFlow)) {
+            const held = await this.flowsThatHold(item);
+            if (!held.length) {
+                const flows = this.outbounds.filter(f => f.type !== BPMN_TYPE.MessageFlow).map(f => label(f)).join(', ');
+                item.token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'has no way out',
+                    why: ['none of its conditions held', [flows], 'and it has no default flow'] });
+                const error: any = new Error(`Exclusive gateway ${label(this)}: no way out: none of the conditions of ${flows} held, and it has no default flow`);
+                error.code = 'NO_WAY_OUT';
+                throw error;
+            }
+            item['held'] = held;
+        }
+        return ret;
+    }
+    async getOutbounds(item: Item): Promise<Item[]> {
+        const held = item['held'];
+        if (!held) return super.getOutbounds(item);
+        delete item['held'];
+        const chosen = this.choose(held, item);
+        this.explain(item, held, chosen);
+        return chosen;
+    }
+
     choose(held: Item[], item: Item): Item[] {
         if (held.length > 1) {
             item.token.log('..XORGateway : removed other outbounds , took the first');

@@ -53,11 +53,36 @@ test('the called case fails later, after a task of its own: the caller\'s error 
   await server.shutdown();
 });
 
-test('no boundary on the call: the error goes on up, and the caller ends as by an uncaught error, not on its normal path @spec:call-error-to-caller @never:call-error-to-caller', async () => {
+test('no boundary on the call: the error goes on up, and the call fails as a step that raises an uncaught error does, not on its normal path @spec:call-error-to-caller @never:call-error-to-caller @spec:uncaught-bpmn-error', async () => {
   const server = await serverWith(caller(false), child(false));
-  const { id } = await server.engine.start('Caller', {});
-  const inst = await read(server, id);
+  let thrown = null;
+  try { await server.engine.start('Caller', {}); } catch (e) { thrown = e; }
+  assert.match(thrown?.message ?? '', /REFUSED/, 'the call fails with the error');
+  const [stored] = await server.dataStore.findInstances({ name: 'Caller' }, 'full');
+  const inst = await read(server, stored.id);
+  const call = inst.items.find(i => i.elementId === 'Call');
   assert.equal(count(inst, 'After'), 0, inst.items.map(i => `${i.elementId}:${i.status}`).join(' '));
-  assert.notEqual(inst.status, 'running');
+  assert.equal(call.status, 'error', 'the call is the failed step');
+  assert.equal(call.statusDetails?.code, 'REFUSED');
+  assert.notEqual(inst.status, 'end', 'not ended as if done');
+  await server.shutdown();
+});
+
+test('a failed call retried: the called case starts again, and the caller goes on when it succeeds @spec:uncaught-bpmn-error', async () => {
+  const dir = definitionsFolder();
+  fs.writeFileSync(path.join(dir, 'Caller.bpmn'), caller(false));
+  fs.writeFileSync(path.join(dir, 'Child.bpmn'), child(false));
+  const { server } = await makeServer({ dir });
+  try { await server.engine.start('Caller', {}); } catch { /* the call fails */ }
+  const [stored] = await server.dataStore.findInstances({ name: 'Caller' }, 'full');
+  assert.equal(stored.items.find(i => i.elementId === 'Call').status, 'error');
+  // the cause fixed: the called process now ends normally
+  fs.writeFileSync(path.join(dir, 'Child.bpmn'), `${head}<bpmn:process id="Child" isExecutable="true"><bpmn:startEvent id="CS" /><bpmn:endEvent id="Fine" />${flow('c1', 'CS', 'Fine')}</bpmn:process></bpmn:definitions>`);
+  await server.engine.retry({ id: stored.id, 'items.elementId': 'Call', 'items.status': 'error' });
+  const inst = await read(server, stored.id);
+  const s = inst.items.map(i => `${i.elementId}:${i.status}`).join(' ');
+  assert.equal(inst.items.find(i => i.elementId === 'Call').status, 'end', s);
+  assert.equal(count(inst, 'After'), 1, s);
+  assert.equal((await server.dataStore.findInstances({ name: 'Child' }, 'summary')).length, 2, 'the called case started again');
   await server.shutdown();
 });

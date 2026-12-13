@@ -62,11 +62,27 @@ test('R3 a service throws, exceptionsAsErrors, an error boundary: the handler ru
   await server.shutdown();
 });
 
-test('R4 a BPMN error nothing catches: the case does not go on, nor end as if done @spec:uncaught-bpmn-error', { todo: 'spec uncaught-bpmn-error: a decision for the product owner (docs/specs.yaml)' }, async () => {
+test('R4 a BPMN error nothing catches: the case does not go on, nor end as if done @spec:uncaught-bpmn-error', async () => {
   const { server, thrown } = await run('R4', plain('R4'), {}, { work: async () => ({ bpmnError: 'NO_STOCK' }) });
   const inst = await latest(server, 'R4');
   assert.equal(items(inst, 'After').length, 0, summary(inst) + (thrown ? ' | thrown: ' + thrown.message : ''));
   assert.notEqual(inst.status, 'end', 'an uncaught error is not a normal end: ' + summary(inst));
+  await server.shutdown();
+});
+
+test('R4b a BPMN error nothing catches: the step is error with the code; retried once the service is fixed, the case goes on @spec:uncaught-bpmn-error @never:uncaught-bpmn-error', async () => {
+  let refuse = true;
+  const { server, thrown } = await run('R4b', plain('R4b'), {}, { work: async () => refuse ? { bpmnError: 'NO_STOCK' } : { ok: true } });
+  assert.match(thrown?.message ?? '', /NO_STOCK/, 'the call fails with the error');
+  let inst = await latest(server, 'R4b');
+  const w = items(inst, 'W')[0];
+  assert.equal(w.status, 'error', summary(inst));
+  assert.equal(w.statusDetails?.code, 'NO_STOCK');
+  assert.equal(inst.status, 'running', 'not ended as if done: ' + summary(inst));
+  refuse = false;
+  await server.engine.retry({ id: inst.id, 'items.elementId': 'W', 'items.status': 'error' });
+  inst = await latest(server, 'R4b');
+  assert.equal(st(inst, 'After'), 'wait', summary(inst));
   await server.shutdown();
 });
 
