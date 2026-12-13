@@ -142,6 +142,13 @@ shows **failed at** the task and why, and an administrator's **Retry** runs the 
 instance goes on (`engine.retry({ 'items.id': id })`, `api.engine.retry(...)`).
 [Try it: retry a failed task](walkthroughs/retry-task.md).
 
+What the task's work changed in the case's data before it threw is not kept: the data is as it was before the task,
+so a retry runs as the first try did. To keep something about the failure, raise a BPMN error and catch it (below), or
+return it. The same holds for a BPMN error nothing catches, and for an exclusive gateway with no way out: each fails
+its step, to be retried after a fix. A step whose end fails while it is cancelled (an end listener that throws, when
+another branch ends the case) is `error` too, and the call fails: the case stops there. (Before 3.9 the data kept the
+change, and these cases ended as if done.)
+
 #### Exceptions as BPMN errors
 A service, send or script task can choose otherwise: **Exceptions raise a BPMN error** in its properties
 (`owf:exceptionsAsErrors="true"`). An exception of its work, a service that throws or a connector that can not

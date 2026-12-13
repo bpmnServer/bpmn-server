@@ -155,7 +155,7 @@ test('R10 an escalation nothing catches: the case goes on (BPMN ignores it) @spe
   await server.shutdown();
 });
 
-test('R11 a script task that throws: the step failed, its partial change to the data not kept @spec:failed-step-data', { todo: 'spec failed-step-data: a decision for the product owner (docs/specs.yaml)' }, async () => {
+test('R11 a script task that throws: the step failed, its partial change to the data not kept @spec:failed-step-data', async () => {
   const { server } = await run('R11', `<bpmn:process id="R11" isExecutable="true">
     <bpmn:startEvent id="S" /><bpmn:scriptTask id="W" scriptFormat="JavaScript"><bpmn:script>data.amount = 999; throw new Error('half done');</bpmn:script></bpmn:scriptTask><bpmn:userTask id="After" />
     ${flow('f1', 'S', 'W')}${flow('f2', 'W', 'After')}</bpmn:process>`, { amount: 5 });
@@ -163,6 +163,21 @@ test('R11 a script task that throws: the step failed, its partial change to the 
   assert.equal(st(inst, 'W'), 'error', summary(inst));
   assert.equal(items(inst, 'After').length, 0, summary(inst));
   assert.equal(inst.data.amount, 5, 'its half-done change not kept: ' + JSON.stringify(inst.data));
+  await server.shutdown();
+});
+
+test('R11b a failed script retried after a fix: it runs as the first try did, its change made once @spec:failed-step-data @never:failed-step-data', async () => {
+  const { server } = await run('R11b', `<bpmn:process id="R11b" isExecutable="true">
+    <bpmn:startEvent id="S" /><bpmn:scriptTask id="W" scriptFormat="JavaScript"><bpmn:script>data.count = (data.count || 0) + 1; if (!data.ready) throw new Error('not ready');</bpmn:script></bpmn:scriptTask><bpmn:userTask id="After" />
+    ${flow('f1', 'S', 'W')}${flow('f2', 'W', 'After')}</bpmn:process>`, {});
+  let inst = await latest(server, 'R11b');
+  assert.equal(st(inst, 'W'), 'error', summary(inst));
+  assert.equal(inst.data.count, undefined, 'the failed try\'s change not kept: ' + JSON.stringify(inst.data));
+  await server.engine.updateData({ id: inst.id }, { ready: true });
+  await server.engine.retry({ id: inst.id, 'items.elementId': 'W', 'items.status': 'error' });
+  inst = await latest(server, 'R11b');
+  assert.equal(st(inst, 'After'), 'wait', summary(inst));
+  assert.equal(inst.data.count, 1, 'counted once: ' + JSON.stringify(inst.data));
   await server.shutdown();
 });
 
@@ -216,4 +231,22 @@ test('round 5 an escalation beside an error raised by a parallel branch: the sam
     assert.equal(end, withError ? 'end|cancelled||end|' : 'end|end|end||end', name);
     await server.shutdown();
   }
+});
+
+test('F06 a step whose end fails while it is cancelled (an end listener throws): the case stops there as failed, not ended @spec:node-end-failure @never:node-end-failure', async () => {
+  const { server } = await run('F06', `<bpmn:process id="F06" isExecutable="true">
+    <bpmn:startEvent id="S" /><bpmn:parallelGateway id="G" />
+    <bpmn:userTask id="A"><bpmn:extensionElements><camunda:executionListener event="end"><camunda:script scriptFormat="JavaScript">throw new Error('listener broke');</camunda:script></camunda:executionListener></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:userTask id="B" /><bpmn:endEvent id="Kill"><bpmn:terminateEventDefinition /></bpmn:endEvent><bpmn:endEvent id="E" />
+    ${flow('f0', 'S', 'G')}${flow('f1', 'G', 'A')}${flow('f2', 'G', 'B')}${flow('f3', 'A', 'E')}${flow('f4', 'B', 'Kill')}</bpmn:process>`);
+  let inst = await latest(server, 'F06');
+  let thrown = null;
+  try { await server.engine.invoke({ id: inst.id, 'items.elementId': 'B' }, {}); } catch (e) { thrown = e; }
+  assert.match(thrown?.message ?? '', /listener broke/, 'the call fails with the reason');
+  inst = await latest(server, 'F06');
+  const a = items(inst, 'A')[0];
+  assert.equal(a.status, 'error', summary(inst));
+  assert.match(a.statusDetails?.error ?? '', /listener broke/);
+  assert.notEqual(inst.status, 'end', 'not ended as if all went well: ' + summary(inst));
+  await server.shutdown();
 });

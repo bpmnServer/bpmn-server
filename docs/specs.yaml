@@ -453,16 +453,18 @@ specs:
     area: errors
     feature: [failed-retry]
     rule: "A step that fails leaves the case's data as it was before the step, so a retry runs as the first try did."
-    status: decision
-    question: "Today a script that changes data and then throws keeps its change. Undo it? A script that writes its error into the data before throwing would have to return it instead."
+    never: "A retry finds the failed try's changes and makes them twice."
+    status: holds
     from: R11
+    bpmn: "BPMN leaves it to the engine; Camunda rolls back to the last wait state. Before 3.9 a script that changed data and then threw kept its change. A script that writes its error into the data before throwing returns it instead, or raises a BPMN error (that keeps its changes: the step ended)."
   - id: node-end-failure
     area: errors
     feature: [failed-retry]
     rule: "A failure while ending a node stops the case as failed."
-    status: decision
-    question: "Token.end logs such a failure and goes on as normal. Not reached by the probes on the normal path (an end listener's failure fails the call). Continue, or stop the case as failed?"
+    never: "The case ends as if the step had ended well."
+    status: holds
     from: F06
+    bpmn: "Before 3.9 Token.end logged such a failure and went on. Reached when a waiting step is cancelled (a terminate end event, a sub-process cut short) and its end listener or output mapping throws: the step is `error`, the call fails."
   - id: error-code-first
     area: errors
     feature: [errors-escalations, boundary-events]

@@ -22,6 +22,11 @@ and here
   called case again. An error end event nothing catches still ends the case. Spec `uncaught-bpmn-error`.
 - **An exclusive gateway with no way out fails as a step does** (`NO_WAY_OUT`), retriable once the data is fixed: the
   case ended there. Spec `exclusive-no-way-out`.
+- **A failed step leaves the case's data as it was before it**: what its work changed before it threw is undone, so
+  a retry runs as the first try did (a counter is not counted twice). Spec `failed-step-data`.
+- **A step whose end fails stops the case as failed**: when a waiting step is cancelled (a terminate end event, a
+  sub-process cut short) and its end listener throws, the step is `error` and the call fails. It was logged, and the
+  case went on as if the step had ended well. Spec `node-end-failure`.
 - **A sub-process completes when its last branch ends**, as a process does: the first end event reached ended it and
   cancelled its other branches. Spec `sub-separate-ends`.
 ### Fixed

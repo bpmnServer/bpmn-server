@@ -51,7 +51,7 @@ enum TOKEN_TYPE {
 }
 // ---------------------------------------------
 /** A copy of the case's data as it was (a value that cannot be cloned is kept as it is). */
-function cloneData(data) {
+export function cloneData(data) {
     try { return structuredClone(data ?? {}); }
     catch { return { ...(data ?? {}) }; }
 }
@@ -735,8 +735,20 @@ class Token implements IToken {
                 await this.currentNode.end(this.currentItem,cancel);
             }
             catch(exc) {
-                console.log(exc.message,'current',this.currentNode);
-                console.log(exc);
+                // a failure while ending a node (an end listener, an output mapping) stops the case as failed (spec
+                // node-end-failure): that item `error` with the reason, saved, and the call fails. It was logged, and the
+                // case went on as if the step had ended well.
+                const item = this.currentItem;
+                const message = exc?.message ?? String(exc);
+                item.status = ITEM_STATUS.error;
+                item.statusDetails = { ...(item.statusDetails ?? {}), error: message, while: cancel ? 'cancelling' : 'ending' };
+                delete item['ending'];
+                this.log(`Token(${this.id}).end: ending ${this.currentNode.id} failed: ${message}; the item's status is error`);
+                this.decision({ seq: item.seq, element: this.currentNode.name || this.currentNode.id, action: 'fails while ending',
+                    why: [message, 'the case stops here'] });
+                try { await this.execution.save(); }
+                catch (saveError) { this.log('the failed item could not be saved: ' + saveError?.message); }
+                throw exc;
             }
 
         // check if subprocess then continue parent

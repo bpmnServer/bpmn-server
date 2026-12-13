@@ -4,7 +4,7 @@ import { owfAttribute } from './owfAttributes.js';
 import { formProblems, FormInvalidError, IFormProblem } from './FormRules.js';
 import { EventBasedGateway } from './Gateway.js';
 
-import { Token, TOKEN_TYPE } from '../engine/Token.js';
+import { Token, TOKEN_TYPE, cloneData } from '../engine/Token.js';
 import { NODE_ACTION, FLOW_ACTION, EXECUTION_EVENT, TOKEN_STATUS, ITEM_STATUS, NODE_SUBTYPE} from '../interfaces/Enums.js';
 import { Item } from '../engine/Item.js';
 import { BPMN_TYPE } from '../interfaces/Enums.js';
@@ -295,12 +295,17 @@ class Node extends Element {
 
         item.token.log('Node('+this.name+'|'+this.id+').execute: execute run ...token:'+item.token.id);
 
+        // the case's data before the work: a step that fails leaves it so (spec failed-step-data, Node.failed)
+        item['dataBefore'] = cloneData(item.token.execution.instance?.data);
         let ret;
         try {
             ret = await this.run(item);
         }
         catch (error) {
             ret = await this.failed(item, error);
+        }
+        finally {
+            delete item['dataBefore'];
         }
         switch (ret) {
             case NODE_ACTION.error:
@@ -355,6 +360,13 @@ class Node extends Element {
         }
         item.status = ITEM_STATUS.error;
         item.statusDetails = { ...(item.statusDetails ?? {}), error: message, ...(code ? { code } : {}) };
+        // what its work changed in the case's data before it failed is not kept: a retry runs as the first try did
+        // (spec failed-step-data). (An exception raised as a BPMN error and caught, above, keeps it: the step ended.)
+        const before = item['dataBefore'], data = item.token.execution.instance?.data;
+        if (before && data && typeof data === 'object') {
+            for (const k of Object.keys(data)) delete data[k];
+            Object.assign(data, before);
+        }
         // what it added to the outbox (context.outbox.add) is not sent: its work did not happen (saved below, it would be)
         const outbox = item.token.execution.instance?.outbox;
         if (Array.isArray(outbox) && outbox.some(e => e.itemId === item.id))
