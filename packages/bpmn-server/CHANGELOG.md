@@ -9,7 +9,18 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Changed (follows BPMN; a model may need a change: see docs/docs/examples/error_events.md)
+- **An event sub-process interrupts its scope**, as BPMN's `isInterrupting` (default true) says: when it starts, the
+  rest of its scope (the process, or its sub-process) is cancelled, and the scope completes when the handler does. An
+  error start always interrupts. One with `isInterrupting="false"` runs beside the main flow, and the case waits for
+  it: before, the case could end under a handler still running. Before 3.9 every event sub-process ran beside the main
+  flow. Specs `event-subprocess-interrupting`, `event-subprocess-error-interrupts`, `escalation-race-error` (the
+  escalation in *Error events* that ended `end` or `cancelled` by timing ends the same way every time).
+- **A sub-process completes when its last branch ends**, as a process does: the first end event reached ended it and
+  cancelled its other branches. Spec `sub-separate-ends`.
 ### Fixed
+- **A message, timer or signal start in an event sub-process waits for its event**: it fired as soon as its scope
+  started (so a message thrown later started a new case at it).
 - **A join left waiting with nothing left to wait for goes on** (issue #299): a converging inclusive or parallel
   gateway waits for the live branches that can reach it, but was looked at again only when one arrived. When the last
   of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited

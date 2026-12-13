@@ -51,7 +51,32 @@ The engine looks for a catcher in this order:
 </bpmn:subProcess>
 ```
 
+   An error start event always **interrupts**: what else runs in its scope (the process, or the sub-process the
+   event subprocess is in) is cancelled, and the scope completes when the handler does.
+
 3. **Nothing catches it**, and the case stops at the failed step with its error, as an unhandled failure.
+
+## Interrupting or beside the main flow
+
+An event subprocess started by a message, a timer, a signal, an escalation or a condition **interrupts** its scope
+unless its start event says otherwise: BPMN's default. To run beside the main flow, as a review requested by an
+escalation usually does, mark the start event non-interrupting:
+
+```xml
+<bpmn:subProcess id="OnReview" triggeredByEvent="true">
+  <bpmn:startEvent id="ReviewRequested" isInterrupting="false">
+    <bpmn:escalationEventDefinition escalationRef="NeedsReview" />
+  </bpmn:startEvent>
+  ...
+</bpmn:subProcess>
+```
+
+A non-interrupting one runs beside the main flow, and the case (or the sub-process) waits for both. When an error's
+handler interrupts the scope, a non-interrupting handler still running there is cancelled with the rest.
+
+Before 3.9 the engine did not read `isInterrupting`: every event subprocess ran beside the main flow, and a message,
+timer or signal start inside one fired as soon as its scope started. A model that relied on that says
+`isInterrupting="false"` on its start event.
 
 An event definition with no error named catches every error. Naming one catches only that error, so different
 failures can take different paths.

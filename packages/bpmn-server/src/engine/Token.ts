@@ -245,6 +245,25 @@ class Token implements IToken {
             return this.parentToken.getSubProcessToken();
 
     }
+    /**
+     * Work still open inside this (sub-process) token's scope (spec sub-separate-ends): a branch still on its way, or an
+     * event sub-process's handler running. Not: an event sub-process waiting at its start, a boundary event not yet fired
+     * (its activity's branch is counted; once fired, its branch is open work), a token at an end event (it is ending now), a branch a join took.
+     */
+    openWork(ending: Token = null): Token[] {
+        const within = (t: Token) => { for (let p = t.parentToken; p; p = p.parentToken) if (p === this) return true; return false; };
+        return ([...this.execution.tokens.values()] as Token[]).filter((t: Token) => within(t)
+            && t.status !== TOKEN_STATUS.end && t.status !== TOKEN_STATUS.terminated
+            && !(t.type === TOKEN_TYPE.EventSubProcess && t.currentNode?.type === 'bpmn:StartEvent')
+            && !(t.type === TOKEN_TYPE.BoundaryEvent && t.currentNode?.type === 'bpmn:BoundaryEvent')
+            && t !== ending
+            && !(t as any)['joined']);      // a branch a join took: its parent goes on for it (Gateway.goOn)
+    }
+    /** A sub-process's own token with nothing of its own to do: its path ended, diverged, or was interrupted. */
+    get ownPathDone(): boolean {
+        const st = this.currentItem?.status;
+        return st === ITEM_STATUS.end || st === ITEM_STATUS.cancelled;
+    }
     getChildrenTokens() {
         const children = [];
         this.execution.tokens.forEach(token => {
@@ -668,13 +687,25 @@ class Token implements IToken {
 
      */
 
-    async end(cancel:Boolean=false) {
+    async end(cancel:Boolean=false, ending: Token = null) {
         this.logS('Token('+this.id +').end: currentNode=' + this.currentNode.id +' status='+this.status);
 
         //await pause();
 
         if (this.status ==TOKEN_STATUS.end || this.status==TOKEN_STATUS.terminated)
             return;
+        // a sub-process completes when its last branch ends, as a process does (spec sub-separate-ends): with work
+        // still open in it, its token waits; the last branch to end completes it (below)
+        if (!cancel && this.type == TOKEN_TYPE.SubProcess) {
+            const open = this.openWork(ending);
+            if (open.length) {
+                if (this.status !== TOKEN_STATUS.wait)
+                    this.decision({ seq: this.currentItem?.seq, element: `sub-process ${this.originItem?.node?.id ?? ''}`.trim(), action: 'waits for its other branches',
+                        why: ['a sub-process completes when its last branch ends', `open: ${open.map(t => t.currentNode?.id).join(', ')}`] });
+                this.status = TOKEN_STATUS.wait;
+                return;
+            }
+        }
         this.status = TOKEN_STATUS.end;
         if (this.currentItem)
             try {
@@ -712,6 +743,12 @@ class Token implements IToken {
             const adHoc = this.parentToken.currentNode as any;
             if (typeof adHoc.adHocTokenEnded === 'function')
                 await adHoc.adHocTokenEnded(this.parentToken.currentItem, this);
+        }
+        if ((this.type as TOKEN_TYPE) != TOKEN_TYPE.SubProcess) {
+            // the last branch of a sub-process waiting for it (above), ended or cancelled: the sub-process completes
+            const sp = this.parentToken?.getSubProcessToken();
+            if (sp && sp.type == TOKEN_TYPE.SubProcess && sp.status == TOKEN_STATUS.wait && sp.ownPathDone && !sp.openWork().length)
+                await sp.end();
         }
         this.logE('Token('+this.id +').end(): finished!');
     }

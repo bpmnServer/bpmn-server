@@ -163,7 +163,7 @@
         <incoming>Flow_1jp3lxl</incoming>
       </endEvent>
       <sequenceFlow id="Flow_1jp3lxl" sourceRef="Activity_0ig24uz" targetRef="Event_1e95dbp" />
-      <startEvent id="Event_catchEsclation" name="Catch_Escalation_Request_Review">
+      <startEvent id="Event_catchEsclation" name="Catch_Escalation_Request_Review" isInterrupting="false">
         <outgoing>Flow_0hr5bhd</outgoing>
         <escalationEventDefinition id="EscalationEventDefinition_00uh0es" escalationRef="Escalation_1n0rihp" />
       </startEvent>

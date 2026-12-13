@@ -68,7 +68,7 @@ test('P2 error end in a sub-process with no waiting step: the sub-process cancel
 });
 
 // ---- P3 (F05): parallel branches to two end events, no join, inside a sub-process
-test('P3 two branches to separate end events in a sub-process: it completes when both have ended @spec:sub-separate-ends', { todo: 'spec sub-separate-ends: a decision for the product owner (docs/specs.yaml)' }, async () => {
+test('P3 two branches to separate end events in a sub-process: it completes when both have ended @spec:sub-separate-ends', async () => {
   const { server, id } = await run('P3', `<bpmn:process id="P3" isExecutable="true">
     <bpmn:startEvent id="S" />
     <bpmn:subProcess id="Sub">
@@ -87,6 +87,31 @@ test('P3 two branches to separate end events in a sub-process: it completes when
   await server.engine.invoke({ id, 'items.elementId': 'B' }, {});
   inst = await stored(server, id);
   assert.equal(st(inst, 'After'), 'wait', summary(inst));
+  await server.shutdown();
+});
+
+// ---- P3c: the sub-process's own path ends while a branch from a non-interrupting boundary event is still open
+test('P3c a sub-process whose own path ends first: it waits for the boundary branch still open @spec:sub-separate-ends', async () => {
+  const { server, id } = await run('P3c', `<bpmn:message id="M" name="nudge" />
+  <bpmn:process id="P3c" isExecutable="true">
+    <bpmn:startEvent id="S" />
+    <bpmn:subProcess id="Sub">
+      <bpmn:startEvent id="SS" /><bpmn:userTask id="A" /><bpmn:endEvent id="EA" /><bpmn:userTask id="Follow" /><bpmn:endEvent id="EF" />
+      <bpmn:boundaryEvent id="Nudge" attachedToRef="A" cancelActivity="false"><bpmn:messageEventDefinition messageRef="M" /></bpmn:boundaryEvent>
+      ${flow('s1', 'SS', 'A')}${flow('s2', 'A', 'EA')}${flow('s3', 'Nudge', 'Follow')}${flow('s4', 'Follow', 'EF')}
+    </bpmn:subProcess>
+    <bpmn:userTask id="After" />
+    ${flow('f1', 'S', 'Sub')}${flow('f2', 'Sub', 'After')}
+  </bpmn:process>`);
+  await server.engine.throwMessage('nudge', {}, {});
+  await server.engine.invoke({ id, 'items.elementId': 'A' }, {});
+  let inst = await stored(server, id);
+  assert.equal(st(inst, 'Follow'), 'wait', 'the boundary branch still open: ' + summary(inst));
+  assert.equal(items(inst, 'After').length, 0, 'not out yet: ' + summary(inst));
+  await server.engine.invoke({ id, 'items.elementId': 'Follow' }, {});
+  inst = await stored(server, id);
+  assert.equal(st(inst, 'Sub'), 'end', summary(inst));
+  assert.equal(items(inst, 'After').length, 1, summary(inst));
   await server.shutdown();
 });
 
@@ -283,7 +308,7 @@ test('P11 terminate end event: the other branch cancelled, the case ends @spec:t
 });
 
 // ---- P12: interrupting event sub-process (message) in the process: the main flow cancelled
-test('P12 interrupting event sub-process: the waiting task cancelled, the handler runs @spec:event-subprocess-interrupting', { todo: 'spec event-subprocess-interrupting: a decision for the product owner (docs/specs.yaml)' }, async () => {
+test('P12 interrupting event sub-process: the waiting task cancelled, the handler runs @spec:event-subprocess-interrupting', async () => {
   const { server, id } = await run('P12', `<bpmn:message id="M" name="abort" />
   <bpmn:process id="P12" isExecutable="true">
     <bpmn:startEvent id="S" /><bpmn:userTask id="A" /><bpmn:endEvent id="E" />
@@ -304,7 +329,7 @@ test('P12 interrupting event sub-process: the waiting task cancelled, the handle
 });
 
 // ---- P15: error caught by an event sub-process's error start: always interrupting (BPMN): the other branch cancelled
-test('P15 an error caught by an event sub-process: the parallel branch cancelled @spec:event-subprocess-error-interrupts', { todo: 'spec event-subprocess-error-interrupts: a decision for the product owner (docs/specs.yaml)' }, async () => {
+test('P15 an error caught by an event sub-process: the parallel branch cancelled @spec:event-subprocess-error-interrupts', async () => {
   const { server, id } = await run('P15', `<bpmn:error id="Er" errorCode="X" />
   <bpmn:process id="P15" isExecutable="true">
     <bpmn:startEvent id="S" /><bpmn:parallelGateway id="Split" /><bpmn:userTask id="A" /><bpmn:userTask id="B" />
@@ -319,6 +344,79 @@ test('P15 an error caught by an event sub-process: the parallel branch cancelled
   const inst = await stored(server, id);
   assert.equal(st(inst, 'Handle'), 'wait', summary(inst));
   assert.equal(st(inst, 'B'), 'cancelled', summary(inst));
+  await server.shutdown();
+});
+
+// ---- P12b: isInterrupting="false": the handler runs beside the main flow, and the case ends after both
+test('P12b non-interrupting event sub-process: the main flow goes on, the case waits for the handler @never:event-subprocess-interrupting', async () => {
+  const { server, id } = await run('P12b', `<bpmn:message id="M" name="note" />
+  <bpmn:process id="P12b" isExecutable="true">
+    <bpmn:startEvent id="S" /><bpmn:userTask id="A" /><bpmn:endEvent id="E" />
+    ${flow('f1', 'S', 'A')}${flow('f2', 'A', 'E')}
+    <bpmn:subProcess id="Ev" triggeredByEvent="true">
+      <bpmn:startEvent id="ES" isInterrupting="false"><bpmn:messageEventDefinition messageRef="M" /></bpmn:startEvent>
+      <bpmn:userTask id="Handle" /><bpmn:endEvent id="EE" />${flow('e1', 'ES', 'Handle')}${flow('e2', 'Handle', 'EE')}
+    </bpmn:subProcess>
+  </bpmn:process>`);
+  await server.engine.throwMessage('note', {}, {});
+  let inst = await stored(server, id);
+  assert.equal(st(inst, 'A'), 'wait', summary(inst));
+  assert.equal(st(inst, 'Handle'), 'wait', summary(inst));
+  await server.engine.invoke({ id, 'items.elementId': 'A' }, {});
+  inst = await stored(server, id);
+  assert.equal(inst.status, 'running', 'the handler still runs: ' + summary(inst));
+  assert.equal(st(inst, 'Handle'), 'wait', summary(inst));
+  await server.engine.invoke({ id, 'items.elementId': 'Handle' }, {});
+  inst = await stored(server, id);
+  assert.equal(inst.status, 'end', summary(inst));
+  await server.shutdown();
+});
+
+// ---- P12c: a timer start in an event sub-process waits on the case's timer, and interrupts when it fires
+test('P12c timer event sub-process: it waits, then interrupts the main flow @spec:event-subprocess-interrupting', async () => {
+  const { server, id } = await run('P12c', `<bpmn:process id="P12c" isExecutable="true">
+    <bpmn:startEvent id="S" /><bpmn:userTask id="A" /><bpmn:endEvent id="E" />
+    ${flow('f1', 'S', 'A')}${flow('f2', 'A', 'E')}
+    <bpmn:subProcess id="Ev" triggeredByEvent="true">
+      <bpmn:startEvent id="ES"><bpmn:timerEventDefinition><bpmn:timeDuration>PT1H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:startEvent>
+      <bpmn:userTask id="Late" /><bpmn:endEvent id="EE" />${flow('e1', 'ES', 'Late')}${flow('e2', 'Late', 'EE')}
+    </bpmn:subProcess>
+  </bpmn:process>`);
+  let inst = await stored(server, id);
+  assert.equal(st(inst, 'ES'), 'wait', 'the timer waits: ' + summary(inst));
+  assert.equal(items(inst, 'Late').length, 0, summary(inst));
+  const t = inst.items.find(i => i.elementId === 'ES');
+  await server.engine.invoke({ id, 'items.id': t.id }, {});
+  inst = await stored(server, id);
+  assert.equal(st(inst, 'A'), 'cancelled', summary(inst));
+  assert.equal(st(inst, 'Late'), 'wait', summary(inst));
+  await server.shutdown();
+});
+
+// ---- P12d: an event sub-process inside a sub-process interrupts that sub-process only: the process goes on after it
+test('P12d interrupting event sub-process in a sub-process: its scope only, the process goes on @spec:event-subprocess-interrupting @never:event-subprocess-interrupting', async () => {
+  const { server, id } = await run('P12d', `<bpmn:message id="M" name="abort-sub" />
+  <bpmn:process id="P12d" isExecutable="true">
+    <bpmn:startEvent id="S" /><bpmn:parallelGateway id="Split" /><bpmn:userTask id="Other" />
+    <bpmn:subProcess id="Sub">
+      <bpmn:startEvent id="SS" /><bpmn:userTask id="A" /><bpmn:endEvent id="SE" />${flow('s1', 'SS', 'A')}${flow('s2', 'A', 'SE')}
+      <bpmn:subProcess id="Ev" triggeredByEvent="true">
+        <bpmn:startEvent id="ES"><bpmn:messageEventDefinition messageRef="M" /></bpmn:startEvent>
+        <bpmn:userTask id="Handle" /><bpmn:endEvent id="EE" />${flow('e1', 'ES', 'Handle')}${flow('e2', 'Handle', 'EE')}
+      </bpmn:subProcess>
+    </bpmn:subProcess>
+    <bpmn:userTask id="After" />
+    ${flow('f1', 'S', 'Split')}${flow('f2', 'Split', 'Sub')}${flow('f3', 'Split', 'Other')}${flow('f4', 'Sub', 'After')}
+  </bpmn:process>`);
+  await server.engine.throwMessage('abort-sub', {}, {});
+  let inst = await stored(server, id);
+  assert.equal(st(inst, 'A'), 'cancelled', summary(inst));
+  assert.equal(st(inst, 'Other'), 'wait', 'outside the sub-process: not interrupted: ' + summary(inst));
+  assert.equal(st(inst, 'Handle'), 'wait', summary(inst));
+  assert.equal(items(inst, 'After').length, 0, 'the sub-process waits for its handler: ' + summary(inst));
+  await server.engine.invoke({ id, 'items.elementId': 'Handle' }, {});
+  inst = await stored(server, id);
+  assert.equal(st(inst, 'After'), 'wait', 'the sub-process completed through its handler: ' + summary(inst));
   await server.shutdown();
 });
 

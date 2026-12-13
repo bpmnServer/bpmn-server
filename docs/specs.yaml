@@ -62,9 +62,9 @@ specs:
     area: scopes
     feature: [sub-process, end-events]
     rule: "A sub-process whose branches end in separate end events completes when its last branch ends, as a process does."
-    status: decision
-    question: "Today the first end event reached ends the sub-process and cancels the other branches (at process level the case waits for all). Make the sub-process wait for every branch, as BPMN has it?"
+    status: holds
     from: P3, F05
+    bpmn: "BPMN 10.3.5: a sub-process completes when no token is left in it. Before 3.9 the first end event reached ended it and cancelled the other branches."
   - id: process-separate-ends
     area: scopes
     feature: [end-events]
@@ -171,17 +171,18 @@ specs:
   - id: event-subprocess-interrupting
     area: interrupt
     feature: [event-sub-process]
-    rule: "An interrupting event sub-process (message, timer, signal), BPMN's default, cancels the scope's main flow when it starts."
-    status: decision
-    question: "The engine never reads isInterrupting: an event sub-process runs beside the main flow, whatever the model says. Implement interruption (a model wanting today's behaviour says isInterrupting=\"false\")? A behaviour change for existing models."
+    rule: "An interrupting event sub-process (message, timer, signal, escalation, conditional), BPMN's default, cancels the rest of its scope when it starts; the scope completes when the handler does. One with isInterrupting=\"false\" runs beside it, and the scope waits for both."
+    never: "A non-interrupting event sub-process cancels anything; an interrupting one in a sub-process reaches outside it."
+    status: holds
     from: P12
+    bpmn: "BPMN 10.3.5 (isInterrupting, default true). Before 3.9 the engine never read it: every event sub-process ran beside the main flow, and a message, timer or signal start inside one fired as soon as its scope started. A model wanting the old behaviour says isInterrupting=\"false\"."
   - id: event-subprocess-error-interrupts
     area: interrupt
     feature: [event-sub-process, errors-escalations]
     rule: "An error caught by an event sub-process cancels the scope's other branches (an error start always interrupts)."
-    status: decision
-    question: "Today the parallel branch goes on. Decided with event-subprocess-interrupting."
+    status: holds
     from: P15
+    bpmn: "BPMN 10.5.6: an error start event is always interrupting. Before 3.9 the parallel branch went on."
   - id: event-subprocess-noninterrupting-automatic
     area: interrupt
     feature: [event-sub-process]
@@ -513,10 +514,11 @@ specs:
   - id: escalation-race-error
     area: errors
     feature: [errors-escalations]
-    rule: "An escalation thrown while a parallel branch raises an error ends the same way whatever the timing."
-    status: open
-    question: "Round 5: whether the case ends `end` or `cancelled` depends on which comes first. A rule to write, then a probe. Seen again 2026-12-12 in Error events (Raise Escalation, Error 1): the throw event, with no flow out, is `cancelled` when its sub-process ends first and `end` when the process-level handler does (about 1 run in 13); its check is left out of the scenario until the rule is written. Also to decide: that handler's start event is interrupting (BPMN's default), yet the sub-process and the process go on."
+    rule: "An escalation thrown while a parallel branch raises an error ends the same way whatever the timing: a handler beside the main flow (isInterrupting=\"false\") is waited for; an error's handler interrupts the scope, the escalation's handler with it."
+    never: "The case's end, or the throw event's status, depends on which branch comes first."
+    status: holds
     from: round 5
+    bpmn: "Settled by event-subprocess-interrupting: the race came from a case ending under a handler still running, and from handlers that never interrupted. Seen in Error events (about 1 run in 13 before)."
 # ------------------------------------------------------------------------------------------------------ compensation
   - id: compensate-activity
     area: compensation

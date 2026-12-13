@@ -164,3 +164,40 @@ test('R12 a failed step read back by a new server and retried: once more, the ca
   assert.equal(items(inst, 'After').length, 1, summary(inst));
   await second.shutdown();
 });
+
+// ---- round 5: an escalation and an error leave the same step together; the escalation's handler runs beside the main
+// flow (isInterrupting="false"), the error's interrupts the process. The same end every time.
+const raceModel = (name, withError) => `${err('Er', 'E1')}<bpmn:escalation id="Esc" escalationCode="REVIEW" />
+  <bpmn:process id="${name}" isExecutable="true">
+    <bpmn:startEvent id="S" />
+    <bpmn:subProcess id="Sub"><bpmn:startEvent id="SS" /><bpmn:userTask id="T" />
+      <bpmn:intermediateThrowEvent id="Up"><bpmn:escalationEventDefinition escalationRef="Esc" /></bpmn:intermediateThrowEvent>
+      ${withError ? '<bpmn:endEvent id="Fail"><bpmn:errorEventDefinition errorRef="Er" /></bpmn:endEvent>' : '<bpmn:endEvent id="Done" />'}
+      ${flow('s1', 'SS', 'T')}${flow('s2', 'T', 'Up')}${flow('s3', 'T', withError ? 'Fail' : 'Done')}</bpmn:subProcess>
+    <bpmn:endEvent id="E" />${flow('f1', 'S', 'Sub')}${flow('f2', 'Sub', 'E')}
+    <bpmn:subProcess id="OnReview" triggeredByEvent="true"><bpmn:startEvent id="RS" isInterrupting="false"><bpmn:escalationEventDefinition escalationRef="Esc" /></bpmn:startEvent>
+      <bpmn:task id="Review" /><bpmn:endEvent id="RE" />${flow('r1', 'RS', 'Review')}${flow('r2', 'Review', 'RE')}</bpmn:subProcess>
+    <bpmn:subProcess id="OnError" triggeredByEvent="true"><bpmn:startEvent id="ES"><bpmn:errorEventDefinition errorRef="Er" /></bpmn:startEvent>
+      <bpmn:task id="Repair" /><bpmn:endEvent id="EE" />${flow('e1', 'ES', 'Repair')}${flow('e2', 'Repair', 'EE')}</bpmn:subProcess>
+  </bpmn:process>`;
+
+test('round 5 an escalation beside an error raised by a parallel branch: the same end every time @spec:escalation-race-error @never:escalation-race-error', async () => {
+  for (const withError of [false, true]) {
+    const name = withError ? 'RaceErr' : 'RaceEsc';
+    const { server } = await run(name, raceModel(name, withError));
+    const ends = new Set();
+    for (let i = 0; i < 6; i++) {
+      if (i) await server.engine.start(name, {});
+      const started = await latest(server, name);
+      await server.engine.invoke({ id: started.id, 'items.elementId': 'T' }, {});
+      const inst = await latest(server, name);
+      ends.add([inst.status, st(inst, 'Up'), st(inst, 'Review'), st(inst, 'Repair'), st(inst, 'E')].join('|'));
+    }
+    assert.equal(ends.size, 1, `${name}: one end, whatever the timing: ${[...ends].join(' / ')}`);
+    const [end] = ends;
+    // the escalation alone: the review beside the main flow, the case ends after both; with the error: the error's
+    // handler interrupts the process, the case ends through it, not through the main flow
+    assert.equal(end, withError ? 'end|cancelled||end|' : 'end|end|end||end', name);
+    await server.shutdown();
+  }
+});

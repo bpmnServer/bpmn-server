@@ -60,7 +60,7 @@ return {escalation:'review'}</bpmn:script>
     <bpmn:sequenceFlow id="Flow_0xn22s3" sourceRef="errorhandler" targetRef="Event_1lr7684" />
     <bpmn:sequenceFlow id="Flow_1haiaet" sourceRef="Activity_raise_error" targetRef="Gateway_1lu1guo" />
     <bpmn:subProcess id="Activity_190hxgr" triggeredByEvent="true">
-      <bpmn:startEvent id="Event_1lzqbrc">
+      <bpmn:startEvent id="Event_1lzqbrc" isInterrupting="false">
         <bpmn:outgoing>Flow_0epng1n</bpmn:outgoing>
         <bpmn:escalationEventDefinition id="EscalationEventDefinition_0rdbwfn" />
       </bpmn:startEvent>

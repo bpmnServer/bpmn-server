@@ -22,7 +22,8 @@ Feature: Error events
       | Error_Code | "" |
     And @check :i element:UserTask2 status is "end"
     And @check :i element:EndEventNormal status is "end"
-    # the escalation's throw event: `end` or `cancelled`, as the handler or the sub-process's end comes first (open spec escalation-race-error)
+    # the escalation's throw event ends, its handler beside the main flow (isInterrupting="false"): the case waits for it (spec escalation-race-error)
+    And @check :i element:Event_0ce8dnc status is "end"
     And @check :i element:Event_catchEsclation status is "end"
     And @check :i element:Event_1e95dbp status is "end"
     And @check :i element:StartEvent_14s2cpf status is "cancelled"
@@ -38,9 +39,11 @@ Feature: Error events
       | Error_Code | "Error1" |
     And @check :i element:UserTask2 status is "end"
     And @check :i element:Event_error1 status is "end"
-    # the escalation's throw event: `end` or `cancelled`, as the handler or the sub-process's end comes first (open spec escalation-race-error)
     And @check :i element:Event_catchEsclation status is "end"
-    And @check :i element:Event_1e95dbp status is "end"
+    # the error's handler interrupts the process (an error start always does): the review handler, started beside, is
+    # cancelled before its task (spec event-subprocess-error-interrupts), and so is the escalation's throw event
+    And @check :i has 0 items of element:Event_1e95dbp with status "end"
+    And @check :i element:Event_0ce8dnc status is "cancelled"
     And @check :i element:StartEvent_catchErrors status is "end"
     And @check :i element:EndEvent_subprocessErrorHandler status is "end"
     And @check :i element:StartEvent_14s2cpf status is "cancelled"
@@ -87,7 +90,10 @@ Feature: Error events
     And @check :i element:UserTask2 status is "end"
     And @check :i element:Event_error4 status is "end"
     And @check :i element:Event_catchEsclation status is "end"
-    And @check :i element:Event_1e95dbp status is "end"
+    # the error's handler interrupts the process (an error start always does): the review handler, started beside, is
+    # cancelled before its task (spec event-subprocess-error-interrupts), and so is the escalation's throw event
+    And @check :i has 0 items of element:Event_1e95dbp with status "end"
+    And @check :i element:Event_0ce8dnc status is "cancelled"
     And @check :i element:Event_catch_all status is "end"
     And @check :i element:StartEvent_14s2cpf status is "cancelled"
     And @check :i element:BoundaryEvent_catchErrors status is "cancelled"

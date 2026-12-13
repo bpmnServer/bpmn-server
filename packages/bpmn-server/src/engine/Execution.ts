@@ -191,11 +191,14 @@ class Execution extends ServerComponent implements IExecution {
     private async checkEnd() {
         await this.checkJoins();
         let active = 0;
-        this.tokens.forEach(t => { 
-            if (t.status != TOKEN_STATUS.end 
+        // an event sub-process still waiting at its start keeps nothing open; one that has started (its handler runs) does,
+        // as the main flow does: the case ends when it has (spec event-subprocess-interrupting)
+        const waitingToStart = t => t.type === TOKEN_TYPE.EventSubProcess && t.currentNode?.type === 'bpmn:StartEvent';
+        this.tokens.forEach(t => {
+            if (t.status != TOKEN_STATUS.end
                 && t.status != TOKEN_STATUS.terminated
-                && t.type !==TOKEN_TYPE.EventSubProcess) 
-                active++ 
+                && !waitingToStart(t))
+                active++
         });
 
         if (active == 0 && this.instance.status != EXECUTION_STATUS.end) {

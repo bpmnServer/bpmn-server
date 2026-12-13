@@ -2,7 +2,11 @@ import type { TimerBehaviour } from './Timer.js';
 import type { Node } from '../Node.js';
 import { Behaviour } from './Behaviour.js';
 import { Item } from "../../engine/Item.js";
-import { NODE_SUBTYPE } from '../../interfaces/Enums.js';
+import { NODE_SUBTYPE, NODE_ACTION } from '../../interfaces/Enums.js';
+import { TOKEN_TYPE } from '../../engine/Token.js';
+
+/** A catching start event of an event sub-process waits for what it catches (a process's own start is started from outside). */
+export const waitsAsEventSubProcessStart = (item: Item) => item.node.type == 'bpmn:StartEvent' && item.token.type == TOKEN_TYPE.EventSubProcess;
 import { itemContext } from '../../engine/Context.js';
 
 /**
@@ -38,6 +42,7 @@ class MessageEventBehaviour extends Behaviour {
         item.log("message event behaviour start");
         if (this.node.isCatching) {
             item.messageId = this.messageId;
+            if (waitsAsEventSubProcessStart(item)) return NODE_ACTION.wait;
         }
         else {  // throw a message
             const { output, matchingKey } = takeMatchingKey(item, await this.node.getOutput(item));
@@ -69,6 +74,7 @@ class SignalEventBehaviour extends Behaviour {
 
         if (this.node.isCatching) {
             item.signalId = this.signalId;
+            if (waitsAsEventSubProcessStart(item)) return NODE_ACTION.wait;
         }
         else {  // throw a message
             const { output, matchingKey } = takeMatchingKey(item, await this.node.getOutput(item));

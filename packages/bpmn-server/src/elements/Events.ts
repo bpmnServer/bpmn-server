@@ -172,7 +172,7 @@ class EndEvent extends Event {
         {
             // reached, it ends its sub-process, which cancels what is left there: not this end event (Node.end)
             if (!cancel) item['ending'] = true;
-            await subProcessToken.end(cancel);
+            await subProcessToken.end(cancel, item.token);
         }
         
         // reached, an end event has done all it does: when what is left is cancelled while it runs (a branch beside it
@@ -203,6 +203,52 @@ class StartEvent extends Event {
     }
 
     get isCatching(): boolean { return true; }
+
+    /** An event sub-process's start that interrupts its scope: BPMN's default, and an error start always does. */
+    get interrupts(): boolean {
+        if (!(this.process as any)?.def?.triggeredByEvent) return false;
+        return this.subType === NODE_SUBTYPE.error || this.def.isInterrupting !== false;
+    }
+    async run(item: Item): Promise<NODE_ACTION> {
+        const ret = await super.run(item);
+        if (item.token.type == TOKEN_TYPE.EventSubProcess && this.interrupts)
+            await StartEvent.interruptScope(item);
+        return ret;
+    }
+    /**
+     * An interrupting event sub-process started (spec event-subprocess-interrupting, -error-interrupts): what else runs
+     * in its scope is cancelled, the branches of the main flow and the other event sub-processes' starts; the handler
+     * goes on, and the scope completes when it does.
+     */
+    static async interruptScope(item: Item) {
+        const token = item.token, scope = token.parentToken;
+        // in the scope: below its token (the whole case when the scope is the process); the handler's own tokens not
+        const within = (t, top) => { for (let p = t.parentToken; p; p = p.parentToken) if (p === top) return true; return false; };
+        // not a token at an end event: it is ending (the error end event that threw what this start catches, among them),
+        // and cancelling it would end its sub-process, this handler with it
+        const others = [...token.execution.tokens.values()].filter((t: any) => t !== token && !within(t, token)
+            && (!scope || within(t, scope)) && t.currentNode?.type !== 'bpmn:EndEvent'
+            && t.status !== TOKEN_STATUS.end && t.status !== TOKEN_STATUS.terminated);
+        // in a sub-process, its own token carries its main flow: that step is cancelled, the token stays (the
+        // sub-process), and completes when the handler ends (EndEvent.end)
+        const own = scope && scope.status !== TOKEN_STATUS.end && scope.status !== TOKEN_STATUS.terminated
+            && scope.currentItem && scope.currentItem.node?.type !== 'bpmn:SubProcess'
+            && (scope.currentItem.status === ITEM_STATUS.wait || scope.currentItem.status === ITEM_STATUS.start) ? scope.currentItem : null;
+        if (!others.length && !own) return;
+        token.decision({
+            seq: item.seq, element: `start ${item.node.name || item.node.id}`, action: 'interrupts its scope',
+            why: [item.node.subType === NODE_SUBTYPE.error ? 'an error start always interrupts' : 'an interrupting event sub-process (isInterrupting)',
+                `cancelled: ${[own, ...others.map(t => t.currentItem)].filter(Boolean).map(i => i.node?.id).join(', ')}`],
+        });
+        for (const t of others) await t.terminate();
+        if (own) {
+            const wasWaiting = own.status === ITEM_STATUS.wait;
+            own.status = ITEM_STATUS.cancelled;
+            if (!own.endedAt) own.endedAt = new Date();
+            if (wasWaiting) await own.node.interrupted(own);
+            scope.status = TOKEN_STATUS.wait;
+        }
+    }
 }
 
 export {Event,StartEvent, EndEvent , CatchEvent,ThrowEvent , BoundaryEvent}

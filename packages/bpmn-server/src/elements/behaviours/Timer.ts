@@ -148,7 +148,8 @@ class TimerBehaviour extends Behaviour {
     }
     async start(item: Item) {
 
-        if (item.node.type == "bpmn:StartEvent")
+        // a process's timer start is the server's (its schedule); an event sub-process's waits on this case's timer
+        if (item.node.type == "bpmn:StartEvent" && item.token.type != TOKEN_TYPE.EventSubProcess)
             return;
         item.token.log("..------timer running --- " );
         await this.startTimer(item);
