@@ -65,6 +65,14 @@ class BpmnModelData implements IBpmnModelData {
                     event.signalId = signal.signalId;
                     event.subType = 'Signal';
                 }
+                // a process's own conditional start (not an event sub-process's, nor a sub-process's): started by
+                // engine.evaluateConditions when its condition holds for the data given
+                const cond = (n as any).conditionalEvent;
+                if (cond && !(n as any).process?.parent) {
+                    event.subType = 'Conditional';
+                    event.expression = cond.expression;
+                    event.expressionFormat = cond.language;
+                }
                 this.events.push(event);
             }
 

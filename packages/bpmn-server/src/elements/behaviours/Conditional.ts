@@ -18,7 +18,8 @@ import { label, valuesRead } from '../Flow.js';
  *
  * The condition is evaluated as a flow's is (scriptHandler.evaluateCondition: JavaScript or FEEL, in the sandbox when it
  * is on), on the token's data. One that throws does not fire: the Rationale says why, and the case goes on.
- * `camunda:variableName` and `camunda:variableEvents` are read and kept (`variableName`), not yet used to narrow the check.
+ * `camunda:variableName` narrows the check: the condition is evaluated again only when that field of the data changed
+ * since its last check (Execution.checkConditions). `camunda:variableEvents` is read and not used.
  */
 class ConditionalEventBehaviour extends Behaviour {
     init() {

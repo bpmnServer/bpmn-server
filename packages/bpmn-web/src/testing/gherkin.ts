@@ -320,6 +320,14 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
         await server.engine.restart(scenario.qualified({ id: held.instanceId, 'items.id': held.itemId }), await scenario.table(rows), scenario.user?.userName ?? null);
     },
 
+    /** The instance's data changed, no task completed (engine.updateData): its conditional events are checked. */
+    async update(server, scenario, { rest, rows }) {
+        const match = /^:(\w+)$/.exec(rest);
+        if (!match) throw new Error('@update: @update :<instance>, with the fields to change in a table');
+        const { held } = await scenario.instanceOf(match[1]);
+        await server.engine.updateData(scenario.qualified({ id: held.instanceId }), await scenario.table(rows), scenario.user?.userName ?? null);
+    },
+
     /** A start event of an instance; `restart` for one that has ended. */
     async startEvent(server, scenario, { rest, rows }) {
         const match = new RegExp(`^element:${NAME} in :(\\w+)( restart)?$`).exec(rest);

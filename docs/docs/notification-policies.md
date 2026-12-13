@@ -4,7 +4,7 @@ A process can say who is told what, and when, by naming a **notification policy*
 models, whose every matching rule sends a notification. One table covers a whole process: *when Approve waits, tell
 those it is offered to; when it is approved, tell the employee; when the leave is recorded, tell HR*.
 
-This page covers the first supported slice: `assigned`, `completed`, and `ended` events. The HR demo includes a
+This page covers the `started`, `assigned`, `completed` and `ended` events. The HR demo includes a
 working example in `apps/hrdemo/workflow/processes/notification/LeaveNotices.dmn.xml`.
 
 ## Quick start
@@ -15,7 +15,7 @@ working example in `apps/hrdemo/workflow/processes/notification/LeaveNotices.dmn
 3. Implement `appDelegate.notify(notification)` to deliver each notification.
 4. Run the process and inspect notifications through API v3 or a Gherkin test.
 
-This page covers the first supported slice: `assigned`, `completed`, and `ended` events. The HR demo includes a
+This page covers the `started`, `assigned`, `completed` and `ended` events. The HR demo includes a
 working example in `apps/hrdemo/workflow/processes/notification/LeaveNotices.dmn.xml`.
 
 ## The process
@@ -50,9 +50,13 @@ that matches notifies. The HR demo's `LeaveNotices`:
 
 | event | when | `task`, `data` |
 |---|---|---|
+| `"started"` | the case started (its own start event done: its data and who started it are known) | empty; the instance's data |
 | `"assigned"` | a user task waits for someone (its assignee and candidates set, its assignment policy applied) | that task; its data |
 | `"completed"` | a user task is completed | that task; its data, with what its form entered |
 | `"ended"` | the instance ends | empty; the instance's data |
+
+A task past its due date is a time, not an event: a rule of the [policies](add-ons/policies.md) says it
+(`1 day after <due date>`).
 
 ### What a rule reads
 

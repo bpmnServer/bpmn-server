@@ -1,4 +1,4 @@
-// @features: notification-policies
+// @features: security-policies
 // Security policies (docs/design/security-policies.md): a DMN table in security/ decides who sees a case, which
 // of its data, and what they may do with it and its tasks; every matching rule counts and a denial wins.
 import test from 'node:test';
@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SecurityPolicy } from './with-addons.mjs';
+import { SecurityPolicy, verifyModel } from './with-addons.mjs';
+import { makeServer } from './helpers.mjs';
 
 const policies = dir => new SecurityPolicy(dir);
 const decideAccess = (dir, ...args) => policies(dir).decide(...args);
@@ -192,4 +193,41 @@ test('visible data: not an object, nothing; a path that is not there, left out',
   assert.deepEqual(anyFolder.visibleData('text', access(['a'])), {});
   assert.deepEqual(anyFolder.visibleData({ a: { b: 1 } }, access(['a.c', 'x', 'a.b.c'])), {});
   assert.deepEqual(anyFolder.visibleData({ a: { b: 1 }, n: 0 }, access(['a.b', 'n'])), { a: { b: 1 }, n: 0 });
+});
+
+test('verifyModel: a policy not there, one not COLLECT or with $(...), an output not an action or a value it does not take, an input, a task', async () => {
+  const issuesOf = async (dir) => {
+    const { server } = await makeServer({ dir: dir + path.sep });
+    try { return (await verifyModel(fs.readFileSync(path.join(dir, 'Request.bpmn'), 'utf8'), server, 'Request')).issues.map(i => `${i.code} ${i.severity} ${i.elementId ?? ''}: ${i.message}`); }
+    finally { await server.shutdown(); }
+  };
+  // named, not there: an error, on the process and on the task that names one
+  let said = await issuesOf(folder({ model: MODEL('owf:securityPolicy="Cases"', 'owf:securityPolicy="Approvals"') }));
+  assert.ok(said.some(s => /^security-policy-not-found error P: Security policy 'Cases'/.test(s)), said.join('\n'));
+  assert.ok(said.some(s => /^security-policy-not-found error Approve: Security policy 'Approvals'/.test(s)), said.join('\n'));
+  // no name, no default file: nothing to say
+  said = await issuesOf(folder({ model: MODEL('') }));
+  assert.ok(!said.some(s => s.startsWith('security-policy')), said.join('\n'));
+
+  // the default, there: checked; FIRST, a $(...) cell
+  said = await issuesOf(folder({ model: MODEL(''), policies: { default: policy([['-', '-', '-', '-', '$(x)', '', '']], 'FIRST') } }));
+  assert.ok(said.some(s => /^security-policy-invalid error .*hit policy is FIRST/.test(s)), said.join('\n'));
+  assert.ok(said.some(s => /^security-policy-invalid error .*rule 1: '\$\(x\)'/.test(s)), said.join('\n'));
+
+  // outputs, inputs, tasks
+  const odd = policy([['-', '-', '-', '"Approve"', '"everything"', '"all"', '"yes"'], ['-', '-', '-', '"Sign"', '"full"', '', '"allow"']])
+    .replace('<text>actors.noter</text>', '<text>salaryBand</text>').replace('name="data"', 'name="reveal"');
+  said = await issuesOf(folder({ policies: { Cases: odd } }));
+  const has = re => assert.ok(said.some(s => re.test(s)), `${re}\n${said.join('\n')}`);
+  has(/^security-policy-output warning P: .*rule 1: see 'everything' is not one of full, summary, none, deny/);
+  has(/^security-policy-output warning P: .*rule 1: complete 'yes' is not one of allow/);
+  has(/^security-policy-output warning P: .*output 'reveal' is not an action/);
+  has(/^security-policy-input warning P: .*input 'salaryBand' reads 'salaryBand'/);
+  has(/^security-policy-task warning P: .*rule 2: task 'Sign' is not a user task of the process \(Approve, Notes\)/);
+  assert.ok(!said.some(s => /task 'Approve'/.test(s)), 'Approve is one');
+  assert.ok(!said.some(s => /security-policy-input.*'(actors|user|task)'/.test(s)), 'what every policy reads');
+
+  // a field the model names is the data's, by name: not warned
+  said = await issuesOf(folder({ policies: { Cases: policy([['-', '-', '-', '-', '"full"', '', '']]).replace('<text>actors.noter</text>', '<text>reason</text>') } }));
+  assert.ok(!said.some(s => s.startsWith('security-policy')), said.join('\n'));
 });

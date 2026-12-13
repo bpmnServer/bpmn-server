@@ -6,5 +6,6 @@
   { "name": "invoicing", "title": "Invoicing", "tags": ["demo"] },
   { "name": "pizza", "title": "pizza", "tags": ["demo"] },
   { "name": "process-invoices", "title": "Process Invoices", "tags": ["test"] },
-  { "name": "stock-expert", "title": "Stock Expert", "tags": ["test"] }
+  { "name": "stock-expert", "title": "Stock Expert", "tags": ["test"] },
+  { "name": "order-on-hold", "title": "Order on Hold", "tags": ["demo"] }
 ]

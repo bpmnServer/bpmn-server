@@ -1,11 +1,12 @@
 # Conditional events
 
-Status: **phase 1 built** (2026-12-07): `elements/behaviours/Conditional.ts`, `Execution.checkConditions`,
-`engine.updateData`, the model check; user docs: [docs/docs/conditional-events.md](../docs/conditional-events.md).
+Status: **built** (phase 1 2026-12-07; the rest and phase 2 2026-12-12): `elements/behaviours/Conditional.ts`,
+`Execution.checkConditions`, `engine.updateData` (API v3 `POST /instances/{id}/data`, the `@update` test step),
+`camunda:variableName` narrowing the check, `engine.evaluateConditions` (API v3 `POST /conditions/evaluate`), the
+model check, the Order on Hold sample; user docs: [docs/docs/conditional-events.md](../docs/conditional-events.md).
 One change from this design: conditions are also checked when a step's data is applied (`Token.signal`), not only at
-the operation's end, so a case that ends in the same operation does not cancel an event its own data fired. Not yet:
-`updateData` in API v3, the Report showing a condition, `camunda:variableName` narrowing the check, the catalog sample,
-and phase 2. Agreed 2026-12-06; open questions settled as proposed.
+the operation's end, so a case that ends in the same operation does not cancel an event its own data fired.
+Agreed 2026-12-06; open questions settled as proposed.
 
 ## What a conditional event is
 

@@ -889,6 +889,26 @@ specs:
     never: "An ended case is changed."
     status: holds
     from: existing tests
+  - id: boundary-rearm-under-task
+    area: conditional
+    feature: [boundary-events, conditional-event]
+    rule: "A non-interrupting boundary that repeats (a timer cycle, a condition) waits again under its task, whatever its path does: when the task ends, the next round is cancelled, though the path the last one took still runs."
+    never: "A repeating boundary fires after its task has ended."
+    status: holds
+    from: found by the Order on Hold sample, 2026-12-12
+  - id: conditional-variable-name
+    area: conditional
+    feature: [conditional-event]
+    rule: "A conditional event with camunda:variableName is checked again only when that field of the data changed since its last check; the first check always runs."
+    status: holds
+    from: phase 1 remainder, 2026-12-12
+  - id: conditional-process-start
+    area: conditional
+    feature: [conditional-event, engine-api]
+    rule: "evaluateConditions starts each model whose own (process-level) conditional start event holds for the data given, once, with that data; a condition that cannot be evaluated starts nothing."
+    never: "A model starts whose condition does not hold, or from an event sub-process's conditional start."
+    status: holds
+    from: phase 2, 2026-12-12
   - id: signal-interrupts-branch
     area: messages
     feature: [messages-signals, boundary-events]

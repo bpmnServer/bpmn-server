@@ -59,6 +59,8 @@ class Item implements IItem {
     timeDue: Date;
     /** a conditional event's: whether its condition held at the last check (elements/behaviours/Conditional.ts) */
     conditionHeld?: boolean;
+    /** A conditional event with camunda:variableName: that field's value at its last check (JSON), to check it again only when it changed. */
+    conditionWatched?: string;
     timerCount;
 
     messageId;
@@ -98,6 +100,7 @@ class Item implements IItem {
             followUpDate:this.followUpDate,
             timerCount: this.timerCount, timerRepeat: this['timerRepeat'],
             ...(this.conditionHeld !== undefined ? { conditionHeld: this.conditionHeld } : {}),
+            ...(this.conditionWatched !== undefined ? { conditionWatched: this.conditionWatched } : {}),
             priority:this.priority
         };
 
@@ -116,6 +119,7 @@ class Item implements IItem {
         item.timerCount = dataObject.timerCount;
         item['timerRepeat'] = dataObject.timerRepeat;
         item.conditionHeld = (dataObject as any).conditionHeld;
+        item.conditionWatched = (dataObject as any).conditionWatched;
         item.statusDetails = dataObject.statusDetails;
         item.messageId= dataObject.messageId;
         item.input = (dataObject as any).input ?? {};

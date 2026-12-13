@@ -30,6 +30,10 @@ and here
 - **A sub-process completes when its last branch ends**, as a process does: the first end event reached ended it and
   cancelled its other branches. Spec `sub-separate-ends`.
 ### Fixed
+- **A repeating boundary event outlived its task** when the path it fired waited (a user task): a non-interrupting
+  timer cycle (`R3/PT1H`) went on firing after its task had ended, and a non-interrupting conditional boundary kept the
+  case from ending. The next round now waits under its task and goes with it; a timer cancelled meanwhile starts no
+  next round. Spec `boundary-rearm-under-task`.
 - **A model where two elements share an id** (the definitions and a process) fails to load with that said, as the
   model check says it (`duplicate-id`): it failed with a bare TypeError. Spec `duplicate-id-said`.
 - **A message, timer or signal start in an event sub-process waits for its event**: it fired as soon as its scope
@@ -53,6 +57,10 @@ and here
 - **`bpmn-server init --sample`** makes an application that runs its installed packages: the sample's scripts carry
   `--conditions=bpmn-source` (it runs OWF from the checkout) and init copied them.
 ### Added
+- **Conditional events, the rest** (docs/docs/conditional-events.md): `engine.evaluateConditions(data, { models })`
+  starts each model whose own conditional start event holds for the data (Camunda's createConditionEvaluation);
+  `camunda:variableName` narrows the check to changes of that field; `updateData` in `BPMNAPI.engine` (the system and
+  administrators). Specs `conditional-process-start`, `conditional-variable-name`.
 - **Specs: the rules the engine follows, and the tests that verify them** (`docs/specs.yaml`, the page `docs/docs/specs.md`,
   `npm run specs`). Each rule names its features; a test names the rule in its title, `@spec:<id>` (it holds) and
   `@never:<id>` (what it forbids does not happen). 82 rules to start, from the engine-semantics review: its probes are in

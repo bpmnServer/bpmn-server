@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_OrderOnHold" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="OrderOnHold" name="Order on Hold" isExecutable="true">
+    <bpmn:documentation>An order waits for its stock, the customer is told when picking runs late, and a cancellation at any time stops it and refunds: three conditional events, fired when the case's data changes.</bpmn:documentation>
+    <bpmn:startEvent id="Start" name="Order placed">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="StockAvailable" name="Stock available">
+      <bpmn:documentation>Waits until the stock covers the order; checked again only when the stock changes.</bpmn:documentation>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:conditionalEventDefinition id="Cond_Stock" camunda:variableName="stock">
+        <bpmn:condition xsi:type="bpmn:tFormalExpression">${data.stock &gt;= data.quantity}</bpmn:condition>
+      </bpmn:conditionalEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="Pick" name="Pick the order">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="Late" name="Late" cancelActivity="false" attachedToRef="Pick">
+      <bpmn:documentation>Picking runs more than three days late: the customer is told, picking goes on.</bpmn:documentation>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+      <bpmn:conditionalEventDefinition id="Cond_Late">
+        <bpmn:condition xsi:type="bpmn:tFormalExpression">${data.delayDays &gt; 3}</bpmn:condition>
+      </bpmn:conditionalEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="TellCustomer" name="Tell the customer">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Told" name="Told">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Ship" name="Ship">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Shipped" name="Shipped">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="StockAvailable" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="StockAvailable" targetRef="Pick" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Pick" targetRef="Ship" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Ship" targetRef="Shipped" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Late" targetRef="TellCustomer" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="TellCustomer" targetRef="Told" />
+    <bpmn:subProcess id="Cancellation" name="Cancellation" triggeredByEvent="true">
+      <bpmn:startEvent id="Cancelled" name="Cancelled">
+        <bpmn:documentation>The order is cancelled, at any step: the order stops and the customer is refunded.</bpmn:documentation>
+        <bpmn:outgoing>Flow_7</bpmn:outgoing>
+        <bpmn:conditionalEventDefinition id="Cond_Cancelled">
+          <bpmn:condition xsi:type="bpmn:tFormalExpression">${data.cancelled == true}</bpmn:condition>
+        </bpmn:conditionalEventDefinition>
+      </bpmn:startEvent>
+      <bpmn:userTask id="Refund" name="Refund">
+        <bpmn:incoming>Flow_7</bpmn:incoming>
+        <bpmn:outgoing>Flow_8</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:endEvent id="Refunded" name="Refunded">
+        <bpmn:incoming>Flow_8</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_7" sourceRef="Cancelled" targetRef="Refund" />
+      <bpmn:sequenceFlow id="Flow_8" sourceRef="Refund" targetRef="Refunded" />
+    </bpmn:subProcess>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="OrderOnHold">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start"><dc:Bounds x="152" y="102" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="138" y="145" width="64" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StockAvailable_di" bpmnElement="StockAvailable"><dc:Bounds x="252" y="102" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="232" y="145" width="76" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pick_di" bpmnElement="Pick"><dc:Bounds x="350" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Ship_di" bpmnElement="Ship"><dc:Bounds x="510" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shipped_di" bpmnElement="Shipped"><dc:Bounds x="672" y="102" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="662" y="145" width="56" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="TellCustomer_di" bpmnElement="TellCustomer"><dc:Bounds x="510" y="200" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Told_di" bpmnElement="Told"><dc:Bounds x="672" y="222" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="679" y="265" width="22" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Late_di" bpmnElement="Late"><dc:Bounds x="402" y="142" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="370" y="178" width="24" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Cancellation_di" bpmnElement="Cancellation" isExpanded="true"><dc:Bounds x="200" y="320" width="420" height="140" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Cancelled_di" bpmnElement="Cancelled"><dc:Bounds x="242" y="372" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="230" y="415" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Refund_di" bpmnElement="Refund"><dc:Bounds x="350" y="350" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Refunded_di" bpmnElement="Refunded"><dc:Bounds x="532" y="372" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="526" y="415" width="48" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1"><di:waypoint x="188" y="120" /><di:waypoint x="252" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2"><di:waypoint x="288" y="120" /><di:waypoint x="350" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3"><di:waypoint x="450" y="120" /><di:waypoint x="510" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4"><di:waypoint x="610" y="120" /><di:waypoint x="672" y="120" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5"><di:waypoint x="420" y="178" /><di:waypoint x="420" y="240" /><di:waypoint x="510" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6"><di:waypoint x="610" y="240" /><di:waypoint x="672" y="240" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7"><di:waypoint x="278" y="390" /><di:waypoint x="350" y="390" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8"><di:waypoint x="450" y="390" /><di:waypoint x="532" y="390" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

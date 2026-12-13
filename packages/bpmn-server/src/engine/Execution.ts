@@ -106,6 +106,15 @@ class Execution extends ServerComponent implements IExecution {
             for (const item of waiting) {
                 if (item.status !== ITEM_STATUS.wait || item === skip) continue;      // cancelled by one fired before it; the step being completed
                 const cond = (item.node as any).conditionalEvent;
+                // camunda:variableName: checked only when that field changed since its last check (it was written
+                // with another value); the first check always runs
+                if (cond.variableName) {
+                    let now: string;
+                    try { now = JSON.stringify(item.token.data?.[cond.variableName]) ?? 'undefined'; } catch { now = String(Math.random()); }
+                    const unchanged = item.conditionWatched !== undefined && item.conditionWatched === now;
+                    item.conditionWatched = now;
+                    if (unchanged) continue;
+                }
                 let holds: boolean;
                 try { holds = await cond.holds(item); }
                 catch (error) {
@@ -124,7 +133,13 @@ class Execution extends ServerComponent implements IExecution {
                 // a boundary that does not interrupt waits again, as a repeating timer's: holding true until false again
                 if (again && parent.status !== TOKEN_STATUS.end && parent.status !== TOKEN_STATUS.terminated
                     && parent.currentItem?.status === ITEM_STATUS.wait && parent.currentItem.node === node.attachedTo)
-                    await Token.startNewToken(TOKEN_TYPE.BoundaryEvent, this, node, null, item.token, item, null);
+                {
+                    // a child of the task's token, as when the task started (Node.startBoundaryEvents): the task's end
+                    // cancels it; the token that fired has gone on along the event's path
+                    const again = await Token.startNewToken(TOKEN_TYPE.BoundaryEvent, this, node, null, parent, parent.currentItem, null, null, true);
+                    again.dataPath = item.token.dataPath;
+                    await again.execute(null);
+                }
                 await Promise.all(this.promises);
             }
             if (!fired) return;
@@ -676,8 +691,10 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
 
         // from the store, when recovered after a restart: this execution's own item has its node and token
         const previous = prevItem.node ? prevItem : this.getItems().find(item => item.id === prevItem.id);
+        // a child of the task's token, as when the task started (Node.startBoundaryEvents): the task's end cancels it;
+        // the token that fired has gone on along the event's path (before 3.9 it was its child, and outlived the task)
         let newToken=await Token.startNewToken(TOKEN_TYPE.BoundaryEvent, this,
-				previous.node, null, previous.token, previous, null);
+				previous.node, null, previous.token.parentToken ?? previous.token, previous, null);
            
 		let newItem = newToken.currentItem;
 
@@ -1006,6 +1023,10 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
         const thrown = options?.['thrown'];
         if (!thrown) return;
         const where = elementName ? `'${elementName}' (${elementId})` : elementId;
+        if (thrown.kind === 'condition') {
+            this.decision({ seq, element: where, action: 'is started: its condition holds for the data given (evaluateConditions)', why: ['condition', [thrown.name]] });
+            return;
+        }
         const from = thrown.from ? `${thrown.from.name} at ${thrown.from.elementName ? `'${thrown.from.elementName}' (${thrown.from.elementId})` : thrown.from.elementId}` : 'outside (an API call)';
         const key = thrown.key && Object.keys(thrown.key).length ? `its matching key: ${JSON.stringify(thrown.key)}` : 'no matching key';
         this.decision({ seq, element: where, action: `${verb} ${thrown.kind} '${thrown.name}' from ${from}`, why: [key] });

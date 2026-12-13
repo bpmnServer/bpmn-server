@@ -2,7 +2,7 @@
 
 Status: **a first slice built** (2026-11-12, branch `3.7.1`), to try before it is settled: the evaluation
 (`addons/security/SecurityPolicy.ts`), API v3 and the pages (`routes/caseAccess.ts`), the HR demo's `LeaveCases`. Not yet: the
-editor, `verifyModel`'s checks, the "as whom" preview, the `owf` moddle descriptor (the attribute is read from the XML),
+editor, the "as whom" preview, the `owf` moddle descriptor (the attribute is read from the XML),
 and a policy giving claim or complete to someone the assignment doesn't offer the task to. A task the person may not
 complete is not theirs to claim either, unless a rule allows claiming it.
 Made the way assignment policies are ([assignment.md](assignment.md)): a decision table kept with the models, named by
@@ -177,12 +177,12 @@ doc's §6 asks: a `security-policies` feature with `[owf:securityPolicy]` once b
 
 | Code | Severity | When |
 |---|---|---|
-| `security-policy-not-found` | error | a process's or task's policy isn't in `security/` |
-| `security-policy-invalid` | error | it can't be read as a decision, isn't COLLECT, or has `$(...)` in a cell |
-| `security-policy-output` | warning | an output that isn't one of the actions, or a value its action doesn't take |
-| `security-policy-input` | warning | an input that isn't `actors...`, `user...`, `task` or the instance's `data...` |
+| `security-policy-not-found` | error | a process's or task's policy isn't in `security/`; **built** |
+| `security-policy-invalid` | error | it can't be read as a decision, isn't COLLECT, or has `$(...)` in a cell; **built** |
+| `security-policy-output` | warning | an output that isn't one of the actions, or a value its action doesn't take; **built** |
+| `security-policy-input` | warning | an input that isn't `actors...`, `user...`, `task` or the instance's `data...`; a field the model names is the data's, read by name, and not warned (the application's `decisionContext` may give others); **built** |
 | `actor-unknown` | warning | an `actors.<name>` that no element of the model is (`owf:actor`); **built** |
-| `security-policy-task` | warning | a rule's `task` that isn't a user task of the process |
+| `security-policy-task` | warning | a rule's `task` that isn't a user task of the process; **built** |
 | `role-unknown` | warning | a group a rule names that isn't in `roles.json` (as for assignment) |
 
 ## Trying it

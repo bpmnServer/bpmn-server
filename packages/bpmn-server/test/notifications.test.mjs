@@ -192,3 +192,19 @@ test('findNotifications: across the instances, newest first; by whom, instance, 
     assert.ok(tests.length === 1 && tests[0].test && tests[0].status === 'recorded', 'a test run\'s, singled out: marked, kept, not delivered');
     assert.ok(all.every(n => !('_id' in n)));
 });
+
+test('started: asked once the case\'s own start event is done (its data, who started it), not for a sub-process\'s start', async () => {
+    const policy = POLICY([['"started"', '-', 'actors.initiator', '"Received: ${data.days} days"', '']]);
+    const model = MODEL().replace('<bpmn:sequenceFlow id="f2" sourceRef="Approve" targetRef="End" />',
+        `<bpmn:sequenceFlow id="f2" sourceRef="Approve" targetRef="Sub" />
+    <bpmn:subProcess id="Sub"><bpmn:startEvent id="SubStart" /><bpmn:endEvent id="SubEnd" /><bpmn:sequenceFlow id="s1" sourceRef="SubStart" targetRef="SubEnd" /></bpmn:subProcess>
+    <bpmn:sequenceFlow id="f3" sourceRef="Sub" targetRef="End" />`);
+    const { server: srv, delivered } = await server({ model, policy });
+    const { id } = await srv.engine.start('Leave', { requester: 'ann', days: 3 }, null, 'ann');
+    assert.deepEqual(delivered.map(n => [n.event, n.to, n.message]), [['started', ['ann'], 'Received: 3 days']]);
+    await srv.engine.invoke({ id, 'items.elementId': 'Approve' }, {}, 'bob');
+    const [instance] = await srv.dataStore.findInstances({ id }, 'full');
+    assert.equal(instance.status, 'end');
+    assert.equal(delivered.filter(n => n.event === 'started').length, 1, 'the sub-process\'s start is not the case\'s');
+    await srv.shutdown();
+});

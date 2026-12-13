@@ -97,8 +97,12 @@ export const notificationAddOn: IAddOn = {
                 const execution = context?.execution ?? context;
                 const item = context?.item;
                 const userTask = item?.node?.type === 'bpmn:UserTask';
+                // the case started: its own start event done (its data and who started it known), not a sub-process's
+                // nor an event sub-process's
+                if (type === 'end' && item?.node?.type === 'bpmn:StartEvent' && item.token?.type === 'Primary' && !item.token.parentToken && !(details as any)?.cancel)
+                    await notifyEvent(execution, 'started');
                 // who works on it is decided: as it starts, or a person changed it (a claim, a reassignment)
-                if (type === 'assign' && userTask && (!(details as any)?.by || (details as any)?.changed)) await notifyEvent(execution, 'assigned', item);
+                else if (type === 'assign' && userTask && (!(details as any)?.by || (details as any)?.changed)) await notifyEvent(execution, 'assigned', item);
                 // completed, not cancelled: who completed it is its actor
                 else if (type === 'end' && userTask && !(details as any)?.cancel) await notifyEvent(execution, 'completed', item);
                 else if (type === 'process.end') await notifyEvent(execution, 'ended');

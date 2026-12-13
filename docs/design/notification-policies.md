@@ -30,11 +30,12 @@ The table's `event` input says which:
 
 | event | when | the table's `task`, `item`, `data` |
 |---|---|---|
+| `started` | the case started: its own start event done (not a sub-process's or an event sub-process's) | empty, none, the instance's data |
 | `assigned` | a user task waits for someone: its assignee and candidates set (its policy applied) | that task, its item, its data |
 | `completed` | a user task is completed (asked once it has ended: who completed it is its actor) | that task, its item, its data, `item.userName` who completed it |
 | `ended` | the instance ends | empty, none, the instance's data |
 
-*Not built yet:* `overdue` (a task past its due date), `started`.
+*Not built here:* `overdue` (a task past its due date): a rule of the policies' rules language says it (`1 day after <due date>`, add-ons/policies/rules), which keeps its timer; a decision table is asked at an event, not at a time.
 
 ## The policy
 
@@ -98,6 +99,6 @@ application's `notify` that throws: the Rationale says it, the notification is k
 
 ## Not built yet
 
-`overdue` (a task past its due date) and `started` events. Built since: the Design page's list of notification
+`overdue` (in the rules language instead, above). Built since: `started` (2026-12-12); the Design page's list of notification
 policies; the scenario check (`@check :i notified "ann" with template "approval-request"`); the instance page's list
 and the Notifications page.

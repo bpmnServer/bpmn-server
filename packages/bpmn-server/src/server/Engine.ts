@@ -342,6 +342,39 @@ class Engine extends ServerComponent implements IEngine{
 		}
 	}
 	/**
+	 * Starts each model whose own conditional start event holds for the data given: something the application learned
+	 * (an order is late, a sensor reads high), not tied to a case. Each start that holds starts its model once, with
+	 * that data; a condition that cannot be evaluated starts nothing (it is logged). `options.models`: only these models.
+	 * Camunda's createConditionEvaluation().
+	 */
+	async evaluateConditions(data = {}, options: { models?: string[] } = {}, userName: string = null): Promise<Execution[]> {
+		this.assertOpen();
+		this.logger.log(`^Action:engine.evaluateConditions`);
+		const clean = this.sanitizeData(data) ?? {};
+		const events = (await this.definitions.findEvents({ 'events.subType': 'Conditional' }))
+			.filter(event => !options?.models?.length || options.models.includes(event.modelName));
+		const started: Execution[] = [];
+		if (!events.length) return started;
+		// what a condition reads before there is a case: the data, the application's services (an execution's names)
+		const appDelegate = (this.server as any).appDelegate;
+		const servicesProvider = await appDelegate?.getServicesProvider?.();
+		for (const event of events) {
+			let holds = false;
+			try {
+				const scope = { tokens: new Map(), instance: { data: structuredClone(clean) }, data: structuredClone(clean), appDelegate, servicesProvider, name: event.modelName };
+				holds = (await (this.server as any).scriptHandler.evaluateCondition(scope, event.expression, event.expressionFormat)) === true;
+			}
+			catch (exc) {
+				this.logger.log(`..evaluateConditions: ${event.modelName} ${event.elementId}: the condition ${event.expression} cannot be evaluated: ${exc?.message ?? exc}`);
+				continue;
+			}
+			if (!holds) continue;
+			const thrown = { kind: 'condition', name: event.expression, key: {}, from: null };
+			started.push(await this.start(event.modelName, structuredClone(clean), event.elementId, userName, { thrown }));
+		}
+		return started;
+	}
+	/**
 		lock instance
 	*/
 	private async lock(executionId) {

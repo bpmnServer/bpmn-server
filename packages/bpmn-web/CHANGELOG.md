@@ -24,6 +24,14 @@ and here
 ## Release 3.8.0 (2026-12-11)
 3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
 ### Added
+- **Notification policies: the `started` event**, asked once the case's own start event is done (its data and who
+  started it known). A task past its due date stays the policies' rules language's (`1 day after <due date>`).
+- **A model's security policies are checked** (docs/docs/add-ons/security.md): `security-policy-not-found`, `-invalid`
+  (not COLLECT, a `$(...)` cell), `-output` (not an action, or a value it doesn't take), `-input`, `-task` (not a user
+  task of the process).
+- **API v3: a case's data, and conditions** (the service key and administrators): `POST /instances/{id}/data` changes
+  a case's data without completing a task, its conditional events checked; `POST /conditions/evaluate` starts each
+  process whose conditional start holds for the data. The test step `@update :i` with a table of fields.
 - **`checkTimeoutSec` in the browser test's config** (`bpmn-web-e2e`, `e2e.config.json`): how long a `@check` waits for the case to get there before it fails; the default stays 10 s.
 - **One tree control** (`ui/tree.js`): levels opened and closed, the selected node and its branch shown, which branches
   are open kept, the keyboard. Settings' areas are a tree: each group, its areas, an area's sections.

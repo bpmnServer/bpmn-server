@@ -194,3 +194,65 @@ test('updateData: a data-only change, no step invoked; refused on a case that ha
   await assert.rejects(() => server.engine.updateData({ id }, { note: 'late' }), /has ended/);
   await server.shutdown();
 });
+
+test('camunda:variableName: the condition is checked again only when that field changed @spec:conditional-variable-name', async () => {
+  // the condition reads two fields; it watches one (stock): a change to quantity alone does not check it again
+  const watched = model('Watched', `
+  <bpmn:startEvent id="S" />
+  <bpmn:intermediateCatchEvent id="Available"><bpmn:conditionalEventDefinition camunda:variableName="stock" xmlns:camunda="http://camunda.org/schema/1.0/bpmn"><bpmn:condition xsi:type="bpmn:tFormalExpression">\${data.stock >= data.quantity}</bpmn:condition></bpmn:conditionalEventDefinition></bpmn:intermediateCatchEvent>
+  <bpmn:userTask id="Ship" /><bpmn:endEvent id="E" />
+  ${flow('f1', 'S', 'Available')}${flow('f2', 'Available', 'Ship')}${flow('f3', 'Ship', 'E')}`);
+  const server = await serverWith({ Watched: watched });
+  const { id } = await server.engine.start('Watched', { quantity: 5, stock: 2 });
+  let inst = await read(server, id);
+  assert.equal(st(inst, 'Available'), 'wait', 'checked when reached: not enough');
+  await server.engine.updateData({ id }, { quantity: 1 });
+  inst = await read(server, id);
+  assert.equal(st(inst, 'Available'), 'wait', 'quantity changed, stock did not: not checked');
+  await server.engine.updateData({ id }, { stock: 3 });
+  inst = await read(server, id);
+  assert.equal(st(inst, 'Available'), 'end', 'stock changed: checked, and it holds');
+  assert.equal(st(inst, 'Ship'), 'wait');
+  await server.shutdown();
+});
+
+test('evaluateConditions starts each model whose own conditional start holds for the data, once; an event sub-process start is not one @spec:conditional-process-start @never:conditional-process-start', async () => {
+  const startsOn = (id, expr) => model(id, `
+  <bpmn:startEvent id="S">${cond(expr)}</bpmn:startEvent><bpmn:userTask id="Handle" /><bpmn:endEvent id="E" />
+  ${flow('f1', 'S', 'Handle')}${flow('f2', 'Handle', 'E')}`);
+  const server = await serverWith({
+    Hot: startsOn('Hot', '${data.temperature > 30}'),
+    Cold: startsOn('Cold', '${data.temperature &lt; 0}'),
+    Broken: startsOn('Broken', '${data.no.such.field > 1}'),
+    // a case's own event sub-process starts on its condition inside a case, never from evaluateConditions
+    Inner: model('Inner', `<bpmn:startEvent id="S" /><bpmn:userTask id="T" /><bpmn:endEvent id="E" />${flow('f1', 'S', 'T')}${flow('f2', 'T', 'E')}
+      <bpmn:subProcess id="Sub" triggeredByEvent="true"><bpmn:startEvent id="SS">${cond('${data.temperature > 30}')}</bpmn:startEvent><bpmn:endEvent id="SE" />${flow('f3', 'SS', 'SE')}</bpmn:subProcess>`),
+  });
+  const started = await server.engine.evaluateConditions({ temperature: 35 });
+  assert.deepEqual(started.map(e => e.instance.name), ['Hot'], 'only Hot holds; Broken cannot be evaluated; Inner is not started');
+  const inst = await read(server, started[0].instance.id);
+  assert.equal(inst.data.temperature, 35);
+  assert.equal(st(inst, 'Handle'), 'wait');
+  assert.deepEqual(await server.engine.evaluateConditions({ temperature: 10 }), [], 'none holds: nothing starts');
+  assert.deepEqual((await server.engine.evaluateConditions({ temperature: -5 }, { models: ['Hot'] })), [], 'models narrows: Cold is not asked');
+  assert.deepEqual((await server.engine.evaluateConditions({ temperature: -5 })).map(e => e.instance.name), ['Cold']);
+  await server.shutdown();
+});
+
+test('a non-interrupting boundary whose path waits (a user task): it waits again under its task, and goes when the task ends @spec:conditional-boundary @spec:boundary-rearm-under-task', async () => {
+  const server = await serverWith({ Waits: model('Waits', `
+  <bpmn:startEvent id="S" /><bpmn:userTask id="Pick" /><bpmn:userTask id="Ship" /><bpmn:endEvent id="Done" />
+  <bpmn:boundaryEvent id="Late" attachedToRef="Pick" cancelActivity="false">${cond('${data.delayDays > 3}')}</bpmn:boundaryEvent>
+  <bpmn:userTask id="Tell" /><bpmn:endEvent id="Told" />
+  ${flow('f1', 'S', 'Pick')}${flow('f2', 'Pick', 'Ship')}${flow('f3', 'Ship', 'Done')}${flow('f4', 'Late', 'Tell')}${flow('f5', 'Tell', 'Told')}`) });
+  const { id } = await server.engine.start('Waits', {});
+  await server.engine.updateData({ id }, { delayDays: 5 });
+  await server.engine.invoke(waiting(id, 'Tell'), {});
+  await server.engine.invoke(waiting(id, 'Pick'), {});
+  let inst = await read(server, id);
+  assert.equal(inst.items.filter(i => i.elementId === 'Late' && i.status === 'wait').length, 0, 'Pick ended: the boundary waiting again went with it');
+  await server.engine.invoke(waiting(id, 'Ship'), {});
+  inst = await read(server, id);
+  assert.equal(inst.status, 'end');
+  await server.shutdown();
+});

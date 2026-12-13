@@ -69,6 +69,7 @@ A step is `[subject] @command [arguments] [as :name]`, followed by a table or a 
 | `@evaluate decision:<d> as :result` | Evaluates a decision, with the table as its input |
 | `@script` | Runs JavaScript from a doc string |
 | `@assign :x`, `@restart :x`, `@startEvent element:<e> in :i [restart]` | Assigns an item, restarts at it, or starts at an event |
+| `@update :i` | Changes the instance's data, with the table as the fields to change, without completing a task: its [conditional events](conditional-events.md) are checked |
 
 A step fails if `@invoke` or `@find` doesn't match exactly one item. Use `first` or a `key`, or add to the table, to pick one.
 

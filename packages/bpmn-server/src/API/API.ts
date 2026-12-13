@@ -198,6 +198,22 @@ export interface IAPIEngine {
  * 
  */
     restart(itemQuery, data:any,userName, options?) :Promise<IExecution>;
+/**
+ * Changes a running case's data without completing a task (a data-only change): the case's conditional events are
+ * checked, as after any step. For the system (the application's service key) and administrators.
+ *
+ * @param instanceQuery - Query to find a single instance, as `{ id }`
+ * @param data - the fields to change, merged into the case's data
+ */
+    updateData(instanceQuery, data: {}, user: ISecureUser, options?) :Promise<IExecution>;
+/**
+ * Starts each model whose own conditional start event holds for the data given (Camunda's createConditionEvaluation).
+ * For the system (the application's service key) and administrators.
+ *
+ * @param data - what the condition reads, and the new cases' data
+ * @param options - `models`: only these models
+ */
+    evaluateConditions(data: {}, user: ISecureUser, options?: { models?: string[] }) :Promise<IExecution[]>;
 
 /**
  * upgrade running instances with the latest revised bpmn model
@@ -358,6 +374,19 @@ class APIEngine extends APIComponent implements IAPIEngine {
         for (const { item, instance } of await this.targets(query)) await this.can('restart', user, { item, instance, input: data });
         return await this.server.engine.restart(query, data,user.userName, options);
 
+    }
+    public async updateData(instanceQuery, data = {}, user?: ISecureUser, options = {}): Promise<IExecution> {
+        user = this.getUser(user);
+        if (!user.isSystem() && !user.isAdmin())
+            throw new Error("Only the system (the application's service key) and administrators change a case's data");
+        const query = await this.qualify('instances', user, { ...(instanceQuery ?? {}) });
+        return await this.server.engine.updateData(query, data, user.userName, options);
+    }
+    public async evaluateConditions(data = {}, user?: ISecureUser, options: { models?: string[] } = {}): Promise<IExecution[]> {
+        user = this.getUser(user);
+        if (!user.isSystem() && !user.isAdmin())
+            throw new Error("Only the system (the application's service key) and administrators evaluate conditions");
+        return await this.server.engine.evaluateConditions(data, options, user.userName);
     }
     public async upgrade(model,afterNodeIds,user?: ISecureUser) {
         user = this.getUser(user);

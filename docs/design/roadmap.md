@@ -60,8 +60,8 @@ service task wired to a service, a user task for a group. Checked against what b
 
 Built ([notification-policies.md](notification-policies.md)): the policies, the Design page's list, the scenario check
 (`@check :i notified "ann" with template "approval-request"`), the instance page's notifications and the
-Notifications page. Next: the `overdue` event (a task past its due date: its own notification, and the task's
-reminder without a boundary timer) and `started`.
+Notifications page, and the `started` event (2026-12-12). A task past its due date (`overdue`) is the policies' rules
+language's (`1 day after <due date>`), not a decision table's.
 
 ## Work rules and performance
 
@@ -72,8 +72,8 @@ Access Control stays the security policy. The business calendar (working hours, 
 
 ## Security policies
 
-Built as a first slice ([security-policies.md](security-policies.md)). Next: `verifyModel`'s own checks for them
-(`security-policy-not-found`, `-invalid`, `-output`, `-input`, `-task`); "As whom" on the instance page; the
+Built as a first slice ([security-policies.md](security-policies.md)), and `verifyModel`'s own checks for them
+(`security-policy-not-found`, `-invalid`, `-output`, `-input`, `-task`, 2026-12-12). Next: "As whom" on the instance page; the
 decision editor's Test tab saying what each action comes to; a task's own policy in the editor (a process's is in
 its Policies group); narrowing a list's store query by the actors a rule names.
 

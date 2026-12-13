@@ -103,6 +103,12 @@ export function openApiV3(origin: string) {
                 operationId: 'restartInstance', summary: 'Run an item again, and the instance on from it', parameters: [id('id', 'The instance')],
                 requestBody: body({ type: 'object', required: ['itemId'], properties: { itemId: { type: 'string' }, data } }, true), responses: { 200: answer('The instance', { type: 'object', properties: { instance: ref('Instance') } }), ...errors(400, 401, 404, 422) },
             } },
+            '/instances/{id}/data': { post: {
+                operationId: 'updateInstanceData', summary: 'Change the case\'s data without completing a task (the service key, administrators)',
+                description: 'The fields given are merged into the case\'s data, and its conditional events are checked: one whose condition becomes true fires, as after any step. Refused with 403 ADMIN_REQUIRED for anyone else.',
+                parameters: [id('id', 'The instance')],
+                requestBody: body({ type: 'object', required: ['data'], properties: { data } }, true), responses: { 200: answer('The instance', { type: 'object', properties: { instance: ref('Instance') } }), ...errors(400, 401, 403, 404, 422) },
+            } },
             '/performance/processes': { get: { operationId: 'getProcessPerformance', summary: 'How long each model\'s cases take: started, finished, stopped, running, the duration (median, 90th percentile, milliseconds), finished per period. For the service key, administrators, designers, the groups PERFORMANCE_GROUPS names',
                 parameters: PERFORMANCE_QUERY, responses: { 200: answer('By model', { type: 'object', properties: { ...PERFORMANCE_RANGE, periods: { type: 'array', items: { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' } } } },
                     items: { type: 'array', items: { type: 'object', properties: { model: { type: 'string' }, started: { type: 'integer' }, finished: { type: 'integer' }, stopped: { type: 'integer' }, running: { type: 'integer' }, duration: SPREAD, trend: { type: 'array', items: { type: 'integer' } } } } } } }), ...errors(401, 403) } } },
@@ -205,6 +211,11 @@ export function openApiV3(origin: string) {
             '/signals/{id}': { post: {
                 operationId: 'throwSignal', summary: 'A signal, to everything that waits for it (the system)', parameters: [id('id', 'The signal')],
                 requestBody: body({ type: 'object', properties: { data, matchingKey: data } }), responses: { 200: answer('Signalled', { type: 'object', properties: { signalled: { type: 'string' } } }), ...errors(401, 403) },
+            } },
+            '/conditions/evaluate': { post: {
+                operationId: 'evaluateConditions', summary: 'Start each process whose own conditional start event holds for the data given (the service key, administrators)',
+                description: 'Each model\'s process-level conditional start event is evaluated on the data; each that holds starts its model once, with that data. A condition that cannot be evaluated starts nothing. models narrows to those models. Refused with 403 ADMIN_REQUIRED for anyone else.',
+                requestBody: body({ type: 'object', properties: { data, models: { type: 'array', items: { type: 'string' }, description: 'Only these models' } } }), responses: { 200: answer('The cases started, none when no condition holds', { type: 'object', properties: { instances: { type: 'array', items: ref('Instance') } } }), ...errors(400, 401, 403, 422) },
             } },
             '/rules/{name}': { post: {
                 operationId: 'evaluateRule', summary: 'Evaluate a decision table of the models folder with the data given, as a business rule task does; nothing changes', parameters: [id('name', 'A file <name>.dmn.xml, or a decision\'s id')],

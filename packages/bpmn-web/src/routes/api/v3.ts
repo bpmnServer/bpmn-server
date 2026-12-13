@@ -214,6 +214,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
         handler(async (req, user) => instances.whoMay(user, req.params.id, await accessDirectory(req, server))));
     router.post('/instances/:id/events/:elementId', handler(async (req, user) => ({ instance: await instances.startEvent(user, req.params.id, req.params.elementId, req.body?.data ?? {}) })));
     router.post('/instances/:id/restart', handler(async (req, user) => ({ instance: await instances.restart(user, req.params.id, req.body?.itemId, req.body?.data ?? {}) })));
+    router.post('/instances/:id/data', handler(async (req, user) => ({ instance: await instances.updateData(user, req.params.id, req.body?.data) })));
     router.delete('/instances/:id', handler((req, user) => instances.remove(user, req.params.id)));
 
     // ---- models and their tests: read by anyone the door lets in; changed and tested by design
@@ -289,6 +290,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
 
     router.post('/messages/:id', handler((req, user) => instances.message(user, req.params.id, req.body?.data ?? {}, req.body?.matchingKey ?? {})));
     router.post('/signals/:id', handler((req, user) => instances.signal(user, req.params.id, req.body?.data ?? {}, req.body?.matchingKey ?? {})));
+    router.post('/conditions/evaluate', handler((req, user) => instances.evaluateConditions(user, req.body?.data ?? {}, req.body?.models)));
 
     // ---- rules: a decision table of the models folder, evaluated with the data given; anyone the door lets in (it changes nothing)
 

@@ -40,6 +40,7 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [GET /instances/{id}/diagram](#get-instancesiddiagram) | The model's picture of this case, to mark what ran on it |
 | [POST /instances/{id}/events/{elementId}](#post-instancesideventselementid) | A start event of the running instance |
 | [POST /instances/{id}/restart](#post-instancesidrestart) | Run an item again, and the instance on from it |
+| [POST /instances/{id}/data](#post-instancesiddata) | Change the case's data without completing a task (the service key, administrators) |
 | [GET /models](#get-models) | The models, with where a person opens each |
 | [GET /models/{name}](#get-modelsname) | A model: its BPMN XML, its .feature, where a person opens it |
 | [PUT /models/{name}](#put-modelsname) | Create or change a model: checked first (with errors, refused unless force=true); laid out when it has no diagram (design) |
@@ -75,6 +76,7 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [GET /performance/processes](#get-performanceprocesses) | How long each model's cases take: started, finished, stopped, running, the duration (median, 90th percentile, milliseconds), finished per period. For the service key, administrators, designers, the groups PERFORMANCE_GROUPS names |
 | [GET /performance/steps](#get-performancesteps) | How long each step takes: done; a user task's waiting and working; total; open now and the oldest; on time; escalated (milliseconds) |
 | [GET /performance/people](#get-performancepeople) | Each person's (tasks theirs at the end, their working time, theirs open) and each group's (tasks offered to it, how long they waited, offered now). Only with PERFORMANCE_BY_PERSON on |
+| [POST /conditions/evaluate](#post-conditionsevaluate) | Start each process whose own conditional start event holds for the data given (the service key, administrators) |
 | [GET /endpoints](#get-endpoints) | The endpoints that exist, with no token (the service key; the endpoints add-on) |
 | [POST /endpoints](#post-endpoints) | An interaction endpoint: a secret address that does one operation, with no sign-in (the service key; the endpoints add-on) |
 | [DELETE /endpoints/{id}](#delete-endpointsid) | Revoke an endpoint: its address answers not found from then on (the service key) |
@@ -459,6 +461,29 @@ Body (JSON, required):
 | 200 | The instance | { instance: [Instance](#instance) } |
 | 400 | The input is not right | [Error](#error) |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 404 | No such thing, or not this user's to see | [Error](#error) |
+| 422 | The engine refused it | [Error](#error) |
+
+### POST /instances/{id}/data
+
+Change the case's data without completing a task (the service key, administrators).
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `id` | path | string | yes | The instance |
+
+Body (JSON, required):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `data` | object | yes |  |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The instance | { instance: [Instance](#instance) } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
 | 422 | The engine refused it | [Error](#error) |
 
@@ -1121,6 +1146,25 @@ Each person's (tasks theirs at the end, their working time, theirs open) and eac
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
 | 403 | Not this user's to do | [Error](#error) |
 | 404 | No such thing, or not this user's to see | [Error](#error) |
+
+### POST /conditions/evaluate
+
+Start each process whose own conditional start event holds for the data given (the service key, administrators).
+
+Body (JSON):
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `data` | object |  |  |
+| `models` | list of string |  | Only these models |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The cases started, none when no condition holds | { instances } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
+| 422 | The engine refused it | [Error](#error) |
 
 ### GET /endpoints
 

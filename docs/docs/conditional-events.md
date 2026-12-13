@@ -24,6 +24,7 @@ in that case, and fires each whose condition went from false to true, in that sa
 | Boundary event, non-interrupting | Fires on each change to true, not while it stays true: *over budget* tells the sponsor once; after it has been false again, again. The task goes on. |
 | Event sub-process start | Starts the event sub-process when its condition becomes true, in any step of the case. |
 | After an event-based gateway | The first to fire cancels the gateway's other branches, as a message or a timer does. |
+| A process's own start event | Started from outside: `evaluateConditions` (below) starts the model when its condition holds for the data given. |
 
 What one event's path sets can make another hold: the checks repeat until nothing more fires, at most 10 rounds (an
 11th is logged as a loop, and the operation ends there).
@@ -37,6 +38,19 @@ not fire: the case's Rationale says why, and the case goes on.
 A condition is checked when the data changes, not as time passes: one that reads the time (`new Date()`) is warned
 about by the model check. To wait for a time, use a timer.
 
+## Watching one field
+
+`camunda:variableName` names the field the condition waits on: the condition is checked again only when that field
+changed since its last check (the first check always runs). A change to anything else leaves it waiting, unchecked.
+
+```xml
+<bpmn:conditionalEventDefinition camunda:variableName="stock">
+  <bpmn:condition xsi:type="bpmn:tFormalExpression">${data.stock >= data.quantity}</bpmn:condition>
+</bpmn:conditionalEventDefinition>
+```
+
+`camunda:variableEvents` is read and not used.
+
 ## Changing the data without completing a step
 
 An application that learns something about a case (the stock arrived, the customer cancelled) changes its data with
@@ -46,13 +60,41 @@ An application that learns something about a case (the stock arrived, the custom
 await server.engine.updateData({ id: caseId }, { stock: 12 });
 ```
 
+Through API v3, with the application's service key or as an administrator:
+
+```http
+POST /api/v3/instances/{id}/data
+{ "data": { "stock": 12 } }
+```
+
+A test says it with `@update :i` and a table of the fields that change.
+
+## Starting a case on a condition
+
+A process whose own start event is conditional starts when the application asks: it hands over data that is not yet a
+case (a reading, an order that came in late), and each model whose start condition holds for it starts once, with that
+data. A condition that cannot be evaluated starts nothing.
+
+```ts
+const started = await server.engine.evaluateConditions({ temperature: 35 });            // every model
+await server.engine.evaluateConditions({ temperature: 35 }, { models: ['Cooling'] });    // only these
+```
+
+```http
+POST /api/v3/conditions/evaluate
+{ "data": { "temperature": 35 }, "models": ["Cooling"] }
+```
+
+It answers the cases started (none when no condition holds). It is the application's service key's, and
+administrators'. The new case's Rationale says it was started by its condition.
+
+## A sample
+
+`Order on Hold` in the sample application: the order waits until its stock covers it (watching `stock`), the customer
+is told when picking runs more than three days late (a non-interrupting boundary), and a cancellation at any step stops
+the order and refunds (an event sub-process). Its feature drives each with `@update`.
+
 ## The model check
 
 `condition-not-defined` (error): a conditional event without a condition. `condition-reads-time` (warning): a condition
 that reads the time.
-
-## Not yet
-
-- A process's own conditional start event: starting a case when data holds needs an outside trigger
-  (`evaluateConditions`, phase 2 of [the design](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/conditional-events.md)).
-- `camunda:variableName` is read and kept, not yet used to narrow which changes re-check the condition.

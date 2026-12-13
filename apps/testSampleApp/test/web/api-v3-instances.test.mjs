@@ -1,7 +1,7 @@
-// @features: api-v3
+// @features: api-v3, conditional-event
 // API v3's instances (routes/api/instances.ts): a user sees the instances the engine's rules let them see, one with its items,
 // and why it went the way it did (the Rationale by step); paged by an opaque cursor. Deleting is an administrator's,
-// messages and signals the system's.
+// messages, signals and changing a case's data the system's.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BPMNAPI, SecureUser } from 'bpmn-server';
@@ -102,4 +102,36 @@ test('a restart needs the item', async () => {
   const res = await v3('POST', `/instances/${started.body.instance.id}/restart`, sam, {});
   assert.equal(res.status, 400);
   assert.equal(res.body.error.code, 'BAD_ITEM');
+});
+
+test("changing a case's data is the system's or an administrator's: the data changes, no step is invoked", async () => {
+  const started = await v3('POST', '/processes/leave-request/start', sam, {});
+  const id = started.body.instance.id;
+  const refused = await v3('POST', `/instances/${id}/data`, sam, { data: { note: 'mine' } });
+  assert.equal(refused.status, 403, why(refused));
+  assert.equal(refused.body.error.code, 'ADMIN_REQUIRED');
+
+  await asSystem(async () => {
+    assert.equal((await v3('POST', `/instances/${id}/data`, 'service', {})).body.error.code, 'BAD_DATA');
+    assert.equal((await v3('POST', `/instances/no-such-id/data`, 'service', { data: { a: 1 } })).status, 404);
+    const changed = await v3('POST', `/instances/${id}/data`, 'service', { data: { note: 'checked' } });
+    assert.equal(changed.status, 200, why(changed));
+    assert.equal(changed.body.instance.id, id);
+  });
+  const after = await v3('GET', `/instances/${id}`, sam);
+  assert.equal(after.body.data.note, 'checked');
+  assert.equal(Object.fromEntries(after.body.items.map(i => [i.elementId, i.status])).Submit, 'wait', 'no step was invoked');
+});
+
+test("evaluating conditions is the system's or an administrator's; none holds, none starts", async () => {
+  const refused = await v3('POST', '/conditions/evaluate', sam, { data: { stock: 1 } });
+  assert.equal(refused.status, 403, why(refused));
+  assert.equal(refused.body.error.code, 'ADMIN_REQUIRED');
+  await asSystem(async () => {
+    assert.equal((await v3('POST', '/conditions/evaluate', 'service', { data: [] })).body.error.code, 'BAD_DATA');
+    assert.equal((await v3('POST', '/conditions/evaluate', 'service', { data: {}, models: 'one' })).body.error.code, 'BAD_MODELS');
+    const none = await v3('POST', '/conditions/evaluate', 'service', { data: { nothingStartsOnThis: true }, models: ['no-such-model'] });
+    assert.equal(none.status, 200, why(none));
+    assert.deepEqual(none.body, { instances: [] });
+  });
 });

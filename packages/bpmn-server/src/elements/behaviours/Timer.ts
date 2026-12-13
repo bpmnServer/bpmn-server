@@ -208,24 +208,30 @@ class TimerBehaviour extends Behaviour {
      
             const exec=item.token.execution;
             item.token.log("Action:---timer Expired --- lock:"+exec.isLocked+' for '+item.id);
+            // repeated only when it fired: one cancelled since (its task ended) starts no next round
+            let fired = false;
             if (item.status == ITEM_STATUS.wait)    // just in case it was cancelled
             {
                 //item.token.signal(null);
 
                 // A call is running on this execution (it holds the lock): signal the timer's token alone; the call
                 // waits for exec.promises, then saves. (signalItem would wait for exec.promises too, itself among them.)
-                if (exec.isLocked===true)
+                if (exec.isLocked===true) {
                     exec.promises.push(item.token.signal(null));
+                    fired = true;
+                }
                 else {
                     // This execution may be an old copy: fire only while the stored item still waits.
                     const stored = (await exec.server.dataStore.findItems({ "items.id": item.id }))[0];
-                    if (stored && stored.status == ITEM_STATUS.wait)
+                    if (stored && stored.status == ITEM_STATUS.wait) {
         			    await exec.server.engine.invoke({ "items.id": item.id }, null);
+                        fired = true;
+                    }
                 }
 
             }
             // check for repeat
-            if (timer.timeCycle) {
+            if (fired && timer.timeCycle) {
 
     //console.log('repeating ',item.timerCount);
 

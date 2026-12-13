@@ -21,7 +21,7 @@ import { movePolicyFolder } from '../basics/folders.js';
 export const NOTIFICATION_FOLDER = 'notification';
 export const NOTIFICATION_TEMPLATES = 'notification/templates';
 export const NOTIFICATION_COLLECTION = 'wf_notifications';
-export const NOTIFICATION_EVENTS = ['assigned', 'completed', 'ended'] as const;
+export const NOTIFICATION_EVENTS = ['started', 'assigned', 'completed', 'ended'] as const;
 export const NOTIFICATION_OUTPUTS = ['notify', 'template', 'channel'] as const;
 export type NotificationEvent = typeof NOTIFICATION_EVENTS[number];
 

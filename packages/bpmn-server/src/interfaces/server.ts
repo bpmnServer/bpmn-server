@@ -141,6 +141,10 @@ interface IEngine {
     //signal(messageId: any, matchingKey: any, data?: {}): Promise<IExecution>;
     /** `from`: the item throwing it, in an instance; the Rationale says whom it reached, and each receiver from whom. */
     throwMessage(messageId, data: {}, matchingQuery: {}, from?: IItem): Promise<IExecution>;
+    /** A data-only change to a running case: its conditional events are checked. */
+    updateData(instanceQuery, data?: {}, userName?: string, options?): Promise<IExecution>;
+    /** Starts each model whose own conditional start event holds for the data given. */
+    evaluateConditions(data?: {}, options?: { models?: string[] }, userName?: string): Promise<IExecution[]>;
     throwSignal(signalId, data: {}, matchingQuery: {}, from?: IItem);
     /** Runs a failed item's work again (an item whose status is `error`), and the instance on from it. */
     /** A BPMN error raised at a waiting item: its error event takes it, else the case ends (a called case's uncaught error, passed up). */

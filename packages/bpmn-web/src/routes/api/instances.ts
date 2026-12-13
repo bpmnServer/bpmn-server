@@ -319,6 +319,19 @@ export class InstanceOperations {
         return executed(await this.api.engine.restart({ id, 'items.id': itemId }, data, user));
     }
 
+    /**
+     * Changes the case's data without completing a task: its conditional events are checked (a condition that becomes
+     * true fires). The application's service key and administrators only, as raising an error.
+     */
+    async updateData(user: SecureUser, id: string, data: any) {
+        if (!user.isSystem() && !user.isAdmin())
+            throw new InstanceError(403, "Only the application's service key and administrators change a case's data", 'ADMIN_REQUIRED');
+        if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.keys(data).length)
+            throw new InstanceError(400, 'data is an object: the fields to change', 'BAD_DATA');
+        await this.findWithAccess(user, id);
+        return executed(await this.api.engine.updateData({ id }, data, user));
+    }
+
     /** Deletes the instance: administrators only (qualifyDeleteInstances). */
     async remove(user: SecureUser, id: string) {
         await this.find(user, id);
@@ -341,5 +354,17 @@ export class InstanceOperations {
             throw new InstanceError(403, 'Only the system throws signals', 'SYSTEM_REQUIRED');
         await this.api.engine.throwSignal(signalId, data, matchingKey, user);
         return { signalled: signalId };
+    }
+
+    /** Starts each process whose own conditional start holds for the data: the service key and administrators. */
+    async evaluateConditions(user: SecureUser, data: any, models?: any) {
+        if (!user.isSystem() && !user.isAdmin())
+            throw new InstanceError(403, "Only the application's service key and administrators evaluate conditions", 'ADMIN_REQUIRED');
+        if (!data || typeof data !== 'object' || Array.isArray(data))
+            throw new InstanceError(400, 'data is an object: what the conditions read', 'BAD_DATA');
+        if (models !== undefined && (!Array.isArray(models) || models.some(m => typeof m !== 'string')))
+            throw new InstanceError(400, 'models is a list of model names', 'BAD_MODELS');
+        const started = await this.api.engine.evaluateConditions(data, user, { models });
+        return { instances: (started ?? []).map(executed).filter(Boolean) };
     }
 }

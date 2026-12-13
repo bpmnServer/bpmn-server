@@ -179,6 +179,7 @@ export function plainSteps(steps: any[], names: Map<string, string>, fieldLabels
         else if (/^@assign\b/.test(text)) out.push({ kind: 'action', text: `${subject} gives the task to someone else.`, ...(rows.length ? { values: rows } : {}) });
         else if (/^@restart\b/.test(text)) out.push({ kind: 'action', text: `${subject} runs a step again.` });
         else if ((m = /^@startEvent element:(\S+)/.exec(text))) out.push({ kind: 'action', text: `${subject} triggers ${el(m[1])}.` });
+        else if (/^@update\b/.test(text)) out.push({ kind: 'action', text: `The case's data changes.`, ...(rows.length ? { values: rows } : {}) });
         else if ((m = /^@check :\S+ status is "([^"]+)"/.exec(text))) out.push({ kind: 'result', text: m[1] === 'end' ? 'The case ends.' : `The case is ${m[1]}.` });
         else if ((m = /^@check :\S+ (data\.[\w.]+) is (.+)$/.exec(text))) out.push({ kind: 'result', text: `${field(m[1])} is ${unquote(m[2].trim())}.` });
         else if ((m = /^@check :\S+ passed element:(\S+)(?: (\d+) times?)?/.exec(text))) out.push({ kind: 'result', text: `It goes through ${el(m[1])}${m[2] && m[2] !== '1' ? ` ${m[2]} times` : ''}.` });

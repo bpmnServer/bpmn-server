@@ -88,3 +88,19 @@ test('Cron\'s due times: a cron expression, an ISO duration (from a reference ti
   const fromEarlier = Cron.timeDue('PT1H', Date.now() - 600_000);
   assert.ok(Math.abs(fromEarlier - 3000) < 2, `an hour from ten minutes ago: fifty minutes (${fromEarlier})`);
 });
+
+test('a repeating boundary whose path waits: its task ending cancels the next round, which never fires @spec:boundary-rearm-under-task @never:boundary-rearm-under-task', { timeout: 20000 }, async () => {
+  const waits = REMINDERS.replace('<bpmn:scriptTask id="Remind" scriptFormat="JavaScript"><bpmn:incoming>b1</bpmn:incoming>\n      <bpmn:script>this.data.reminders = (this.data.reminders || 0) + 1;</bpmn:script></bpmn:scriptTask>',
+    '<bpmn:userTask id="Remind"><bpmn:incoming>b1</bpmn:incoming></bpmn:userTask>');
+  assert.notEqual(waits, REMINDERS);
+  const { server } = await makeServer({ dir: folder({ Reminders: waits }), cron: true, timers: { forceTimersDelay: 300, precision: 50 } });
+  const run = await server.engine.start('Reminders', {});
+  const items = async () => (await server.dataStore.findInstances({ id: run.id }, 'full'))[0].items;
+  await until(async () => (await items()).some(i => i.elementId === 'Remind'), 10000, 'the first reminder');
+  await server.engine.invoke({ id: run.id, 'items.elementId': 'Task', 'items.status': 'wait' }, {});
+  await new Promise(r => setTimeout(r, 1200));
+  const after = await items();
+  assert.equal(after.filter(i => i.elementId === 'Remind').length, 1, 'one reminder: none after the task ended');
+  assert.equal(after.filter(i => i.elementId === 'Every' && i.status === 'wait').length, 0, 'no round waits');
+  await server.shutdown();
+});

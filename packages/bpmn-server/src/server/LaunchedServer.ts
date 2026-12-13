@@ -71,6 +71,8 @@ export class LaunchedEngine {
     startEvent(...args: any[]) { return this.#ask('startEvent', args); }
     throwMessage(...args: any[]) { return this.#ask('throwMessage', args); }
     throwSignal(...args: any[]) { return this.#ask('throwSignal', args); }
+    updateData(...args: any[]) { return this.#ask('updateData', args); }
+    evaluateConditions(...args: any[]) { return this.#ask('evaluateConditions', args); }
     deleteInstances(query) { return this.#ask('deleteInstances', [query]); }
     tagInstance(instanceId: string, tag) { return this.#ask('tagInstance', [instanceId, tag]); }
     appendDecisions(instanceId: string, decisions) { return this.#ask('appendDecisions', [instanceId, decisions]); }

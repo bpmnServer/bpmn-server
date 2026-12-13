@@ -132,6 +132,8 @@ export function engineCalls(server: BPMNServer): Record<string, (...args: any[])
         startEvent: running('startEvent'),
         throwMessage: running('throwMessage'),
         throwSignal: running('throwSignal'),
+        updateData: running('updateData'),
+        evaluateConditions: running('evaluateConditions'),
         upgrade: async (...args) => engine.upgrade(...args),
         upgradeRunning: async (...args) => engine.upgradeRunning(...args),
         status: async () => engine.status(),
