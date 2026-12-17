@@ -9,6 +9,8 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Changed
+- **The model editor offers a sequence flow's `take` script** (Scripts), now that bpmn-server runs it (#313).
 
 ## Release 3.9.1 (2026-12-16)
 3.9.1 includes 3.8.1 (2026-12-16, released from its own branch), below.
