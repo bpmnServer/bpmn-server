@@ -17,6 +17,11 @@ Discussion #313 (BPMN 2.0.2 conformance):
 - **The model check reports a complex gateway and link events** (`unsupported-element`, an error): the engine runs
   them as plain steps, so such a model is refused where it would have run wrongly.
 ### Fixed
+- **An upgraded instance takes its model's diagram** (#312): `upgradeRunning` (and `upgrade`) moved a running
+  instance onto the model's saved source but left its stored `svg`, so it ran the new version while drawing the old
+  one. With `saveSource` on, the saved diagram now goes with the source; a model with none removes the instance's, so a
+  restore draws the model's. `DataStore.updateInstanceSource(instanceId, source, svg?)`: `svg` is optional, left out
+  the stored diagram stays as before.
 - **A boundary event's end listeners run when it fires**, once; a boundary event cancelled because its activity ended
   first no longer runs them (it was the other way round).
 - **A sequence flow's `take` listener runs** (`camunda:executionListener event="take"`), as the flow is taken, with
@@ -65,12 +70,6 @@ Discussion #313 (BPMN 2.0.2 conformance):
   of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
   for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
   left on the way goes on, as if the last branch had arrived. Spec `join-nothing-left`.
-### Fixed
-- **An upgraded instance takes its model's diagram** (#312): `upgradeRunning` (and `upgrade`) moved a running
-  instance onto the model's saved source but left its stored `svg`, so it ran the new version while drawing the old
-  one. With `saveSource` on, the saved diagram now goes with the source; a model with none removes the instance's, so a
-  restore draws the model's. `DataStore.updateInstanceSource(instanceId, source, svg?)`: `svg` is optional, left out
-  the stored diagram stays as before.
 
 ## Release 3.8.1 (2026-12-16)
 ### Fixed
