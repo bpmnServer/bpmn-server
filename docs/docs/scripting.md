@@ -122,6 +122,10 @@ These are for all node types and processes
 |-------------  |-----------------------|
 | start   |   is fired at the start of item execution|
 | end   |	  is fired at the end of item execution|
+| take   |	  on a sequence flow: fired as the flow is taken, with the step it leaves as `item` (3.9.2) |
+
+An event that is cancelled before it happens (a boundary event whose activity ended first, the other events after an
+event-based gateway) does not run its `end` listeners; a boundary event that fires runs them as it ends (3.9.2).
 
 <div style="clear:both;" />
 

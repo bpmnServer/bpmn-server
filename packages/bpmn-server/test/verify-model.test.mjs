@@ -49,6 +49,22 @@ test('reports structural errors and modelling mistakes', async () => {
   assert.equal(result.errors, result.issues.filter(i => i.severity === 'error').length);
 });
 
+test('a complex gateway and link events are reported unsupported, errors (#313) @spec:unsupported-element @never:unsupported-element', async () => {
+  const result = await verifyModel(model(`
+  <bpmn:startEvent id="s" />
+  <bpmn:complexGateway id="cx" />
+  <bpmn:intermediateThrowEvent id="go"><bpmn:linkEventDefinition name="L" /></bpmn:intermediateThrowEvent>
+  <bpmn:intermediateCatchEvent id="land"><bpmn:linkEventDefinition name="L" /></bpmn:intermediateCatchEvent>
+  <bpmn:endEvent id="e" />
+  <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="cx" />
+  <bpmn:sequenceFlow id="f2" sourceRef="cx" targetRef="go" />
+  <bpmn:sequenceFlow id="f3" sourceRef="land" targetRef="e" />`));
+  const unsupported = result.issues.filter(i => i.code === 'unsupported-element');
+  assert.deepEqual(unsupported.map(i => [i.elementId, i.severity]).sort(), [['cx', 'error'], ['go', 'error'], ['land', 'error']]);
+  assert.equal(result.valid, false);
+  assert.ok(!codes(await verifyModel(model(linear))).includes('unsupported-element'), 'a model without them is not');
+});
+
 test('connections are read from the flows, not the optional incoming/outgoing lists', async () => {
   const result = await verifyModel(model(linear));
   assert.deepEqual(codes(result).filter(c => c !== 'no-diagram'), []);

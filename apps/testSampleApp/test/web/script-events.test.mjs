@@ -1,7 +1,7 @@
 // @features: listeners
 // The script events the model editor offers (modeler/src/properties/ScriptsGroup.jsx) are the ones bpmn-server
-// runs: a model with a script on each is run, and each script must have run. Scripts the editor does not offer
-// (on sequence flows, on transformOutput) must still not run; if bpmn-server starts running them, offer them.
+// runs: a model with a script on each is run, and each script must have run (a sequence flow's take since 3.9.2, #313).
+// Scripts the editor does not offer (transformOutput) must still not run; if bpmn-server starts running them, offer them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -48,5 +48,5 @@ test('scripts run on the events the editor offers, and only those', async () => 
     for (const event of OFFERED.userTask)
         assert.equal(data[`task_${event}`], true, `user task ${event} script ran`);
     assert.equal(data.task_transformOutput, undefined, 'transformOutput is not fired');
-    assert.equal(data.flow_take, undefined, 'scripts on sequence flows are not run');
+    assert.equal(data.flow_take, true, 'a sequence flow\'s take script ran');
 });

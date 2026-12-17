@@ -23,7 +23,7 @@ function eventsFor(element) {
     if (isProcess(element))
         return ['start', 'end'];
     if (is(element, 'bpmn:SequenceFlow'))
-        return [];
+        return ['take'];
     const events = ['enter', 'start', 'wait', 'end'];
     if (is(element, 'bpmn:UserTask'))
         events.push('assign', 'validate', 'transformInput');
@@ -32,7 +32,7 @@ function eventsFor(element) {
 
 function scriptHelp(element) {
     if (is(element, 'bpmn:SequenceFlow'))
-        return 'Not run: bpmn-server does not run scripts on sequence flows';
+        return 'JavaScript, run as the flow is taken, on the step it leaves; this.data holds the instance data';
     if (isProcess(element))
         return 'JavaScript; this is the execution, instance.data holds the instance data';
     return 'JavaScript; this.data holds the instance data';
@@ -132,7 +132,7 @@ export function ScriptsGroup(element, injector) {
         };
     });
 
-    // a sequence flow's scripts are shown when it has some, but none are added: they would not run
+    // an element with no events offered: its scripts are shown when it has some, but none are added
     if (!eventsFor(element).length) {
         if (!items.length)
             return null;

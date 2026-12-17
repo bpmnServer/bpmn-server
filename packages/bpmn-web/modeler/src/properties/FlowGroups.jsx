@@ -54,7 +54,23 @@ function ConditionLanguageField({ element, id }) {
 }
 
 
-/** A conditional event's condition, so it can be read and changed; bpmn-server does not run the event. */
+/** The field camunda:variableName names: the condition is checked again only when that field of the data changes. */
+function VariableNameField({ element, id, definition }) {
+    const commandStack = useService('commandStack');
+    const debounce = useService('debounceInput');
+    const translate = useService('translate');
+    return <TextFieldEntry
+        element={element}
+        id={id}
+        label={translate('Checked when this field changes')}
+        description={translate('A field of the case\'s data (camunda:variableName); empty: checked whenever the data changes')}
+        debounce={debounce}
+        getValue={() => definition.get('camunda:variableName') || ''}
+        setValue={value => commandStack.execute('element.updateModdleProperties', { element, moddleElement: definition, properties: { 'camunda:variableName': value || undefined } })}
+    />;
+}
+
+/** A conditional event's condition, and the field that narrows when it is checked (bpmn-server's conditional events). */
 function EventConditionGroup(element, definition, translate) {
     const setCondition = (value, { commandStack, bpmnFactory }) => {
         const condition = definition.get('condition');
@@ -74,10 +90,11 @@ function EventConditionGroup(element, definition, translate) {
         shouldOpen: Boolean(definition.get('condition')),
         entries: [codeEntry(element, {
             id: 'eventCondition', label: 'Condition', mode: 'expression', rows: 2,
-            description: 'bpmn-server does not support conditional events: this event never triggers, whatever its condition',
+            description: 'The event fires when this becomes true, checked as the case\'s data changes',
             getValue: () => definition.get('condition')?.get('body') || '',
             setValue: setCondition
-        })]
+        }),
+        { id: 'eventConditionVariable', element, definition, component: VariableNameField, isEdited: isTextFieldEntryEdited }]
     };
 }
 

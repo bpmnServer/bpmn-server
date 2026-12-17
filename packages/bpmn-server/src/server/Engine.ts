@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { Execution, formatDecision, type ExecutionDecision } from '../engine/Execution.js';
 import { ServerComponent } from '../server/ServerComponent.js';
 import { EXECUTION_EVENT, EXECUTION_STATUS, ITEM_STATUS } from '../interfaces/Enums.js';
-import type { IEngine, IUpgradeReport, IUpgradeInstanceReport } from '../interfaces/server.js';
+import type { IEngine, IUpgradeReport, IUpgradeInstanceReport, IStuckJoin } from '../interfaces/server.js';
 import type { IItem } from '../interfaces/engine.js';
 import { outboxEntry } from '../engine/Outbox.js';
 
@@ -861,6 +861,12 @@ class Engine extends ServerComponent implements IEngine{
 		await this.dataStore.tagInstance(instanceId, tag);
 	}
 
+	/** The model's saved diagram, to go with its source onto an upgraded instance; null when it has none. */
+	private async modelSVG(model: string): Promise<string | null> {
+		try { return (await this.server.definitions.getSVG(model)) || null; }
+		catch { return null; }
+	}
+
 	/**
 	 * Points the saved instances of `model` at its current definition source, each under its
 	 * instance lock; with `afterNodeIds`, only the instances that have not reached any of them.
@@ -884,6 +890,7 @@ class Engine extends ServerComponent implements IEngine{
 		let insts=await ds.findInstances(query,{"projection":{"id":1}});
 
 		let source=await this.server.definitions.getSource(model);
+		const svg=await this.modelSVG(model);
 		this.logger.log(`^Action:engine.upgrade ${model} instances:${insts.length}`);
 		const resIds=[];
 		for(let i=0;i<insts.length;i++) {
@@ -891,7 +898,7 @@ class Engine extends ServerComponent implements IEngine{
 			let inst=insts[i];
 				await this.lock(inst.id);
 				try {
-					await ds.updateInstanceSource(inst.id, source);
+					await ds.updateInstanceSource(inst.id, source, svg);
 					resIds.push(inst.id);
 					}
 				catch(exc) {
@@ -903,6 +910,28 @@ class Engine extends ServerComponent implements IEngine{
 				}
 		}
 		return resIds;
+	}
+
+	/**
+	 * The running instances held at a join that can never go on (BPMN: a parallel join one branch bypassed waits for
+	 * ever, as verifyModel's parallel-join-may-wait warns at design time): every item still open in them is a join
+	 * waiting, so no step, timer or event is left to bring a token. An instance with anything else open (a step, a
+	 * boundary event, a failed step to retry) is not listed: a token may still come. Read only.
+	 *
+	 * @param query narrows the instances, as findInstances takes it (`{ name: 'Leave' }`)
+	 */
+	async stuckJoins(query: any = {}): Promise<IStuckJoin[]> {
+		const ENDED: string[] = [EXECUTION_STATUS.end, EXECUTION_STATUS.terminated];
+		const OPEN: string[] = [ITEM_STATUS.wait, ITEM_STATUS.start, ITEM_STATUS.enter, ITEM_STATUS.error];
+		const isJoin = (i) => /Gateway$/.test(i.type ?? '') && i.type !== 'bpmn:EventBasedGateway';
+		const instances = await this.server.dataStore.findInstances({ ...query, status: { $nin: ENDED } }, { projection: { id: 1, name: 1, items: 1 } });
+		const stuck: IStuckJoin[] = [];
+		for (const inst of instances) {
+			const open = (inst.items ?? []).filter(i => OPEN.includes(i.status));
+			if (!open.length || !open.every(i => isJoin(i) && i.status === ITEM_STATUS.wait)) continue;
+			stuck.push({ instanceId: inst.id, name: inst.name, joins: open.map(i => ({ elementId: i.elementId, ...(i.name ? { name: i.name } : {}), ...(i.startedAt ? { since: i.startedAt } : {}) })) });
+		}
+		return stuck;
 	}
 
 	/**
@@ -947,6 +976,7 @@ class Engine extends ServerComponent implements IEngine{
 				report.refused = 'no saved model';
 				continue;
 			}
+			const svg = await this.modelSVG(model);
 			const check = await verifyModel(source, this.server, model);
 			if (!check.valid) {
 				const errors = check.issues.filter(i => i.severity === 'error').map(i => `${i.code}: ${i.message}`);
@@ -986,7 +1016,7 @@ class Engine extends ServerComponent implements IEngine{
 				try {
 					const now = judge(await load(id));	// it may have moved on while the lock was awaited
 					if (now) { report.instances.push(now); continue; }
-					await ds.updateInstanceSource(id, source);
+					await ds.updateInstanceSource(id, source, svg);
 					report.instances.push({ model, instanceId: id, outcome: 'upgraded' });
 					this.logger.log(`^Action:engine.upgradeRunning ${model} instance ${id}`);
 				}

@@ -400,10 +400,10 @@ specs:
   - id: error-end-uncaught
     area: errors
     feature: [errors-escalations, end-events]
-    rule: "An error end event at the top, nothing catching it, ends the case."
-    never: "The other branch runs on."
+    rule: "An error end event nothing catches, at the top, fails as a step's uncaught BPMN error does: its item `error` with the code, retriable after a fix (3.9.2; before, it ended the case)."
+    never: "The case ends as if it were done."
     status: holds
-    from: R5
+    from: "R5; discussion #313"
   - id: error-caught-outside
     area: errors
     feature: [errors-escalations, sub-process]
@@ -448,7 +448,7 @@ specs:
     never: "The case goes on, or ends as if done."
     status: holds
     from: R4
-    bpmn: "Camunda 8 raises an incident, as OWF does now: the step `error`, retriable. Before 3.9 the case ended `end`. An error end event nothing catches still ends the case (error-end-uncaught); a called case still passes it to its caller (call-error-to-caller), where its call activity fails so if nothing catches it there."
+    bpmn: "Camunda 8 raises an incident, as OWF does now: the step `error`, retriable. Before 3.9 the case ended `end`. Since 3.9.2 an error end event nothing catches fails the same way (error-end-uncaught); a called case still passes it to its caller (call-error-to-caller), where its call activity fails so if nothing catches it there."
   - id: failed-step-data
     area: errors
     feature: [failed-retry]
@@ -976,6 +976,20 @@ specs:
     never: "An element drawn on another page than the first is reported not-in-diagram."
     status: holds
     from: "issue #311"
+  - id: unsupported-element
+    area: model
+    feature: [verify-model, complex-gateway, link-event]
+    rule: "The model check reports a complex gateway and a link event as unsupported-element errors: they would run as plain steps."
+    never: "A model with an element the engine does not run as drawn passes the check."
+    status: holds
+    from: "discussion #313"
+  - id: upgrade-takes-diagram
+    area: model
+    feature: [upgrade-running]
+    rule: "An instance moved onto its model's saved version takes that version's diagram with its source; none when the model has none."
+    never: "An upgraded instance runs the new version while keeping the previous version's diagram."
+    status: holds
+    from: "issue #312"
   - id: duplicate-id-said
     area: model
     feature: [verify-model]
@@ -1088,3 +1102,17 @@ specs:
     rule: "A user task's due date and priority are worked out as it starts, from the case's data."
     status: holds
     from: R8 U1
+  - id: boundary-end-listener
+    area: interrupt
+    feature: [boundary-events, listeners]
+    rule: "A boundary event that fires runs its end listeners, once, as it ends."
+    never: "A boundary event cancelled before it fired (its activity ended first) runs its end listeners."
+    status: holds
+    from: "discussion #313"
+  - id: flow-take-listener
+    area: model
+    feature: [listeners]
+    rule: "A sequence flow's take listener (camunda:executionListener event=take) runs as the flow is taken, once, on the step it leaves."
+    never: "A flow's take listener is read and never run."
+    status: holds
+    from: "discussion #313"

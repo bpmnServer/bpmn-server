@@ -415,10 +415,10 @@ class Token implements IToken {
             if (!this.currentItem.endedAt) this.currentItem.endedAt = new Date();
             await this.end(true);
         }
-        else if (callingEvent?.node?.type !== 'bpmn:EndEvent' && !this.execution.instance?.parentItemId) {
-            // raised by a step (a task's service or script) and caught nowhere: the step fails, as one that throws
-            // does (spec uncaught-bpmn-error): its item `error` with the code, retriable after a fix (Node.failed).
-            // An error end event ends the case (error-end-uncaught); a called case passes it to its caller (below).
+        else if (!this.execution.instance?.parentItemId) {
+            // raised by a step (a task's service or script, an error end event) and caught nowhere: the step fails, as
+            // one that throws does (spec uncaught-bpmn-error, error-end-uncaught): its item `error` with the code,
+            // retriable after a fix (Node.failed). A called case passes it to its caller (below).
             this.currentItem.statusDetails={bpmnError:errorCode,callingEvent:callingEvent.id};
             this.decision({ seq: callingEvent?.seq, element: callingEvent?.node?.name || callingEvent?.elementId, action: `raises the BPMN error ${errorCode}`,
                 why: ['nothing catches it: no boundary event on it, no event sub-process around it', 'the step fails, to be retried after a fix'] });

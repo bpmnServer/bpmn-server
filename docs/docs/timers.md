@@ -17,7 +17,10 @@
 All Timers are persisted, therefore, if the Node.js session is restared timers will pickup where they left     
 ## Timer Types
 
-### DateTime (not supported)
+### DateTime
+
+A fixed date and time, on an intermediate or boundary event. The value may be an expression, worked out as the
+event starts (`${data.dueDate}`).
 ```ts
   <timerEventDefinition>
         <timeDate>2011-03-11T12:13:14Z</timeDate>
@@ -112,8 +115,8 @@ var configuration = new Configuration(
 | Event Type | TimeDate  |  Duration  | TimeCycle  | TimeCycle Repeat |
 | -------------|-----------|  -------------|-----------|-------- |
 | Start          | NA       | NA             | Yes        |Default |
-|Intermediate    | NA      |Yes            |Yes        |NA |
-|Boundary Event   |NA         |Yes            |Yes        |Yes |
+|Intermediate    | Yes     |Yes            |Yes        |NA |
+|Boundary Event   |Yes        |Yes            |Yes        |Yes |
 
 
 - Start Event support 'Time Cycle' only since duration and timeDate make no sense.

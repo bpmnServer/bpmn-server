@@ -325,6 +325,15 @@ class ModelVerifier {
                 this.add('error', 'empty-condition', 'Sequence flow has an empty condition.', flow);
         }
 
+        // elements the engine loads as plain nodes, so they do not run as drawn (features complex-gateway, link-event;
+        // spec unsupported-element)
+        for (const node of nodes) {
+            if (is(node, 'bpmn:ComplexGateway'))
+                this.add('error', 'unsupported-element', 'A complex gateway is not supported: it would run as a plain step, its activation condition not read. Use an inclusive or exclusive gateway.', node);
+            else if (hasEventDefinition(node, 'bpmn:LinkEventDefinition'))
+                this.add('error', 'unsupported-element', 'Link events are not supported: a link throw would end its path, never reaching its catch. Connect the steps with a sequence flow.', node);
+        }
+
         // connections come from the flows' source and target, as the engine reads them;
         // a node's own incoming/outgoing lists are optional in BPMN
         const incomingOf = new Map(), outgoingOf = new Map();
