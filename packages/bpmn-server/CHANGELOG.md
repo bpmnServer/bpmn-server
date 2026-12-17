@@ -9,6 +9,9 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+
+## Release 3.9.2 (2026-12-17)
+3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.
 Discussion #313 (BPMN 2.0.2 conformance):
 ### Changed
 - **An error end event nothing catches fails, as a step's uncaught BPMN error does**: its item `error` with the
@@ -17,11 +20,6 @@ Discussion #313 (BPMN 2.0.2 conformance):
 - **The model check reports a complex gateway and link events** (`unsupported-element`, an error): the engine runs
   them as plain steps, so such a model is refused where it would have run wrongly.
 ### Fixed
-- **An upgraded instance takes its model's diagram** (#312): `upgradeRunning` (and `upgrade`) moved a running
-  instance onto the model's saved source but left its stored `svg`, so it ran the new version while drawing the old
-  one. With `saveSource` on, the saved diagram now goes with the source; a model with none removes the instance's, so a
-  restore draws the model's. `DataStore.updateInstanceSource(instanceId, source, svg?)`: `svg` is optional, left out
-  the stored diagram stays as before.
 - **A boundary event's end listeners run when it fires**, once; a boundary event cancelled because its activity ended
   first no longer runs them (it was the other way round).
 - **A sequence flow's `take` listener runs** (`camunda:executionListener event="take"`), as the flow is taken, with
@@ -31,6 +29,14 @@ Discussion #313 (BPMN 2.0.2 conformance):
 - **`engine.stuckJoins(query?)`**: the running instances held at a join nothing can reach any more (every item still
   open in them is a join waiting), with each join and since when; the run-time view of verifyModel's
   `parallel-join-may-wait`.
+
+## Release 3.8.2 (2026-12-17)
+### Fixed
+- **An upgraded instance takes its model's diagram** (#312): `upgradeRunning` (and `upgrade`) moved a running
+  instance onto the model's saved source but left its stored `svg`, so it ran the new version while drawing the old
+  one. With `saveSource` on, the saved diagram now goes with the source; a model with none removes the instance's, so a
+  restore draws the model's. `DataStore.updateInstanceSource(instanceId, source, svg?)`: `svg` is optional, left out
+  the stored diagram stays as before.
 
 ## Release 3.9.1 (2026-12-16)
 3.9.1 includes 3.8.1 (2026-12-16, released from its own branch), below.

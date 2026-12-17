@@ -10,6 +10,12 @@ and here
 -->
 ## [Unreleased]
 
+## Release 3.9.2 (2026-12-17)
+3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.
+
+## Release 3.8.2 (2026-12-17)
+With bpmn-server 3.8.2 (an upgraded instance takes its model's diagram, #312); no change of its own.
+
 ## Release 3.9.1 (2026-12-16)
 3.9.1 includes 3.8.1 (2026-12-16, released from its own branch), below.
 
