@@ -83,13 +83,13 @@ class Node extends Element {
         if (problems.length)
             throw new FormInvalidError(this.id, problems);
     }
-    async doEvent(item: Item, event: EXECUTION_EVENT, newStatus: ITEM_STATUS=null,eventDetails={}) {
+    async doEvent(item: Item, event: EXECUTION_EVENT, newStatus: ITEM_STATUS=null,eventDetails={}, runScripts=true) {
         item.token.log('Node('+this.name+'|'+this.id+').doEvent: executing script for event:' + event + ' newStatus:'+newStatus);
 
         if (newStatus)
             item.status = newStatus;
         ///item.token.log('..>' + event + ' ' + this.id);
-        const scripts = this.scripts.get(event);
+        const scripts = runScripts ? this.scripts.get(event) : null;
         const rets = [];
         if (scripts) {
             for (var s = 0; s < scripts.length; s++) {
@@ -490,8 +490,14 @@ class Node extends Element {
 
     }
     async end(item: Item,cancel:Boolean=false) {
-        // ended or cancelled already
-        if (!item  || item.status==ITEM_STATUS.end || item.status==ITEM_STATUS.cancelled)
+        // ended or cancelled already; an interrupting boundary event that fired is ended as it interrupts (Event.terminate),
+        // and its own end still runs here, once: not as a cancel (spec boundary-end-listener)
+        const fired = item?.['fired'] === true;
+        if (fired) {
+            if (cancel == true) return;
+            delete item['fired'];
+        }
+        else if (!item  || item.status==ITEM_STATUS.end || item.status==ITEM_STATUS.cancelled)
             return;
         // ending already: what its end sets off (an end event's sub-process ending, which cancels what is left in it)
         // does not cancel it
@@ -513,7 +519,9 @@ class Node extends Element {
         // in order, each done before the next and before the flow goes on: an output parameter (IOBehaviour.exit) is
         // in the data before the next step reads it (with an asynchronous script handler, the sandbox, it was not)
         for (const b of [...this.behaviours.values()]) await b.end(item);
-        await this.doEvent(item, EXECUTION_EVENT.node_end, ITEM_STATUS.end, {cancel});
+        // a catching event cancelled before it happened (a boundary event whose activity ended first) did not end: its end
+        // listeners do not run (spec boundary-end-listener)
+        await this.doEvent(item, EXECUTION_EVENT.node_end, ITEM_STATUS.end, {cancel}, !(cancel == true && this.isCatching && /Event$/.test(this.type)));
         item.token.log('Node('+this.name+'|'+this.id+').end: setting item status to end itemId=' + item.id + ' itemStatus=' + item.status + ' cancel: '+cancel+' endedat '+item.endedAt);
         for (const b of [...this.behaviours.values()]) await b.exit(item);
         item.token.log('Node(' + this.name + '|' + this.id + ').end: finished');

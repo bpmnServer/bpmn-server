@@ -9,6 +9,23 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+Discussion #313 (BPMN 2.0.2 conformance):
+### Changed
+- **An error end event nothing catches fails, as a step's uncaught BPMN error does**: its item `error` with the
+  code, retriable after a fix; the case is no longer ended. One rule for an uncaught error wherever it is raised (a
+  called case still passes it to its caller). `engine.start`/`invoke` reject with the error, as for a task's.
+- **The model check reports a complex gateway and link events** (`unsupported-element`, an error): the engine runs
+  them as plain steps, so such a model is refused where it would have run wrongly.
+### Fixed
+- **A boundary event's end listeners run when it fires**, once; a boundary event cancelled because its activity ended
+  first no longer runs them (it was the other way round).
+- **A sequence flow's `take` listener runs** (`camunda:executionListener event="take"`), as the flow is taken, with
+  the step it leaves as `item`; it was read and never run.
+- **docs/timers.md**: date timers (`timeDate`) are supported on intermediate and boundary events.
+### Added
+- **`engine.stuckJoins(query?)`**: the running instances held at a join nothing can reach any more (every item still
+  open in them is a join waiting), with each join and since when; the run-time view of verifyModel's
+  `parallel-join-may-wait`.
 
 ## Release 3.9.1 (2026-12-16)
 3.9.1 includes 3.8.1 (2026-12-16, released from its own branch), below.

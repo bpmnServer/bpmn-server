@@ -54,7 +54,10 @@ The engine looks for a catcher in this order:
    An error start event always **interrupts**: what else runs in its scope (the process, or the sub-process the
    event subprocess is in) is cancelled, and the scope completes when the handler does.
 
-3. **Nothing catches it**, and the case stops at the failed step with its error, as an unhandled failure.
+3. **Nothing catches it**, and the case stops at the failed step with its error, as an unhandled failure: the step
+   is `error` with the error's code, and can be retried after a fix. This holds wherever the error is raised: a
+   task's service or script, or an error end event (since 3.9.2; before, an error end event nothing caught ended the
+   case). A called case passes it to its caller's call activity instead.
 
 ## Interrupting or beside the main flow
 

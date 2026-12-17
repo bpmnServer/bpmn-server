@@ -158,7 +158,7 @@ features:
     what: "A gateway with its own activation condition."
     xml: ["bpmn:complexGateway"]
     status: not-supported
-    note: "Loaded as a plain node. Problems should say so."
+    note: "Loaded as a plain node; the model check reports it (unsupported-element, an error)."
     code: [packages/bpmn-server/src/elements/NodeLoader.ts]
   - id: start-events
     area: modeling
@@ -227,7 +227,7 @@ features:
     what: "A link throw continues at the link catch of the same name (a jump in a large diagram)."
     xml: ["bpmn:linkEventDefinition"]
     status: not-supported
-    note: "Loaded as plain nodes, so a link throw ends its path. To implement."
+    note: "Loaded as plain nodes, so a link throw would end its path; the model check reports them (unsupported-element, an error). To implement."
     code: [packages/bpmn-server/src/elements/NodeLoader.ts]
   - id: multi-instance
     area: modeling
@@ -304,7 +304,7 @@ features:
     xml: ["camunda:executionListener", "camunda:taskListener"]
     docs: [docs/docs/scripting.md, docs/docs/examples/scriptEvents.md]
     code: [packages/bpmn-server/src/elements/behaviours/Script.ts]
-    tests: [apps/testSampleApp/test/web/script-events.test.mjs, packages/bpmn-server/test/script-names.test.mjs]
+    tests: [apps/testSampleApp/test/web/script-events.test.mjs, packages/bpmn-server/test/script-names.test.mjs, packages/bpmn-server/test/conformance-313.test.mjs]
   - id: assignment
     area: modeling
     name: "Assignment and access"

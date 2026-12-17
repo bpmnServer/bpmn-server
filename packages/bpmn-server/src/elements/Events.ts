@@ -60,7 +60,9 @@ class Event extends Node {
         /* fix bug #86
         */
         item.status = ITEM_STATUS.end;
-        
+        // it fired: its own end (Node.end, with its end listeners and output) still runs, where a cancel does not
+        item['fired'] = true;
+
         if (!item.endedAt) {
             item.endedAt = new Date();
         }

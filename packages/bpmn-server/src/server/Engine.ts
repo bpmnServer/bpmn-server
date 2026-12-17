@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { Execution, formatDecision, type ExecutionDecision } from '../engine/Execution.js';
 import { ServerComponent } from '../server/ServerComponent.js';
 import { EXECUTION_EVENT, EXECUTION_STATUS, ITEM_STATUS } from '../interfaces/Enums.js';
-import type { IEngine, IUpgradeReport, IUpgradeInstanceReport } from '../interfaces/server.js';
+import type { IEngine, IUpgradeReport, IUpgradeInstanceReport, IStuckJoin } from '../interfaces/server.js';
 import type { IItem } from '../interfaces/engine.js';
 import { outboxEntry } from '../engine/Outbox.js';
 
@@ -903,6 +903,28 @@ class Engine extends ServerComponent implements IEngine{
 				}
 		}
 		return resIds;
+	}
+
+	/**
+	 * The running instances held at a join that can never go on (BPMN: a parallel join one branch bypassed waits for
+	 * ever, as verifyModel's parallel-join-may-wait warns at design time): every item still open in them is a join
+	 * waiting, so no step, timer or event is left to bring a token. An instance with anything else open (a step, a
+	 * boundary event, a failed step to retry) is not listed: a token may still come. Read only.
+	 *
+	 * @param query narrows the instances, as findInstances takes it (`{ name: 'Leave' }`)
+	 */
+	async stuckJoins(query: any = {}): Promise<IStuckJoin[]> {
+		const ENDED: string[] = [EXECUTION_STATUS.end, EXECUTION_STATUS.terminated];
+		const OPEN: string[] = [ITEM_STATUS.wait, ITEM_STATUS.start, ITEM_STATUS.enter, ITEM_STATUS.error];
+		const isJoin = (i) => /Gateway$/.test(i.type ?? '') && i.type !== 'bpmn:EventBasedGateway';
+		const instances = await this.server.dataStore.findInstances({ ...query, status: { $nin: ENDED } }, { projection: { id: 1, name: 1, items: 1 } });
+		const stuck: IStuckJoin[] = [];
+		for (const inst of instances) {
+			const open = (inst.items ?? []).filter(i => OPEN.includes(i.status));
+			if (!open.length || !open.every(i => isJoin(i) && i.status === ITEM_STATUS.wait)) continue;
+			stuck.push({ instanceId: inst.id, name: inst.name, joins: open.map(i => ({ elementId: i.elementId, ...(i.name ? { name: i.name } : {}), ...(i.startedAt ? { since: i.startedAt } : {}) })) });
+		}
+		return stuck;
 	}
 
 	/**

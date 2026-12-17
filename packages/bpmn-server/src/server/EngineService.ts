@@ -136,6 +136,7 @@ export function engineCalls(server: BPMNServer): Record<string, (...args: any[])
         evaluateConditions: running('evaluateConditions'),
         upgrade: async (...args) => engine.upgrade(...args),
         upgradeRunning: async (...args) => engine.upgradeRunning(...args),
+        stuckJoins: async (query = {}) => engine.stuckJoins(query),
         status: async () => engine.status(),
         deleteInstances: async (query) => engine.deleteInstances(query),
         tagInstance: async (instanceId: string, tag) => engine.tagInstance(instanceId, tag),

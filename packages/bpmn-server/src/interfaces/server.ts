@@ -157,7 +157,17 @@ interface IEngine {
     upgrade(model:string,afterNodeIds:string[]):Promise<string[]|{errors}>;
     /** Moves the instances that have not ended onto their model's current saved source (see Engine.upgradeRunning). */
     upgradeRunning(models?: string[], options?: { dryRun?: boolean }): Promise<IUpgradeReport[]>;
+    /** The running instances held at a join that can never go on: nothing else in them is open (see Engine.stuckJoins). */
+    stuckJoins(query?: any): Promise<IStuckJoin[]>;
 
+}
+
+/** An instance held at joins that nothing can reach any more. */
+interface IStuckJoin {
+    instanceId: string;
+    name: string;
+    /** the joins waiting: each gateway, its name, since when */
+    joins: { elementId: string; name?: string; since?: Date }[];
 }
 
 /** What upgradeRunning did with an instance. */
@@ -197,4 +207,4 @@ interface ICacheManager {
 }
 
 
-export { IBPMNServer , IEngine , ICron ,ICacheManager , IServerComponent, IUpgradeOutcome, IUpgradeInstanceReport, IUpgradeReport }
+export { IBPMNServer , IEngine , ICron ,ICacheManager , IServerComponent, IUpgradeOutcome, IUpgradeInstanceReport, IUpgradeReport, IStuckJoin }

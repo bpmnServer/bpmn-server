@@ -86,13 +86,15 @@ test('R4b a BPMN error nothing catches: the step is error with the code; retried
   await server.shutdown();
 });
 
-test('R5 an error end event at the top, nothing catches it: the case does not run on @spec:error-end-uncaught @never:error-end-uncaught', async () => {
-  const { server } = await run('R5', `${err('Er', 'BAD')}<bpmn:process id="R5" isExecutable="true">
+test('R5 an error end event at the top, nothing catches it: it fails, retriable, as a step\'s uncaught error does; the case is not ended as if done (3.9.2, #313) @spec:error-end-uncaught @never:error-end-uncaught', async () => {
+  const { server, thrown } = await run('R5', `${err('Er', 'BAD')}<bpmn:process id="R5" isExecutable="true">
     <bpmn:startEvent id="S" /><bpmn:parallelGateway id="G" /><bpmn:userTask id="Wait" /><bpmn:endEvent id="Fail"><bpmn:errorEventDefinition errorRef="Er" /></bpmn:endEvent>
     ${flow('f1', 'S', 'G')}${flow('f2', 'G', 'Wait')}${flow('f3', 'G', 'Fail')}</bpmn:process>`);
   const inst = await latest(server, 'R5');
-  assert.notEqual(inst.status, 'running', 'not left running: ' + summary(inst));
-  assert.notEqual(st(inst, 'Wait'), 'wait', 'the other branch does not wait on: ' + summary(inst));
+  assert.match(String(thrown?.message), /BPMN error BAD/);
+  assert.notEqual(inst.status, 'end', 'not ended as if done: ' + summary(inst));
+  assert.equal(st(inst, 'Fail'), 'error', summary(inst));
+  assert.equal(items(inst, 'Fail')[0].statusDetails?.bpmnError, 'BAD');
   await server.shutdown();
 });
 

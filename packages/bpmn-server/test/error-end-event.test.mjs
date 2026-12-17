@@ -42,8 +42,12 @@ test('caught by an event sub-process: the handler runs, and the instance ends', 
   assert.equal(instance.status, 'end');
 });
 
-test('caught by nothing: the instance ends there, as one inside a sub-process does', async () => {
-  const instance = await run(model(''));
-  assert.equal(status(instance, 'thrown'), 'end');
-  assert.equal(instance.status, 'end');
+test('caught by nothing: it fails there, retriable, as a step\'s uncaught error does; the instance is not ended (3.9.2, #313)', async () => {
+  const made = await makeServer({});
+  fs.writeFileSync(made.dir + 'm.bpmn', model(''));
+  await made.server.definitions.rebuild();
+  await assert.rejects(made.server.engine.start('m', {}), /BPMN error/);
+  const [instance] = await made.server.dataStore.findInstances({ name: 'm' }, 'full');
+  assert.equal(status(instance, 'thrown'), 'error');
+  assert.notEqual(instance.status, 'end');
 });

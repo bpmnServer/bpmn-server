@@ -75,6 +75,10 @@ class Flow extends Element implements IFlow {
         }
         else
         {
+            // its own listeners (camunda:executionListener event="take"), on the step it leaves (spec flow-take-listener)
+            const scripts = this.takeScripts;
+            for (let s = 0; s < scripts.length; s++)
+                await item.context.scriptHandler.executeScript(item, scripts[s], `take-${this.id}` + (scripts.length > 1 ? `-${s + 1}` : ''));
             item.token.execution.doItemEvent(item, EXECUTION_EVENT.flow_take,{flow:this.id});
             item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Taken'}`);
 
@@ -86,6 +90,16 @@ class Flow extends Element implements IFlow {
     }
     async end(item) {
         
+    }
+    /** The scripts of its execution listeners on `take` (a flow's only event: `take` when left out). */
+    get takeScripts(): string[] {
+        const scripts: string[] = [];
+        for (const ext of this.def?.extensionElements?.values ?? []) {
+            if (ext.$type !== 'camunda:executionListener' || (ext.event && ext.event !== 'take')) continue;
+            for (const child of ext.$children ?? [])
+                if (child.$body && String(child.$body).trim()) scripts.push(child.$body);
+        }
+        return scripts;
     }
     async evaluateCondition(item) {
         // conditionExpression:{"$type":"bpmn:Expression","body":"true"}
