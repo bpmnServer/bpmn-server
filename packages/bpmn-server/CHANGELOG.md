@@ -9,6 +9,8 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+
+## Release 3.8.2 (2026-12-17)
 ### Fixed
 - **An upgraded instance takes its model's diagram** (#312): `upgradeRunning` (and `upgrade`) moved a running
   instance onto the model's saved source but left its stored `svg`, so it ran the new version while drawing the old
