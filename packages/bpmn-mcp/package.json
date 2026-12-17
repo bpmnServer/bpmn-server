@@ -1,6 +1,6 @@
 {
   "name": "bpmn-mcp",
-  "version": "3.9.1",
+  "version": "3.9.2",
   "license": "MIT",
   "type": "module",
   "description": "BPMN Server's MCP: the running server's API over stdio, for AI clients",
@@ -12,9 +12,21 @@
     "url": "git+https://github.com/bpmnServer/bpmn-server.git",
     "directory": "packages/bpmn-mcp"
   },
-  "keywords": ["BPMN", "BPMN 2.0", "Workflow", "MCP", "Model Context Protocol"],
-  "bin": { "bpmn-mcp": "./src/index.mjs" },
-  "files": ["src", "README.md", "CHANGELOG.md"],
+  "keywords": [
+    "BPMN",
+    "BPMN 2.0",
+    "Workflow",
+    "MCP",
+    "Model Context Protocol"
+  ],
+  "bin": {
+    "bpmn-mcp": "./src/index.mjs"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "build": "node --check src/index.mjs",
     "start": "node src/index.mjs",
@@ -22,10 +34,12 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",
-    "bpmn-client": "3.9.1",
-    "bpmn-server": "3.9.1",
+    "bpmn-client": "3.9.2",
+    "bpmn-server": "3.9.2",
     "dotenv": "^17.4.2",
     "zod": "^4.6.7"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
