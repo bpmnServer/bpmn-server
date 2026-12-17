@@ -197,7 +197,7 @@ test('Camunda settings bpmn-server does not run are listed and lead to their ele
     await close();
 });
 
-test('conditions: a conditional event shows its own, saying it does not run; a flow out of an event-based gateway can have one', async () => {
+test('conditions: a conditional event shows its own, and when it is checked; a flow out of an event-based gateway can have one', async () => {
     await addModel('Conditions', { xml: CONDITIONS });
     const { page, errors, close } = await openEditor('Conditions');
     const select = id => page.evaluate(id => { const m = window.bpmnModeler; m.get('selection').select(m.get('elementRegistry').get(id)); }, id);
@@ -209,7 +209,8 @@ test('conditions: a conditional event shows its own, saying it does not run; a f
     await page.waitForFunction(() => document.querySelector('[data-group-id="group-BpmnServer__Condition"] .bio-properties-panel-group-header:not(.empty)'));
     assert.match(await header.getAttribute('class'), /\bopen\b/, 'a condition is shown open, and marked');
     await page.locator('[data-entry-id="eventCondition"]').hover();
-    assert.match(await page.locator('[data-entry-id="eventCondition"]').innerText(), /does not support conditional events/);
+    assert.match(await page.locator('[data-entry-id="eventCondition"]').innerText(), /fires when this becomes true/);
+    assert.match(await page.locator('[data-group-id="group-BpmnServer__Condition"]').innerText(), /Checked when this field changes/);
     assert.match(await page.locator('[data-entry-id="eventCondition"]').innerText(), /data\.go == true/);
 
     await select('f1');
