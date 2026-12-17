@@ -517,8 +517,8 @@ class ModelVerifier {
     }
 
     verifyDiagram(root, processes) {
-        const plane = root.diagrams && root.diagrams[0] && root.diagrams[0].plane;
-        const items = (plane && plane.planeElement) || [];
+        // every diagram page: bpmn-js draws a collapsed sub-process's contents on a page of its own (#311)
+        const items = (root.diagrams || []).flatMap(d => (d.plane && d.plane.planeElement) || []);
         if (!items.length) {
             this.add('warning', 'no-diagram', 'The model has no diagram information (BPMN DI); the modeler can not display it.');
             return;

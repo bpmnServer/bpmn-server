@@ -10,6 +10,11 @@ and here
 -->
 ## [Unreleased]
 
+## Release 3.8.1 (2026-12-16)
+### Fixed
+- **The model check reads every diagram page** (#311): bpmn-js draws a collapsed sub-process's contents on a diagram
+  page of its own, and only the first page was read, so every element inside was reported `not-in-diagram`.
+
 ## Release 3.8.0 (2026-12-11)
 3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
 ### Fixed

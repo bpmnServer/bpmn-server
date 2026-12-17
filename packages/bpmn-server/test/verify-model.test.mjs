@@ -317,3 +317,25 @@ test("a Camunda job type is its service's name: the application's service of tha
   assert.equal(missing?.code, 'service-not-found');
   assert.match(missing.message, /job type 'erp-create-po', which is its service's name.*@stub service:erp-create-po/);
 });
+
+test('a collapsed sub-process drawn on a diagram page of its own is drawn (#311) @spec:diagram-all-pages @never:diagram-all-pages', async () => {
+  const DI = 'xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"';
+  const shape = (id) => `<bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}"><dc:Bounds x="0" y="0" width="36" height="36" /></bpmndi:BPMNShape>`;
+  const edge = (id) => `<bpmndi:BPMNEdge id="${id}_di" bpmnElement="${id}"><di:waypoint x="0" y="0" /><di:waypoint x="10" y="0" /></bpmndi:BPMNEdge>`;
+  const xml = (inner) => `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions ${NS} ${DI} id="d" targetNamespace="urn:test"><bpmn:process id="p" isExecutable="true">
+  <bpmn:startEvent id="s" />
+  <bpmn:subProcess id="sub">
+    <bpmn:startEvent id="s2" /><bpmn:task id="t2" /><bpmn:endEvent id="e2" />
+    <bpmn:sequenceFlow id="g1" sourceRef="s2" targetRef="t2" /><bpmn:sequenceFlow id="g2" sourceRef="t2" targetRef="e2" />
+  </bpmn:subProcess>
+  <bpmn:endEvent id="e" />
+  <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="sub" /><bpmn:sequenceFlow id="f2" sourceRef="sub" targetRef="e" />
+</bpmn:process>
+<bpmndi:BPMNDiagram id="D1"><bpmndi:BPMNPlane id="P1" bpmnElement="p">${['s', 'sub', 'e'].map(shape).join('')}${['f1', 'f2'].map(edge).join('')}</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+${inner}</bpmn:definitions>`;
+  const page = `<bpmndi:BPMNDiagram id="D2"><bpmndi:BPMNPlane id="P2" bpmnElement="sub">${['s2', 't2', 'e2'].map(shape).join('')}${['g1', 'g2'].map(edge).join('')}</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>`;
+  assert.deepEqual(codes(await verifyModel(xml(page))).filter(c => c === 'not-in-diagram' || c === 'no-diagram'), []);
+  // without its page, the sub-process's contents are not drawn
+  assert.deepEqual(codes(await verifyModel(xml(''))).filter(c => c === 'not-in-diagram').length, 5);
+});

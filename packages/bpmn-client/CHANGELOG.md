@@ -10,6 +10,9 @@ and here
 -->
 ## [Unreleased]
 
+## Release 3.8.1 (2026-12-16)
+With bpmn-server 3.8.1 (the model check reads every diagram page, #311); no change of its own.
+
 ## Release 3.8.0 (2026-12-11)
 3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
 ### Added
