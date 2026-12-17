@@ -9,6 +9,9 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+
+## Release 3.9.1 (2026-12-16)
+3.9.1 includes 3.8.1 (2026-12-16, released from its own branch), below.
 ### Added
 - **Sign in with Google** (`GOOGLE_CLIENT_ID`): the sign-in and sign-up pages offer Google's button; the server checks Google's ID token itself (Google's keys, the client id, expiry, a verified email) and signs in the account linked to that Google account, else the one with its email (then linked), else a new one with `SIGNUP_GROUPS` (none with `DISABLE_SIGNUP`). Unset, nothing changes. For try.omniworkflow.com.
 - **`GUEST_ACCESS=viewer`**: a visitor not signed in sees what a designer sees and changes and runs nothing; anything but looking asks them to sign in (a form to the sign-in page, a script `401 SIGN_IN`). `/ui/data/me` says `viewer: true`.
@@ -23,6 +26,9 @@ and here
 - **Performance is called Analytics** (the menus, the page, the shell): how long work takes, by process. Its address
   (`/dashboard/performance`), its JSON and API v3's `/performance/*`, and `PERFORMANCE_GROUPS` keep their names.
 
+
+## Release 3.8.1 (2026-12-16)
+With bpmn-server 3.8.1 (the model check reads every diagram page, #311); no change of its own.
 
 ## Release 3.8.0 (2026-12-11)
 3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.

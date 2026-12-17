@@ -4,6 +4,12 @@ Released with bpmn-server, bpmn-web and bpmn-client, with the same version.
 
 ## [Unreleased]
 
+## Release 3.9.1 (2026-12-16)
+3.9.1 includes 3.8.1 (2026-12-16, released from its own branch), below.
+
+## Release 3.8.1 (2026-12-16)
+With bpmn-server 3.8.1 (the model check reads every diagram page, #311); no change of its own.
+
 ## Release 3.8.0 (2026-12-11)
 3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
 ### Changed

@@ -969,6 +969,13 @@ specs:
     never: "It warns of a parallel split and join, a rework loop inside a branch, an exclusive merge after a choice, or a loop merged before its split."
     status: holds
     from: "discussion #298"
+  - id: diagram-all-pages
+    area: model
+    feature: [verify-model]
+    rule: "The model check reads every diagram page: what a collapsed sub-process holds, drawn on a page of its own, is drawn."
+    never: "An element drawn on another page than the first is reported not-in-diagram."
+    status: holds
+    from: "issue #311"
   - id: duplicate-id-said
     area: model
     feature: [verify-model]

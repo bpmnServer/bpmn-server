@@ -9,6 +9,9 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+
+## Release 3.9.1 (2026-12-16)
+3.9.1 includes 3.8.1 (2026-12-16, released from its own branch), below.
 ### Changed (follows BPMN; a model may need a change: see docs/docs/examples/error_events.md)
 - **An event sub-process interrupts its scope**, as BPMN's `isInterrupting` (default true) says: when it starts, the
   rest of its scope (the process, or its sub-process) is cancelled, and the scope completes when the handler does. An
@@ -45,6 +48,11 @@ and here
   of them ended elsewhere (an end event on another route, an interrupting boundary event, a cancel), the join waited
   for ever and the case stayed running. Each operation now ends by looking at the joins still waiting; one with nothing
   left on the way goes on, as if the last branch had arrived. Spec `join-nothing-left`.
+
+## Release 3.8.1 (2026-12-16)
+### Fixed
+- **The model check reads every diagram page** (#311): bpmn-js draws a collapsed sub-process's contents on a diagram
+  page of its own, and only the first page was read, so every element inside was reported `not-in-diagram`.
 
 ## Release 3.8.0 (2026-12-11)
 3.8.0 includes 3.7.6 (2026-12-09, released from its own branch), below.
