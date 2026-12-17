@@ -9,6 +9,12 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Fixed
+- **An upgraded instance takes its model's diagram** (#312): `upgradeRunning` (and `upgrade`) moved a running
+  instance onto the model's saved source but left its stored `svg`, so it ran the new version while drawing the old
+  one. With `saveSource` on, the saved diagram now goes with the source; a model with none removes the instance's, so a
+  restore draws the model's. `DataStore.updateInstanceSource(instanceId, source, svg?)`: `svg` is optional, left out
+  the stored diagram stays as before.
 
 ## Release 3.8.1 (2026-12-16)
 ### Fixed

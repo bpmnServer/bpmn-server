@@ -101,6 +101,26 @@ test('a saved model with errors is refused and none of its instances changes', a
   assert.match((await instance(id)).source, />old</);
 });
 
+test('an upgraded instance takes the saved model\'s diagram with its source, or none when the model has none (#312) @spec:upgrade-takes-diagram @never:upgrade-takes-diagram', async () => {
+  await server.definitions.save('Drawn', model('old'), '<svg>old</svg>');
+  const id = await start('Drawn');
+  assert.equal((await instance(id)).svg, '<svg>old</svg>');
+  await server.definitions.save('Drawn', model('new'), '<svg>new</svg>');
+  assert.deepEqual(outcomes(await server.engine.upgradeRunning(['Drawn'])), { [id]: 'upgraded' });
+  assert.equal((await instance(id)).svg, '<svg>new</svg>');
+
+  const getSVG = server.definitions.getSVG;
+  try {
+    await save('Drawn', model('newer'));
+    server.definitions.getSVG = async (name) => name === 'Drawn' ? null : getSVG.call(server.definitions, name);
+    assert.deepEqual(outcomes(await server.engine.upgradeRunning(['Drawn'])), { [id]: 'upgraded' });
+  }
+  finally { server.definitions.getSVG = getSVG; }
+  const saved = await instance(id);
+  assert.match(saved.source, />newer</);
+  assert.equal(saved.svg, undefined, 'no stale diagram: a restore draws the model\'s');
+});
+
 test('with no model named, it covers every model that has instances running', async () => {
   const reports = await server.engine.upgradeRunning([], { dryRun: true });
   for (const name of ['Plan', 'Renamed', 'Held', 'Broken'])

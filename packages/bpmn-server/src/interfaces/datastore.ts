@@ -33,8 +33,8 @@ interface IDataStore {
     nextSequence?(name: string, key: string): Promise<number>;
     save(instance:any,options:any): Promise<void>;
     saveInstance(instance:any,options?:any,execution?:any): Promise<void>;
-    /** Replaces a saved instance's definition source (upgrading it to a newer model); the caller holds the instance's lock. */
-    updateInstanceSource(instanceId: string, source: string): Promise<void>;
+    /** Replaces a saved instance's definition source (upgrading it to a newer model), and with `svg` its diagram (null: none); the caller holds the instance's lock. */
+    updateInstanceSource(instanceId: string, source: string, svg?: string | null): Promise<void>;
     /** Marks a saved instance with a tag of the caller's, which the engine's saves leave as it is. */
     tagInstance(instanceId: string, tag: any): Promise<void>;
     /** Adds entries to a saved instance's log, after the others; the caller holds the instance's lock. */

@@ -341,8 +341,14 @@ class DataStore extends ServerComponent  implements IDataStore {
 		return (await this.db.find(database, collection, query, { id: 1 })).length;
 	}
 
-	async updateInstanceSource(instanceId: string, source: string): Promise<void> {
-		await this.db.update(this.dbConfiguration.db, this.dbConfiguration.Instance_collection, { id: instanceId }, { $set: { source } });
+	/** `svg`: the diagram of that source, kept with it when `saveSource` is on (null: none, so a restore draws the model's); left out, the saved one stays. */
+	async updateInstanceSource(instanceId: string, source: string, svg?: string | null): Promise<void> {
+		const change: any = { $set: { source } };
+		if (svg !== undefined && this.saveSource === true) {
+			if (svg) change.$set.svg = svg;
+			else change.$unset = { svg: '' };
+		}
+		await this.db.update(this.dbConfiguration.db, this.dbConfiguration.Instance_collection, { id: instanceId }, change);
 	}
 
 	/** Marks a saved instance with a tag of the caller's: a field of its own, which the engine's saves leave as it is. */
