@@ -904,6 +904,13 @@ specs:
     never: "An element drawn on another page than the first is reported not-in-diagram."
     status: holds
     from: "issue #311"
+  - id: upgrade-takes-diagram
+    area: model
+    feature: [upgrade-running]
+    rule: "An instance moved onto its model's saved version takes that version's diagram with its source; none when the model has none."
+    never: "An upgraded instance runs the new version while keeping the previous version's diagram."
+    status: holds
+    from: "issue #312"
   - id: duplicate-id-said
     area: model
     feature: [verify-model]

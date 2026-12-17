@@ -797,6 +797,12 @@ class Engine extends ServerComponent implements IEngine{
 		await this.dataStore.tagInstance(instanceId, tag);
 	}
 
+	/** The model's saved diagram, to go with its source onto an upgraded instance; null when it has none. */
+	private async modelSVG(model: string): Promise<string | null> {
+		try { return (await this.server.definitions.getSVG(model)) || null; }
+		catch { return null; }
+	}
+
 	/**
 	 * Points the saved instances of `model` at its current definition source, each under its
 	 * instance lock; with `afterNodeIds`, only the instances that have not reached any of them.
@@ -820,6 +826,7 @@ class Engine extends ServerComponent implements IEngine{
 		let insts=await ds.findInstances(query,{"projection":{"id":1}});
 
 		let source=await this.server.definitions.getSource(model);
+		const svg=await this.modelSVG(model);
 		this.logger.log(`^Action:engine.upgrade ${model} instances:${insts.length}`);
 		const resIds=[];
 		for(let i=0;i<insts.length;i++) {
@@ -827,7 +834,7 @@ class Engine extends ServerComponent implements IEngine{
 			let inst=insts[i];
 				await this.lock(inst.id);
 				try {
-					await ds.updateInstanceSource(inst.id, source);
+					await ds.updateInstanceSource(inst.id, source, svg);
 					resIds.push(inst.id);
 					}
 				catch(exc) {
@@ -883,6 +890,7 @@ class Engine extends ServerComponent implements IEngine{
 				report.refused = 'no saved model';
 				continue;
 			}
+			const svg = await this.modelSVG(model);
 			const check = await verifyModel(source, this.server, model);
 			if (!check.valid) {
 				const errors = check.issues.filter(i => i.severity === 'error').map(i => `${i.code}: ${i.message}`);
@@ -922,7 +930,7 @@ class Engine extends ServerComponent implements IEngine{
 				try {
 					const now = judge(await load(id));	// it may have moved on while the lock was awaited
 					if (now) { report.instances.push(now); continue; }
-					await ds.updateInstanceSource(id, source);
+					await ds.updateInstanceSource(id, source, svg);
 					report.instances.push({ model, instanceId: id, outcome: 'upgraded' });
 					this.logger.log(`^Action:engine.upgradeRunning ${model} instance ${id}`);
 				}
