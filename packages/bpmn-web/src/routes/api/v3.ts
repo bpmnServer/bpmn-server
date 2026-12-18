@@ -17,6 +17,7 @@ import { UserOperations, UserError } from './users.js';
 import type { UserService } from '../../userAccess/UserService.js';
 import { hostUserManager } from '../../userAccess/UserManager.js';
 import { originOf } from '../modelApi.js';
+import { isSafeModelName } from '../middleware/modelName.js';
 import { InstanceOperations, InstanceError, DEFAULT_LIMIT as INSTANCES_LIMIT } from './instances.js';
 import { invokeDecision } from '../decisions.js';
 import { labelFilterQuery, labeledTasks, labeledInstances, LabelFilterError, listViewOf } from './labels.js';
@@ -201,6 +202,13 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
             ...await listViewOf(server, req.query, name),
         });
         return { items, ...(next ? { next: toCursor(next) } : {}) };
+    }));
+    // before /instances/:id: the running instances held at a join nothing can reach any more (?name=<model>)
+    router.get('/instances/stuck-joins', handler((req, user) => {
+        const name = req.query.name;
+        if (name !== undefined && (typeof name !== 'string' || !isSafeModelName(name)))
+            throw new InstanceError(400, 'name is a model name', 'BAD_NAME');
+        return instances.stuckJoins(user, name || undefined);
     }));
     router.get('/instances/:id', handler((req, user) => instances.get(user, req.params.id)));
     router.get('/instances/:id/rationale', handler((req, user) => instances.rationale(user, req.params.id)));

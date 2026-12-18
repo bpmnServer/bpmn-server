@@ -87,6 +87,15 @@ export function openApiV3(origin: string) {
                 parameters: [{ name: 'status', in: 'query', schema: { type: 'string' } }, { name: 'name', in: 'query', schema: { type: 'string' }, description: 'Only this model\'s instances; its named values for field and search' }, ...page, ...byLabel, ...byView(['started', 'ended', 'model', 'status'], 'started, newest first')],
                 responses: { 200: answer('A page', list(ref('Instance'))), ...errors(400, 401) },
             } },
+            '/instances/stuck-joins': { get: {
+                operationId: 'listStuckJoins', summary: 'The running instances held at a join nothing can reach any more (administrators)',
+                description: 'Every item still open in each is a join waiting, so no step, timer or event is left to bring a token: a parallel join that one branch bypassed waits for ever (BPMN 2.0.2, 13.4.1). An instance with anything else open is not listed. The service key and administrators; not paged.',
+                parameters: [{ name: 'name', in: 'query', schema: { type: 'string' }, description: 'Only this model\'s instances' }],
+                responses: { 200: answer('The instances and their joins', { type: 'object', required: ['items'], properties: { items: { type: 'array', items: { type: 'object', required: ['instanceId', 'name', 'joins'], properties: {
+                    instanceId: { type: 'string' }, name: { type: 'string', description: 'The model' },
+                    joins: { type: 'array', items: { type: 'object', required: ['elementId'], properties: { elementId: { type: 'string' }, name: { type: 'string' }, since: { type: 'string', format: 'date-time', description: 'When it started waiting' } } } },
+                } } } } }), ...errors(400, 401, 403) },
+            } },
             '/instances/{id}': {
                 get: { operationId: 'getInstance', summary: 'One instance: its data and items', parameters: [id('id', 'The instance')], responses: { 200: answer('The instance', ref('InstanceWithItems')), ...errors(401, 404) } },
                 delete: { operationId: 'deleteInstance', summary: 'Delete it (administrators)', parameters: [id('id', 'The instance')], responses: { 200: answer('Deleted', { type: 'object', properties: { deleted: { type: 'string' } } }), ...errors(401, 403, 404) } },

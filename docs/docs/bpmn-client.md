@@ -58,7 +58,7 @@ await service.signOut('sam');                                       // sam signe
   that user (groups may not be `SYSTEM`, `ADMIN` or `DESIGNER`); `{ token }` uses a token the application got itself
   (a string, or a function giving one). The service key belongs on a server, never in a browser.
 - **Calls**, by area: `me()`; `processes.startable/start`; `tasks.list/each/get/claim/complete`;
-  `instances.list/each/get/rationale/startEvent/restart/delete`; `models.list/get/save/delete/rename/verify/element/
+  `instances.list/each/get/rationale/startEvent/restart/delete/stuckJoins`; `models.list/get/save/delete/rename/verify/element/
   feature/saveFeature/test`; `rules.evaluate`; `messages.throw`, `signals.throw`; `admin.users/addUser/deleteUser/
   setGroups/setPassword/settings/settingsSchema/check`; `tokens.issue/revoke`; and `call(method, path, { query, body })`
   for anything else. Their inputs and answers are the API's: [the API v3 reference](https://bpmnserver.github.io/bpmn-server/api-v3/).
