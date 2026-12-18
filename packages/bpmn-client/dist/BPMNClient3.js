@@ -226,6 +226,13 @@ class Instances3 extends Area3 {
     restart(id, itemId, data = {}) {
         return this.client.call('POST', `/instances/${enc(id)}/restart`, { body: { itemId, data } });
     }
+    /**
+     * The running instances held at a join nothing can reach any more (the service key and administrators): each with
+     * its waiting joins and since when. `name` (the model) narrows it. Not paged.
+     */
+    stuckJoins(options = {}) {
+        return this.client.call('GET', '/instances/stuck-joins', { query: options });
+    }
     /** Delete it (administrators): { deleted }. */
     delete(id) { return this.client.call('DELETE', `/instances/${enc(id)}`); }
 }

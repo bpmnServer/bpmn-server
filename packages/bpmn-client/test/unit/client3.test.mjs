@@ -48,6 +48,7 @@ test('the service key: each area\'s calls, their paths, queries and bodies', asy
   await c.instances.startEvent('i1', 'E', { a: 1 });
   await c.instances.restart('i1', 'item1', { b: 2 });
   await c.instances.delete('i1');
+  await c.instances.stuckJoins({ name: 'm' });
   await c.models.save('m', '<xml/>', { force: true });
   await c.models.rename('m', 'n');
   await c.models.verify('m');
@@ -66,6 +67,7 @@ test('the service key: each area\'s calls, their paths, queries and bodies', asy
     'GET /api/v3/tasks', 'GET /api/v3/tasks/t%2F1', 'POST /api/v3/tasks/t1/claim', 'POST /api/v3/tasks/t1/complete',
     'GET /api/v3/instances', 'GET /api/v3/instances/i1', 'GET /api/v3/instances/i1/rationale',
     'POST /api/v3/instances/i1/events/E', 'POST /api/v3/instances/i1/restart', 'DELETE /api/v3/instances/i1',
+    'GET /api/v3/instances/stuck-joins',
     'PUT /api/v3/models/m', 'POST /api/v3/models/m/rename', 'POST /api/v3/models/m/verify', 'GET /api/v3/models/m/elements/E1',
     'PUT /api/v3/models/m/feature', 'POST /api/v3/models/m/test', 'POST /api/v3/rules/Vacation%20Days',
     'POST /api/v3/messages/msg', 'POST /api/v3/signals/sig', 'PUT /api/v3/users/sam/groups',
@@ -77,6 +79,7 @@ test('the service key: each area\'s calls, their paths, queries and bodies', asy
   assert.deepEqual(at('/tasks/t1/complete').body, { data: { ok: true } });
   assert.deepEqual(at('/instances').query, { name: 'x', cursor: 'c1' });
   assert.deepEqual(at('/instances/i1/restart').body, { itemId: 'item1', data: { b: 2 } });
+  assert.deepEqual(at('/instances/stuck-joins').query, { name: 'm' });
   assert.deepEqual(at('/models/m').query, { force: 'true' });
   assert.deepEqual(at('/models/m/feature').body, { text: 'Feature: x', base: 'old' });
   assert.deepEqual(at('/models/m/test').query, { raw: 'true' });

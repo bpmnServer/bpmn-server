@@ -164,6 +164,23 @@ declare class Instances3 extends Area3 {
     restart(id: string, itemId: string, data?: object): Promise<{
         instance: any;
     }>;
+    /**
+     * The running instances held at a join nothing can reach any more (the service key and administrators): each with
+     * its waiting joins and since when. `name` (the model) narrows it. Not paged.
+     */
+    stuckJoins(options?: {
+        name?: string;
+    }): Promise<{
+        items: {
+            instanceId: string;
+            name: string;
+            joins: {
+                elementId: string;
+                name?: string;
+                since?: string;
+            }[];
+        }[];
+    }>;
     /** Delete it (administrators): { deleted }. */
     delete(id: string): Promise<{
         deleted: any;

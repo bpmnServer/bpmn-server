@@ -135,3 +135,49 @@ test("evaluating conditions is the system's or an administrator's; none holds, n
     assert.deepEqual(none.body, { instances: [] });
   });
 });
+
+test("stuck joins: the running instances held at a join nothing can reach any more; the system's or an administrator's", async () => {
+  // Pick goes straight to Join by default, or through Review first: straight, Join's other flow never gets a token
+  const NAME = 'v3-stuck-joins';
+  const source = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D" targetNamespace="t"><bpmn:process id="${NAME}" isExecutable="true">
+  <bpmn:startEvent id="Start"/><bpmn:sequenceFlow id="f1" sourceRef="Start" targetRef="Pick"/>
+  <bpmn:exclusiveGateway id="Pick" default="direct"/>
+  <bpmn:sequenceFlow id="direct" sourceRef="Pick" targetRef="Join"/>
+  <bpmn:sequenceFlow id="viaReview" sourceRef="Pick" targetRef="Review"><bpmn:conditionExpression>data.review == true</bpmn:conditionExpression></bpmn:sequenceFlow>
+  <bpmn:userTask id="Review"/><bpmn:sequenceFlow id="f2" sourceRef="Review" targetRef="Join"/>
+  <bpmn:parallelGateway id="Join" name="Both"/><bpmn:sequenceFlow id="f3" sourceRef="Join" targetRef="End"/><bpmn:endEvent id="End"/>
+</bpmn:process></bpmn:definitions>`;
+  const { Tokens } = await import('../../../../packages/bpmn-web/dist/routes/api/tokens.js');
+  const admin = (await new Tokens(web.bpmnServer).issue({ userName: 'stuck-admin', groups: ['ADMIN'] }, 'stuck-admin', { own: true })).token;
+  const saved = await v3('PUT', `/models/${NAME}`, admin, { source, force: true });
+  assert.ok(saved.status < 300, why(saved));
+  const ids = [];
+  try {
+    const stuck = (await web.bpmnServer.engine.start(NAME, {})).id;
+    const atReview = (await web.bpmnServer.engine.start(NAME, { review: true })).id;
+    ids.push(stuck, atReview);
+
+    const found = await v3('GET', `/instances/stuck-joins?name=${NAME}`, admin);
+    assert.equal(found.status, 200, why(found));
+    assert.deepEqual(found.body.items.map(s => s.instanceId), [stuck], 'one waiting at a step is not stuck');
+    assert.equal(found.body.items[0].name, NAME);
+    assert.deepEqual(found.body.items[0].joins.map(j => [j.elementId, j.name]), [['Join', 'Both']]);
+    assert.ok(!Number.isNaN(Date.parse(found.body.items[0].joins[0].since)), 'since when');
+    assert.ok(!(await v3('GET', '/instances/stuck-joins?name=leave-request', admin)).body.items.length, 'by model');
+
+    await asSystem(async () => {
+      const bySystem = await v3('GET', `/instances/stuck-joins?name=${NAME}`, 'service');
+      assert.equal(bySystem.status, 200, why(bySystem));
+      assert.deepEqual(bySystem.body.items.map(s => s.instanceId), [stuck]);
+    });
+    const refused = await v3('GET', `/instances/stuck-joins?name=${NAME}`, sam);
+    assert.equal(refused.status, 403, why(refused));
+    assert.equal(refused.body.error.code, 'ADMIN_REQUIRED');
+    assert.equal((await v3('GET', '/instances/stuck-joins?name=..%2Fescape', admin)).body.error.code, 'BAD_NAME');
+  }
+  finally {
+    for (const id of ids) await v3('DELETE', `/instances/${id}`, admin);
+    await v3('DELETE', `/models/${NAME}`, admin);
+  }
+});
