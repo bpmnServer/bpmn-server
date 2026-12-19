@@ -1166,7 +1166,7 @@ specs:
     never: "An activity starts after the completion condition held."
     status: holds
     from: "AH5c (round 11's review)"
-    fixed: "round 11"
+    fixed: 8604c313
     bpmn: "BPMN 10.3.5: no new instance of an inner activity is started once the completionCondition is true. Before 3.9.3 a flow inside still started its next activity. The ad hoc sub-process's item keeps conditionHeld, so a second server knows it."
   - id: adhoc-end-event
     area: adhoc
@@ -1197,7 +1197,7 @@ specs:
     never: "Two of its activities run at once, or one runs twice."
     status: holds
     from: "AH10, decided 2026-12-19"
-    fixed: "round 11"
+    fixed: 8604c313
     bpmn: "BPMN 10.3.5 (ordering: Parallel, the default, or Sequential). In BPMN the performer picks the next of the Ready activities; OWF has no Ready state apart from started (a user task in wait), so the engine starts them in the model's order. A model that needs another order says it with flows. Before 3.9.3 ordering was never read: Sequential ran as Parallel."
   - id: decision-missing-fails
     area: tasks
