@@ -19,6 +19,7 @@ const REPO = 'https://github.com/bpmnServer/bpmn-server/blob/main/';
 const STATUSES = ['holds', 'decision', 'open'];
 const TEST_FOLDERS = ['packages/bpmn-server/test', 'packages/bpmn-web/test', 'apps/testSampleApp/test', 'apps/testSampleApp/processes'];
 const TAG = /@(spec|never):([a-z0-9-]+)/g;
+const BPMN_REF = /^(BPMN (tables? )?\d+\.\d|BPMN has no rule|Not BPMN)/;
 
 export const load = () => YAML.parse(fs.readFileSync(CATALOG, 'utf8'));
 
@@ -56,6 +57,7 @@ export function check(catalog = load(), tagged = taggedTests()) {
         if (!catalog.areas[s.area]) problems.push(`${at}: no area '${s.area}'`);
         if (!STATUSES.includes(s.status)) problems.push(`${at}: status is one of ${STATUSES.join(', ')}`);
         if (!s.rule) problems.push(`${at}: its rule`);
+        if (!BPMN_REF.test(s.bpmn ?? '')) problems.push(`${at}: its bpmn, starting with the section it rests on (BPMN 13.2.4, BPMN table 13.3), 'BPMN has no rule' or 'Not BPMN'`);
         if (s.status !== 'holds' && !s.question) problems.push(`${at}: a ${s.status} says its question`);
         for (const f of s.feature ?? []) if (!features.has(f)) problems.push(`${at}: no feature '${f}' in docs/features.yaml`);
     }
@@ -88,7 +90,8 @@ function page(catalog, tagged) {
     const lines = ['# Specs', '',
         'The rules the engine follows, one behaviour each, and the tests that verify them. [Features](features.md) say what',
         'BPMN Server does; specs say how it behaves. Made from [docs/specs.yaml](' + REPO + 'docs/specs.yaml) by `npm run specs`;',
-        'edit the catalog, not this page.', '',
+        'edit the catalog, not this page. Each rule names, in italics, the BPMN section it rests on (numbered as in BPMN 2.0,',
+        'formal/11-01-03), and where OWF differs from BPMN or BPMN leaves it to the engine.', '',
         'A test names the spec it verifies in its title: `@spec:<id>` shows the rule holding (**+**), `@never:<id>` shows that',
         'what the rule forbids does not happen (**−**). A **decision** is a rule proposed where the engine does otherwise today;',
         'its tests run as todo until it is decided.', '',
@@ -100,7 +103,7 @@ function page(catalog, tagged) {
         for (const s of specs) {
             const t = tagged[s.id] ?? { spec: [], never: [] };
             const status = s.status === 'holds' ? `holds${s.fixed ? ` (fixed ${s.fixed})` : ''}` : `**${s.status}**: ${esc(s.question)}`;
-            const rule = `${esc(s.rule)}${s.bpmn ? ` *BPMN: ${esc(s.bpmn)}*` : ''}`;
+            const rule = `${esc(s.rule)}${s.bpmn ? ` *${esc(s.bpmn)}*` : ''}`;
             lines.push(`| \`${s.id}\` | ${rule} | ${esc(s.never)} | ${status} | ${links(t.spec)} | ${links(t.never)} |`);
         }
         lines.push('');
