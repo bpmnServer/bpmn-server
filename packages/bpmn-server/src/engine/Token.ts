@@ -836,6 +836,15 @@ class Token implements IToken {
             return;
         }
 
+        // an activity of an ad hoc sub-process whose completion condition held, left to finish: no new one after it
+        const adHoc = this.type == TOKEN_TYPE.AdHoc ? this.parentToken?.currentNode as any : null;
+        if (adHoc && typeof adHoc.startsNoMore === 'function' && adHoc.startsNoMore(this.parentToken.currentItem)) {
+            this.decision({ seq: this.currentItem.seq, element: this.currentNode.id, action: 'takes no further flow',
+                why: [`ad hoc sub-process ${adHoc.id}: its completion condition held`, 'cancelRemainingInstances: false, no new activity starts'] });
+            await this.end();
+            return;
+        }
+
         if (!await this.preNext()) {
             this.logE('Token('+this.id +').goNext(): no more outbounds - ending this token '+this.id);
             return;

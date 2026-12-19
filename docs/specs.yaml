@@ -1162,12 +1162,12 @@ specs:
   - id: adhoc-none-after-condition
     area: adhoc
     feature: [ad-hoc-sub-process]
-    rule: "With cancelRemainingInstances=\"false\", once the completion condition held no new activity starts: one still running finishes, and a flow from it to another activity inside is not taken."
+    rule: "With cancelRemainingInstances=\"false\", once the completion condition held no new activity starts: one still running finishes, and its flow to another activity inside is not taken, on this server or another; the ad hoc sub-process completes when the last is done."
     never: "An activity starts after the completion condition held."
-    status: open
-    question: "Fix in the engine (the ad hoc sub-process stops a token inside from entering a new activity once its condition held), or say in the docs that flows inside still run to their end?"
+    status: holds
     from: "AH5c (round 11's review)"
-    bpmn: "BPMN 10.3.5: no new instance of an inner activity is started once the completionCondition is true. Today a flow inside still starts its next activity; stopping it needs the ad hoc sub-process to see a token move inside it, not only end."
+    fixed: "round 11"
+    bpmn: "BPMN 10.3.5: no new instance of an inner activity is started once the completionCondition is true. Before 3.9.3 a flow inside still started its next activity. The ad hoc sub-process's item keeps conditionHeld, so a second server knows it."
   - id: adhoc-end-event
     area: adhoc
     feature: [ad-hoc-sub-process]
@@ -1193,12 +1193,12 @@ specs:
   - id: adhoc-sequential
     area: adhoc
     feature: [ad-hoc-sub-process]
-    rule: "With ordering=\"Sequential\", an ad hoc sub-process runs one activity at a time: the next only after the one before is done."
-    never: "Two of its activities run, or are offered, at once."
-    status: decision
-    question: "Today ordering is never read: Sequential offers every activity at once, as Parallel does. Options: (1) offer all, and the first one started withdraws the others until it is done; (2) offer one at a time, in the model's order (the choice of order is lost); (3) keep offering all, and the model check warns that Sequential is run as Parallel."
-    from: AH10
-    bpmn: "BPMN 10.3.5 (ordering: Parallel, the default, or Sequential)."
+    rule: "With ordering=\"Sequential\", an ad hoc sub-process runs one activity at a time, in the model's order: the next starts when the one before (and the flow from it) is done, also on another server; it completes when none is left, or earlier by its completion condition."
+    never: "Two of its activities run at once, or one runs twice."
+    status: holds
+    from: "AH10, decided 2026-12-19"
+    fixed: "round 11"
+    bpmn: "BPMN 10.3.5 (ordering: Parallel, the default, or Sequential). In BPMN the performer picks the next of the Ready activities; OWF has no Ready state apart from started (a user task in wait), so the engine starts them in the model's order. A model that needs another order says it with flows. Before 3.9.3 ordering was never read: Sequential ran as Parallel."
   - id: decision-missing-fails
     area: tasks
     feature: [business-rule-task, dmn]

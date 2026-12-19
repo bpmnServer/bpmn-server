@@ -114,17 +114,30 @@ test('AH5b cancelRemainingInstances="false" is its completion condition\'s: an e
   await server.shutdown();
 });
 
-test('AH5c cancelRemainingInstances="false": once the condition held, an activity still running finishes, but no new one starts after it @spec:adhoc-none-after-condition @never:adhoc-none-after-condition', { todo: 'open (docs/specs.yaml adhoc-none-after-condition): a flow inside still starts its next activity' }, async () => {
-  const { server, id } = await run('AH5c', adhoc('AH5c', 'cancelRemainingInstances="false"', `${condition('data.enough == true')}<bpmn:userTask id="A" /><bpmn:userTask id="B" /><bpmn:userTask id="C" />${flow('g1', 'A', 'C')}`));
-  await complete(server, id, 'B', { enough: true });
-  await complete(server, id, 'A');
-  const inst = await stored(server, id);
+test('AH5c cancelRemainingInstances="false": once the condition held, an activity still running finishes, but no new one starts after it, also when it finishes on another server @spec:adhoc-none-after-condition @never:adhoc-none-after-condition', async () => {
+  const first = await run('AH5c', adhoc('AH5c', 'cancelRemainingInstances="false"', `${condition('data.enough == true')}<bpmn:userTask id="A" /><bpmn:userTask id="B" /><bpmn:userTask id="C" />${flow('g1', 'A', 'C')}`));
+  await complete(first.server, first.id, 'B', { enough: true });
+  const { server } = await makeServer({ dir: first.dir, store: first.store });
+  await complete(server, first.id, 'A');
+  const inst = await stored(server, first.id);
   assert.equal(items(inst, 'C').length, 0, 'C does not start: ' + summary(inst));
-  assert.equal(st(inst, 'Ad'), 'end', summary(inst));
+  assert.equal(st(inst, 'Ad'), 'end', 'A was the last: ' + summary(inst));
+  assert.equal(items(inst, 'After').length, 1, summary(inst));
+  const decided = inst.logs.filter(l => l.type === 'decision').map(l => l.message).join('\n');
+  assert.match(decided, /action: takes no further flow/, decided);
+  await server.shutdown();
+  await first.server.shutdown();
+});
+
+test('AH5d without cancelRemainingInstances="false", a flow inside goes on as before: A done, C starts @spec:adhoc-offers-unconnected', async () => {
+  const { server, id } = await run('AH5d', adhoc('AH5d', '', `${condition('data.enough == true')}<bpmn:userTask id="A" /><bpmn:userTask id="B" /><bpmn:userTask id="C" />${flow('g1', 'A', 'C')}`));
+  await complete(server, id, 'A', { enough: false });
+  const inst = await stored(server, id);
+  assert.equal(st(inst, 'C'), 'wait', summary(inst));
   await server.shutdown();
 });
 
-test('AH6an end event reached inside ends it: the rest are cancelled and it goes on once @spec:adhoc-end-event @never:adhoc-end-event', async () => {
+test('AH6 an end event reached inside ends it: the rest are cancelled and it goes on once @spec:adhoc-end-event @never:adhoc-end-event', async () => {
   const { server, id } = await run('AH6', adhoc('AH6', '', `<bpmn:userTask id="A" /><bpmn:endEvent id="E" /><bpmn:userTask id="B" />${flow('g1', 'A', 'E')}`));
   await complete(server, id, 'A');
   const inst = await stored(server, id);
@@ -164,11 +177,49 @@ test('AH8 waiting, read back by another server: its activities done there comple
 });
 
 // ------------------------------------------------------------------------------------------------------- ordering
-test('AH10 ordering="Sequential": one activity offered at a time @spec:adhoc-sequential @never:adhoc-sequential', { todo: 'a decision (docs/specs.yaml adhoc-sequential): the engine offers them all, as Parallel' }, async () => {
-  const { server, id } = await run('AH10', adhoc('AH10', 'ordering="Sequential"', `<bpmn:userTask id="A" /><bpmn:userTask id="B" />`));
+test('AH10 ordering="Sequential": one activity at a time, in the model\'s order: the next starts when the one before is done, also on another server; done when none is left @spec:adhoc-sequential @never:adhoc-sequential', async () => {
+  const first = await run('AH10', adhoc('AH10', 'ordering="Sequential"', `<bpmn:userTask id="A" /><bpmn:userTask id="B" /><bpmn:userTask id="C" />`));
+  const waiting = inst => ['A', 'B', 'C'].filter(el => st(inst, el).split(',').includes('wait'));
+  let inst = await stored(first.server, first.id);
+  assert.deepEqual(waiting(inst), ['A'], 'only A: ' + summary(inst));
+  await complete(first.server, first.id, 'A');
+  inst = await stored(first.server, first.id);
+  assert.deepEqual(waiting(inst), ['B'], 'then B: ' + summary(inst));
+  const { server } = await makeServer({ dir: first.dir, store: first.store });
+  await complete(server, first.id, 'B');
+  inst = await stored(server, first.id);
+  assert.deepEqual(waiting(inst), ['C'], 'read back, then C: ' + summary(inst));
+  assert.equal(st(inst, 'Ad'), 'wait');
+  await complete(server, first.id, 'C');
+  inst = await stored(server, first.id);
+  assert.equal(st(inst, 'Ad'), 'end', summary(inst));
+  assert.equal(items(inst, 'A').length + items(inst, 'B').length + items(inst, 'C').length, 3, 'each once: ' + summary(inst));
+  assert.equal(items(inst, 'After').length, 1, summary(inst));
+  await server.shutdown();
+  await first.server.shutdown();
+});
+
+test('AH10b ordering="Sequential" with a flow inside and a completion condition: A\'s flow to C runs before B starts; the condition ends it early @spec:adhoc-sequential @never:adhoc-sequential', async () => {
+  const { server, id } = await run('AH10b', adhoc('AH10b', 'ordering="Sequential"', `${condition('data.enough == true')}<bpmn:userTask id="A" /><bpmn:userTask id="C" /><bpmn:userTask id="B" />${flow('g1', 'A', 'C')}`));
+  await complete(server, id, 'A');
+  let inst = await stored(server, id);
+  assert.equal(st(inst, 'C'), 'wait', summary(inst));
+  assert.equal(items(inst, 'B').length, 0, 'B waits for C: ' + summary(inst));
+  await complete(server, id, 'C', { enough: true });
+  inst = await stored(server, id);
+  assert.equal(st(inst, 'Ad'), 'end', summary(inst));
+  assert.equal(items(inst, 'B').length, 0, 'the condition held: B never starts: ' + summary(inst));
+  assert.equal(items(inst, 'After').length, 1, summary(inst));
+  await server.shutdown();
+});
+
+test('AH10c ordering="Sequential" with services: each runs once, one after another, and it goes on once @spec:adhoc-sequential', async () => {
+  const ran = [];
+  const { server, id } = await run('AH10c', adhoc('AH10c', 'ordering="Sequential"', `<bpmn:serviceTask id="A" implementation="work" /><bpmn:serviceTask id="B" implementation="work" />`), {}, { work: async (input, ctx) => { ran.push(ctx.item.elementId); return {}; } });
   const inst = await stored(server, id);
-  const waiting = ['A', 'B'].filter(el => st(inst, el) === 'wait');
-  assert.equal(waiting.length, 1, 'one at a time: ' + summary(inst));
+  assert.deepEqual(ran, ['A', 'B']);
+  assert.equal(st(inst, 'Ad'), 'end', summary(inst));
+  assert.equal(items(inst, 'After').length, 1, summary(inst));
   await server.shutdown();
 });
 

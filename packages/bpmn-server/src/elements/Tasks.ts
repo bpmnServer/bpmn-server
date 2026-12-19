@@ -493,7 +493,8 @@ class AdHocSubProcess extends Node {
      * completes when all of them are done, when one reaches an end event, or when its completionCondition holds
      * after one is done (adHocTokenEnded). As Camunda 8: with zeebe:adHoc activeElementsCollection, only the
      * elements it lists; with a job of its own (zeebe:taskDefinition: an AI agent), the job first, and the elements its
-     * answer activates (runJob).
+     * answer activates (runJob). With ordering="Sequential", one at a time: the first in the model's order, the next
+     * when it is done (spec adhoc-sequential).
      */
     async start(item): Promise<NODE_ACTION> {
         const token = item.token;
@@ -514,14 +515,11 @@ class AdHocSubProcess extends Node {
                     item.status = ITEM_STATUS.start;     // done at once: it goes on as a task would
             }
             else {
-                let nodes = this.getAdHocNodes();
-                const collection = this.adHoc.activeElementsCollection;
-                if (collection) {
-                    const ids = await token.execution.scriptHandler.evaluateCondition(item, collection, undefined, 'activeElementsCollection');
-                    const wanted = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
-                    nodes = this.childProcess.childrenNodes.filter(n => wanted.has(n.id));
-                    token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `activates ${nodes.map(n => n.id).join(', ') || 'nothing'}`,
-                        why: ['activeElementsCollection', [collection], `result: ${JSON.stringify(ids)}`] });
+                let nodes = await this.candidates(item, true);
+                if (this.sequential && nodes.length > 1) {
+                    token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `starts ${nodes[0].id}`,
+                        why: ['ordering: Sequential, one at a time in the model\'s order', `then: ${nodes.slice(1).map(n => n.id).join(', ')}`] });
+                    nodes = nodes.slice(0, 1);
                 }
                 if (nodes.length)
                     await this.activate(item, nodes.map(node => ({ node })));
@@ -537,6 +535,29 @@ class AdHocSubProcess extends Node {
             return NODE_ACTION.wait;
         else
             return NODE_ACTION.continue;
+    }
+    /** BPMN's ordering: Sequential runs one activity at a time; Parallel, the default, all at once. */
+    get sequential(): boolean { return this.def.ordering === 'Sequential'; }
+    /**
+     * The activities it starts without a flow: those with no incoming flow, in the model's order, or, with zeebe:adHoc
+     * activeElementsCollection, those it lists (said in the trace when told).
+     */
+    async candidates(item: Item, tell = false): Promise<Node[]> {
+        const collection = this.adHoc.activeElementsCollection;
+        if (!collection)
+            return this.getAdHocNodes();
+        const ids = await item.token.execution.scriptHandler.evaluateCondition(item, collection, undefined, 'activeElementsCollection');
+        const wanted = new Set((Array.isArray(ids) ? ids : [ids]).filter(id => id != null).map(String));
+        const nodes = this.childProcess.childrenNodes.filter(n => wanted.has(n.id));
+        if (tell)
+            item.token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `activates ${nodes.map(n => n.id).join(', ') || 'nothing'}`,
+                why: ['activeElementsCollection', [collection], `result: ${JSON.stringify(ids)}`] });
+        return nodes;
+    }
+    /** Sequential: the candidates not started yet in this run (its tokens keep where they started, also read back). */
+    async notStarted(item: Item): Promise<Node[]> {
+        const started = new Set(item.token.getChildrenTokens().filter(t => t.type == TOKEN_TYPE.AdHoc).map(t => t.startNodeId));
+        return (await this.candidates(item)).filter(n => !started.has(n.id));
     }
     /** Starts these activities, each on its own token, with its variables (Camunda's activateElements' variables). */
     async activate(item: Item, which: { node: Node; variables?: any }[]) {
@@ -603,26 +624,45 @@ class AdHocSubProcess extends Node {
             await this.completed(item);
             return;
         }
-        let done = active.length == 0 || ended.currentNode.type == BPMN_TYPE.EndEvent;
+        const endEvent = ended.currentNode.type == BPMN_TYPE.EndEvent;
+        // Sequential: the next one starts when the one before is done, and it is done when none is left
+        const remaining = this.sequential && !endEvent && active.length == 0 ? await this.notStarted(item) : [];
+        let done = endEvent || (active.length == 0 && remaining.length == 0);
         const condition = this.def.completionCondition?.body;
         if (!done && condition) {
             const holds = !!(await item.token.execution.scriptHandler.evaluateCondition(item, condition, this.def.completionCondition?.language, 'completionCondition'));
             // BPMN's cancelRemainingInstances (default true): false, the activities still running are left to finish, and
             // it completes when the last of them is done (active is then empty). Only for its condition: an end event
             // reached inside still ends it at once.
-            const keep = holds && this.def.cancelRemainingInstances === false;
+            const keep = holds && active.length > 0 && this.def.cancelRemainingInstances === false;
             item.token.decision({
                 seq: item.seq, element: `ad hoc sub-process ${this.id}`,
                 action: !holds ? 'goes on' : keep ? `completes when ${active.map(t => t.currentNode?.id).join(', ')} ${active.length == 1 ? 'is' : 'are'} done` : 'completes',
                 why: ['completionCondition', [condition], `result: ${holds}`, ...(keep ? ['cancelRemainingInstances: false'] : [])],
             });
             done = holds && !keep;
+            if (keep)
+                item.conditionHeld = true;     // saved with the item: no new activity starts, on this server or another (startsNoMore)
         }
-        if (!done)
+        if (!done) {
+            if (remaining.length) {
+                item.token.decision({ seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: `starts ${remaining[0].id}`,
+                    why: ['ordering: Sequential', `${ended.startNodeId} is done`] });
+                await this.activate(item, [{ node: remaining[0] }]);
+            }
             return;
+        }
         for (const t of active)
             await t.terminate();
         await this.completed(item);
+    }
+    /**
+     * Its completion condition held while activities were left to finish (cancelRemainingInstances false): no new
+     * activity starts (BPMN 10.3.5). A token inside ends at the activity it finished instead of taking its next flow
+     * (Token.goNext), and the ad hoc sub-process completes when the last of them is done (spec adhoc-none-after-condition).
+     */
+    startsNoMore(item: Item): boolean {
+        return item?.conditionHeld === true && item.status == ITEM_STATUS.wait && this.def.cancelRemainingInstances === false;
     }
     /** Done: it goes on, by its start when that is still running (start returns continue), else by a signal. */
     async completed(item: Item) {

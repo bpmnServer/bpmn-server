@@ -10,11 +10,14 @@ and here
 -->
 ## [Unreleased]
 ### Fixed
-- **An ad hoc sub-process with `cancelRemainingInstances="false"` leaves its running activities to finish** when its
-  completion condition holds, and completes when the last of them is done. The attribute was never read: they were
-  always cancelled. An end event reached inside still ends it at once. (Specs round 11; `docs/specs.yaml`, area `adhoc`: 14 new specs; one decision, Sequential
-  ordering, which the engine still runs as Parallel; one open: a flow inside still starts its next activity after the
-  condition held.)
+Specs round 11, the ad hoc sub-process (`docs/specs.yaml`, area `adhoc`):
+- **`ordering="Sequential"` runs one activity at a time**, in the model's order: the next starts when the one before is
+  done, and it completes when none is left (or earlier, by its completion condition). The attribute was never read:
+  Sequential ran as Parallel. To choose another order, connect the activities with flows.
+- **`cancelRemainingInstances="false"` leaves the running activities to finish** when the completion condition holds;
+  it completes when the last of them is done, and no new activity starts after the condition held (a flow inside from
+  one left to finish is not taken). The attribute was never read: they were always cancelled. An end event reached
+  inside still ends it at once. Both are kept with the case, so another server reads them the same way.
 
 ## Release 3.9.2 (2026-12-17)
 3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.

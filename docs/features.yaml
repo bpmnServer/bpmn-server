@@ -114,7 +114,7 @@ features:
   - id: ad-hoc-sub-process
     area: modeling
     name: "Ad hoc sub-process"
-    what: "Its tasks run in any order, until its completion condition holds (the rest cancelled, or left to finish with cancelRemainingInstances=false). From Camunda 8: with a job of its own (an AI agent), the job first and the elements its answer activates; with activeElementsCollection, only those listed; outputCollection gathers their results."
+    what: "Its tasks run in any order, until its completion condition holds (the rest cancelled, or left to finish with cancelRemainingInstances=false); Sequential ordering one at a time, in the model's order. From Camunda 8: with a job of its own (an AI agent), the job first and the elements its answer activates; with activeElementsCollection, only those listed; outputCollection gathers their results."
     xml: ["bpmn:adHocSubProcess"]
     docs: [docs/docs/examples/adHoc.md]
     code: [packages/bpmn-server/src/elements/Tasks.ts]

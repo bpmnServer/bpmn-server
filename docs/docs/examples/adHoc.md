@@ -9,8 +9,9 @@ Ad-Hoc subprocess allow you to choose the activity you like to invoke:
     - `completionCondition` returns true; it is checked each time an activity is done, never before
 - When it completes by its condition, the activities still waiting are cancelled. With `cancelRemainingInstances="false"`
   they are left to finish, and the sub-process completes when the last of them is done; an end event reached inside
-  still ends it at once. A flow inside from an activity left to finish still starts the next one (an open spec).
-- `ordering="Sequential"` is not read yet: the activities are offered at once, as with `Parallel` (the default).
+  still ends it at once. No new activity starts once the condition held: a flow inside from one left to finish is not taken.
+- With `ordering="Sequential"`, one activity at a time, in the model's order: the next starts when the one before is
+  done. With `Parallel` (the default), all at once. To choose another order, connect the activities with flows.
 
 Its rules, and the tests that verify them: [the specs](../specs.md), area *Ad hoc sub-processes*.
 ## CompletionCondition
