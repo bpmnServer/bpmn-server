@@ -37,6 +37,8 @@ areas:
   tasks: Tasks and their inputs and outputs
   adhoc: Ad hoc sub-processes
   links: Link events
+  scripts: Scripts and expressions — their text, their names, what they answer
+  outbox: The outbox — what a step sends, after its save
 
 specs:
 # ------------------------------------------------------------------------------------------------------------ scopes
@@ -1448,3 +1450,115 @@ specs:
     status: holds
     from: R12
     bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 10.4.5's."
+# ----------------------------------------------------------------------------------------------------------- scripts
+  - id: script-text-kept
+    area: scripts
+    feature: [script-task, sandbox, listeners]
+    rule: "A script runs as written: a # in its text (a string's, a comment's) is kept; only a # that starts the script, an old mark, is left out. The same in the sandbox and in the model check."
+    never: "A # inside the script is taken out (data.tag = '#urgent' saved urgent)."
+    status: holds
+    from: R13 SC1
+    bpmn: "BPMN 13.2.3: a script task runs its script in its script language, as written; the leading # mark is OWF's."
+  - id: script-escalation
+    area: scripts
+    feature: [script-task, errors-escalations, boundary-events]
+    rule: "A script task that answers { escalation } raises it: a non-interrupting escalation boundary takes it, and the task goes on its own way too."
+    never: "The task stops, or the boundary's path is not taken."
+    status: holds
+    from: R13 SC2
+    bpmn: "BPMN 13.4.3: a non-interrupting boundary event leaves its activity running; a script answering { escalation } is OWF's way to throw one (10.4.1)."
+  - id: script-escalation-interrupting
+    area: scripts
+    feature: [script-task, errors-escalations, boundary-events]
+    rule: "A script task that answers { escalation } at an interrupting escalation boundary leaves by the boundary only."
+    never: "The task's own way is taken too."
+    status: holds
+    from: R13 SC3
+    bpmn: "BPMN 13.4.3: an interrupting boundary event cancels its activity; the case leaves by the event's flow only."
+  - id: scope-chain-feel
+    area: scripts
+    feature: [expressions, multi-instance]
+    rule: "A FEEL condition in a loop's run reads the run's own names (its element variable), then the scopes above it, up to the process's."
+    never: "A run's condition does not see the process's name, or sees another run's element."
+    status: holds
+    from: R13 SC4
+    bpmn: "BPMN 10.3.1: data of a process is visible to the elements nested in it; how an expression finds a name is the engine's (docs/docs/data.md, the scope chain)."
+  - id: scope-chain-write
+    area: scripts
+    feature: [expressions, multi-instance, sub-process]
+    rule: "A name a run sets is the run's own, even when the process has it (read through the chain, set in the run); the process's stays as it was. Nothing is copied: an object read through the chain is the process's own, so changing it in place (data.list.push) changes the process's."
+    never: "A run's assignment changes the process's value."
+    status: holds
+    from: R13 SC5, existing tests
+    bpmn: "BPMN 13.2.7: each instance of a multi-instance activity has its own data (inputDataItem); that a name set in it stays there is OWF's (Camunda sets the variable where it is found)."
+  - id: process-script
+    area: scripts
+    feature: [listeners]
+    rule: "A script on the process's start runs once, on the case's data, before the first step: what it sets is there for the first gateway."
+    never: "It runs twice, or after the first step."
+    status: holds
+    from: R13 SC6
+    bpmn: "BPMN has no rule: a script on the process (an execution listener) is Camunda's; BPMN 13.1 starts the instance before its first element."
+# ------------------------------------------------------------------------------------------------------------ outbox
+  - id: outbox-after-save
+    area: outbox
+    feature: [messaging]
+    rule: "What a step sends (a message or signal to another instance, a service's outbox.add) is delivered after the step's state is saved, once: by the time the call returns, the receiver has it."
+    never: "The receiver gets it before the thrower's state is saved, or twice."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule for when a sent message leaves (the engine's); BPMN 10.4.5's is kept: the catching event receives it."
+  - id: outbox-save-fails
+    area: outbox
+    feature: [messaging]
+    rule: "A save that fails sends nothing: no receiver acts on a state of the thrower that was not saved."
+    never: "A receiver acts on a state that was never saved."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule for saving a case (the engine's)."
+  - id: outbox-failed-step
+    area: outbox
+    feature: [messaging, service-task]
+    rule: "A step that fails sends nothing it added: its item is in error, the outbox empty."
+    never: "What a failed step added is delivered."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule for a failed step's sends; 13.2.2's is kept: a failed activity does not complete."
+  - id: outbox-left-delivered
+    area: outbox
+    feature: [messaging]
+    rule: "What a stop left in an instance (saved, not delivered) is delivered by the outbox's pass, at start-up or later; delivered again, it is not applied twice (the receiver keeps its key)."
+    never: "It is lost, or applied twice."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule for a server stopping (the engine's); the rule kept is that a message is received once (10.4.5)."
+  - id: outbox-retry
+    area: outbox
+    feature: [messaging]
+    rule: "A delivery that fails is tried again later (1 minute, 5, 30, 2 hours, 12 hours), not before; given up after OUTBOX_MAX_ATTEMPTS, or at once on OutboxGiveUp; kept in the instance for Retry; Discard gives it up."
+    never: "It is tried again before its time, or taken out of the instance before it is sent."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: delivery and its retries are the engine's."
+  - id: outbox-lease
+    area: outbox
+    feature: [messaging]
+    rule: "An entry left sending by a server that stopped mid-way is held for its lease, then taken again; the stopped attempt counts."
+    never: "Two servers deliver it at once while the lease runs."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: delivery is the engine's."
+  - id: outbox-to-application
+    area: outbox
+    feature: [messaging]
+    rule: "A message or signal no model takes goes to the application (issueMessage, issueSignal), after the save, with its key and its thrower; one the application refuses is tried again."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN 10.4.5: a message goes to a participant, which may be outside the process; who receives it outside is the application's."
+  - id: outbox-trace
+    area: outbox
+    feature: [messaging]
+    rule: "What a step sends carries the request it was made in: a later pass delivers it under the same trace."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: tracing is the engine's."

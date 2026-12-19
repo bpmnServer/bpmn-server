@@ -64,6 +64,14 @@ export function scriptOf(expression: string): string {
     return expressionScript(expression) ?? expression;
 }
 
+/**
+ * A script's text to run: a `#` that starts it (an old mark of a script) left out, and nothing else. Before 3.9.3 the
+ * first `#` anywhere was taken out, a string's included (`data.tag = '#urgent'` saved `urgent`).
+ */
+export function scriptText(script: string): string {
+    return String(script).replace(/^(\s*)#/, '$1');
+}
+
 /** A condition's language attribute says FEEL (FEEL, or the spec's URI for it). No language, or any other, is JavaScript. */
 /** A decision table's cell that is a model expression, `$(...)` or `${...}`, evaluated as the model's others are. */
 export const isExpression = (cell: string) => typeof cell === 'string' && /^\$[({]/.test(cell.trim());

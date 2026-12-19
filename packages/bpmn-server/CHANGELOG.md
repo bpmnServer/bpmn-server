@@ -22,6 +22,14 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+Specs round 13, scripts and the outbox (`docs/specs.yaml`, areas `scripts` and `outbox`):
+- **A `#` in a script's text is kept.** Every script (a script task's, a listener's, the process's) lost the first `#`
+  anywhere in its text, a string's included: `data.tag = '#urgent'` saved `urgent`. Now only a `#` that starts the
+  script (an old mark) is left out; the same in the sandbox and in the model's syntax check.
+- Pinned with specs, already so: a script's escalation (interrupting and not), FEEL's names in a loop's run and a name
+  set in a run (the scope chain; docs/docs/data.md now says an object read through it is changed in place), a script
+  on the process's start; the outbox's rules, named on its existing tests.
+
 Specs round 11, the ad hoc sub-process (`docs/specs.yaml`, area `adhoc`):
 - **`ordering="Sequential"` runs one activity at a time**, in the model's order: the next starts when the one before is
   done, and it completes when none is left (or earlier, by its completion condition). The attribute was never read:

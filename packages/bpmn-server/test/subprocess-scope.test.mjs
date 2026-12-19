@@ -83,7 +83,7 @@ const MULTI = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmn:process>
 </bpmn:definitions>`;
 
-test('a multi-instance run keeps its own scope and reads the process\'s data through the chain', async () => {
+test('a multi-instance run keeps its own scope and reads the process\'s data through the chain @spec:scope-chain-write @never:scope-chain-write', async () => {
   const dir = definitionsFolder();
   fs.writeFileSync(path.join(dir, 'EachGreets.bpmn'), MULTI);
   const { server } = await makeServer({ dir });

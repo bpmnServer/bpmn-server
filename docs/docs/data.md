@@ -97,6 +97,9 @@ after it by name. Until 3.8 it had one, under its id (`data.<id>`); such a refer
 inside a loop's run, `data.salutation` (JavaScript) or `salutation` (FEEL) reads the process's `salutation` when the run
 has none. A name written is always the step's own scope. Nothing is copied: it is only how names are found. It holds for
 a script's and an expression's `data`, FEEL's names and a decision's inputs; `item.data` is the scope as stored.
+Because nothing is copied, an object or a list read through the chain is the scope above's own: changing it in place
+(`data.results.push(...)` in a run) changes the process's, which is how the runs collect into one list; setting the
+name (`data.results = [...]`) makes the run's own.
 
 ![Image description](images/Data_BuyUsedCar.PNG)
 

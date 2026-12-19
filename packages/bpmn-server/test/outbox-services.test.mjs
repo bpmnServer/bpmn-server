@@ -31,7 +31,7 @@ async function setUp(book) {
   return { server, sent };
 }
 
-test('a service sends by the outbox: delivered once, after the step is saved, with the key it gave', async () => {
+test('a service sends by the outbox: delivered once, after the step is saved, with the key it gave @spec:outbox-after-save', async () => {
   const { server, sent } = await setUp(async (input, context) => {
     const entry = context.outbox.add('courier.book', { parcel: context.data.parcel }, `book:${context.instance.id}`);
     assert.equal(entry.kind, 'courier.book');
@@ -50,7 +50,7 @@ test('a service sends by the outbox: delivered once, after the step is saved, wi
   await server.shutdown();
 });
 
-test('a service that fails sends nothing it added: its step is `error`, the outbox empty', async () => {
+test('a service that fails sends nothing it added: its step is `error`, the outbox empty @spec:outbox-failed-step @never:outbox-failed-step', async () => {
   const { server, sent } = await setUp(async (input, context) => {
     context.outbox.add('courier.book', { parcel: context.data.parcel });
     throw new Error('the courier refused the parcel');
@@ -64,7 +64,7 @@ test('a service that fails sends nothing it added: its step is `error`, the outb
   await server.shutdown();
 });
 
-test('what a service sends carries the request it was made in: delivered later by the pass, under the same trace', async () => {
+test('what a service sends carries the request it was made in: delivered later by the pass, under the same trace @spec:outbox-trace', async () => {
   const { server } = await setUp(async (input, context) => { context.outbox.add('courier.notify', { parcel: context.data.parcel }); return {}; });
   let refuse = true;
   const seen = [];

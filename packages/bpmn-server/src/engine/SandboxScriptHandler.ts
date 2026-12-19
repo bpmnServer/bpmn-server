@@ -1,5 +1,5 @@
 import { ScriptHandler, type ScriptContext } from './ScriptHandler.js';
-import { scriptOf } from './Expressions.js';
+import { scriptOf, scriptText } from './Expressions.js';
 import type { Item } from './Item.js';
 import type { Token } from './Token.js';
 import type { Execution } from './Execution.js';
@@ -44,7 +44,7 @@ export class SandboxScriptHandler extends ScriptHandler {
     async executeScript(scope: Item | Execution, script, label = 'script') {
         if (script.startsWith('$py'))
             throw new Error(`${ScriptHandler.scriptName(scope, label)}: Python scripts do not run on this server`);
-        return this.run(scope, script.replace('#', ''), label);
+        return this.run(scope, scriptText(script), label);
     }
 
     /** The standard names (ScriptHandler.standardValues) the script reads, as plain values. */

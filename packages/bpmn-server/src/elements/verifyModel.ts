@@ -3,7 +3,7 @@ import { Definition } from './Definition.js';
 import { Behaviour_names } from './behaviours/BehaviourLoader.js';
 import { ServiceTask, BusinessRuleTask, CallActivity } from './Tasks.js';
 import { ScriptHandler } from '../engine/ScriptHandler.js';
-import { expressionScript, scriptOf, templateParts, isEvaluated, freeNames, isFeel, conditionScript, feelExpression } from '../engine/Expressions.js';
+import { expressionScript, scriptOf, templateParts, isEvaluated, freeNames, isFeel, conditionScript, feelExpression, scriptText } from '../engine/Expressions.js';
 import { feelParses } from '../dmn/DMNParser.js';
 import { Cron } from '../server/Cron.js';
 import { owfAttribute, legacyAttributes } from './owfAttributes.js';
@@ -933,7 +933,7 @@ class ModelVerifier {
         if (!script || script.startsWith('$py')) return;
         this.checkServiceReferences(script, what, element);
         try {
-            Function(ScriptHandler.getJSvars({}) + script.replace('#', '') + ';');
+            Function(ScriptHandler.getJSvars({}) + scriptText(script) + ';');
         }
         catch (exc) {
             this.add('error', 'script-syntax', `The ${what} does not compile: ${exc.message}`, element);
