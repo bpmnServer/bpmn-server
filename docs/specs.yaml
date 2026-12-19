@@ -1458,6 +1458,7 @@ specs:
     never: "A # inside the script is taken out (data.tag = '#urgent' saved urgent)."
     status: holds
     from: R13 SC1
+    fixed: aeba8151
     bpmn: "BPMN 13.2.3: a script task runs its script in its script language, as written; the leading # mark is OWF's."
   - id: script-escalation
     area: scripts
