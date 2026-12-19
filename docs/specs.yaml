@@ -1157,7 +1157,7 @@ specs:
     never: "An activity still running is cancelled when the condition holds."
     status: holds
     from: AH5
-    fixed: "round 11"
+    fixed: d12fcbee
     bpmn: "BPMN 10.3.5 (cancelRemainingInstances). Before 3.9.3 the engine never read it: the activities still running were always cancelled. It is the completion condition's: an end event reached inside still ends the ad hoc sub-process at once (adhoc-end-event)."
   - id: adhoc-none-after-condition
     area: adhoc
