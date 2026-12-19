@@ -2,7 +2,7 @@ import { Node } from './Node.js';
 import { BPMN_TYPE } from '../interfaces/Enums.js';
 
 import { Event, CatchEvent, ThrowEvent, EndEvent, BoundaryEvent, StartEvent } from './Events.js';
-import { Gateway, EventBasedGateway, XORGateway } from './Gateway.js';
+import { Gateway, EventBasedGateway, XORGateway, ComplexGateway } from './Gateway.js';
 import { UserTask, ScriptTask, ServiceTask, SendTask, ReceiveTask, BusinessRuleTask, SubProcess, AdHocSubProcess, CallActivity } from './Tasks.js';
 
 
@@ -33,6 +33,8 @@ class NodeLoader {
                 return new EventBasedGateway(el.id, process, el.$type, el);
             case BPMN_TYPE.InclusiveGateway:
                 return new Gateway(el.id, process, el.$type, el);
+            case BPMN_TYPE.ComplexGateway:
+                return new ComplexGateway(el.id, process, el.$type, el);
             case BPMN_TYPE.ExclusiveGateway:
                 return new XORGateway(el.id, process, el.$type, el);
             case BPMN_TYPE.IntermediateCatchEvent:

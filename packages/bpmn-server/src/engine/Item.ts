@@ -100,6 +100,8 @@ class Item implements IItem {
             followUpDate:this.followUpDate,
             timerCount: this.timerCount, timerRepeat: this['timerRepeat'],
             ...(this.conditionHeld !== undefined ? { conditionHeld: this.conditionHeld } : {}),
+            // a complex gateway's first phase: whether it waits for reset, and the flows it took from (ComplexGateway)
+            ...((this as any).complex !== undefined ? { complex: (this as any).complex } : {}),
             ...(this.conditionWatched !== undefined ? { conditionWatched: this.conditionWatched } : {}),
             priority:this.priority
         };
@@ -119,6 +121,7 @@ class Item implements IItem {
         item.timerCount = dataObject.timerCount;
         item['timerRepeat'] = dataObject.timerRepeat;
         item.conditionHeld = (dataObject as any).conditionHeld;
+        if ((dataObject as any).complex !== undefined) (item as any).complex = (dataObject as any).complex;
         item.conditionWatched = (dataObject as any).conditionWatched;
         item.statusDetails = dataObject.statusDetails;
         item.messageId= dataObject.messageId;

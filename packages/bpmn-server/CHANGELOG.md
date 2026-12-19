@@ -9,6 +9,18 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Added
+Specs round 12, the two elements the model check reported unsupported (discussion #313):
+- **Link events run.** A link throw event goes on at the link catch event of its name (or its `target`), in its own
+  process or sub-process, as by a sequence flow; the catch does not wait. The model check reports a throw with no such
+  catch (`link-unmatched`) and two catches of one name (`link-duplicate`). See docs/docs/examples/link-events.md.
+- **The complex gateway runs** (BPMN 13.3.5): it joins when its `activationCondition` holds over the branches that
+  have arrived (`item.activationCount`, `item.activationCounts[flow id]`), then waits for the rest and resets; its
+  outgoing conditions see `item.waitingForStart`. Without an activation condition it joins as an inclusive join. Its
+  phase is saved with the case. See docs/docs/examples/gateways.md.
+- The model check no longer reports `unsupported-element`: a model that relied on that error to refuse these elements
+  now runs them.
+
 ### Fixed
 Specs round 11, the ad hoc sub-process (`docs/specs.yaml`, area `adhoc`):
 - **`ordering="Sequential"` runs one activity at a time**, in the model's order: the next starts when the one before is

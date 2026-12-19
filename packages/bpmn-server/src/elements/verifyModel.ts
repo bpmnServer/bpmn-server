@@ -325,13 +325,28 @@ class ModelVerifier {
                 this.add('error', 'empty-condition', 'Sequence flow has an empty condition.', flow);
         }
 
-        // elements the engine loads as plain nodes, so they do not run as drawn (features complex-gateway, link-event;
-        // spec unsupported-element)
-        for (const node of nodes) {
-            if (is(node, 'bpmn:ComplexGateway'))
-                this.add('error', 'unsupported-element', 'A complex gateway is not supported: it would run as a plain step, its activation condition not read. Use an inclusive or exclusive gateway.', node);
-            else if (hasEventDefinition(node, 'bpmn:LinkEventDefinition'))
-                this.add('error', 'unsupported-element', 'Link events are not supported: a link throw would end its path, never reaching its catch. Connect the steps with a sequence flow.', node);
+        // link events (spec link-event-check): a throw goes on at the catch its link names (target), or of its name, in
+        // its own process or sub-process (Definition.linkEvents); one with none has no way on, and two catches of one
+        // name leave it unclear which
+        {
+            const linkOf = node => (node.eventDefinitions || []).find(d => is(d, 'bpmn:LinkEventDefinition'));
+            const links = nodes.filter(n => linkOf(n));
+            const catches = links.filter(n => is(n, 'bpmn:IntermediateCatchEvent'));
+            for (const c of catches) {
+                const twin = catches.find(o => o !== c && o.$parent === c.$parent && linkOf(o).name && linkOf(o).name === linkOf(c).name);
+                if (twin && catches.indexOf(twin) > catches.indexOf(c))
+                    this.add('error', 'link-duplicate', `Two link catch events are named '${linkOf(c).name}' in the same process or sub-process: a link throw of that name cannot tell which.`, twin);
+            }
+            for (const t of links.filter(n => is(n, 'bpmn:IntermediateThrowEvent'))) {
+                const link = linkOf(t);
+                const target = link.target;
+                const catcher = (target ? catches.find(c => linkOf(c) === target || (target.id && linkOf(c).id === target.id)) : null)
+                    ?? catches.find(c => c.$parent === t.$parent && linkOf(c).name && linkOf(c).name === link.name);
+                if (!catcher)
+                    this.add('error', 'link-unmatched', `Link throw event: no link catch event named '${link.name ?? ''}' in the same process or sub-process; the path ends here.`, t);
+                else if (catcher.$parent !== t.$parent)
+                    this.add('error', 'link-unmatched', 'Link throw event: its target catch is in another process or sub-process; a link does not cross a sub-process\'s boundary.', t);
+            }
         }
 
         // connections come from the flows' source and target, as the engine reads them;

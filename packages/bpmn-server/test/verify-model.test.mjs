@@ -1,4 +1,4 @@
-// @features: camunda-compatibility, model-import, verify-model
+// @features: camunda-compatibility, link-event, model-import, verify-model
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,8 +49,8 @@ test('reports structural errors and modelling mistakes', async () => {
   assert.equal(result.errors, result.issues.filter(i => i.severity === 'error').length);
 });
 
-test('a complex gateway and link events are reported unsupported, errors (#313) @spec:unsupported-element @never:unsupported-element', async () => {
-  const result = await verifyModel(model(`
+test('link events are checked in pairs: a throw with no catch of its name in its scope, or two catches of one name, are errors; a complex gateway is no longer reported @spec:link-event-check @never:link-event-check', async () => {
+  const paired = await verifyModel(model(`
   <bpmn:startEvent id="s" />
   <bpmn:complexGateway id="cx" />
   <bpmn:intermediateThrowEvent id="go"><bpmn:linkEventDefinition name="L" /></bpmn:intermediateThrowEvent>
@@ -59,10 +59,30 @@ test('a complex gateway and link events are reported unsupported, errors (#313) 
   <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="cx" />
   <bpmn:sequenceFlow id="f2" sourceRef="cx" targetRef="go" />
   <bpmn:sequenceFlow id="f3" sourceRef="land" targetRef="e" />`));
-  const unsupported = result.issues.filter(i => i.code === 'unsupported-element');
-  assert.deepEqual(unsupported.map(i => [i.elementId, i.severity]).sort(), [['cx', 'error'], ['go', 'error'], ['land', 'error']]);
-  assert.equal(result.valid, false);
-  assert.ok(!codes(await verifyModel(model(linear))).includes('unsupported-element'), 'a model without them is not');
+  assert.deepEqual(codes(paired).filter(c => /^link-|unsupported|unreachable|no-outgoing/.test(c)), [], 'a throw and its catch, and the complex gateway: nothing to say');
+  const unmatched = await verifyModel(model(`
+  <bpmn:startEvent id="s" />
+  <bpmn:intermediateThrowEvent id="go"><bpmn:linkEventDefinition name="L" /></bpmn:intermediateThrowEvent>
+  <bpmn:intermediateCatchEvent id="land"><bpmn:linkEventDefinition name="M" /></bpmn:intermediateCatchEvent>
+  <bpmn:intermediateCatchEvent id="land2"><bpmn:linkEventDefinition name="M" /></bpmn:intermediateCatchEvent>
+  <bpmn:endEvent id="e" />
+  <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="go" />
+  <bpmn:sequenceFlow id="f3" sourceRef="land" targetRef="e" />
+  <bpmn:sequenceFlow id="f4" sourceRef="land2" targetRef="e" />`));
+  assert.deepEqual(unmatched.issues.filter(i => /^link-/.test(i.code)).map(i => [i.code, i.elementId, i.severity]).sort(),
+    [['link-duplicate', 'land2', 'error'], ['link-unmatched', 'go', 'error']]);
+  assert.equal(unmatched.valid, false);
+  const across = await verifyModel(model(`
+  <bpmn:startEvent id="s" />
+  <bpmn:subProcess id="sp"><bpmn:startEvent id="s2" />
+    <bpmn:intermediateThrowEvent id="go"><bpmn:linkEventDefinition name="L" /></bpmn:intermediateThrowEvent>
+    <bpmn:sequenceFlow id="g1" sourceRef="s2" targetRef="go" /></bpmn:subProcess>
+  <bpmn:intermediateCatchEvent id="land"><bpmn:linkEventDefinition name="L" /></bpmn:intermediateCatchEvent>
+  <bpmn:endEvent id="e" />
+  <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="sp" />
+  <bpmn:sequenceFlow id="f2" sourceRef="sp" targetRef="e" />
+  <bpmn:sequenceFlow id="f3" sourceRef="land" targetRef="e" />`));
+  assert.ok(across.issues.some(i => i.code === 'link-unmatched' && i.elementId === 'go'), 'a link does not cross a sub-process\'s boundary');
 });
 
 test('connections are read from the flows, not the optional incoming/outgoing lists', async () => {

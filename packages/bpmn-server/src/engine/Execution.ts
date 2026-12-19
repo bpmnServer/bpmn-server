@@ -181,14 +181,16 @@ class Execution extends ServerComponent implements IExecution {
      */
     private async checkJoins() {
         for (let round = 0; round < 20; round++) {
-            const parked = [...this.tokens.values()].find(t => {
+            let parked: Token = null;
+            for (const t of [...this.tokens.values()]) {
                 const item = t.currentItem, node: any = t.currentNode;
-                if (!item || item.status !== ITEM_STATUS.wait || t.status === TOKEN_STATUS.end || t.status === TOKEN_STATUS.terminated) return false;
+                if (!item || item.status !== ITEM_STATUS.wait || t.status === TOKEN_STATUS.end || t.status === TOKEN_STATUS.terminated) continue;
                 // an exclusive merge never waits (each token passes through); an event-based gateway never joins
-                if (!node || !/Gateway$/.test(node.type ?? '') || node.type === 'bpmn:ExclusiveGateway') return false;
-                if (!node.converges || typeof node.analyzeConvergingTokens !== 'function') return false;
-                return node.analyzeConvergingTokens(item).ready;
-            });
+                if (!node || !/Gateway$/.test(node.type ?? '') || node.type === 'bpmn:ExclusiveGateway') continue;
+                if (!node.converges || typeof node.readyToJoin !== 'function') continue;
+                // a complex gateway's activation condition is evaluated: async
+                if (await node.readyToJoin(item)) { parked = t; break; }
+            }
             if (!parked) return;
             const item = parked.currentItem, node: any = parked.currentNode;
             parked.log(`Gateway(${node.name ?? ''}|${node.id}) goes on: it waited for branches still on their way, or a token on a flow already taken; nothing it waits for can still arrive`);

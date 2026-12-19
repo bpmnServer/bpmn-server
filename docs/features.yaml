@@ -155,11 +155,12 @@ features:
   - id: complex-gateway
     area: modeling
     name: "Complex gateway"
-    what: "A gateway with its own activation condition."
+    what: "Joins when its activation condition holds over the branches that have arrived (item.activationCount, item.activationCounts), then waits for the rest and resets (BPMN 13.3.5, table 13.5); its outgoing conditions see item.waitingForStart."
     xml: ["bpmn:complexGateway"]
-    status: not-supported
-    note: "Loaded as a plain node; the model check reports it (unsupported-element, an error)."
-    code: [packages/bpmn-server/src/elements/NodeLoader.ts]
+    note: "From 3.9.3. Without an activation condition it joins as an inclusive join; a reset with no token to take goes on by no flow (both OWF's)."
+    docs: [docs/docs/examples/gateways.md]
+    code: [packages/bpmn-server/src/elements/Gateway.ts, packages/bpmn-server/src/engine/Execution.ts, packages/bpmn-server/src/engine/Item.ts]
+    tests: [packages/bpmn-server/test/specs-12-complex-link.test.mjs]
   - id: start-events
     area: modeling
     name: "Start events, several per model"
@@ -226,9 +227,10 @@ features:
     name: "Link events"
     what: "A link throw continues at the link catch of the same name (a jump in a large diagram)."
     xml: ["bpmn:linkEventDefinition"]
-    status: not-supported
-    note: "Loaded as plain nodes, so a link throw would end its path; the model check reports them (unsupported-element, an error). To implement."
-    code: [packages/bpmn-server/src/elements/NodeLoader.ts]
+    note: "From 3.9.3. Paired by name (or the throw's target) within one process or sub-process; the model check reports a throw with no catch (link-unmatched) and two catches of one name (link-duplicate)."
+    docs: [docs/docs/examples/link-events.md]
+    code: [packages/bpmn-server/src/elements/Definition.ts, packages/bpmn-server/src/elements/Events.ts, packages/bpmn-server/src/elements/verifyModel.ts]
+    tests: [packages/bpmn-server/test/specs-12-complex-link.test.mjs, packages/bpmn-server/test/verify-model.test.mjs]
   - id: multi-instance
     area: modeling
     name: "Multi-instance, parallel and sequential"

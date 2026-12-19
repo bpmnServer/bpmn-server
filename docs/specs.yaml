@@ -36,6 +36,7 @@ areas:
   model: The model check
   tasks: Tasks and their inputs and outputs
   adhoc: Ad hoc sub-processes
+  links: Link events
 
 specs:
 # ------------------------------------------------------------------------------------------------------------ scopes
@@ -371,6 +372,61 @@ specs:
     status: holds
     from: T8
     bpmn: "BPMN 13.3.4 (table 13.4): the first event to occur takes its branch; the others are withdrawn."
+  - id: complex-gateway-activation
+    area: gateways
+    feature: [complex-gateway]
+    rule: "A complex gateway goes on when its activation condition holds over the tokens on its incoming flows (item.activationCount, in all): it takes one from each flow that has one and goes on by every outgoing flow whose condition holds, once; until then it waits."
+    never: "It goes on before its condition holds, or a second token arriving after it went on makes it go on again."
+    status: holds
+    from: R12
+    bpmn: "BPMN 13.3.5 (table 13.5), waiting for start. Before 3.9.3 a complex gateway ran as a plain step, its condition not read."
+  - id: complex-gateway-reset
+    area: gateways
+    feature: [complex-gateway]
+    rule: "Having gone on, a complex gateway waits for reset: a token on each incoming flow it took none from, unless none can arrive any more. It then takes them and goes on by the outgoing flows whose conditions hold, which see item.waitingForStart false; by none when none does, without an error."
+    never: "A token arriving while it waits for reset makes it go on as if activated, or the reset goes on by a flow whose condition does not hold."
+    status: holds
+    from: R12
+    bpmn: "BPMN 13.3.5 (table 13.5), waiting for reset."
+  - id: complex-gateway-counts
+    area: gateways
+    feature: [complex-gateway]
+    rule: "The activation condition reads the tokens by incoming flow, item.activationCounts[flow id], as well as in all."
+    status: holds
+    from: R12
+    bpmn: "BPMN 13.3.5: each incoming gate's activationCount, a variable of the activation expression; OWF names them by the flow's id."
+  - id: complex-gateway-no-way-out
+    area: gateways
+    feature: [complex-gateway]
+    rule: "A complex gateway activated with no outgoing flow whose condition holds and no default fails as a step does (error NO_WAY_OUT, retriable after a fix)."
+    never: "It goes on by no flow, or by one whose condition does not hold."
+    status: holds
+    from: R12
+    bpmn: "BPMN table 13.5: an exception when activated in waiting for start with no condition true and no default."
+  - id: complex-gateway-no-condition
+    area: gateways
+    feature: [complex-gateway]
+    rule: "A complex gateway without an activation condition joins as an inclusive join: once no branch can reach an incoming flow with no token yet."
+    never: "It goes on while a branch can still reach it."
+    status: holds
+    from: R12
+    bpmn: "BPMN has no rule for a complex gateway without an activationCondition; OWF's: table 13.3's inclusive join."
+  - id: complex-gateway-read-back
+    area: durability
+    feature: [complex-gateway]
+    rule: "A complex gateway waiting for reset, read back by another server, knows it (the phase and the flows it took from are saved on its item): a later token resets it."
+    never: "Read back, a token arriving while it waits for reset activates it again."
+    status: holds
+    from: R12
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is table 13.5's."
+  - id: complex-gateway-loop
+    area: gateways
+    feature: [complex-gateway]
+    rule: "A complex gateway that took a token from every incoming flow has none left to reset with: it waits for start again (its reset goes on by no flow), so the next pass of a loop activates it again."
+    never: "A loop's next pass waits at it for ever."
+    status: holds
+    from: R12
+    bpmn: "BPMN table 13.5 would evaluate the outgoing conditions at that reset with no token taken; OWF's: a reset that takes no token goes on by no flow."
 # ------------------------------------------------------------------------------------------------------------- loops
   - id: loop-condition
     area: loops
@@ -1094,14 +1150,14 @@ specs:
     status: holds
     from: "issue #311"
     bpmn: "BPMN 12.1 (BPMN DI): a model can hold several diagrams; a collapsed sub-process's content is drawn on its own (12.4.1)."
-  - id: unsupported-element
+  - id: link-event-check
     area: model
-    feature: [verify-model, complex-gateway, link-event]
-    rule: "The model check reports a complex gateway and a link event as unsupported-element errors: they would run as plain steps."
-    never: "A model with an element the engine does not run as drawn passes the check."
+    feature: [verify-model, link-event]
+    rule: "The model check reports a link throw event with no catch of its name in its own process or sub-process (link-unmatched), and two link catch events of one name in one scope (link-duplicate), as errors. A complex gateway and a paired link are not reported: the engine runs them (3.9.3; before, both were unsupported-element errors)."
+    never: "A link throw whose path would end there passes the check."
     status: holds
-    from: "discussion #313"
-    bpmn: "BPMN 13.3.5 (complex gateway) and 10.4.5 (link events) are operational in BPMN 13; OWF does not run them, and the check says so."
+    from: "discussion #313, R12"
+    bpmn: "BPMN 10.4.5: a link throw and its catch are paired by name within one process level."
   - id: upgrade-takes-diagram
     area: model
     feature: [upgrade-running]
@@ -1368,3 +1424,27 @@ specs:
     status: holds
     from: "round 8 (not covered)"
     bpmn: "BPMN has no rule: zeebe:input and zeebe:output are Camunda 8's; BPMN 13.2.2 fills inputs as a task starts and pushes outputs as it completes."
+# ------------------------------------------------------------------------------------------------------------- links
+  - id: link-event
+    area: links
+    feature: [link-event]
+    rule: "A link throw event goes on at the link catch event of its name (or its target), once, as by a sequence flow; the catch does not wait."
+    never: "The path ends at the throw, or the catch waits to be invoked."
+    status: holds
+    from: R12
+    bpmn: "BPMN 10.4.5 (link events): a link throw and its catch act as a sequence flow. Before 3.9.3 the throw ended its path."
+  - id: link-event-scope
+    area: links
+    feature: [link-event]
+    rule: "A link throw goes on at the catch of its name in its own process or sub-process, not at one of the same name in another."
+    never: "A link crosses a sub-process's boundary."
+    status: holds
+    from: R12
+    bpmn: "BPMN 10.4.5: a link pairs events within one process level."
+  - id: link-event-read-back
+    area: durability
+    feature: [link-event]
+    rule: "A case that went along a link, read back by another server, goes on (the link's flow is found again by its id)."
+    status: holds
+    from: R12
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 10.4.5's."

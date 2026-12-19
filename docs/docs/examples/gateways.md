@@ -102,6 +102,38 @@ the first event to happen takes its path. The others are cancelled, so a timer m
 
 [Event-based gateway](ebg.md) shows one, with the model that tests it.
 
+## A complex gateway: enough of the branches, then the rest (from 3.9.3)
+
+A complex gateway joins when its **activation condition** holds over the branches that have arrived, not when all of
+them have: two approvals of three, the first answer of several. It reads the tokens on its incoming flows:
+
+- `item.activationCount`: how many have arrived, in all;
+- `item.activationCounts`: how many by incoming flow, by the flow's id (`item.activationCounts['fromLegal']`).
+
+```xml
+<bpmn:complexGateway id="TwoOfThree">
+  <bpmn:activationCondition xsi:type="bpmn:tFormalExpression">${item.activationCount >= 2}</bpmn:activationCondition>
+</bpmn:complexGateway>
+```
+
+It works in two phases (BPMN 13.3.5, table 13.5):
+
+1. **Waiting for start.** When the condition holds, the gateway takes the branches that have arrived and goes on by
+   every outgoing flow whose condition holds, or the default flow when none does. With none and no default, the step
+   fails, as an exclusive gateway's does.
+2. **Waiting for reset.** The branches still on their way arrive at it and wait. When the last of them has arrived,
+   or none can arrive any more, the gateway takes them and goes on by the outgoing flows whose conditions hold then,
+   and by none if none does. Then it waits for start again.
+
+The outgoing flows' conditions can tell the phases apart by `item.waitingForStart`: `true` when the gateway activates,
+`false` at the reset. A flow with no condition is taken in both, so a gateway that should go on once gives its flow
+the condition `${item.waitingForStart}`.
+
+Without an activation condition, the gateway joins as an inclusive gateway does, once every branch that can arrive
+has. A reset with no branch left to take goes on by no flow. Both rules are OWF's own: BPMN leaves the first open,
+and in the second it would evaluate the outgoing flows again. The phase the gateway is in is saved with the case, so
+another server, or the same one after a restart, goes on from the right phase.
+
 ## What the Rationale says
 
 A gateway records its decision in the case's Rationale, so the reason a branch was taken is not a guess:

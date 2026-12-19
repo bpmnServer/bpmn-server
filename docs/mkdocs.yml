@@ -165,6 +165,7 @@ nav:
     - Script listeners: examples/scriptEvents.md
     - Gateways: examples/gateways.md
     - Event-based gateway: examples/ebg.md
+    - Link events: examples/link-events.md
     - Multiple start events: examples/multiStartEvent.md
     - Input fields: examples/inputFields.md
     - Boundary events: examples/boundary-events.md
