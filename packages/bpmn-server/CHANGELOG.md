@@ -9,6 +9,12 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Fixed
+- **An ad hoc sub-process with `cancelRemainingInstances="false"` leaves its running activities to finish** when its
+  completion condition holds, and completes when the last of them is done. The attribute was never read: they were
+  always cancelled. An end event reached inside still ends it at once. (Specs round 11; `docs/specs.yaml`, area `adhoc`: 14 new specs; one decision, Sequential
+  ordering, which the engine still runs as Parallel; one open: a flow inside still starts its next activity after the
+  condition held.)
 
 ## Release 3.9.2 (2026-12-17)
 3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.

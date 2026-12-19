@@ -1,11 +1,18 @@
 # Ad-Hoc SubProcess
 
 Ad-Hoc subprocess allow you to choose the activity you like to invoke:
-- On start of subprocess; all activities start in a wait state
-- User can Invoke 'Execute' any task
+- On start of subprocess, every activity with no incoming flow starts, in a wait state; one with an incoming flow starts when its flow is taken
+- User can Invoke 'Execute' any task, in any order
 - SubProcess is completed when:
+    - its last activity is done (no `completionCondition`)
     - End Event is reached through a sequence flow
-    - `CompletionCondition` returns true
+    - `completionCondition` returns true; it is checked each time an activity is done, never before
+- When it completes by its condition, the activities still waiting are cancelled. With `cancelRemainingInstances="false"`
+  they are left to finish, and the sub-process completes when the last of them is done; an end event reached inside
+  still ends it at once. A flow inside from an activity left to finish still starts the next one (an open spec).
+- `ordering="Sequential"` is not read yet: the activities are offered at once, as with `Parallel` (the default).
+
+Its rules, and the tests that verify them: [the specs](../specs.md), area *Ad hoc sub-processes*.
 ## CompletionCondition
     
 ![](./adHoc1.png)

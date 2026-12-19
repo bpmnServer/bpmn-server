@@ -114,11 +114,11 @@ features:
   - id: ad-hoc-sub-process
     area: modeling
     name: "Ad hoc sub-process"
-    what: "Its tasks run in any order, until its completion condition holds. From Camunda 8: with a job of its own (an AI agent), the job first and the elements its answer activates; with activeElementsCollection, only those listed; outputCollection gathers their results."
+    what: "Its tasks run in any order, until its completion condition holds (the rest cancelled, or left to finish with cancelRemainingInstances=false). From Camunda 8: with a job of its own (an AI agent), the job first and the elements its answer activates; with activeElementsCollection, only those listed; outputCollection gathers their results."
     xml: ["bpmn:adHocSubProcess"]
     docs: [docs/docs/examples/adHoc.md]
     code: [packages/bpmn-server/src/elements/Tasks.ts]
-    tests: [apps/testSampleApp/test/issues/github-issues.test.ts, packages/bpmn-server/test/adhoc-camunda.test.mjs]
+    tests: [apps/testSampleApp/test/issues/github-issues.test.ts, packages/bpmn-server/test/adhoc-camunda.test.mjs, packages/bpmn-server/test/specs-11-adhoc.test.mjs]
   - id: exclusive-gateway
     area: modeling
     name: "Exclusive gateway, conditions, default flow"

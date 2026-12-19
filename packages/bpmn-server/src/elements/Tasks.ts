@@ -606,11 +606,17 @@ class AdHocSubProcess extends Node {
         let done = active.length == 0 || ended.currentNode.type == BPMN_TYPE.EndEvent;
         const condition = this.def.completionCondition?.body;
         if (!done && condition) {
-            done = !!(await item.token.execution.scriptHandler.evaluateCondition(item, condition, this.def.completionCondition?.language, 'completionCondition'));
+            const holds = !!(await item.token.execution.scriptHandler.evaluateCondition(item, condition, this.def.completionCondition?.language, 'completionCondition'));
+            // BPMN's cancelRemainingInstances (default true): false, the activities still running are left to finish, and
+            // it completes when the last of them is done (active is then empty). Only for its condition: an end event
+            // reached inside still ends it at once.
+            const keep = holds && this.def.cancelRemainingInstances === false;
             item.token.decision({
-                seq: item.seq, element: `ad hoc sub-process ${this.id}`, action: done ? 'completes' : 'goes on',
-                why: ['completionCondition', [condition], `result: ${done}`],
+                seq: item.seq, element: `ad hoc sub-process ${this.id}`,
+                action: !holds ? 'goes on' : keep ? `completes when ${active.map(t => t.currentNode?.id).join(', ')} ${active.length == 1 ? 'is' : 'are'} done` : 'completes',
+                why: ['completionCondition', [condition], `result: ${holds}`, ...(keep ? ['cancelRemainingInstances: false'] : [])],
             });
+            done = holds && !keep;
         }
         if (!done)
             return;
