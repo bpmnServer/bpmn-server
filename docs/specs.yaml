@@ -1666,6 +1666,7 @@ specs:
     never: "The cell's arguments are changed: the context is not added to them, so a service with an optional parameter gets only what the cell passes."
     status: holds
     from: "R15 CT4, CT5; decided by the product owner 2026-12-19 (option 2 of three: context as an extra argument, currentContext(), or no dmn kind)"
+    fixed: b41320b6
 
     bpmn: "Not BPMN: the context is the engine's; DMN 1.3 calls a function with its arguments only."
   - id: context-outbox-kind
