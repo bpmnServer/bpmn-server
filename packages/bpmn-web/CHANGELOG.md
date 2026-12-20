@@ -10,6 +10,9 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **The policies' services read the decision's context** (specs round 15): a service an assignment, security or
+  notification policy's cell calls reads `currentContext()` (bpmn-server), kind `dmn`, with the policy and the task's
+  item or the instance it was asked about.
 - **API v3: `GET /instances/stuck-joins`** (`?name=<model>`): the running instances held at a join nothing can reach any more, each with its waiting joins and since when, as bpmn-server's `engine.stuckJoins` finds them (#313). Read across cases, so the service key and administrators only (`ADMIN_REQUIRED` otherwise); within the user's tenant; not paged.
 
 ## Release 3.9.2 (2026-12-17)

@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DMNEngine } from 'bpmn-server';
-import { runningDecisionContext, decisionContext } from 'bpmn-server';
+import { runningDecisionContext, decisionContext, itemContext, elementContext } from 'bpmn-server';
 import { actorsOf, actorElements } from '../basics/actors.js';
 import { expressionScript, evaluateTemplate, templateParts, isExpression } from 'bpmn-server';
 import { addToOutbox } from 'bpmn-server';
@@ -126,7 +126,9 @@ async function askPolicy(execution, folder: string, name: string, event: Notific
                 user: { userName: execution.userName ?? null },
                 appServices: execution.servicesProvider, appDelegate: execution.appDelegate });
         context.event = event;
-        const dmn = await new DMNEngine({ listInputs: true, keepOutput: isExpression }).load(file);
+        // a service a cell calls reads the decision's context (kind dmn, from the task's or the instance's) by currentContext()
+        const dmn = await new DMNEngine({ listInputs: true, keepOutput: isExpression, policy: 'notification',
+            from: item ? itemContext(item) : elementContext(execution) }).load(file);
         const result = await dmn.evaluateAsync(context);
         const outputs: any[] = Array.isArray(result) ? result : result ? [result] : [];
         rows = outputs.map((o, i) => ({ rule: dmn.matched[i] ?? i + 1, outputs: o ?? {} }));

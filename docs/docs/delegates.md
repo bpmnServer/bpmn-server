@@ -28,6 +28,11 @@ context doesn't have it reads from the execution, as the execution was what code
 deprecated, removed in 4.0; reach the execution through `context.item.token.execution`. See
 `docs/design/context-object.md`.
 
+**A service a decision calls** (3.9: `appServices.tierOf(score)` in a table's cell, a business rule task's or a policy's)
+is called with the cell's arguments only; it reads the decision's context, kind `dmn`, with `currentContext()` (exported
+by bpmn-server): `source.decision`, `source.policy` (`assignment`, `security`, `notification`), `input`, and the `item`,
+`instance` and `user` it was called from. Outside a decision it is `undefined`.
+
 **A service sends by the case's outbox** (3.9): in a step's context, `context.outbox.add(kind, data, key?)` keeps what it
 sends in the case, saved with the step's state in the same write, and delivered after that save by the handler the host
 registers for the kind (`server.registrations.addOutboxHandler(kind, handler)`). Delivery is at least once: give a key

@@ -31,7 +31,7 @@ async function serverWith(t, services = {}, extra = {}) {
   return server;
 }
 
-test('a service is handed the context of its call: its item, the case, where it was made; the rest is the execution\'s', async (t) => {
+test('a service is handed the context of its call: its item, the case, where it was made; the rest is the execution\'s @spec:context-item-kind @spec:context-execution-forwarded', async (t) => {
   let seen;
   const server = await serverWith(t, { look: async (input, context) => { seen = { context, kind: context.source.kind, what: context.source.what, item: context.item, instance: context.instance, tokens: context.tokens, id: context.id }; return { ok: 1 }; } });
   const started = await server.engine.start('Svc', { n: 1 });
@@ -45,7 +45,7 @@ test('a service is handed the context of its call: its item, the case, where it 
   assert.ok(!Object.keys(seen.context).includes('execution'));
 });
 
-test('a listener is handed the event\'s context: its item stays the event\'s', async (t) => {
+test('a listener is handed the event\'s context: its item stays the event\'s @spec:context-item-kind @never:context-item-kind', async (t) => {
   const server = await serverWith(t, { look: async () => ({}) });
   const kept = [];
   server.listener.on('end', ({ context }) => kept.push(context));
@@ -58,7 +58,7 @@ test('a listener is handed the event\'s context: its item stays the event\'s', a
   assert.equal(call.item.elementId, 'Call');
 });
 
-test('executionStarted and the services provider are handed the context too, after the execution', async (t) => {
+test('executionStarted and the services provider are handed the context too, after the execution @spec:context-element-kind', async (t) => {
   const calls = [];
   class Delegate extends (await import('./helpers.mjs')).TestDelegate {
     executionStarted(execution, context) { calls.push(['started', !!execution?.instance, context?.source?.kind]); }
@@ -70,7 +70,7 @@ test('executionStarted and the services provider are handed the context too, aft
   assert.deepEqual(calls.find(c => c[0] === 'provider' && c[1]), ['provider', 'item']);
 });
 
-test('the Policies add-on keeps the case\'s actors on it, saved with it', async (t) => {
+test('the Policies add-on keeps the case\'s actors on it, saved with it @spec:context-actors-kept', async (t) => {
   const server = await serverWith(t, { look: async () => ({}) });
   const started = await server.engine.start('Svc', {}, null, 'ann');
   const review = started.instance.items.find(i => i.elementId === 'Review');
@@ -80,7 +80,7 @@ test('the Policies add-on keeps the case\'s actors on it, saved with it', async 
   assert.equal(saved.actors?.reviewer, 'bob', 'the actor of the task bob completed');
 });
 
-test('pre-query: a listener\'s conditions narrow the API\'s reads; pre-action: a listener refuses', async (t) => {
+test('pre-query: a listener\'s conditions narrow the API\'s reads; pre-action: a listener refuses @spec:context-query-narrows @spec:context-pre-action', async (t) => {
   const server = await serverWith(t, { look: async () => ({}) });
   const api = new BPMNAPI(server);
   const ann = new SecureUser({ userName: 'ann', userGroups: ['staff'] }, { enforceSecurity: true });
@@ -98,7 +98,7 @@ test('pre-query: a listener\'s conditions narrow the API\'s reads; pre-action: a
   await assert.rejects(() => api.engine.invoke({ id: a.instance.id, 'items.id': review.id }, {}, ann), /not ann/);
 });
 
-test('pre-query: a listener that only watches never widens a read; one that replaces the built-in narrowing says so', async (t) => {
+test('pre-query: a listener that only watches never widens a read; one that replaces the built-in narrowing says so @spec:context-query-narrows @never:context-query-narrows', async (t) => {
   // the engine alone: only this test's listeners
   const server = await serverWith(t, { look: async () => ({}) }, { addOns: () => [] });
   const api = new BPMNAPI(server);
@@ -132,7 +132,7 @@ test('narrowed: conditions all hold, a key said twice kept both ways', () => {
   assert.equal(typeof itemContext, 'function');
 });
 
-test("a form's rules are handed the field's context, kind form, what they were handed before kept", async (t) => {
+test("a form's rules are handed the field's context, kind form, what they were handed before kept @spec:context-form-kind", async (t) => {
   const server = await serverWith(t);
   let seen;
   server.registrations.addFieldRule({ name: 'seen', check(_s, _f, _v, _at, context) { seen = context; return null; } });
@@ -145,7 +145,7 @@ test("a form's rules are handed the field's context, kind form, what they were h
   assert.equal(seen.taskId, 't1');
 });
 
-test('a case saved without actors (before 3.7.5) has them as it is read', async (t) => {
+test('a case saved without actors (before 3.7.5) has them as it is read @spec:context-actors-kept', async (t) => {
   const server = await serverWith(t, { look: async () => ({}) });
   const started = await server.engine.start('Svc', {}, null, 'ann');
   const store = server.dataStore;

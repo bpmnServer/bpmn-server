@@ -277,7 +277,8 @@ class BusinessRuleTask extends ServiceTask {
         const folder = token.execution.server.configuration.definitionsPath;
         const found = await DMNEngine.find(folder, ref);
         token.log(`..invoking business rule ${ref}: decision '${found.decision.name}' in ${found.filePath}`);
-        const dmn = await new DMNEngine({ log: message => token.log(message), listInputs: true }).load(found.filePath, found.decision.id);
+        // the services its cells call read the decision's context (kind dmn, from this item's) by currentContext()
+        const dmn = await new DMNEngine({ log: message => token.log(message), listInputs: true, from: itemContext(item) }).load(found.filePath, found.decision.id);
 
         // the names every expression reads (engine/DecisionContext.ts): the data in its scope, the task's prepared inputs,
         // who acts, the actors, the application's services and facts

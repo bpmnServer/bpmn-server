@@ -39,6 +39,7 @@ areas:
   links: Link events
   scripts: Scripts and expressions — their text, their names, what they answer
   outbox: The outbox — what a step sends, after its save
+  context: The context handed to the application's code
 
 specs:
 # ------------------------------------------------------------------------------------------------------------ scopes
@@ -1620,3 +1621,87 @@ specs:
     status: holds
     from: R14 C8
     bpmn: "BPMN has no rule for two servers (the engine's); the rule kept is that an event is triggered once (10.4.4)."
+# ----------------------------------------------------------------------------------------------------------- context
+  - id: context-item-kind
+    area: context
+    feature: [add-ons, service-task, listeners]
+    rule: "A service and a listener are handed the context of their call, kind item: its item, the case, where it was made (source.elementId, source.what). A listener's context keeps the event's item."
+    never: "A context kept from an earlier event shows a later item."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: the context handed to the application's code is the engine's (docs/design/context-object.md)."
+  - id: context-per-call
+    area: context
+    feature: [add-ons, service-task]
+    rule: "A context is made per call: two services in flight at once each keep their own item, before and after they wait."
+    never: "One service's context shows the other's item."
+    status: holds
+    from: R15 CT2
+    bpmn: "Not BPMN: the context is the engine's."
+  - id: context-live-data
+    area: context
+    feature: [add-ons, service-task]
+    rule: "A context holds the engine's own objects, nothing copied: what a service sets in context.data or context.instance.data is the case's, saved with its step."
+    status: holds
+    from: R15 CT1
+    bpmn: "Not BPMN: the context is the engine's."
+  - id: context-execution-forwarded
+    area: context
+    feature: [add-ons]
+    rule: "For 3.x, what a context does not have is read from the execution (context.tokens, context.id), as code was handed the execution before 3.7.5: deprecated; the execution itself is context.execution, not enumerable."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: compatibility of the engine's own contract."
+  - id: context-element-kind
+    area: context
+    feature: [add-ons]
+    rule: "executionStarted and the services provider are handed a context too, after their earlier arguments: kind element at the start, kind item for a step."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: the context is the engine's."
+  - id: context-dmn-kind
+    area: context
+    feature: [add-ons, business-rule-task]
+    rule: "A service a decision calls (appServices in a table's cell: a business rule task's, an assignment, security or notification policy's) reads the decision's context, kind dmn, by currentContext(): the decision, which policy, its input, the item or the instance it was called from. Outside a decision currentContext() is undefined."
+    never: "The cell's arguments are changed: the context is not added to them, so a service with an optional parameter gets only what the cell passes."
+    status: holds
+    from: "R15 CT4, CT5; decided by the product owner 2026-12-19 (option 2 of three: context as an extra argument, currentContext(), or no dmn kind)"
+
+    bpmn: "Not BPMN: the context is the engine's; DMN 1.3 calls a function with its arguments only."
+  - id: context-outbox-kind
+    area: context
+    feature: [add-ons, messaging]
+    rule: "context.outbox.add without a kind fails the step, and the step sends nothing, not even what it added before."
+    never: "An entry with no kind is kept, or what was added before is delivered."
+    status: holds
+    from: R15 CT3
+    bpmn: "Not BPMN: the outbox is the engine's."
+  - id: context-query-narrows
+    area: context
+    feature: [add-ons]
+    rule: "A pre-query listener's conditions narrow the API's reads, all holding with the built-in narrowing; only a listener that says it replaces the built-in narrowing (replacesNarrowing) leaves it out."
+    never: "A listener that only watches, or adds a condition, widens a read."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: who sees what is the engine's and the application's."
+  - id: context-pre-action
+    area: context
+    feature: [add-ons]
+    rule: "A pre-action listener that throws refuses the action, its error the caller's."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: who may act is the engine's and the application's."
+  - id: context-form-kind
+    area: context
+    feature: [add-ons]
+    rule: "A form's rules are handed the field's context, kind form: the field, the form's values as input, the user; what they were handed before 3.7.5 (processName, taskId) kept."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: forms are the engine's."
+  - id: context-actors-kept
+    area: context
+    feature: [add-ons]
+    rule: "The case's actors are kept on it (instance.actors), saved with it; a case saved without them (before 3.7.5) has them as it is read."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: actors are OWF's."

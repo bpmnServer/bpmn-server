@@ -10,6 +10,11 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **A service a decision calls reads its context** (specs round 15, `context-dmn-kind`): `appServices.x(...)` in a DMN
+  table's cell, a business rule task's or an assignment, security or notification policy's, is called with the cell's
+  arguments as before, and reads the decision's context, kind `dmn` (the decision, the policy, its input, the item or
+  instance it was called from), with `currentContext()`, exported by bpmn-server. The dmn kind the docs listed was not
+  made before. `DMNEngine` takes `from` and `policy` options for it.
 Specs round 12, the two elements the model check reported unsupported (discussion #313):
 - **Link events run.** A link throw event goes on at the link catch event of its name (or its `target`), in its own
   process or sub-process, as by a sequence flow; the catch does not wait. The model check reports a throw with no such

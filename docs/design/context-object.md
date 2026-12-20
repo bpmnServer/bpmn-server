@@ -61,7 +61,7 @@ Every context says where it was made, its **`source`** (today's `evaluatingSourc
 |---|---|---|---|
 | 1 | `item` | an item that exists: its scripts, a service it calls, an event about it, an action on it | `user`, `instance`, `element`, `item`, `data`, `input` |
 | 2 | `element` | an element with no item yet: a flow's condition, a start event's permission (`canStart`), a timer's expression | `user`, `element`, `input`; `instance` when there is one (a flow's condition has one, `canStart` doesn't) |
-| 3 | `dmn` | a decision: a policy (assignment, security, notification) or a business-rule task | the decision, `input`; the `item` or the `instance` it was called from |
+| 3 | `dmn` | a decision: a policy (assignment, security, notification) or a business-rule task; a service a cell calls reads it by `currentContext()` (3.9: the cell's arguments stay as written) | the decision, `input`; the `item` or the `instance` it was called from |
 | 4 | `query` | a read: the API's `pre-query` | `user`, the kind (`instances`, `items`, `models`), the `query` |
 | 5 | `form` | a form field's rules and choices | `user`, the field, `input` (the form's values); the `item`, or the `element` and the `instance` |
 
