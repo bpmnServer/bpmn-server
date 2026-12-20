@@ -27,6 +27,10 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+Specs round 18, the rest of the engine's operations (`docs/specs.yaml`, area `calls`):
+- **engine.stuckJoins lists each join once.** A join two branches had reached was listed twice, once for each
+  arrival's item; `joins` is each gateway, as its type says, `since` the first arrival (`stuck-joins`).
+
 Specs round 17, the engine's operations on a case (`docs/specs.yaml`, area `calls`):
 - **engine.startEvent naming an event the case waits at no longer fails when that ends the case**
   (`engine-start-event-waiting`): the call did not know the case's process, so ending it threw a TypeError and the

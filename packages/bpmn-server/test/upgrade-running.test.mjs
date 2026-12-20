@@ -35,7 +35,7 @@ const outcomes = (reports) => Object.fromEntries(reports.flatMap(r => r.instance
 
 test.after(() => server.shutdown());
 
-test('running instances move onto the saved model and run it; ended ones keep the source they ran', async () => {
+test('running instances move onto the saved model and run it; ended ones keep the source they ran @spec:upgrade-running-moves @never:upgrade-running-moves', async () => {
   await save('Plan', model('old'));
   const atPlanner = await start('Plan');
   const atChecker = await start('Plan');
@@ -64,7 +64,7 @@ test('running instances move onto the saved model and run it; ended ones keep th
   assert.deepEqual(outcomes(await server.engine.upgradeRunning(['Plan'])), { [atPlanner]: 'current' });
 });
 
-test('an instance on a step the saved model does not have is left as it is, and reported', async () => {
+test('an instance on a step the saved model does not have is left as it is, and reported @spec:upgrade-running-stranded @never:upgrade-running-stranded', async () => {
   await save('Renamed', model('old'));
   const atPlanner = await start('Renamed');
   const atChecker = await start('Renamed');
@@ -77,7 +77,7 @@ test('an instance on a step the saved model does not have is left as it is, and 
   assert.match((await instance(atChecker)).source, />old</);
 });
 
-test('an instance another call holds is not touched; the next run upgrades it', async () => {
+test('an instance another call holds is not touched; the next run upgrades it @spec:upgrade-running-busy', async () => {
   await save('Held', model('old'));
   const id = await start('Held');
   await save('Held', model('new'));
@@ -91,7 +91,7 @@ test('an instance another call holds is not touched; the next run upgrades it', 
   assert.deepEqual(outcomes(await server.engine.upgradeRunning(['Held'])), { [id]: 'upgraded' });
 });
 
-test('a saved model with errors is refused and none of its instances changes', async () => {
+test('a saved model with errors is refused and none of its instances changes @spec:upgrade-running-refused @never:upgrade-running-refused', async () => {
   await save('Broken', model('old'));
   const id = await start('Broken');
   await save('Broken', model('${"type": "template"}'));   // an expression that does not compile
@@ -121,13 +121,13 @@ test('an upgraded instance takes the saved model\'s diagram with its source, or 
   assert.equal(saved.svg, undefined, 'no stale diagram: a restore draws the model\'s');
 });
 
-test('with no model named, it covers every model that has instances running', async () => {
+test('with no model named, it covers every model that has instances running @spec:upgrade-running-moves', async () => {
   const reports = await server.engine.upgradeRunning([], { dryRun: true });
   for (const name of ['Plan', 'Renamed', 'Held', 'Broken'])
     assert.ok(reports.some(r => r.model === name), name);
 });
 
-test('a model with no saved source is refused, said, and its instances are left as they are', async () => {
+test('a model with no saved source is refused, said, and its instances are left as they are @spec:upgrade-running-refused', async () => {
   await save('Gone', model('g'));
   const id = await start('Gone');
   const before = (await instance(id)).source;

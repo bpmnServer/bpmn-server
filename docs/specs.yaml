@@ -987,6 +987,85 @@ specs:
     from: R17 O9
     fixed: e9805868
     bpmn: "BPMN has no rule: signalling a waiting event from outside is OWF's API."
+  - id: engine-delete
+    area: calls
+    feature: [engine-api]
+    rule: "engine.deleteInstances removes the cases its query matches, each under its lock, answering how many; their timers go with them, so nothing fires for a deleted case."
+    never: "A case the query does not match is removed, or a deleted case's timer fires."
+    status: holds
+    from: R18 D1, D2
+    bpmn: "BPMN has no rule: removing cases is OWF's API."
+  - id: engine-upgrade
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "engine.upgrade moves the model's saved cases onto its saved source, each under its lock, answering their ids; a running one runs the saved version from where it is. With node ids, a case that has reached any of them is left as it was."
+    never: "A case that reached a node named is moved."
+    status: holds
+    from: R18 U1, U2
+    bpmn: "BPMN has no rule: moving a running case onto a model's new version is OWF's."
+  - id: engine-upgrade-ended
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "engine.upgrade leaves an ended case's source, the record of what ran, as upgradeRunning does."
+    status: decision
+    question: "engine.upgrade (the API's and bpmn-web's upgrade, and scripts/upgradeInstances) rewrites the source of every saved case of the model, the ended ones too; upgradeRunning leaves them, as the record of what ran (R18 U3). Options: (1) upgrade skips the ended cases, as upgradeRunning; a caller that wants to rewrite them has no call for it; (2) keep it, and say in the API's docs that ended cases are rewritten; (3) make upgrade upgradeRunning's older name: no node ids (they are its only difference), deprecated for 4.0."
+    from: R18 U3
+    bpmn: "BPMN has no rule: a case's record and model versions are OWF's."
+  - id: upgrade-running-dry
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "upgradeRunning with dryRun answers what it would do (would-upgrade, and the rest as without it) and changes nothing."
+    never: "A case is moved by a dry run."
+    status: holds
+    from: R18 U4
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: upgrade-running-moves
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "upgradeRunning moves the cases that have not ended onto their model's saved source, and they run it from where they are; with no model named, every model with cases running. An ended case keeps the source it ran."
+    never: "An ended case's source is rewritten."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: upgrade-running-stranded
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "A case on a step the saved model does not have is left as it is, and reported stranded, with the step."
+    never: "A case is moved onto a model that lacks the step it is on."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: upgrade-running-busy
+    area: calls
+    feature: [engine-api, upgrade-running, locking]
+    rule: "A case another call holds past the lock's wait is not touched, and reported busy; the next run moves it."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: upgrade-running-refused
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "A saved model with errors (verifyModel), or no saved model, is refused, said, and none of its cases changes."
+    never: "A case is moved onto a model with errors."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: stuck-joins
+    area: calls
+    feature: [engine-api, parallel-gateway]
+    rule: "engine.stuckJoins lists the running cases where every open item is a join waiting (nothing left to bring a token), each with its joins once, since the first branch came. A case with anything else open is not listed. Read only."
+    never: "A case with a step still open is listed, or a join is listed once for each branch that reached it."
+    status: holds
+    from: existing tests; R18 J1
+    bpmn: "BPMN 13.3.2: a parallel join waits for a token on each incoming flow; one a bypassed branch never brings waits for ever."
+  - id: signal-query
+    area: messages
+    feature: [engine-api, messages-signals]
+    rule: "A signal thrown with a query (engine.throwSignal's matchingQuery: the case's data, its id) reaches only the waiting cases it matches, with the signal's data."
+    never: "A waiting case the query does not match is moved."
+    status: holds
+    from: R18 S1
+    bpmn: "BPMN 10.5.6: a signal reaches every catcher; narrowing it by the case is OWF's."
 # ---------------------------------------------------------------------------------------- adopted: tests that were there
   - id: restart-each-step
     area: durability

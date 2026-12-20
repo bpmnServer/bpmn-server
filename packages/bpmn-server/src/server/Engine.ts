@@ -929,7 +929,14 @@ class Engine extends ServerComponent implements IEngine{
 		for (const inst of instances) {
 			const open = (inst.items ?? []).filter(i => OPEN.includes(i.status));
 			if (!open.length || !open.every(i => isJoin(i) && i.status === ITEM_STATUS.wait)) continue;
-			stuck.push({ instanceId: inst.id, name: inst.name, joins: open.map(i => ({ elementId: i.elementId, ...(i.name ? { name: i.name } : {}), ...(i.startedAt ? { since: i.startedAt } : {}) })) });
+			// one entry each join: a join two branches reached has an item for each, waiting; `since` is the first's
+			const joins = new Map<string, { elementId: string; name?: string; since?: Date }>();
+			for (const i of open) {
+				const seen = joins.get(i.elementId);
+				if (!seen) joins.set(i.elementId, { elementId: i.elementId, ...(i.name ? { name: i.name } : {}), ...(i.startedAt ? { since: i.startedAt } : {}) });
+				else if (i.startedAt && (!seen.since || new Date(i.startedAt) < new Date(seen.since))) seen.since = i.startedAt;
+			}
+			stuck.push({ instanceId: inst.id, name: inst.name, joins: [...joins.values()] });
 		}
 		return stuck;
 	}
