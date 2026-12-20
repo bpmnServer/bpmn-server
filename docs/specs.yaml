@@ -1009,6 +1009,7 @@ specs:
     rule: "engine.upgrade leaves an ended case's source, the record of what ran, as upgradeRunning does: it moves only the cases that have not ended."
     never: "An ended case's source is rewritten by engine.upgrade."
     status: holds
+    fixed: 50646383
     question: "Decided 2026-12-20, option 1 of three: upgrade skips the ended cases, as upgradeRunning (the others: keep rewriting them and say so; make upgrade upgradeRunning's older name)."
     from: R18 U3
     bpmn: "BPMN has no rule: a case's record and model versions are OWF's."
