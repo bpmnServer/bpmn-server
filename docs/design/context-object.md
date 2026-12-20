@@ -115,7 +115,7 @@ release is 3.6.1; what follows is against it.
 | `serviceCalled(input, execution, item)` | the execution and the item | the same, then the context |
 | `messageThrown`, `signalThrown`, `loadDataObject` | an item | the item, then the context |
 | Scripts, expressions, decisions | names built in two places | the context's fields, the same in both |
-| What is evaluating | `evaluatingSource` | `source` |
+| What is evaluating | `evaluatingSource` (appVars' only: removed with them before any release) | `source` |
 | Actors | worked out by the policies | `instance.actors` |
 
 ### What an install sees
@@ -124,10 +124,9 @@ release is 3.6.1; what follows is against it.
 |---|---|
 | Reads `context.item`, `context.instance` in a service | works: they are the live objects |
 | Reads `context.item.token.execution` | works |
-| Uses `context` as the execution (`context.tokens`, `context.save()`, `context.getNodeById(...)`) | works, deprecated: the context forwards the execution's members, and logs once that it's used so |
+| Uses `context` as the execution (`context.tokens`, `context.save()`, `context.getNodeById(...)`) | works, deprecated: the context forwards the execution's members (a write to a name only the execution has is the execution's), and logs each name once, in the server's log |
 | Overrides a delegate hook | works: its arguments are as before, the context added at the end |
 | Reads `execution.item` in a listener | works, deprecated: `context.item` is the event's own item |
-| Reads `evaluatingSource` | works, deprecated: `source` |
 | Stored instances, with no `actors` | work: `instance.actors` is worked out when missing; no migration |
 | Overrides `SecureUser`'s `qualify*` or `can*` | works: an override is still called, beside `pre-query` / `pre-action`, and the start warns it's deprecated |
 

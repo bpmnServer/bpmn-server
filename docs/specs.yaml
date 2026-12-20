@@ -1648,9 +1648,26 @@ specs:
   - id: context-execution-forwarded
     area: context
     feature: [add-ons]
-    rule: "For 3.x, what a context does not have is read from the execution (context.tokens, context.id), as code was handed the execution before 3.7.5: deprecated; the execution itself is context.execution, not enumerable."
+    rule: "For 3.x, what a context does not have is read from the execution (context.tokens, context.id), as code was handed the execution before 3.7.5: deprecated; the execution itself is context.execution, not enumerable. A method read so acts on the execution, even taken off the context; a context made with no execution (a query's, a form's) forwards nothing."
+    never: "A name the context has is read from the execution: its own item is not the execution's current one."
     status: holds
-    from: existing tests
+    from: existing tests; R16 F1, F4
+    bpmn: "Not BPMN: compatibility of the engine's own contract."
+  - id: context-forward-write
+    area: context
+    feature: [add-ons]
+    rule: "A write to a name only the execution has (context.userName) is the execution's; a write to a name the context has, or a new one, is the context's. So a 3.6 service acting on the case through its context (context.appendData) acts on the case, and what it does is saved with its step."
+    never: "A write to the context's own name (context.item) moves the execution's, or a new name lands on the execution."
+    status: holds
+    from: R16 F2, F5
+    bpmn: "Not BPMN: compatibility of the engine's own contract."
+  - id: context-forward-logged
+    area: context
+    feature: [add-ons]
+    rule: "Each name read through the forwarding is logged once in the server's process, in the server's log, as deprecated, naming what to use instead (context.instance, context.item); the case's own log does not carry it."
+    never: "A name is logged again (by another context, another case), or a context's own field is logged as forwarded."
+    status: holds
+    from: R16 F3
     bpmn: "Not BPMN: compatibility of the engine's own contract."
   - id: context-element-kind
     area: context
