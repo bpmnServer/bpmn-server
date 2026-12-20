@@ -1571,6 +1571,7 @@ specs:
     never: "It never fires because the run's own scope has no such field."
     status: holds
     from: R14 C1
+    fixed: 05a8aa9d
     bpmn: "BPMN has no rule: camunda:variableName is Camunda's; BPMN 10.4.4 triggers when the condition becomes true, whatever scope its data is in."
   - id: conditional-boundary-timers
     area: conditional
