@@ -985,6 +985,7 @@ specs:
     never: "The call fails, or the case is left running with no token left."
     status: holds
     from: R17 O9
+    fixed: e9805868
     bpmn: "BPMN has no rule: signalling a waiting event from outside is OWF's API."
 # ---------------------------------------------------------------------------------------- adopted: tests that were there
   - id: restart-each-step
