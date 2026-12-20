@@ -868,8 +868,9 @@ class Engine extends ServerComponent implements IEngine{
 	}
 
 	/**
-	 * Points the saved instances of `model` at its current definition source, each under its
-	 * instance lock; with `afterNodeIds`, only the instances that have not reached any of them.
+	 * Points the saved instances of `model` that have not ended at its current definition source, each under its
+	 * instance lock; with `afterNodeIds`, only the instances that have not reached any of them. An ended instance
+	 * keeps its source, the record of what ran, as upgradeRunning leaves it.
 	 *
 	 * @param model
 	 * @param afterNodeIds
@@ -878,7 +879,8 @@ class Engine extends ServerComponent implements IEngine{
 
 		let ds=this.server.dataStore;
 
-		let query={"name":model};
+		// an ended instance keeps the source it ran (R18 engine-upgrade-ended)
+		let query={"name":model,"status":{"$nin":[EXECUTION_STATUS.end, EXECUTION_STATUS.terminated]}};
 
 		if (afterNodeIds.length>0) {
 			let nors = [];

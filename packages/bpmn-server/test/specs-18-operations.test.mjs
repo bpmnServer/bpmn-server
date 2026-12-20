@@ -100,7 +100,7 @@ test('U2 engine.upgrade with node ids leaves the cases that have reached any of 
   await server.shutdown();
 });
 
-test('U3 engine.upgrade leaves an ended case\'s source, the record of what ran, as upgradeRunning does @spec:engine-upgrade-ended', { todo: 'a decision (docs/specs.yaml engine-upgrade-ended): upgrade rewrites the ended cases too' }, async () => {
+test('U3 engine.upgrade leaves an ended case\'s source, the record of what ran, as upgradeRunning does @spec:engine-upgrade-ended @never:engine-upgrade-ended', async () => {
   const server = await upgradeServer('U3');
   const done = (await server.engine.start('U3', {})).id;
   await at(server, done, 'A');

@@ -1006,9 +1006,10 @@ specs:
   - id: engine-upgrade-ended
     area: calls
     feature: [engine-api, upgrade-running]
-    rule: "engine.upgrade leaves an ended case's source, the record of what ran, as upgradeRunning does."
-    status: decision
-    question: "engine.upgrade (the API's and bpmn-web's upgrade, and scripts/upgradeInstances) rewrites the source of every saved case of the model, the ended ones too; upgradeRunning leaves them, as the record of what ran (R18 U3). Options: (1) upgrade skips the ended cases, as upgradeRunning; a caller that wants to rewrite them has no call for it; (2) keep it, and say in the API's docs that ended cases are rewritten; (3) make upgrade upgradeRunning's older name: no node ids (they are its only difference), deprecated for 4.0."
+    rule: "engine.upgrade leaves an ended case's source, the record of what ran, as upgradeRunning does: it moves only the cases that have not ended."
+    never: "An ended case's source is rewritten by engine.upgrade."
+    status: holds
+    question: "Decided 2026-12-20, option 1 of three: upgrade skips the ended cases, as upgradeRunning (the others: keep rewriting them and say so; make upgrade upgradeRunning's older name)."
     from: R18 U3
     bpmn: "BPMN has no rule: a case's record and model versions are OWF's."
   - id: upgrade-running-dry

@@ -218,7 +218,8 @@ export interface IAPIEngine {
 /**
  * upgrade running instances with the latest revised bpmn model
  * default behaviour is that running instances will retain the model at start
- * However, this routine will upgrade already started instances with the revised model
+ * However, this routine will upgrade already started instances with the revised model;
+ * an ended instance keeps the model it ran, the record of what ran
  * 
  * @param model     Model Name
  * @param afterNodeIds  list of nodeIds, to check if already started, don't apply the upgrade

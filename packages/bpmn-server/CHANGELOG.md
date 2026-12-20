@@ -30,6 +30,10 @@ Specs round 12, the two elements the model check reported unsupported (discussio
 Specs round 18, the rest of the engine's operations (`docs/specs.yaml`, area `calls`):
 - **engine.stuckJoins lists each join once.** A join two branches had reached was listed twice, once for each
   arrival's item; `joins` is each gateway, as its type says, `since` the first arrival (`stuck-joins`).
+- **engine.upgrade leaves the ended cases** (`engine-upgrade-ended`): it rewrote the source of every saved case of
+  the model, the ended ones too, so their history and rationale named a model they never ran. It now moves only the
+  cases that have not ended, as upgradeRunning does, and answers only their ids. The API's `upgrade`, bpmn-web's
+  upgrade and `scripts/upgradeInstances` go through it.
 
 Specs round 17, the engine's operations on a case (`docs/specs.yaml`, area `calls`):
 - **engine.startEvent naming an event the case waits at no longer fails when that ends the case**
