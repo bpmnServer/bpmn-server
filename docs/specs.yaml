@@ -1057,6 +1057,7 @@ specs:
     never: "A case with a step still open is listed, or a join is listed once for each branch that reached it."
     status: holds
     from: existing tests; R18 J1
+    fixed: a25bfc2f
     bpmn: "BPMN 13.3.2: a parallel join waits for a token on each incoming flow; one a bypassed branch never brings waits for ever."
   - id: signal-query
     area: messages
