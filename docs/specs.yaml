@@ -938,6 +938,54 @@ specs:
     status: holds
     from: N3
     bpmn: "BPMN has no rule: how a case is started or invoked, and whether the caller waits, is OWF's API."
+  - id: raise-error-caught
+    area: calls
+    feature: [engine-api, errors-escalations]
+    rule: "An error raised at a waiting item (engine.raiseError, as a called case's error reaches its caller) is caught by the item's boundary error event of its code: the item cancelled, the boundary's way taken."
+    never: "The item's own way is taken."
+    status: holds
+    from: R17 O1
+    bpmn: "BPMN 10.5.4: an error is caught by the boundary error event of its code on the activity, which is interrupting."
+  - id: raise-error-uncaught
+    area: calls
+    feature: [engine-api, errors-escalations]
+    rule: "An error raised at a waiting item that nothing catches leaves the item `error` with the error's code (statusDetails.bpmnError), the call rejected with it, as uncaught-bpmn-error."
+    never: "The case goes on, or ends as if done."
+    status: holds
+    from: R17 O2
+    bpmn: "BPMN 10.5.4 leaves an uncaught error to the engine; OWF keeps the step failed, retriable (uncaught-bpmn-error)."
+  - id: raise-error-waiting
+    area: calls
+    feature: [engine-api, errors-escalations]
+    rule: "An error is raised only at a waiting item: at one that is done the call is refused (not waiting)."
+    never: "A done item's boundary is taken, or the case is changed."
+    status: holds
+    from: R17 O3
+    bpmn: "BPMN has no rule: raising an error at an item from outside is OWF's API."
+  - id: engine-restart
+    area: calls
+    feature: [engine-api, restart-rewind]
+    rule: "engine.restart at an item of an ended case puts the case back as it was at that item's save point (the item waiting again, what came after it gone), with the case's data and the data given; it goes on from there. Without save points (dataStore.enableSavePoints, or the case's flags.savePoints) it is refused, saying so."
+    never: "A case that has not ended is restarted (without rewind): refused, unchanged."
+    status: holds
+    from: R17 O4, O4b, O5, O6
+    bpmn: "BPMN has no rule: reopening an ended case is OWF's API."
+  - id: engine-start-event
+    area: calls
+    feature: [engine-api, start-events]
+    rule: "engine.startEvent starts another start event of a running case: its way runs beside the first, with the data given; the case ends when every way has."
+    never: "It starts the start event the case started at, an element that is no start event, or a start on an ended case (without restart): each refused, nothing started."
+    status: holds
+    from: R17 O7, O8
+    bpmn: "BPMN 10.5.2: a process with several start events is started by one; starting another on the running case is OWF's API."
+  - id: engine-start-event-waiting
+    area: calls
+    feature: [engine-api, start-events]
+    rule: "engine.startEvent naming an event a token of the case waits at signals that token: it goes on, and when it ends the case's last token the case ends."
+    never: "The call fails, or the case is left running with no token left."
+    status: holds
+    from: R17 O9
+    bpmn: "BPMN has no rule: signalling a waiting event from outside is OWF's API."
 # ---------------------------------------------------------------------------------------- adopted: tests that were there
   - id: restart-each-step
     area: durability

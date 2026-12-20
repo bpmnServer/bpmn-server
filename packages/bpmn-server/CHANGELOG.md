@@ -27,6 +27,11 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+Specs round 17, the engine's operations on a case (`docs/specs.yaml`, area `calls`):
+- **engine.startEvent naming an event the case waits at no longer fails when that ends the case**
+  (`engine-start-event-waiting`): the call did not know the case's process, so ending it threw a TypeError and the
+  case was not saved as ended.
+
 Specs round 14, conditional events (`docs/specs.yaml`, area `conditional`):
 - **`camunda:variableName` in a loop's run sees the process's field change.** It watched the run's own scope only:
   an event in each run watching the process's `stock` was never checked again, and waited for ever. The field is now

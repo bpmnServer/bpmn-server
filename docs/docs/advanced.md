@@ -136,6 +136,8 @@ Restarting an already completed instance at a particular node is acheived by cal
  
  this add a savePoint for each item, allowing you to select that item to restore it.
 
+The case goes back to how it was at that item's save point: the item waiting again, what came after it gone, with the case's data and the data you pass. Completing the item goes on from there. Without save points the call is refused (`No savePoint found for item`), and a case that has not ended is refused too unless you pass `{ rewind: true }`. Each case can keep its own with the start option `{ flags: { savePoints: true } }`.
+
 see test scenario `/src/test/feature/restart1.js`
 
 

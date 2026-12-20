@@ -604,6 +604,8 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
         let token = null;
 
         this.servicesProvider = await this.appDelegate.getServicesProvider();        
+        // the process, as signalItem has it: a token this signals that ends the case ends it (end() reads it)
+        this.process = this.tokens.get(0).path[0].node.process;
 
         this.appDelegate.executionStarted(this, elementContext(this, undefined, { what: 'started' }));
         await this.doExecutionEvent(this.process,EXECUTION_EVENT.process_invoke);
