@@ -22,6 +22,14 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+Specs round 14, conditional events (`docs/specs.yaml`, area `conditional`):
+- **`camunda:variableName` in a loop's run sees the process's field change.** It watched the run's own scope only:
+  an event in each run watching the process's `stock` was never checked again, and waited for ever. The field is now
+  read through the scope chain, as the condition reads it.
+- Pinned with specs, already so: an interrupting conditional boundary cancels the task's timers; a loop of conditions
+  stops after 10 rounds and the operation returns; a timer's or a message's operation fires a condition it makes true;
+  an event sub-process in a sub-process only while it runs; read back by another server, and two servers at once.
+
 Specs round 13, scripts and the outbox (`docs/specs.yaml`, areas `scripts` and `outbox`):
 - **A `#` in a script's text is kept.** Every script (a script task's, a listener's, the process's) lost the first `#`
   anywhere in its text, a string's included: `data.tag = '#urgent'` saved `urgent`. Now only a `#` that starts the

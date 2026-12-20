@@ -107,10 +107,14 @@ class Execution extends ServerComponent implements IExecution {
                 if (item.status !== ITEM_STATUS.wait || item === skip) continue;      // cancelled by one fired before it; the step being completed
                 const cond = (item.node as any).conditionalEvent;
                 // camunda:variableName: checked only when that field changed since its last check (it was written
-                // with another value); the first check always runs
+                // with another value); the first check always runs. The field as the condition reads it: the scope's
+                // own, else the scopes' above (the chain, data.md), so a loop's run sees the process's field change
                 if (cond.variableName) {
                     let now: string;
-                    try { now = JSON.stringify(item.token.data?.[cond.variableName]) ?? 'undefined'; } catch { now = String(Math.random()); }
+                    try {
+                        const scope = DataHandler.chained(this.instance.data, item.token.dataPath, DataHandler.scopeNames(this.definition)) ?? item.token.data;
+                        now = JSON.stringify(scope?.[cond.variableName]) ?? 'undefined';
+                    } catch { now = String(Math.random()); }
                     const unchanged = item.conditionWatched !== undefined && item.conditionWatched === now;
                     item.conditionWatched = now;
                     if (unchanged) continue;

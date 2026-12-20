@@ -1563,3 +1563,59 @@ specs:
     status: holds
     from: existing tests
     bpmn: "Not BPMN: tracing is the engine's."
+# ------------------------------------------------------------------------------------------------------- conditional
+  - id: conditional-variable-scope
+    area: conditional
+    feature: [conditional-event, multi-instance]
+    rule: "camunda:variableName watches the field as the condition reads it: the scope's own, else the scopes' above (the chain). A conditional event in a loop's run that watches a process field is checked again when the process's field changes."
+    never: "It never fires because the run's own scope has no such field."
+    status: holds
+    from: R14 C1
+    bpmn: "BPMN has no rule: camunda:variableName is Camunda's; BPMN 10.4.4 triggers when the condition becomes true, whatever scope its data is in."
+  - id: conditional-boundary-timers
+    area: conditional
+    feature: [conditional-event, boundary-events, timers]
+    rule: "An interrupting conditional boundary cancels its task and the task's other boundary events, its timers included."
+    never: "A timer of the cancelled task is left due."
+    status: holds
+    from: R14 C2
+    bpmn: "BPMN 13.4.3: an interrupting boundary event cancels its activity, and with it the activity's other boundary events."
+  - id: conditional-loop-stopped
+    area: conditional
+    feature: [conditional-event]
+    rule: "Conditions that fire each other for ever are stopped after 10 rounds and logged: the operation returns and the case is saved, its task still waiting."
+    never: "The operation does not return."
+    status: holds
+    from: R14 C3
+    bpmn: "BPMN has no rule for a loop of conditions; the limit is OWF's (as conditional-cascade)."
+  - id: conditional-any-operation
+    area: conditional
+    feature: [conditional-event, timers, messages-signals]
+    rule: "Any operation that makes a condition true fires it in that operation: a timer's, a message's, as an invoke's or updateData's."
+    status: holds
+    from: R14 C4, C5
+    bpmn: "BPMN 10.4.4: triggered when the condition becomes true, whatever changed the data."
+  - id: conditional-event-subprocess-scope
+    area: conditional
+    feature: [conditional-event, event-sub-process]
+    rule: "A conditional event sub-process in a sub-process starts while that sub-process runs, and not after it has completed."
+    never: "It starts after its sub-process has completed."
+    status: holds
+    from: R14 C6
+    bpmn: "BPMN 13.4.4: an event sub-process is active while its parent sub-process is."
+  - id: conditional-read-back
+    area: durability
+    feature: [conditional-event]
+    rule: "A non-interrupting conditional boundary read back by another server keeps what its condition was: still true, it fires nothing; false then true, it fires once."
+    never: "It fires again because it was read back."
+    status: holds
+    from: R14 C7
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 10.4.4's (becomes true)."
+  - id: conditional-at-once
+    area: durability
+    feature: [conditional-event, locking]
+    rule: "Two servers make one condition true at once: the event fires once."
+    never: "It fires twice."
+    status: holds
+    from: R14 C8
+    bpmn: "BPMN has no rule for two servers (the engine's); the rule kept is that an event is triggered once (10.4.4)."

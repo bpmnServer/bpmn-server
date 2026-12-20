@@ -42,6 +42,8 @@ about by the model check. To wait for a time, use a timer.
 
 `camunda:variableName` names the field the condition waits on: the condition is checked again only when that field
 changed since its last check (the first check always runs). A change to anything else leaves it waiting, unchecked.
+The field is read as the condition reads it: inside a loop's run, the run's own field, else the process's (the
+[scope chain](data.md)), so an event in each run that watches the process's `stock` is checked when it changes.
 
 ```xml
 <bpmn:conditionalEventDefinition camunda:variableName="stock">
