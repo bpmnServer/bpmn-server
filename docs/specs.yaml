@@ -1083,6 +1083,7 @@ specs:
     rule: "While the server stops (engine.close, shutdown), each call that changes a case is refused, saying the server is shutting down: a start or invoke and the calls made of them (a message, a signal from outside, evaluateConditions, invokeItem), appendOutbox, upgrade and upgradeRunning. A read still answers (stuckJoins, upgradeRunning's dry run)."
     never: "A case is changed by a call made while the server stops: upgrade and upgradeRunning moved cases onto a new version until round 20."
     status: holds
+    fixed: c7a041c5
     from: R20 C1
     bpmn: "BPMN has no rule: stopping a server is the engine's."
   - id: engine-append-outbox
