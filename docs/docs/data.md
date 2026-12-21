@@ -252,6 +252,19 @@ Input and output is used in the following scenarios:
 - parameter name is the name of variable
 - value is a JavaScript expression
 
+A value may also be text: `Hello ${data.name}!` is that text with each `${...}` filled in, and one `${...}` by
+itself (`${data.amount + 1}`) is its value, of its own type.
+
+A parameter given as a script (`camunda:script`) is the script's value, as in Camunda: one expression's, else the
+last statement's; a script with a `return` of its own is what it returns. Before 3.9.3 only one expression worked.
+
+```xml
+<camunda:inputParameter name="total">
+  <camunda:script scriptFormat="JavaScript">var lines = data.lines || [];
+lines.reduce((sum, line) => sum + line.amount, 0)</camunda:script>
+</camunda:inputParameter>
+```
+
 | Scenario     | before call                              | caller Syntax           | after call                                              |
 | ------------ | ---------------------------------------- | ----------------------- | ------------------------------------------------------- |
 | Throw Msg    | parameters.var1= '123';<br />output.var1 | throw(msg,parameters)   | -                                                       |

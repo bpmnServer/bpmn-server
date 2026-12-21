@@ -667,7 +667,7 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
                     this.getItems().forEach(i => {
                         if (i.id==executionId)
                         {
-                        console.log(`** trying to execute item ${i.id} - ${i.node.id} token ${i.token.id} currentItem ${i.token.currentItem.id}- token current ${i.token.currentNode.id} - token status ${i.token.status}`);
+                        this.log(`** trying to execute item ${i.id} - ${i.node.id} token ${i.token.id} currentItem ${i.token.currentItem.id}- token current ${i.token.currentNode.id} - token status ${i.token.status}`);
                         }
                     });
                     this.error("*** ERROR *** task id not valid:" + executionId);

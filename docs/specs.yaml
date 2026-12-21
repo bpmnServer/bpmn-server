@@ -1373,6 +1373,29 @@ specs:
     status: holds
     from: R8 IO4
     bpmn: "BPMN 13.2.2: an activity's data outputs are pushed to its context as it completes; camunda:outputParameter is Camunda's way to say them."
+  - id: io-script-parameter
+    area: tasks
+    feature: [input-output, script-task]
+    rule: "A camunda:script input or output parameter is its script's value: one expression's, else the last statement's, as Camunda's script engines give it; a script with a return of its own, what it returns. The same with the sandbox's scripts."
+    never: "A script parameter of several statements fails (a SyntaxError), or gives nothing: until round 21 only one expression worked."
+    status: holds
+    from: R21 IO6
+    bpmn: "BPMN 13.2.2 fills an activity's data inputs and outputs as it starts and completes; camunda:script is Camunda's way to say one as a script."
+  - id: io-input-text
+    area: tasks
+    feature: [input-output]
+    rule: "A text input parameter is its text, each ${...} in it filled in; one ${...} alone is its value, of its own type (a number stays a number)."
+    status: holds
+    from: R21 IO7
+    bpmn: "BPMN 13.2.2: an activity's data inputs are filled as it starts; text and ${...} are Camunda's way to write one."
+  - id: step-start-failure
+    area: errors
+    feature: [input-output, failed-retry]
+    rule: "A step that fails as it starts (an input parameter, a start listener) fails as its work would: the item error, with why, saved; once the data is fixed, a retry runs it again from its start."
+    status: decision
+    question: "Today a failure as a step starts is not caught as a failed step: the call that ran into it fails, and the case is left as its last save had it. When nothing was saved in that call (an invoke whose next step fails at once), that is the case as before the call, and calling again works. When a step on the way saved before its work (a script or service task, the start event of a new case), the case is saved part-way: the step before shows started, nothing waits, no item failed, so neither invoke nor retry can move it (R21 F1; P5: a new case whose first task's input fails). Options: (1) the step fails as its work would: the item error, saved, retriable from its start; (2) roll back: the call is refused and the case left as at its last wait (a new case: none), undoing what that call saved; (3) keep it, and say so in the docs. Recommended: 1, as failed work (failed-step-data) and an uncaught BPMN error already do: the case shows where it stopped and why, and a retry goes on."
+    from: R21 F1
+    bpmn: "BPMN has no rule: a failure as an activity starts is the engine's. Camunda 7 rolls back to the last wait state; Camunda 8 raises an incident at the step, as OWF does for failed work."
   - id: io-output-scope
     area: tasks
     feature: [input-output, sub-process, multi-instance]

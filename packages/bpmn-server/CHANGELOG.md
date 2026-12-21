@@ -27,6 +27,12 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+Specs round 21, a step's input and output parameters (`docs/specs.yaml`, `io-script-parameter`):
+- **A `camunda:script` input or output parameter of several statements works.** It was evaluated as one expression, so
+  `var y = data.a; y * 3` threw a SyntaxError. Its value is now the script's, as in Camunda: one expression's, else the
+  last statement's; a script with a `return` of its own gives what it returns. The same with `SandboxScriptHandler`.
+  See docs/docs/data.md.
+
 Specs round 20, a stopping server (`docs/specs.yaml`, `shutdown-refuses-calls`):
 - **engine.upgrade and engine.upgradeRunning are refused while the server stops**, as every other call that changes a
   case is ("BPMN server is shutting down"). They moved saved cases onto a new version after `close()` or during

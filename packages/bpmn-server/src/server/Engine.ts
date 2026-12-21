@@ -155,10 +155,6 @@ class Engine extends ServerComponent implements IEngine{
 
 	}
 
-	/**
-	 * Runs a failed item's work again: an item whose status is `error` (its work threw; statusDetails.error says
-	 * why), and the instance on from it.
-	 */
 	/** A BPMN error raised at a waiting item (Execution.raiseError): its error event takes it, else the case ends. */
 	public async raiseError(itemQuery, errorCode: string, userName: string = null, options: { calledCaseEnded?: boolean } = {}): Promise<Execution> {
 		this.assertOpen();
@@ -182,6 +178,10 @@ class Engine extends ServerComponent implements IEngine{
 				await this.release(execution);
 		}
 	}
+	/**
+	 * Runs a failed item's work again: an item whose status is `error` (its work threw; statusDetails.error says
+	 * why), and the instance on from it.
+	 */
 	public async retry(itemQuery, userName: string = null): Promise<Execution> {
 		this.assertOpen();
 		this.logger.log(`^Action:engine.retry`);

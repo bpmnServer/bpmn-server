@@ -1,3 +1,4 @@
+import vm from 'node:vm';
 import { TimerBehaviour } from './Timer.js';
 import { Node } from '../Node.js';
 import { Behaviour } from './Behaviour.js';
@@ -10,6 +11,31 @@ import { evaluateText, feelValue } from "../../engine/Expressions.js";
  * will prepare output at end
  *
  */
+
+const AsyncFunction = Object.getPrototypeOf(async function () { }).constructor;
+/** The script parses as a function body (only parsed here, never run). */
+function parses(body: string): boolean {
+    try { new AsyncFunction(body); return true; } catch { return false; }
+}
+/** The script is a program by itself (no `return` of its own, no `await`): only compiled here, never run. */
+function isProgram(script: string): boolean {
+    try { new vm.Script(script); return true; } catch { return false; }
+}
+/**
+ * A camunda:script parameter's value, as Camunda gives it: the script's result. One expression (`data.a * 2`) is
+ * evaluated; statements (`var y = data.a; y * 3`) give the value of the last one, as Camunda's script engines do
+ * (a direct eval, in the step's scope; the script follows it, never run, so the names it reads are handed to it);
+ * statements with a `return` (or an `await`) of their own run as a script, its value what it returns. Before 3.9.3 only one
+ * expression worked: statements threw a SyntaxError.
+ */
+async function scriptValue(item, script: string, label: string) {
+    const handler = item.context.scriptHandler;
+    const text = String(script ?? '');
+    if (!text.trim()) return undefined;
+    if (parses(`return (${text}\n);`)) return handler.evaluateExpression(item, text, label);
+    if (isProgram(text)) return handler.executeScript(item, `return eval(${JSON.stringify(text)});\n${text}`, label);
+    return handler.executeScript(item, text, label);
+}
 
 class IOParameter {
     type;
@@ -107,7 +133,7 @@ JavaScript| { 'key1': 'val1', 'key2': 'val2' , 'key3': [item.data.myExistingVar,
             }
         }
         else if (this.subType == 'camunda:script') {
-            val = await item.context.scriptHandler.evaluateExpression(item, this.value);
+            val = await scriptValue(item, this.value, this.isOutput() ? 'output' : 'input');
         }        
         else { // just text: an expression ($js, ${js}) evaluated, ${...} parts filled in, else as written
             val = await evaluateText(item.context.scriptHandler, item, this.value);
@@ -197,7 +223,8 @@ class IOBehaviour extends Behaviour {
             for (const param of this.parameters) {
 //            this.parameters.forEach(async param => {
                 if (param.isOutput()) {
-                    var val = await item.context.scriptHandler.evaluateExpression(item, param.value);
+                    var val = param.subType == 'camunda:script' ? await param.evaluate(item)
+                        : await item.context.scriptHandler.evaluateExpression(item, param.value);
                     item.output[param.name] = val;
                     item.log('...set at enter data output : output.' + param.name + ' = ' + val);
                 }
@@ -222,7 +249,12 @@ class IOBehaviour extends Behaviour {
                  * scenario for call results
                  * */
 
-                if (feelValue(param.value) !== null) {
+                if (param.subType == 'camunda:script') {
+                    const val = await param.evaluate(item);
+                    item.log('...set at exit data output : data.' + param.name + ' = ' + val);
+                    item.token.data[param.name] = val;
+                }
+                else if (feelValue(param.value) !== null) {
                     // Camunda 8's output source reads the job's result by name (=documentId): FEEL over the data with
                     // the task's output on top
                     const result = item.output && typeof item.output == 'object' && !Array.isArray(item.output) ? item.output : {};
