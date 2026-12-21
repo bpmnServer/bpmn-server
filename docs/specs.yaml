@@ -1379,6 +1379,7 @@ specs:
     rule: "A camunda:script input or output parameter is its script's value: one expression's, else the last statement's, as Camunda's script engines give it; a script with a return of its own, what it returns. The same with the sandbox's scripts."
     never: "A script parameter of several statements fails (a SyntaxError), or gives nothing: until round 21 only one expression worked."
     status: holds
+    fixed: e6c69726
     from: R21 IO6
     bpmn: "BPMN 13.2.2 fills an activity's data inputs and outputs as it starts and completes; camunda:script is Camunda's way to say one as a script."
   - id: io-input-text
