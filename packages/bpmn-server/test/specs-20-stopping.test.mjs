@@ -81,14 +81,48 @@ test('A1 appendOutbox adds to a saved case\'s outbox, an ended one too, and deli
 
 // ---- a broadcast one of whose receivers fails
 
-test('E1 a signal one of whose receivers fails still reaches the others; the call fails after, saying which @spec:broadcast-receiver-fails', { todo: 'a decision (docs/specs.yaml broadcast-receiver-fails): the first failure stops the broadcast' }, async () => {
+test('E1 a signal one of whose receivers fails still reaches the others; the call fails after, saying which @spec:broadcast-receiver-fails @never:broadcast-receiver-fails', async () => {
   const sg = '<bpmn:signal id="sg" name="go" />';
   const startsOn = (id, body) => model(id, `<bpmn:startEvent id="S"><bpmn:signalEventDefinition signalRef="sg" /></bpmn:startEvent>${body}`, sg);
   const bad = `<bpmn:scriptTask id="X" scriptFormat="JavaScript"><bpmn:script>throw new Error('boom');</bpmn:script></bpmn:scriptTask><bpmn:endEvent id="E" />${flow('f1', 'S', 'X')}${flow('f2', 'X', 'E')}`;
   const good = `<bpmn:userTask id="H" /><bpmn:endEvent id="E" />${flow('f1', 'S', 'H')}${flow('f2', 'H', 'E')}`;
   const server = await serverWith({ A1: startsOn('A1', bad), B2: startsOn('B2', good), C3: startsOn('C3', good) });
-  await assert.rejects(server.engine.throwSignal('go', {}), /boom/);
+  await assert.rejects(server.engine.throwSignal('go', {}), err => {
+    assert.equal(err.name, 'BroadcastError');
+    assert.match(err.message, /A1 at S \(boom\)/, 'it names the one that failed, and why');
+    assert.deepEqual(err.failures.map(f => f.receiver), ['A1 at S']);
+    assert.equal(err.reached.length, 2, 'with what it reached');
+    return true;
+  });
   const cases = (await server.dataStore.findInstances({}, 'summary')).map(i => i.name).sort();
   assert.deepEqual(cases, ['A1', 'B2', 'C3'], 'each receiver started');
+  await server.shutdown();
+});
+
+test('E2 a signal whose waiting case fails as it takes it still reaches the other waiting cases @spec:broadcast-receiver-fails', async () => {
+  const sg = '<bpmn:signal id="sg" name="go" />';
+  // S -> W (catches the signal) -> X (a script that throws unless data.ok) -> E
+  const waits = id => model(id, `<bpmn:startEvent id="S" /><bpmn:intermediateCatchEvent id="W"><bpmn:signalEventDefinition signalRef="sg" /></bpmn:intermediateCatchEvent>
+    <bpmn:scriptTask id="X" scriptFormat="JavaScript"><bpmn:script>if (!data.ok) throw new Error('not ok');</bpmn:script></bpmn:scriptTask>
+    <bpmn:userTask id="A" /><bpmn:endEvent id="E" />${flow('f1', 'S', 'W')}${flow('f2', 'W', 'X')}${flow('f3', 'X', 'A')}${flow('f4', 'A', 'E')}`, sg);
+  const server = await serverWith({ W1: waits('W1') });
+  const ids = [];
+  for (const ok of [true, false, true]) ids.push((await server.engine.start('W1', { ok })).id);
+  await assert.rejects(server.engine.throwSignal('go', {}), err => err.name === 'BroadcastError' && err.failures.length === 1 && /not ok/.test(err.message));
+  const states = [];
+  for (const id of ids) { const inst = await stored(server, id); states.push(inst.items.find(i => i.elementId === 'X')?.status); }
+  assert.deepEqual(states, ['end', 'error', 'end'], 'each waiting case took it; the one that failed shows it');
+  await server.shutdown();
+});
+
+test('E3 evaluateConditions one of whose processes fails as it starts still starts the others @spec:broadcast-receiver-fails', async () => {
+  const cond = `<bpmn:conditionalEventDefinition><bpmn:condition xsi:type="bpmn:tFormalExpression">$(data.go == true)</bpmn:condition></bpmn:conditionalEventDefinition>`;
+  const startsOn = (id, body) => model(id, `<bpmn:startEvent id="S">${cond}</bpmn:startEvent>${body}`);
+  const bad = `<bpmn:scriptTask id="X" scriptFormat="JavaScript"><bpmn:script>throw new Error('boom');</bpmn:script></bpmn:scriptTask><bpmn:endEvent id="E" />${flow('f1', 'S', 'X')}${flow('f2', 'X', 'E')}`;
+  const good = `<bpmn:userTask id="H" /><bpmn:endEvent id="E" />${flow('f1', 'S', 'H')}${flow('f2', 'H', 'E')}`;
+  const server = await serverWith({ A1: startsOn('A1', bad), B2: startsOn('B2', good), C3: startsOn('C3', good) });
+  await assert.rejects(server.engine.evaluateConditions({ go: true }), err => err.name === 'BroadcastError' && /A1 at S \(boom\)/.test(err.message) && err.reached.length === 2);
+  const cases = (await server.dataStore.findInstances({}, 'summary')).map(i => i.name).sort();
+  assert.deepEqual(cases, ['A1', 'B2', 'C3'], 'each started');
   await server.shutdown();
 });

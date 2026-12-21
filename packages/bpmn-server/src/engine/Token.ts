@@ -371,10 +371,15 @@ class Token implements IToken {
         this.log('Token(' + this.id + ').retry: item=' + item.id + ' ' + item.elementId);
         this.status = TOKEN_STATUS.running;
         item.status = ITEM_STATUS.start;
-        const { error, code, bpmnError, callingEvent, ...kept } = (item.statusDetails ?? {}) as any;
+        const { error, code, bpmnError, callingEvent, failedAt, ...kept } = (item.statusDetails ?? {}) as any;
         item.statusDetails = Object.keys(kept).length ? kept : undefined;
         let ret;
-        if (item.node.type === 'bpmn:CallActivity') {
+        if (failedAt === 'start') {
+            // it failed as it started (spec step-start-failure): all of it again, its boundary events with it
+            await item.node.cancelBoundaryEvents(item);
+            ret = await item.node.execute(item);
+        }
+        else if (item.node.type === 'bpmn:CallActivity') {
             // its work is its start (the called case): started again, its boundary events with it (the first try's cancelled)
             await item.node.cancelBoundaryEvents(item);
             ret = await item.node.start(item);

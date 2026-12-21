@@ -27,6 +27,17 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+The two decisions of specs rounds 20 and 21 (`docs/specs.yaml`, `step-start-failure`, `broadcast-receiver-fails`):
+- **A step that fails as it starts fails as its work would.** An input parameter that cannot be evaluated, or an enter
+  or start listener that throws, made the call fail and could leave the case saved part-way: the step before shown
+  started, nothing waiting, no item failed, so neither invoke nor retry could move it (a new case whose first task's
+  input failed, the same). Now the item is `error` with why (`statusDetails.failedAt: 'start'`), the case saved there,
+  and `engine.retry` runs the whole step again once the data is fixed. A step inside a sub-process that fails is the one
+  marked, not the sub-process. The call still fails with the error. See docs/docs/execution.md.
+- **A signal, or `evaluateConditions`, reaches every receiver when one fails.** The first receiver that failed (a
+  process that fails as it starts, a waiting case whose next step throws) stopped the rest. Now each is reached, then
+  the call fails with one `BroadcastError` (exported) naming those that failed; its `failures` and `reached` say which.
+
 Specs round 21, a step's input and output parameters (`docs/specs.yaml`, `io-script-parameter`):
 - **A `camunda:script` input or output parameter of several statements works.** It was evaluated as one expression, so
   `var y = data.a; y * 3` threw a SyntaxError. Its value is now the script's, as in Camunda: one expression's, else the

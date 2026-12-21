@@ -61,7 +61,7 @@ test('IO7 a text input is its text, its ${...} parts filled in; one ${...} alone
 
 // ---- a parameter that fails as its step starts
 
-test('F1 an input parameter that fails as its step starts fails the step as its work would: the item error, saved; fixed, a retry runs it from its start @spec:step-start-failure', { todo: 'a decision (docs/specs.yaml step-start-failure): the case is saved part-way, nothing waits, nothing to retry' }, async () => {
+test('F1 an input parameter that fails as its step starts fails the step as its work would: the item error, saved; fixed, a retry runs it from its start @spec:step-start-failure @never:step-start-failure', async () => {
   // T -> Svc (a script: saves before its work) -> N, whose input reads what is not there
   const server = await serverWith({ F1: model('F1', `<bpmn:startEvent id="S" /><bpmn:userTask id="T" />
     <bpmn:scriptTask id="Svc" scriptFormat="JavaScript"><bpmn:script>data.svc = 1;</bpmn:script></bpmn:scriptTask>
@@ -71,10 +71,66 @@ test('F1 an input parameter that fails as its step starts fails the step as its 
   await assert.rejects(server.engine.invoke({ id, 'items.elementId': 'T', 'items.status': 'wait' }, {}), /total/);
   let inst = await stored(server, id);
   assert.equal(itemOf(inst, 'N')?.status, 'error', said(inst));
+  assert.match(itemOf(inst, 'N').statusDetails.error, /total/, 'with why');
+  assert.deepEqual(inst.items.filter(i => ['enter', 'start'].includes(i.status)).map(i => i.elementId), [], 'no step left part-way: ' + said(inst));
   await server.engine.updateData({ id }, { order: { total: 7 } });
   await server.engine.retry({ id, 'items.elementId': 'N', 'items.status': 'error' });
   inst = await stored(server, id);
   assert.equal(itemOf(inst, 'N').status, 'wait', said(inst));
   assert.deepEqual(itemOf(inst, 'N').input, { v: 7 });
+  await server.shutdown();
+});
+
+const failsAt = `<bpmn:userTask id="N"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="v">$(data.order.total)</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:userTask>`;
+
+test('F2 a new case whose first task fails as it starts is kept, the task error; fixed, a retry goes on @spec:step-start-failure @never:step-start-failure', async () => {
+  const server = await serverWith({ F2: model('F2', `<bpmn:startEvent id="S" />${failsAt}<bpmn:endEvent id="E" />${flow('f1', 'S', 'N')}${flow('f2', 'N', 'E')}`) });
+  await assert.rejects(server.engine.start('F2', {}), /total/);
+  const [found] = await server.dataStore.findInstances({ name: 'F2' }, 'full');
+  assert.ok(found, 'the case is there');
+  assert.equal(itemOf(found, 'N')?.status, 'error', said(found));
+  assert.equal(itemOf(found, 'S').status, 'end', said(found));
+  await server.engine.updateData({ id: found.id }, { order: { total: 3 } });
+  await server.engine.retry({ id: found.id, 'items.elementId': 'N', 'items.status': 'error' });
+  const inst = await stored(server, found.id);
+  assert.equal(itemOf(inst, 'N').status, 'wait', said(inst));
+  assert.deepEqual(itemOf(inst, 'N').input, { v: 3 });
+  await server.shutdown();
+});
+
+test('F3 a step inside a sub-process that fails as it starts is the one failed, not the sub-process @spec:step-start-failure', async () => {
+  const server = await serverWith({ F3: model('F3', `<bpmn:startEvent id="S" /><bpmn:userTask id="T" />
+    <bpmn:subProcess id="P"><bpmn:startEvent id="PS" />${failsAt}<bpmn:endEvent id="PE" />${flow('p1', 'PS', 'N')}${flow('p2', 'N', 'PE')}</bpmn:subProcess>
+    <bpmn:endEvent id="E" />${flow('f1', 'S', 'T')}${flow('f2', 'T', 'P')}${flow('f3', 'P', 'E')}`) });
+  const id = (await server.engine.start('F3', {})).id;
+  await assert.rejects(server.engine.invoke({ id, 'items.elementId': 'T', 'items.status': 'wait' }, {}), /total/);
+  let inst = await stored(server, id);
+  assert.equal(itemOf(inst, 'N')?.status, 'error', said(inst));
+  assert.notEqual(itemOf(inst, 'P')?.status, 'error', 'the sub-process is not the step that failed: ' + said(inst));
+  await server.engine.updateData({ id }, { order: { total: 4 } });
+  await server.engine.retry({ id, 'items.elementId': 'N', 'items.status': 'error' });
+  inst = await stored(server, id);
+  assert.equal(itemOf(inst, 'N').status, 'wait', said(inst));
+  await server.engine.invoke({ id, 'items.elementId': 'N', 'items.status': 'wait' }, {});
+  inst = await stored(server, id);
+  assert.equal(inst.status, 'end', said(inst));
+  await server.shutdown();
+});
+
+test('F4 a start listener that throws fails its step; a retry runs the listener again @spec:step-start-failure', async () => {
+  const listener = `<camunda:executionListener event="start"><camunda:script scriptFormat="JavaScript">data.tries = (data.tries || 0) + 1; if (!data.ready) throw new Error('not ready');</camunda:script></camunda:executionListener>`;
+  const server = await serverWith({ F4: model('F4', `<bpmn:startEvent id="S" /><bpmn:userTask id="T" />
+    <bpmn:userTask id="N"><bpmn:extensionElements>${listener}</bpmn:extensionElements></bpmn:userTask>
+    <bpmn:endEvent id="E" />${flow('f1', 'S', 'T')}${flow('f2', 'T', 'N')}${flow('f3', 'N', 'E')}`) });
+  const id = (await server.engine.start('F4', {})).id;
+  await assert.rejects(server.engine.invoke({ id, 'items.elementId': 'T', 'items.status': 'wait' }, {}), /not ready/);
+  let inst = await stored(server, id);
+  assert.equal(itemOf(inst, 'N')?.status, 'error', said(inst));
+  assert.equal(inst.data.tries, undefined, 'what it changed before it failed is not kept (failed-step-data)');
+  await server.engine.updateData({ id }, { ready: true });
+  await server.engine.retry({ id, 'items.elementId': 'N', 'items.status': 'error' });
+  inst = await stored(server, id);
+  assert.equal(itemOf(inst, 'N').status, 'wait', said(inst));
+  assert.equal(inst.data.tries, 1, 'the listener ran again, once');
   await server.shutdown();
 });

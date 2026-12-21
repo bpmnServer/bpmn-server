@@ -149,6 +149,12 @@ its step, to be retried after a fix. A step whose end fails while it is cancelle
 another branch ends the case) is `error` too, and the call fails: the case stops there. (Before 3.9 the data kept the
 change, and these cases ended as if done.)
 
+A step that fails as it starts, before its work (an input parameter that cannot be evaluated, an enter or start
+listener that throws), fails the same way: the item is `error` with why (`statusDetails.failedAt` is `'start'`), the
+case is saved there, and a retry runs the whole step again, its inputs and listeners too. A step inside a sub-process
+that fails is the one marked, not the sub-process. (Before 3.9 the call failed and the case could be left saved
+part-way, with nothing waiting and nothing to retry.)
+
 #### Exceptions as BPMN errors
 A service, send or script task can choose otherwise: **Exceptions raise a BPMN error** in its properties
 (`owf:exceptionsAsErrors="true"`). An exception of its work, a service that throws or a connector that can not

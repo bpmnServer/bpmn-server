@@ -58,7 +58,18 @@ class ItemNotWaitingError extends Error {
 		this.name = 'ItemNotWaitingError';
 	}
 }
-
+/**
+ * A broadcast (a signal, evaluateConditions) some of whose receivers failed: every receiver was tried (spec
+ * broadcast-receiver-fails). `failures` are those that failed, each with its error; `reached` what the call reached.
+ */
+class BroadcastError extends Error {
+	readonly code = 'BROADCAST_FAILED';
+	constructor(readonly what: string, readonly failures: { receiver: string, error: any }[], readonly reached: any[]) {
+		super(`${what}: ${failures.length} of ${failures.length + reached.length} receivers failed: `
+			+ failures.map(f => `${f.receiver} (${f.error?.message ?? f.error})`).join('; '));
+		this.name = 'BroadcastError';
+	}
+}
 
 class Engine extends ServerComponent implements IEngine{
 
@@ -180,7 +191,8 @@ class Engine extends ServerComponent implements IEngine{
 	}
 	/**
 	 * Runs a failed item's work again: an item whose status is `error` (its work threw; statusDetails.error says
-	 * why), and the instance on from it.
+	 * why), and the instance on from it. One that failed as it started (an input, a listener: statusDetails.failedAt
+	 * 'start') runs again from its start.
 	 */
 	public async retry(itemQuery, userName: string = null): Promise<Execution> {
 		this.assertOpen();
@@ -354,6 +366,7 @@ class Engine extends ServerComponent implements IEngine{
 		const events = (await this.definitions.findEvents({ 'events.subType': 'Conditional' }))
 			.filter(event => !options?.models?.length || options.models.includes(event.modelName));
 		const started: Execution[] = [];
+		const failures: { receiver: string, error: any }[] = [];
 		if (!events.length) return started;
 		// what a condition reads before there is a case: the data, the application's services (an execution's names)
 		const appDelegate = (this.server as any).appDelegate;
@@ -370,8 +383,15 @@ class Engine extends ServerComponent implements IEngine{
 			}
 			if (!holds) continue;
 			const thrown = { kind: 'condition', name: event.expression, key: {}, from: null };
-			started.push(await this.start(event.modelName, structuredClone(clean), event.elementId, userName, { thrown }));
+			// one that fails does not keep the rest from starting (spec broadcast-receiver-fails)
+			try {
+				started.push(await this.start(event.modelName, structuredClone(clean), event.elementId, userName, { thrown }));
+			}
+			catch (error) {
+				failures.push({ receiver: `${event.modelName} at ${event.elementId}`, error });
+			}
 		}
+		if (failures.length) throw new BroadcastError('evaluateConditions', failures, started);
 		return started;
 	}
 	/**
@@ -716,6 +736,8 @@ class Engine extends ServerComponent implements IEngine{
 		// the Rationale's rows: each receiver's says from whom (options.thrown), the thrower's whom it reached
 		const thrown = { kind: 'signal', name: signalId, key: matchingQuery ?? {}, from: throwerOf(from) ?? options.thrower ?? null };
 		const reachedNames: string[] = [];
+		// a receiver that fails does not keep the signal from the rest; the call fails after, naming it (spec broadcast-receiver-fails)
+		const failures: { receiver: string, error: any }[] = [];
 		const messageKey = options.messageKey;
 		if (options.ownOnly) {
 			const own = from?.token?.execution;
@@ -739,10 +761,18 @@ class Engine extends ServerComponent implements IEngine{
 				// delivered again (after a crash): the process it started has it
 				if (messageKey && (await this.dataStore.findInstances({ name: event.modelName, appliedMessages: messageKey }, 'summary')).length) continue;
 
-				var res = await this.start(event.modelName, this.sanitizeData(data), event.elementId, null, { thrown, messageKey });
+				const at = elementName(event.elementId, event.elementName ?? event.name);
+				try {
+					var res = await this.start(event.modelName, this.sanitizeData(data), event.elementId, null, { thrown, messageKey });
+				}
+				catch (error) {
+					failures.push({ receiver: `${event.modelName} at ${event.elementId}`, error });
+					reachedNames.push(`fails to start ${event.modelName} at ${at}: ${error?.message ?? error}`);
+					continue;
+				}
 				this.logger.log('Signal end data',res.instance.data)
 				instances.push(res.instance.id);
-				reachedNames.push(`starts ${caseName(res.instance)} at ${elementName(event.elementId, event.elementName ?? event.name)}`);
+				reachedNames.push(`starts ${caseName(res.instance)} at ${at}`);
 			}
         }
 		let itemsQuery = {};
@@ -783,14 +813,19 @@ class Engine extends ServerComponent implements IEngine{
 					reachedNames.push(`reaches ${caseName(res.instance)} at ${elementName(item.elementId, item.name)}`);
 				}
 				catch (err) {
-					if (!(err instanceof ItemNotWaitingError)) throw err;
-					this.logger.log(`..throwSignal ${signalId}: ${item.id} is no longer waiting`);
+					if (err instanceof ItemNotWaitingError) {
+						this.logger.log(`..throwSignal ${signalId}: ${item.id} is no longer waiting`);
+						continue;
+					}
+					failures.push({ receiver: `${item.processName ?? item.instanceId} at ${item.elementId}`, error: err });
+					reachedNames.push(`fails at ${elementName(item.elementId, item.name)} of ${item.processName ?? item.instanceId}: ${err?.message ?? err}`);
 				}
             }
 		}
 		const signalSaid = `throws signal '${signalId}': ${reachedNames.length ? listed(reachedNames) : 'reaches none: no instance waits for it, no process starts on it'}`;
 		if (from?.token) from.token.decision({ seq: from.seq, element: elementName(from.elementId, from.node?.name), action: signalSaid, why: [keyText(matchingQuery)] });
 		else options.said?.(signalSaid);
+		if (failures.length) throw new BroadcastError(`signal '${signalId}'`, failures, instances);
 		return instances;
 	}
 	status() {
@@ -1093,4 +1128,4 @@ class Engine extends ServerComponent implements IEngine{
 }
 
 
-export { Engine, ItemNotWaitingError, ReentrantCallError };
+export { Engine, ItemNotWaitingError, ReentrantCallError, BroadcastError };

@@ -1098,8 +1098,9 @@ specs:
     area: messages
     feature: [engine-api, messages-signals, conditional-event]
     rule: "A signal (engine.throwSignal) or evaluateConditions one of whose receivers fails (a start or a waiting case whose step throws) still reaches the others; the call fails after, saying which failed."
-    status: decision
-    question: "Today the first receiver that fails stops the broadcast: a signal three models start on, the first of which throws, starts that one only, and the call throws (R20 E1); evaluateConditions the same. One thrown inside a case goes through the outbox, whose retry skips those with its key, so it heals; a direct call does not, and calling again starts the first again. Options: (1) reach every receiver, then throw one error naming those that failed, with what was reached on it; (2) keep it, and say in the docs that a failure stops the rest; (3) reach every receiver and answer, the failures in the answer, not thrown. Recommended: 1 (BPMN 10.5.6: a signal reaches every catcher; the caller still sees the failure)."
+    never: "The first receiver that fails keeps the signal from the rest."
+    status: holds
+    question: "Decided 2026-12-21, option 1 of three: every receiver is reached, then the call throws one error (BroadcastError) naming those that failed, with what it reached (the others: keep stopping at the first, and say so; answer the failures instead of throwing)."
     from: R20 E1
     bpmn: "BPMN 10.5.6: a signal is broadcast to every catcher; what a failing catcher does to the rest is not said."
 # ---------------------------------------------------------------------------------------- adopted: tests that were there
@@ -1393,8 +1394,9 @@ specs:
     area: errors
     feature: [input-output, failed-retry]
     rule: "A step that fails as it starts (an input parameter, a start listener) fails as its work would: the item error, with why, saved; once the data is fixed, a retry runs it again from its start."
-    status: decision
-    question: "Today a failure as a step starts is not caught as a failed step: the call that ran into it fails, and the case is left as its last save had it. When nothing was saved in that call (an invoke whose next step fails at once), that is the case as before the call, and calling again works. When a step on the way saved before its work (a script or service task, the start event of a new case), the case is saved part-way: the step before shows started, nothing waits, no item failed, so neither invoke nor retry can move it (R21 F1; P5: a new case whose first task's input fails). Options: (1) the step fails as its work would: the item error, saved, retriable from its start; (2) roll back: the call is refused and the case left as at its last wait (a new case: none), undoing what that call saved; (3) keep it, and say so in the docs. Recommended: 1, as failed work (failed-step-data) and an uncaught BPMN error already do: the case shows where it stopped and why, and a retry goes on."
+    never: "The case is left saved part-way: a step started, nothing waiting, no item failed, nothing to retry."
+    status: holds
+    question: "Decided 2026-12-21, option 1 of three: the step fails as its work would, the item error (statusDetails.failedAt 'start'), retried from its start (the others: roll back to the last wait; keep it and say so). A failure of a step it started (a sub-process's) is that step's, not its own."
     from: R21 F1
     bpmn: "BPMN has no rule: a failure as an activity starts is the engine's. Camunda 7 rolls back to the last wait state; Camunda 8 raises an incident at the step, as OWF does for failed work."
   - id: io-output-scope

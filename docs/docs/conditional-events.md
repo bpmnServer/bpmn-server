@@ -87,7 +87,9 @@ POST /api/v3/conditions/evaluate
 { "data": { "temperature": 35 }, "models": ["Cooling"] }
 ```
 
-It answers the cases started (none when no condition holds). It is the application's service key's, and
+It answers the cases started (none when no condition holds). A model that fails as it starts does not keep the others
+from starting: each is started, then the call fails with one error (`BroadcastError`) naming those that failed, its
+`reached` the cases started. It is the application's service key's, and
 administrators'. The new case's Rationale says it was started by its condition.
 
 ## A sample

@@ -36,6 +36,10 @@ Another Way to Throw the Signal is using TypeScript Code as follows:
     let instances = await api.engine.throwSignal('Cancel_All',{},{"data.caseId":1001},user);
 
 ```
+A signal reaches every receiver: one that fails (a case whose next step throws, a process that fails as it starts)
+does not keep it from the rest. The call then fails with one error, `BroadcastError`, whose message names each that
+failed and why; its `failures` lists them (`receiver`, `error`) and its `reached` what the signal did reach.
+
 Here is the full code sample:
 ```ts
 import { configuration } from './';

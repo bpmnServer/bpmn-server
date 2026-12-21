@@ -12,6 +12,9 @@ import { Behaviour_names, BehaviourLoader } from './behaviours/BehaviourLoader.j
 import { ScriptHandler } from '../engine/ScriptHandler.js';
 import { itemContext } from '../engine/Context.js';
 
+/** The errors a failed step has recorded (Node.failed): a step that started that one passes them on, not failed itself. */
+const recorded = new WeakSet<object>();
+
 
 // ---------------------------------------------
 class Node extends Element {
@@ -219,6 +222,54 @@ class Node extends Element {
     async execute(item: Item) {
         item.token.logS('Node('+this.name+'|'+this.id+').execute: item=' + item.id+' token:'+item.token.id);
 
+        // a step that fails as it starts (an input parameter, an enter or start listener) fails as its work would:
+        // the item error, saved, retried from its start (spec step-start-failure). A failure of a step it started
+        // (a sub-process's, a boundary event's, an error handler's) is that step's: marked there, passed on here.
+        item['dataBefore'] = cloneData(item.token.execution.instance?.data);
+        let ret;
+        try {
+            ret = await this.begin(item);
+        }
+        catch (error) {
+            if (error && typeof error === 'object' && recorded.has(error)) throw error;
+            await this.failed(item, error, 'start');   // throws, unless raised as a BPMN error and caught
+            return this.continue(item);
+        }
+        finally {
+            delete item['dataBefore'];
+        }
+        if (ret == NODE_ACTION.error || ret == NODE_ACTION.abort) {
+            item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Aborted'}`);
+
+            item.token.log('Node('+this.name+'|'+this.id+').execute: start complete ...token:'+item.token.id+' ret:'+ret);
+            return ret;
+        }
+        else if (ret ==NODE_ACTION.wait) {
+            await this.doEvent(item, EXECUTION_EVENT.node_wait, ITEM_STATUS.wait);
+            item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Waiting'}`);
+            item.token.log('Node('+this.name+'|'+this.id+').execute: start complete ...token:'+item.token.id+' ret:'+ret);
+            return ret;
+        }
+        else if (ret ==NODE_ACTION.end) {
+            // cancelled within its own start (an interrupting boundary event fired while a sub-process's steps all ran at
+            // once, an error caught there): its end was done then (Node.end, cancel); it stays cancelled, its end
+            // listeners not run a second time. (It was recorded `end`, the known gap of 2026-12-04.)
+            if (item.status === ITEM_STATUS.cancelled)
+                return ret;
+            await this.doEvent(item, EXECUTION_EVENT.node_end, ITEM_STATUS.end);
+
+            // once: a join's item was ended already, by the token that went on from it
+            if (!item['endLogged'])
+                item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Ended'}`);
+            item['endLogged'] = true;
+
+            item.token.log('Node('+this.name+'|'+this.id+').execute: start complete ...token:'+item.token.id+' ret:'+ret);
+            return ret;
+        }
+        return this.perform(item);
+    }
+    /** Steps 2 and 3 of execute: enter (its listeners, its behaviours: the inputs), then start (its boundary events). */
+    private async begin(item: Item): Promise<NODE_ACTION> {
         //  2  enter
         //  --------
         item.token.log('Node('+this.name+'|'+this.id+').execute: execute enter ...');
@@ -252,37 +303,7 @@ class Node extends Element {
             const bRet = await b.start(item);
             if (bRet > ret) ret = bRet;
         }
-        // check for attachments - boundary events:
-
-        if (ret == NODE_ACTION.error || ret == NODE_ACTION.abort) {
-            item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Aborted'}`);
-
-            item.token.log('Node('+this.name+'|'+this.id+').execute: start complete ...token:'+item.token.id+' ret:'+ret);
-            return ret;
-        }
-        else if (ret ==NODE_ACTION.wait) {
-            await this.doEvent(item, EXECUTION_EVENT.node_wait, ITEM_STATUS.wait);
-            item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Waiting'}`);
-            item.token.log('Node('+this.name+'|'+this.id+').execute: start complete ...token:'+item.token.id+' ret:'+ret);
-            return ret;
-        }
-        else if (ret ==NODE_ACTION.end) {
-            // cancelled within its own start (an interrupting boundary event fired while a sub-process's steps all ran at
-            // once, an error caught there): its end was done then (Node.end, cancel); it stays cancelled, its end
-            // listeners not run a second time. (It was recorded `end`, the known gap of 2026-12-04.)
-            if (item.status === ITEM_STATUS.cancelled)
-                return ret;
-            await this.doEvent(item, EXECUTION_EVENT.node_end, ITEM_STATUS.end);
-
-            // once: a join's item was ended already, by the token that went on from it
-            if (!item['endLogged'])
-                item.token.info(`{"seq":${item.seq},"type":'${this.type}',"id":'${this.id}',"action":'Ended'}`);
-            item['endLogged'] = true;
-
-            item.token.log('Node('+this.name+'|'+this.id+').execute: start complete ...token:'+item.token.id+' ret:'+ret);
-            return ret;
-        }
-        return this.perform(item);
+        return ret;
     }
     /**
      * Steps 4 and 5 of execute: the work (run), then on. Also a failed item's retry (Token.retry): the work again.
@@ -343,7 +364,7 @@ class Node extends Element {
      * ends. Otherwise the item's status is `error`, with the message, saved so the instance shows it and the item
      * can be retried (engine.retry), and the exception is thrown to the caller as before.
      */
-    async failed(item: Item, error): Promise<NODE_ACTION> {
+    async failed(item: Item, error, phase?: 'start'): Promise<NODE_ACTION> {
         const message = error?.message ?? String(error);
         const code = error?.code != null && error.code !== '' ? String(error.code) : error?.name;
         const what = this.name ? `'${this.name}' (${this.id})` : this.id;
@@ -359,7 +380,8 @@ class Node extends Element {
             return NODE_ACTION.end;
         }
         item.status = ITEM_STATUS.error;
-        item.statusDetails = { ...(item.statusDetails ?? {}), error: message, ...(code ? { code } : {}) };
+        // failed as it started: a retry runs it from its start (Token.retry), not only its work
+        item.statusDetails = { ...(item.statusDetails ?? {}), error: message, ...(code ? { code } : {}), ...(phase ? { failedAt: phase } : {}) };
         // what its work changed in the case's data before it failed is not kept: a retry runs as the first try did
         // (spec failed-step-data). (An exception raised as a BPMN error and caught, above, keeps it: the step ended.)
         const before = item['dataBefore'], data = item.token.execution.instance?.data;
@@ -378,6 +400,7 @@ class Node extends Element {
         catch (saveError) {
             item.token.log('the failed item could not be saved: ' + saveError?.message);
         }
+        if (error && typeof error === 'object') recorded.add(error);
         throw error;
     }
     /*
