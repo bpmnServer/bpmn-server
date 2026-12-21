@@ -48,6 +48,13 @@ choice that leads elsewhere, a boundary event that interrupts it) leaves the joi
 join there. A loop back into a parallel gateway does the same, as the loop's flow has no token on the first pass:
 merge the loop with an exclusive gateway first.
 
+Branches that run at once go on in no set order, as BPMN has it, and the same holds for an activity with two
+outgoing flows. Each step saves the case before its work, and while one branch waits for that save another goes on, so
+which gets further first depends on how long the saves take. An interrupting event (an error caught by an event
+sub-process, a boundary event) cancels what is still running when it comes; a branch that had already ended stays
+ended. A model, or a test of it, that needs one branch done before another should say so with a join, not count on
+the order.
+
 ## An inclusive gateway: some paths
 
 It splits like an exclusive gateway, except that **every** true condition is taken, so two or three branches may run.

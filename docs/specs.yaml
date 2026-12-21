@@ -207,6 +207,14 @@ specs:
     status: holds
     from: P15
     bpmn: "BPMN 13.4.4 and table 10.87: an error start event is always interrupting. Before 3.9 the parallel branch went on."
+  - id: branches-no-order
+    area: interrupt
+    feature: [event-sub-process, errors-escalations, parallel-gateway]
+    rule: "Branches that run at once go on in no order the engine promises: each step saves the case before its work, and while one branch waits for its save another goes on, so which gets further first depends on how long the saves take. An interrupting event cancels what is still running when it comes; a branch that had already ended stays ended."
+    never: "A step of a branch starts after an interrupting event cancelled it, or anything is left running."
+    status: holds
+    from: R19 B1; the scenario Error 4 (Error events.engine.feature), which assumed an order and failed under load
+    bpmn: "BPMN has no rule: its execution semantics (chapter 13) run parallel paths' tokens at once, in no order."
   - id: event-subprocess-noninterrupting-automatic
     area: interrupt
     feature: [event-sub-process]

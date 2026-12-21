@@ -27,6 +27,12 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+Specs round 19, the order of branches (`docs/specs.yaml`, `branches-no-order`):
+- **The scenarios Error 1 and Error 4 (Error events.engine.feature) no longer count on an order of branches.** They
+  checked that the escalation's handler, running beside the error's branch, never ended; it ends or not as the saves
+  take their time, and the scenario failed now and then under load. The engine is unchanged: branches that run at once
+  go on in no order (BPMN has none); what an interrupt cancels is what is still running. See docs/docs/examples/gateways.md.
+
 Specs round 18, the rest of the engine's operations (`docs/specs.yaml`, area `calls`):
 - **engine.stuckJoins lists each join once.** A join two branches had reached was listed twice, once for each
   arrival's item; `joins` is each gateway, as its type says, `since` the first arrival (`stuck-joins`).
