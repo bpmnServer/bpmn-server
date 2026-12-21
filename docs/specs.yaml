@@ -1077,6 +1077,30 @@ specs:
     status: holds
     from: R18 S1
     bpmn: "BPMN 10.5.6: a signal reaches every catcher; narrowing it by the case is OWF's."
+  - id: shutdown-refuses-calls
+    area: durability
+    feature: [health-operations, upgrade-running]
+    rule: "While the server stops (engine.close, shutdown), each call that changes a case is refused, saying the server is shutting down: a start or invoke and the calls made of them (a message, a signal from outside, evaluateConditions, invokeItem), appendOutbox, upgrade and upgradeRunning. A read still answers (stuckJoins, upgradeRunning's dry run)."
+    never: "A case is changed by a call made while the server stops: upgrade and upgradeRunning moved cases onto a new version until round 20."
+    status: holds
+    from: R20 C1
+    bpmn: "BPMN has no rule: stopping a server is the engine's."
+  - id: engine-append-outbox
+    area: calls
+    feature: [engine-api, messaging]
+    rule: "engine.appendOutbox adds entries to a saved case's outbox under its lock, an ended case's too (an add-on's reminder), delivers them, and answers true; with no such case, or nothing to add, it answers false and delivers nothing."
+    never: "An entry for a case that is not there is delivered."
+    status: holds
+    from: R20 A1
+    bpmn: "Not BPMN: the outbox is OWF's way to send what a case's step decided after its save."
+  - id: broadcast-receiver-fails
+    area: messages
+    feature: [engine-api, messages-signals, conditional-event]
+    rule: "A signal (engine.throwSignal) or evaluateConditions one of whose receivers fails (a start or a waiting case whose step throws) still reaches the others; the call fails after, saying which failed."
+    status: decision
+    question: "Today the first receiver that fails stops the broadcast: a signal three models start on, the first of which throws, starts that one only, and the call throws (R20 E1); evaluateConditions the same. One thrown inside a case goes through the outbox, whose retry skips those with its key, so it heals; a direct call does not, and calling again starts the first again. Options: (1) reach every receiver, then throw one error naming those that failed, with what was reached on it; (2) keep it, and say in the docs that a failure stops the rest; (3) reach every receiver and answer, the failures in the answer, not thrown. Recommended: 1 (BPMN 10.5.6: a signal reaches every catcher; the caller still sees the failure)."
+    from: R20 E1
+    bpmn: "BPMN 10.5.6: a signal is broadcast to every catcher; what a failing catcher does to the rest is not said."
 # ---------------------------------------------------------------------------------------- adopted: tests that were there
   - id: restart-each-step
     area: durability

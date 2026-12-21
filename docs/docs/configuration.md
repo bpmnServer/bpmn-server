@@ -53,7 +53,10 @@ await server.shutdown();
 argument to start a server that does not fire timers (a script or a test).
 
 `shutdown()` refuses new engine calls, cancels the server's timers, gives running executions `shutdownTimeout`
-milliseconds to finish, and closes its connections. Several servers can run in one Node.js process, each with
+milliseconds to finish, and closes its connections. Each call that changes a case is refused from then on, with
+"BPMN server is shutting down": a start, an invoke, a message or signal from outside, `evaluateConditions`,
+`appendOutbox`, `upgrade` and `upgradeRunning`; a read (`stuckJoins`, `upgradeRunning`'s dry run) still answers.
+A repeating timer of a case already running goes on. Several servers can run in one Node.js process, each with
 its own engine, cache, listeners and timers.
 
 ## Options

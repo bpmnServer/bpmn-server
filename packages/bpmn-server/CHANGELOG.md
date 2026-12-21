@@ -27,6 +27,11 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+Specs round 20, a stopping server (`docs/specs.yaml`, `shutdown-refuses-calls`):
+- **engine.upgrade and engine.upgradeRunning are refused while the server stops**, as every other call that changes a
+  case is ("BPMN server is shutting down"). They moved saved cases onto a new version after `close()` or during
+  `shutdown()`. `upgradeRunning`'s dry run, which only reads, still answers.
+
 Specs round 19, the order of branches (`docs/specs.yaml`, `branches-no-order`):
 - **The scenarios Error 1 and Error 4 (Error events.engine.feature) no longer count on an order of branches.** They
   checked that the escalation's handler, running beside the error's branch, never ended; it ends or not as the saves

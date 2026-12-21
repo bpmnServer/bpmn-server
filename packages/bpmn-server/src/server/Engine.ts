@@ -877,6 +877,7 @@ class Engine extends ServerComponent implements IEngine{
 	 */
     async upgrade(model:string,afterNodeIds:string[]):Promise<string[]|{errors}> {
 
+		this.assertOpen();	// it changes saved cases: new work, refused while stopping (spec shutdown-finishes)
 		let ds=this.server.dataStore;
 
 		// an ended instance keeps the source it ran (R18 engine-upgrade-ended)
@@ -957,8 +958,11 @@ class Engine extends ServerComponent implements IEngine{
 	 *
 	 * @param models  the models to upgrade; none: every model that has instances still running
 	 * @param options dryRun: report what would change, change nothing
+	 *
+	 * Refused while the server stops (close, shutdown), as other new work is; a dry run still answers.
 	 */
 	async upgradeRunning(models: string[] = [], options: { dryRun?: boolean } = {}): Promise<IUpgradeReport[]> {
+		if (!options.dryRun) this.assertOpen();	// a dry run only reads; a real one is new work, refused while stopping
 		const { verifyModel } = await import('../elements/verifyModel.js');
 		const { Definition } = await import('../elements/Definition.js');
 		const ds = this.server.dataStore;
