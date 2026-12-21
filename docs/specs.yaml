@@ -1100,6 +1100,7 @@ specs:
     rule: "A signal (engine.throwSignal) or evaluateConditions one of whose receivers fails (a start or a waiting case whose step throws) still reaches the others; the call fails after, saying which failed."
     never: "The first receiver that fails keeps the signal from the rest."
     status: holds
+    fixed: 5d7dc179
     question: "Decided 2026-12-21, option 1 of three: every receiver is reached, then the call throws one error (BroadcastError) naming those that failed, with what it reached (the others: keep stopping at the first, and say so; answer the failures instead of throwing)."
     from: R20 E1
     bpmn: "BPMN 10.5.6: a signal is broadcast to every catcher; what a failing catcher does to the rest is not said."
@@ -1396,6 +1397,7 @@ specs:
     rule: "A step that fails as it starts (an input parameter, a start listener) fails as its work would: the item error, with why, saved; once the data is fixed, a retry runs it again from its start."
     never: "The case is left saved part-way: a step started, nothing waiting, no item failed, nothing to retry."
     status: holds
+    fixed: 5d7dc179
     question: "Decided 2026-12-21, option 1 of three: the step fails as its work would, the item error (statusDetails.failedAt 'start'), retried from its start (the others: roll back to the last wait; keep it and say so). A failure of a step it started (a sub-process's) is that step's, not its own."
     from: R21 F1
     bpmn: "BPMN has no rule: a failure as an activity starts is the engine's. Camunda 7 rolls back to the last wait state; Camunda 8 raises an incident at the step, as OWF does for failed work."
