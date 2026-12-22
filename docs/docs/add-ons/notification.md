@@ -1,7 +1,9 @@
-# Notifications (add-on)
+# Notifications (part of Policies)
 
-The **Notifications** add-on tells people what happens to their work. Turn it on or off on its page of the
-[Settings page](../integration-settings.md) (**Dashboard ▸ Settings ▸ Notifications**).
+**Notifications** tell people what happens to their work. It is a part of the [Policies](policies.md) add-on (an
+add-on of its own before 3.8), with no switch of its own: it is on while Policies is on, which is turned on or off on
+**Dashboard ▸ Settings ▸ Policies** ([the Settings page](../integration-settings.md); `/dashboard/settings/notification`
+leads there). In `app-config.json`, `notification` means `policies`.
 
 ## What it does
 
@@ -17,7 +19,7 @@ The **Notifications** add-on tells people what happens to their work. Turn it on
 |---|---|
 | `NOTIFICATIONS` | How notifications are delivered, or only kept (`record`) |
 
-## When it is off
+## When Policies is off
 
 A model keeps its notification policy; the engine ignores it, and the model's checks say so (`add-on-off`). The
 Notifications page is not there.

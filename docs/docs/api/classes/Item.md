@@ -36,6 +36,8 @@
 - [status](Item.md#status)
 - [statusDetails](Item.md#statusdetails)
 - [timeDue](Item.md#timedue)
+- [conditionHeld](Item.md#conditionheld)
+- [conditionWatched](Item.md#conditionwatched)
 - [timerCount](Item.md#timercount)
 - [messageId](Item.md#messageid)
 - [signalId](Item.md#signalid)
@@ -78,7 +80,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:58](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L58)
+[packages/bpmn-server/src/engine/Item.ts:69](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L69)
 
 ## Properties
 
@@ -92,7 +94,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:10](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L10)
+[packages/bpmn-server/src/engine/Item.ts:17](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L17)
 
 ___
 
@@ -106,7 +108,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L11)
+[packages/bpmn-server/src/engine/Item.ts:18](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L18)
 
 ___
 
@@ -120,7 +122,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:12](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L12)
+[packages/bpmn-server/src/engine/Item.ts:19](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L19)
 
 ___
 
@@ -134,7 +136,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:13](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L13)
+[packages/bpmn-server/src/engine/Item.ts:20](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L20)
 
 ___
 
@@ -148,7 +150,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L14)
+[packages/bpmn-server/src/engine/Item.ts:21](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L21)
 
 ___
 
@@ -162,7 +164,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:15](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L15)
+[packages/bpmn-server/src/engine/Item.ts:22](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L22)
 
 ___
 
@@ -176,7 +178,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:16](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L16)
+[packages/bpmn-server/src/engine/Item.ts:23](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L23)
 
 ___
 
@@ -190,7 +192,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:17](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L17)
+[packages/bpmn-server/src/engine/Item.ts:24](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L24)
 
 ___
 
@@ -204,7 +206,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L18)
+[packages/bpmn-server/src/engine/Item.ts:25](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L25)
 
 ___
 
@@ -212,9 +214,15 @@ ___
 
 • **input**: `Object` = `{}`
 
+its inputs (input parameters), kept while it waits
+
+#### Implementation of
+
+[IItem](../interfaces/IItem.md).[input](../interfaces/IItem.md#input)
+
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:19](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L19)
+[packages/bpmn-server/src/engine/Item.ts:26](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L26)
 
 ___
 
@@ -228,7 +236,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L20)
+[packages/bpmn-server/src/engine/Item.ts:27](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L27)
 
 ___
 
@@ -242,7 +250,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:21](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L21)
+[packages/bpmn-server/src/engine/Item.ts:28](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L28)
 
 ___
 
@@ -256,7 +264,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:22](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L22)
+[packages/bpmn-server/src/engine/Item.ts:29](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L29)
 
 ___
 
@@ -270,7 +278,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:23](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L23)
+[packages/bpmn-server/src/engine/Item.ts:30](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L30)
 
 ___
 
@@ -284,7 +292,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:24](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L24)
+[packages/bpmn-server/src/engine/Item.ts:31](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L31)
 
 ___
 
@@ -308,7 +316,7 @@ what decided the assignment: the task's policy and its rule, or who reassigned i
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:26](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L26)
+[packages/bpmn-server/src/engine/Item.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L33)
 
 ___
 
@@ -322,7 +330,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:27](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L27)
+[packages/bpmn-server/src/engine/Item.ts:34](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L34)
 
 ___
 
@@ -336,7 +344,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:28](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L28)
+[packages/bpmn-server/src/engine/Item.ts:35](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L35)
 
 ___
 
@@ -350,7 +358,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:29](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L29)
+[packages/bpmn-server/src/engine/Item.ts:36](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L36)
 
 ___
 
@@ -364,7 +372,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:30](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L30)
+[packages/bpmn-server/src/engine/Item.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L37)
 
 ___
 
@@ -378,7 +386,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L31)
+[packages/bpmn-server/src/engine/Item.ts:38](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L38)
 
 ___
 
@@ -392,7 +400,31 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:52](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L52)
+[packages/bpmn-server/src/engine/Item.ts:59](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L59)
+
+___
+
+### conditionHeld
+
+• `Optional` **conditionHeld**: `boolean`
+
+a conditional event's: whether its condition held at the last check (elements/behaviours/Conditional.ts)
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Item.ts:61](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L61)
+
+___
+
+### conditionWatched
+
+• `Optional` **conditionWatched**: `string`
+
+A conditional event with camunda:variableName: that field's value at its last check (JSON), to check it again only when it changed.
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Item.ts:63](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L63)
 
 ___
 
@@ -408,7 +440,7 @@ a repeating timer: which firing this is, from 0, and how many there are to be
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:53](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L53)
+[packages/bpmn-server/src/engine/Item.ts:64](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L64)
 
 ___
 
@@ -422,7 +454,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:55](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L55)
+[packages/bpmn-server/src/engine/Item.ts:66](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L66)
 
 ___
 
@@ -436,7 +468,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:56](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L56)
+[packages/bpmn-server/src/engine/Item.ts:67](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L67)
 
 ## Accessors
 
@@ -454,7 +486,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:33](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L33)
+[packages/bpmn-server/src/engine/Item.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L40)
 
 • `set` **data**(`val`): `void`
 
@@ -474,7 +506,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:34](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L34)
+[packages/bpmn-server/src/engine/Item.ts:41](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L41)
 
 ___
 
@@ -488,7 +520,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:36](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L36)
+[packages/bpmn-server/src/engine/Item.ts:43](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L43)
 
 ___
 
@@ -506,7 +538,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L37)
+[packages/bpmn-server/src/engine/Item.ts:44](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L44)
 
 ___
 
@@ -524,7 +556,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L38)
+[packages/bpmn-server/src/engine/Item.ts:45](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L45)
 
 ___
 
@@ -542,7 +574,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:39](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L39)
+[packages/bpmn-server/src/engine/Item.ts:46](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L46)
 
 ___
 
@@ -560,7 +592,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L42)
+[packages/bpmn-server/src/engine/Item.ts:49](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L49)
 
 ___
 
@@ -578,7 +610,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:45](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L45)
+[packages/bpmn-server/src/engine/Item.ts:52](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L52)
 
 ___
 
@@ -596,7 +628,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:48](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L48)
+[packages/bpmn-server/src/engine/Item.ts:55](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L55)
 
 ## Methods
 
@@ -616,7 +648,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:32](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L32)
+[packages/bpmn-server/src/engine/Item.ts:39](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L39)
 
 ___
 
@@ -636,7 +668,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:35](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L35)
+[packages/bpmn-server/src/engine/Item.ts:42](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L42)
 
 ___
 
@@ -650,7 +682,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:74](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L74)
+[packages/bpmn-server/src/engine/Item.ts:85](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L85)
 
 ___
 
@@ -672,4 +704,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Item.ts:92](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Item.ts#L92)
+[packages/bpmn-server/src/engine/Item.ts:110](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Item.ts#L110)

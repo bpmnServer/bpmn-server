@@ -9,7 +9,7 @@ An application has two places for settings. One rule decides which:
 | **Examples** | Database address, port, keys, `DISABLE_ADMIN` | Models folder, timer settings, components |
 | **Changes need** | A restart | A restart, and usually a release |
 
-**Ask: would this be different on another machine, or would it be a problem if someone read it?** If so, it goes in `.env`. Otherwise it goes in `settings/config.ts`. Your code stays in `delegates/` and `connectors/`.
+**Ask: would this be different on another machine, or would it be a problem if someone read it?** If so, it goes in `.env`. Otherwise it goes in `settings/config.ts`. Your code stays in `delegates/` (`connectors/` holds the element templates).
 
 **Which one wins:**
 
@@ -37,7 +37,7 @@ by `npm run features`: edit the schema, not these tables.
 | `BODY_LIMIT` | The largest request. Default `50mb` |
 | `DOCS_PATH` | The folder of the docs pages the server shows |
 | `HTTPS` | `true`: this server serves HTTPS itself, with `SSL_CERT_PATH` and `SSL_KEY_PATH` (not needed behind a proxy that does) |
-| `ITSM_HOST` | The origin allowed to call the server from a browser (CORS) |
+| `ITSM_HOST` | The origin allowed to call the server from a browser on another site (CORS), e.g. `https://itsm.example.com`. Unset, none may: only pages of this site call it (before 3.9.3, unset allowed any origin) |
 | `NODE_ENV` | `production` stops the server from starting with unsafe settings: see [Security](security.md) |
 | `PORT` | The web server's port. Default `3000` |
 | `RESTART_ON_EXIT` | `true`: something restarts this process when it exits |
@@ -102,7 +102,7 @@ by `npm run features`: edit the schema, not these tables.
 | `NOTIFICATIONS` | Notification policies (docs/design/notification-policies.md): `record` keeps every notification in wf_notifications without delivering it (the application's notify is not called), for a test or staging server; unset, they are delivered (a test run's are only kept) |
 | `RULES_POLL_SECONDS` | How often the policies' timers are checked, in seconds (docs/design/work-rules-syntax.md): a rule's time (2 days after it was created, before due, month end) fires at most this late |
 | `HUNG_AFTER_MINUTES` | A step started and not finished (status start) this many minutes ago is hung: the policies' `When the case is hung` rules are told, once, and its Rationale says so |
-| `PERFORMANCE_BY_PERSON` | Performance (Dashboard ▸ Performance, API v3 `/performance/people`) shows each person's figures (tasks done, working time, open) and each group's (tasks offered, how long they waited): `true` to turn on. Default off |
+| `PERFORMANCE_BY_PERSON` | Analytics (Dashboard ▸ Analytics, API v3 `/performance/people`) shows each person's figures (tasks done, working time, open) and each group's (tasks offered, how long they waited): `true` to turn on. Default off |
 | `PERFORMANCE_GROUPS` | Groups, comma separated, who see Performance besides administrators and designers (the page and API v3 `/performance`) |
 | `SECURITY_POLICY` | Security policies (docs/design/security-policies.md): unset, they are on when the models folder has `security/`; `default` turns them on with the built-in default policy; `off` turns them off |
 | `REQUIRE_AUTHENTICATION` | On unless set to `false` (`init` writes `true`). `false`: no sign-in on the pages, whoever reaches them is an administrator: for development only |
@@ -117,9 +117,9 @@ by `npm run features`: edit the schema, not these tables.
 
 | Setting | Means |
 |---|---|
-| `ADMIN_API_KEY` | **A secret.** Also changes models |
+| `ADMIN_API_KEY` | **A secret.** Opens the administration API (`/admin/api`, `/admin/api2`) as an administrator with no security rules: it can also change models |
 | `API_ACTING_USER_KEY` | **A secret.** Turns on `/api2/tasks`. Must differ from `API_KEY` |
-| `API_IMPERSONATION` | `true`: `/api` acts as the user a call names (`userName`, or `options.userName`), with no security rules, as before 3.7. For integrations that need time to move to `/api2/tasks`; goes at 4.0. Default off: the name is ignored, and the answer's `Warning` header says so |
+| `API_IMPERSONATION` | `true`: `/api` acts as the user a call names (`userName`, or `options.userName`), with no security rules, as before 3.7. For integrations that need time to move to API v3 (`/api/v3`); goes at 4.0. Default off: the name is ignored, and the answer's `Warning` header says so |
 | `API_KEY` | **A secret, required in production.** Runs processes |
 | `API_RATE_LIMIT` | Calls a minute one address may make to the APIs (`/api`, `/api2`, `/api/v3`, the administration APIs); over it, `429`. Unset, no limit |
 | `API_SERVICE_MODELS_OWNER` | Your application's account: the owner of the models it saves |
@@ -137,11 +137,11 @@ by `npm run features`: edit the schema, not these tables.
 
 | Setting | Means |
 |---|---|
-| `APP_CONTRACT` | The application's contract file: its roles, variables, functions and pages. Unset, `app-contract.json` in the application's folder |
-| `ELEMENT_TEMPLATES` | `on` offers the application's element templates (configured tasks) in the model editor and lists them on the Design page. Off by default in 3.7.1: a preview, to be finished (docs/design/roadmap.md) |
+| `APP_CONTRACT` | The application's contract file: its roles, functions and pages. Unset, `app-contract.json` in the application's folder |
+| `ELEMENT_TEMPLATES` | `on` offers the application's element templates (configured tasks) in the model editor and lists them on the Design page. Off by default: a preview, to be finished (docs/design/roadmap.md) |
 | `CATALOG_URL` | The model catalog to browse |
 | `CONNECTORS_ALLOW_HOSTS` | A comma list of the hosts connectors may call |
-| `SECRETS_KEY` | **A secret.** Encrypts the secrets the server stores: each connector's own key (entered on the Settings page). Not a connector's credential. Required to give a connector a key, and keep it: backups need the same one. Before 3.7.5: `CONNECTORS_KEY`, still read |
+| `SECRETS_KEY` | **A secret.** Encrypts the secrets the server stores: each connector's own key (entered on Administration ▸ Connectors). Not a connector's credential. Required to give a connector a key, and keep it: backups need the same one. Before 3.7.5: `CONNECTORS_KEY`, still read |
 | `CONNECTORS_KEY` | **A secret.** `SECRETS_KEY`'s name before 3.7.5: still read when `SECRETS_KEY` is not set, with a warning to rename it |
 | `CONNECTOR_CATALOG_URL` | The connector catalog to offer |
 | `MODEL_HISTORY` | `false` keeps no saved versions of models |
@@ -183,4 +183,4 @@ by `npm run features`: edit the schema, not these tables.
 
 ## What `settings/config.ts` can hold
 
-Anything in [Options](setup.md#options), such as `definitionsPath`, `timers` and the server's components. Leave out what you don't change.
+Anything in [Options](configuration.md#options), such as `definitionsPath`, `timers` and the server's components. Leave out what you don't change.

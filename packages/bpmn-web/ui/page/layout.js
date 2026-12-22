@@ -179,3 +179,13 @@ export function step(h, current, back = true) {
     to.push(JSON.parse(JSON.stringify(current)));
     return from.pop();
 }
+
+/** The page without the panels its `panels` turns off (an application's page file: `"timeline": false`, routes/pages.ts
+ * pageOf): each taken out of its block, a block left empty gone. */
+export function withoutPanelsOff(page) {
+    const off = Object.entries(page?.panels ?? {}).filter(([, v]) => v === false).map(([k]) => k);
+    if (!off.length || !Array.isArray(page.blocks)) return page;
+    const blocks = JSON.parse(JSON.stringify(page.blocks));
+    for (const name of off) takeOut(blocks, name);
+    return { ...page, blocks };
+}

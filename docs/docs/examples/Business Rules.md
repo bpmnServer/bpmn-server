@@ -44,19 +44,17 @@ DMN 1.3 decision tables, with several input and output columns.
 
 | Policy | Answers |
 |---|---|
-| `FIRST` | The first matching rule |
-| `UNIQUE` | The one matching rule; an error if several match |
-| `PRIORITY` | The matching rule with the highest priority |
-| `COLLECT` | Every matching rule |
-| `RULE ORDER` | Every matching rule, in the order written |
-| `SUM` | The sum of the matching rules' numbers |
+| `UNIQUE` (default) | The one matching rule; an error if several match |
+| `FIRST` | The first matching rule, in table order |
+| `PRIORITY` | The matching rule whose output comes first in the output's **output values** list |
+| `ANY` | Any matching rule; they must agree |
+| `COLLECT` | Every matching rule; with `SUM`, `MIN`, `MAX` or `COUNT`, one value from them all |
+| `RULE ORDER` | Every matching rule, in table order |
+| `OUTPUT ORDER` | Every matching rule, ordered by output values |
 
-**In a cell:** comparisons (`>`, `<`, `>=`, `<=`, `==`, `!=`), a dash or empty for "any value", and FEEL expressions
-written between braces:
-
-```text
-{credit_score in [500 .. 600]}
-```
+**In a cell:** a FEEL unary test, as written: a comparison (`>= 750`), a range (`[500..600]`), a list of values
+(`"gold","platinum"`), `not(...)`, or `-` for any value. Every form, and what a table returns:
+[Decisions (DMN)](../decisions.md#decision-tables).
 
 ## The policies are decision tables too
 

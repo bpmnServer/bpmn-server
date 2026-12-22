@@ -10,6 +10,7 @@ import type { IBPMNServer, IEngine } from '../interfaces/server.js';
 import { verifyModel, type IModelVerification } from '../elements/verifyModel.js';
 import { registrationsOf, listensTo, fireApiEvent } from '../engine/AddOns.js';
 import { queryContext, actionContext, narrowed } from '../engine/Context.js';
+import { NotAssigneeError } from './SecureUser.js';
 
 /**
  *  root object to api
@@ -328,6 +329,9 @@ class APIEngine extends APIComponent implements IAPIEngine {
     public async invoke(query, data = {}, user?: ISecureUser, options:IEngineOptions = {}): Promise<IExecution> {
         user=this.getUser(user);
         query = await this.qualify('items', user, query);
+        // a task given to someone else is theirs to complete (SecureUser.canInvoke); one given to no one, any who sees it
+        for (const item of await this.server.dataStore.findItems(query))
+            if (item.status === 'wait' && typeof user.canInvoke === 'function' && !(await user.canInvoke(item))) throw new NotAssigneeError(item.id, item.assignee);
         for (const { item, instance } of await this.targets(query))
             if (item.status === 'wait') await this.can('complete', user, { item, instance, input: data });
         return await this.server.engine.invoke(query, data, user.userName, options);

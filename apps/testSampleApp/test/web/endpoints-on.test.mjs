@@ -12,7 +12,7 @@ let web, dir;
 test.before(async () => {
     // the add-on is off until app-config.json names it: this app's own, beside its .env
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'endpoints-on-'));
-    fs.writeFileSync(path.join(dir, 'app-config.json'), JSON.stringify({ addOns: ['policies', 'labels', 'modeling', 'ai', 'endpoints'] }));
+    fs.writeFileSync(path.join(dir, 'app-config.json'), JSON.stringify({ addOns: ['endpoints'] }));
     web = await startWebApp({ envFile: path.join(dir, '.env') });
 });
 test.after(async () => { await web?.stop(); fs.rmSync(dir, { recursive: true, force: true }); exitIfAlone(); });
@@ -47,4 +47,13 @@ test('a start link for a person: its page is the start form; it starts the case 
     const revoked = await api('DELETE', `/api/v3/endpoints/${made.body.id}`);
     assert.ok(revoked.status < 300, why(revoked));
     assert.equal((await new WebClient(web.base).request('GET', address)).status, 404);
+});
+
+test('a link asked for wrongly is refused with why, as a 400, not a failure of the server', async () => {
+    const bad = await api('POST', '/api/v3/endpoints', { operation: { type: 'start', process: 'leave-request' }, actsAs: { userName: 'staff', groups: ['staff'] }, expiresIn: -5 });
+    assert.equal(bad.status, 400, why(bad));
+    assert.equal(bad.body.error.code, 'BAD_EXPIRY');
+    const noOperation = await api('POST', '/api/v3/endpoints', {});
+    assert.equal(noOperation.status, 400, why(noOperation));
+    assert.equal(noOperation.body.error.code, 'BAD_OPERATION');
 });

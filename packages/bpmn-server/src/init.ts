@@ -262,6 +262,8 @@ function writeApplication(options: InitOptions) {
             cli: 'tsx src/index.ts --cli',
             mcp: 'bpmn-mcp',
             verify: 'bpmn-server verify processes',
+            // every model's processes/*.feature, in memory
+            test: 'tsx test/features.ts',
         },
         dependencies: { 'tsx': '^4.20.0' },
         devDependencies: { '@types/node': '^22.0.0' },

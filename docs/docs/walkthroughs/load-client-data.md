@@ -2,7 +2,7 @@
 
 A data object connected to an element is loaded by the application when the element runs, and kept in the case's
 data. Use a local application (`npx bpmn-server init`). Add this method to the delegate's class in
-`delegates/appDelegate.ts`; the two fields stand for a client record a real application would look up by its id:
+`src/appDelegate.ts` (`delegates/appDelegate.ts` in an application made with `--sample`); the two fields stand for a client record a real application would look up by its id:
 
 ```ts
 async loadDataObject(name: string, item: Item) {

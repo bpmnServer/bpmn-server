@@ -1,6 +1,6 @@
 import express from 'express';
 import { performanceReport, mayMeasure, byPersonOn } from '../performance.js';
-import { Endpoints } from './endpoints.js';
+import { Endpoints, EndpointError } from './endpoints.js';
 import { receivedFromApp } from '../integrationSteps.js';
 import { accessDirectory } from '../caseAccess.js';
 import { door } from './door.js';
@@ -107,7 +107,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
         catch (error) {
             if (error instanceof ModelError || error instanceof PolicyError)
                 return res.status(error.status).json({ error: { code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) } });
-            if (error instanceof TokenError || error instanceof HandoffError || error instanceof InstanceError || error instanceof SettingsError || error instanceof UserError || error instanceof RuleError || error instanceof LabelFilterError || error instanceof ListColumnError || error instanceof GuideError || error instanceof WorkloadError)
+            if (error instanceof TokenError || error instanceof HandoffError || error instanceof InstanceError || error instanceof SettingsError || error instanceof UserError || error instanceof RuleError || error instanceof LabelFilterError || error instanceof ListColumnError || error instanceof GuideError || error instanceof WorkloadError || error instanceof EndpointError)
                 return res.status(error.status).json({ error: { code: error.code, message: error.message } });
             // the task operations' errors, and the engine's, as v2 sorts them; in v3's shape
             const [code, body] = v2TaskError(error) as [number, any];
@@ -340,7 +340,7 @@ export function v3Router(server, { users: managed }: { users?: UserService | nul
     // Made, listed and revoked with the service key; the token is in the url answered once, and is not kept
     const endpoints = new Endpoints(server);
     const endpointsOn = (req, res, next) => req.app?.locals?.addOnOn?.('endpoints') ? next()
-        : res.status(404).json({ error: { code: 'ADDON_OFF', message: 'The endpoints add-on is off (app-config.json: { "addOns": ["endpoints"] })' } });
+        : res.status(404).json({ error: { code: 'ADDON_OFF', message: 'The endpoints add-on is off: turn it on in Settings, or in app-config.json ({ "addOns": ["endpoints"] })' } });
     router.post('/endpoints', serviceOnly, endpointsOn, handler(async req => endpoints.issue(req.body ?? {}, req.apiUser.userName, process.env.SITE_URL || originOf(req)), 201));
     router.get('/endpoints', serviceOnly, endpointsOn, handler(async req => ({
         items: await endpoints.list({ task: str(req.query.task), instance: str(req.query.instance), process: str(req.query.process), messageId: str(req.query.messageId) }),

@@ -60,7 +60,7 @@ refused, never ignored.
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L11)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:11](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L11)
 
 ___
 
@@ -85,7 +85,7 @@ matches an item without an assignee, as in MongoDB, whether the field is absent 
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:30](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L30)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:30](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L30)
 
 ___
 
@@ -108,7 +108,7 @@ The first value at a path that is there: what a sort or a unique index is keyed 
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:48](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L48)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:48](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L48)
 
 ___
 
@@ -129,7 +129,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:52](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L52)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:52](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L52)
 
 ___
 
@@ -149,7 +149,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:57](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L57)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:57](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L57)
 
 ___
 
@@ -171,7 +171,7 @@ Each value, and each element of an array value: what an equality or comparison i
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L63)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:63](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L63)
 
 ___
 
@@ -192,7 +192,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:69](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L69)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:69](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L69)
 
 ___
 
@@ -212,7 +212,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:103](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L103)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:105](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L105)
 
 ___
 
@@ -233,7 +233,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:109](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L109)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:111](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L111)
 
 ___
 
@@ -254,7 +254,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:117](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L117)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:119](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L119)
 
 ___
 
@@ -275,7 +275,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:122](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L122)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:124](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L124)
 
 ___
 
@@ -296,7 +296,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:141](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L141)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:143](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L143)
 
 ___
 
@@ -304,7 +304,7 @@ ___
 
 ▸ **apply**(`doc`, `update`): `any`
 
-`update` applied to `doc`: `$set` (dotted paths create objects), `$unset`, `$inc`, `$push`; a document without operators replaces it (its `_id` kept).
+`update` applied to `doc`: `$set` (dotted paths create objects), `$unset`, `$inc`, `$push` (with `$each`), `$pull`; a document without operators replaces it (its `_id` kept).
 
 #### Parameters
 
@@ -319,7 +319,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:154](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L154)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:156](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L156)
 
 ___
 
@@ -341,7 +341,7 @@ The document an upsert inserts: the query's plain equality fields, then the upda
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:177](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L177)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:190](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L190)
 
 ___
 
@@ -364,4 +364,4 @@ The values a unique index is keyed by, or null when the document has none of its
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/DocumentQuery.ts:184](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/DocumentQuery.ts#L184)
+[packages/bpmn-server/src/datastore/DocumentQuery.ts:197](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/DocumentQuery.ts#L197)

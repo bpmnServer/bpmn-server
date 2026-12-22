@@ -27,6 +27,19 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+- **A form field shown by who the task is given to keeps its rules at completion** (found by the documentation review):
+  `owf:showIf` reading `assignee` decided whether the field was shown, but completion checked the field as if the task
+  were given to no one, so such a field's `required` was skipped.
+- **The Hello application has `npm test`** (`init`'s default): `test/features.ts` runs every model's `.feature` in
+  memory, as the sample's does; it had none, and `npm test` answered "Missing script".
+- **`engines` says Node.js 20.11**: the code uses `import.meta.dirname`, which 20.0 to 20.10 do not have.
+- **`IAppContract` declares `itemSync` and `vocabulary`**, which bpmn-web's add-ons read from `app-contract.json`.
+- **The sample application's and the HR demo's separate engine listen on this machine only** (`127.0.0.1`), as the
+  settings say; they listened on every address unless `ENGINE_LISTEN` was set. `ENGINE_LISTEN=0.0.0.0` in a container.
+- **deploy/install.sh writes `APP_ENV=production`** in production mode, unless `.env` has one; its header named the
+  sample models, and the application it makes is the Hello application.
+- Comments brought up to date: QueryTranslator's operators (`$exists` and `$in` work), IOBehaviour's parameter kinds,
+  SecureUser's rules, the contract's parts (no "variables").
 The two decisions of specs rounds 20 and 21 (`docs/specs.yaml`, `step-start-failure`, `broadcast-receiver-fails`):
 - **A step that fails as it starts fails as its work would.** An input parameter that cannot be evaluated, or an enter
   or start listener that throws, made the call fail and could leave the case saved part-way: the step before shown
@@ -92,6 +105,15 @@ Specs round 11, the ad hoc sub-process (`docs/specs.yaml`, area `adhoc`):
   it completes when the last of them is done, and no new activity starts after the condition held (a flow inside from
   one left to finish is not taken). The attribute was never read: they were always cancelled. An end event reached
   inside still ends it at once. Both are kept with the case, so another server reads them the same way.
+
+### Changed
+Decided after the documentation review of 2026-12-21:
+- **A task given to someone is completed only by them or an administrator** (spec `task-complete-assignee`):
+  `api.engine.invoke` calls `SecureUser.canInvoke` for each waiting item it would complete, and refuses one assigned
+  to another user with `NotAssigneeError` (code `NOT_ASSIGNEE`, status 403). A task given to no one is completed by
+  anyone who sees it, as before. `canInvoke` now answers true for an item with no assignee.
+- **Timers keep their time unless a configuration forces them** (spec `timers-explicit`): `new Configuration({...})`
+  with no `timers` is `{ precision: 3000 }`; it was `{ forceTimersDelay: 1000, precision: 3000 }`.
 
 ## Release 3.9.2 (2026-12-17)
 3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.

@@ -27,7 +27,7 @@ whose, for a check that fails
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:76](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L76)
+[packages/bpmn-server/src/engine/AddOns.ts:85](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L85)
 
 ## Methods
 
@@ -51,7 +51,7 @@ Checks of a process's element (`node` the engine's, `def` its model element) whe
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:78](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L78)
+[packages/bpmn-server/src/engine/AddOns.ts:87](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L87)
 
 ___
 
@@ -75,7 +75,7 @@ Checks of a process (`proc` the engine's, `def` its model element).
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:80](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L80)
+[packages/bpmn-server/src/engine/AddOns.ts:89](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L89)
 
 ___
 
@@ -98,7 +98,7 @@ The decision files a model uses through it.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:82](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L82)
+[packages/bpmn-server/src/engine/AddOns.ts:91](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L91)
 
 ___
 
@@ -125,4 +125,4 @@ tasks' and the add-ons'), each with its text, those whose actors are read.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:87](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L87)
+[packages/bpmn-server/src/engine/AddOns.ts:96](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L96)

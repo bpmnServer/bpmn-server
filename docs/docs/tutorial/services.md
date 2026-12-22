@@ -6,7 +6,7 @@ tried again. Reminders and the outcome reach people.
 ## A service task calls your code
 
 **Record the leave** is a service task. Its **Service name** is `recordLeave`, a method of your application's
-services, in `connectors/appServices.ts`:
+services, in `delegates/appServices.ts`:
 
 ![Record the leave](design/record-service.png)
 
@@ -15,23 +15,31 @@ Its **Inputs** say what it is given (`requester`, `LeaveType`, the dates, `days`
 
 ```ts
 async recordLeave({ requester, LeaveType, StartDate, EndDate, days }, context) {
-    if (!requester || !(days > 0))
-        return { bpmnError: 'RecordFailed' };
-    const recordId = `LV-${Date.now()}`;
-    console.log(`leave recorded: ${recordId} ...`);       // put your HR system's call here
-    return { recordId };
+    // HR's system decides what it accepts: its refusal (409) is the error the model catches
+    try {
+        const { output } = await this.appDelegate.server.connectors.call('hr/recordLeave', { body: { requester, LeaveType, StartDate, EndDate, days } });
+        return output;
+    } catch (error) {
+        if (error?.code === 'HTTP_409') return { bpmnError: 'RecordFailed' };
+        throw error;
+    }
 }
 ```
 
+HR's system, in the sample, is a stand-in served by the application itself (`/api/hr`), reached through the connector
+`hr` that the server adds when it starts: a service calling a REST API through a connector. Put your HR system's
+connector there.
+
 **Remind the managers** and **Tell the employee** call `notifyUsers`: whom to tell (`users`, user names, or `groups`,
 group names: one or a list), a subject and a message. The model decides when and why; the service only sends. In the
-sample both services only log what they would do: put your HR system and your email there.
+sample it only logs what it would send: put your email or chat there.
 
 **Test is an environment of its own:** its own configuration (`.env`), its own database, and its own services:
-`connectors/testServices.ts`, a class `TestServices` with the same service names, which answer as the real ones and
+`delegates/testServices.ts`, a class `TestServices` with the same service names, which answer as the real ones and
 send or record nothing. `APP_ENV=test` in the test environment's `.env` makes the application use it; production
-never loads it. `npm test` runs as the test environment. After adding a service, run
-`npm run services` so the editor knows it, and offers it under **Service name**.
+never loads it. `npm test` runs as the test environment. After adding a service, restart the server: it reads the service names
+from the delegate's source when it starts, and the editor offers them under **Service name**.
+`npx bpmn-web-services delegates/appDelegate.ts` prints what it finds.
 
 A service task can also call a **REST API** with no code, through a connector: [Connect external services](tutorial-connectors.md).
 

@@ -2,10 +2,13 @@
 
 Your users can build and test workflows by chatting with an AI assistant (ChatGPT, Claude, ...) that works on your
 OmniWorkflow for them: it reads the site's guide, writes the model and its tests, saves them, runs the tests, reads why
-one failed, and corrects it. This page says how to connect an assistant to a server, today and with 3.7.
+one failed, and corrects it. This page says how to connect an assistant to a server.
 
 Today the assistant uses the same API as any client: the site's guide at `/llms.txt`, and
 the operations its OpenAPI document describes, `/api/v3/openapi.json`. See [Building workflows with AI](building-workflows.md).
+
+The links for agents are the **AI Agents** add-on's ([AI Agents](../add-ons/ai.md)). With the add-on off, `/ai/key` and
+the links answer 404, and an API call with a link's key is refused (403, `AI_OFF`).
 
 ## Before you start
 
@@ -22,13 +25,24 @@ Restart the server after changing `.env`.
 
 ## Today: a link for your agent
 
-A signed-in user gets a link for their agent: **AI Agent**, in the menu (`/ai/key`). They
-choose its **level**, among those their rights allow, and the page shows the link, with a Copy button and an example
-request for that level:
+A signed-in user gets a link for their agent: **AI Agent**, in the menu (`/ai/key`). The page asks what the agent
+should help with, one tab each (`/ai/key?for=<tab>`), and each tab's link has a level:
+
+| Tab | What it gives | The link's level |
+|---|---|---|
+| **Help** | a prompt to answer questions about using OWF from its guides (no link needed), and a link with examples for questions about this server's cases | Work |
+| **Work** | the link, with examples: tasks, starting a process, cases | Work |
+| **Design** | the link, with examples: models, forms, policies and their tests | Design |
+| **Integrate** | the prompt for an agent that connects the application to OWF, made from the application's contract ([Integrating an application](integrating-an-application.md)); designers and administrators | Administer (only for an administrator; the prompt needs no link) |
+| **Install** | a prompt to set up OWF in another environment; designers and administrators | Administer (only for an administrator) |
+
+A tab whose level the user does not have is not shown. The link comes with a Copy button and an example request:
 
 > Using https://your-site.example/ai/bpt_… Use curl only, not a browser, and only its API.
 >
 > Build a workflow named "leave-request" for employee leave requests: ... Give me the model's link.
+
+What each level allows:
 
 | Level | Who may make it | The agent may |
 |---|---|---|
@@ -68,25 +82,31 @@ own computer. ChatGPT without agent mode only browses pages, and can not send th
 
 ### Not a custom GPT
 
-ChatGPT retires custom GPTs on December 11, 2026, and their custom actions (an OpenAPI document and a key, the way a
-GPT called a service) do not carry over to the plugins that replace them. Plugins, like Claude's connectors, connect a
-service as a remote MCP server: see below.
+ChatGPT has retired custom GPTs, and their custom actions (an OpenAPI document and a key, the way a GPT called a
+service) do not carry over to the plugins that replace them. Plugins, like Claude's connectors, connect a service as a
+remote MCP server, and OWF does not offer one yet: see [Planned](#planned-users-sign-in-and-just-chat).
 
 ### Claude, and other agents that run commands
 
 Claude Code, Codex and other coding agents call the API themselves (`curl`): give them the link and the request, as
 the link's page shows.
 
-## With 3.7: users sign in, and just chat
+`bpmn-mcp` gives a local AI client (Claude Code, Codex, Claude Desktop) the API as MCP tools: it runs on the
+user's own machine (stdio) with the site's keys, not as a remote server. See its README.
+
+## Planned: users sign in, and just chat
+
+**Not built.** A site has no `/mcp` endpoint and no OAuth sign-in for assistants today; use a link (above). This is
+the plan.
 
 Chat assistants connect a service as a **remote MCP server** (over HTTP), and sign its users in with **OAuth 2.1**:
-ChatGPT's plugins and Claude's connectors alike. So a site will offer, beside its API:
+ChatGPT's plugins and Claude's connectors alike. So a site would offer, beside its API:
 
 - **an MCP endpoint**, `/mcp`: the same operations as the API (the guide, check, save, write and run tests, the
   Rationale), as MCP tools: nothing new to learn for the assistant, nothing different to maintain on the site;
 - **OAuth, as an option of the site**: the assistant gets a token for the user who signed in, never a key.
 
-The site adds it to the assistants **once**: in ChatGPT as a plugin (its developer mode for a private test, the
+The site would add it to the assistants **once**: in ChatGPT as a plugin (its developer mode for a private test, the
 reviewed directory for everyone), in Claude as a connector. A user then only:
 
 1. adds the site's plugin or connector, and asks: "create an employee leave workflow";
@@ -111,4 +131,5 @@ Two assistants built a leave workflow on a test site, given only its address (an
 | The same, dates sent back when the end is before the start, an employee who can not approve, the site's notification service | 11 | 4 of 4 passed | none |
 
 Each read `/llms.txt`, then `openapi.json`, checked the model (`verifyModel`), saved it (`saveModel`), wrote and ran
-its tests (`saveModelTests`, `runModelTests`), and read an instance's Rationale where it wanted to know why.
+its tests (`saveModelTests`, `runModelTests`), and read an instance's Rationale where it wanted to know why. (These are
+the operations' `operationId`s in the OpenAPI document.)

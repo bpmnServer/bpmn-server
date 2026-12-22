@@ -6,6 +6,11 @@ it **hands them off**:
 its back end asks OWF for a one-visit link, and the person's browser opens it. They are not asked to sign in again, and
 the link opens that page and nothing else.
 
+Handoffs are for an application that calls OWF as a server of its own ([remote](integration/integration-guide.md#b-remote-your-application-calls-a-running-server)).
+When the application runs bpmn-web inside its own server with a user manager, OWF issues no credentials of its own:
+`POST /api/v3/handoffs` answers `409 TOKENS_ELSEWHERE`, and the workflow pages already know the person from the
+application's session.
+
 ```
 person's browser            the application (back end)                 OWF
   open this task   ----->   POST /api/v3/handoffs   (service key)  ->  a link for ann, task 7
@@ -39,19 +44,34 @@ or, for a process's start form:
   "returnTo": "https://hr.example.com/hr/start" }
 ```
 
-Answer `201`: `{ "handoff": "bph_…", "url": "https://owf.example.com/owf/task/4d89d791-…?handoff=bph_…", "expiresAt": "…" }`.
-Send the person's browser to `url`.
+Answer `201`: `{ "handoff": "bph_…", "url": "https://owf.example.com/owf/task/4d89d791-…?handoff=bph_…", "expiresAt": "…",
+"userName": "ann", "page": { "type": "task", "id": "4d89d791-…" } }`. Send the person's browser to `url`.
 
 - **Who it is for:** `userName` and `groups`, as for a [token](api-v3.md#post-tokens): the groups the application gives
   them, never `SYSTEM`, `ADMIN` or `DESIGNER`.
 - **Which page:** a task (`{ "type": "task", "id" }`), a case (`{ "type": "instance", "id" }`), or a process's start form (`{ "type": "start", "process",
   "startNodeId" }`: the start event, or the first the person may use). The form must be OWF's: a task or a start event whose
-  model names the application's own form (`camunda:formKey`) is the application's to open, and answers 409. A start form for a
-  process the person may not start is refused (403), as it is in `GET /api/v3/processes/startable`.
+  model names the application's own form (`camunda:formKey`) is the application's to open: the link answers 409. A start
+  form for a process the person may not start is refused when it is opened (403), as it is in
+  `GET /api/v3/processes/startable`.
 - **Its look:** `stylesheet`, the application's own, as above (optional).
 - **Where they go when done:** `returnTo`, an `http`/`https` address (the application's) or a path. A start form adds
   `?instance=<id>`, the case that was made. None: a page that says it is done.
 - **How long:** `minutes`, default 1, at most 5. The link is **spent by its first visit**, whoever makes it.
+
+| Refused | When |
+|---|---|
+| `400 BAD_USER`, `BAD_GROUPS` | no `userName`, or `groups` is not a list of names |
+| `400 BAD_PAGE` | `page` is not one of the three |
+| `400 BAD_RETURN`, `BAD_STYLESHEET` | `returnTo` is not an `http`/`https` address or a path; `stylesheet` is not an address on `returnTo`'s site |
+| `400 BAD_MINUTES` | `minutes` is not from 1 to 5 |
+| `403 GROUP_REFUSED` | `groups` has `SYSTEM`, `ADMIN` or `DESIGNER` |
+| `403 SERVICE_KEY_REQUIRED` | the call is not made with the service key |
+| `409 TOKENS_ELSEWHERE` | the application signs people in with a user manager (above) |
+
+Opening the link, the page refuses (a page, not JSON): `403` when the link has been used or has expired, or the task
+or case is not there or not the person's, or the person may not start the process; `409` when the task or the start
+event names the application's own form (`camunda:formKey`).
 
 With `bpmn-client`'s `BPMNClient3` (the application's side):
 
@@ -117,15 +137,15 @@ user's page, not the page of someone who works on the models:
   **origin of `returnTo`** (`Content-Security-Policy: frame-ancestors 'self' <origin>`), the address the service key gave with the
   handoff; with no `returnTo` it can not be framed. The browser must send OWF's session cookie from inside the frame: that
   holds when the application and OWF are on **one site** (the same host name or a parent domain, any port), not across two sites
-  (`localhost` and `127.0.0.1` are two). The cookie is SameSite=Lax. The HR demo reaches both by `localhost`.
+  (`localhost` and `127.0.0.1` are two). The cookie is SameSite=Lax. A browser keeps cookies by host, not port: when the
+  application and OWF run on one machine, reach them by the same host name (`localhost`) with session cookies of
+  different names, as the HR demo does (`hr.sid` and OWF's own).
 - **How long.** The session lasts 15 minutes. The application asks for a fresh handoff each time it draws the frame.
 
-## Not in this version
+## Not yet
 
 Pages other than a task's, a start form and a case: a list of a person's work and a list of their cases are not handoff pages yet, so the
-application draws those two lines from API v3 and each opens one of the three pages. A browser keeps cookies by host, not port: when the
-application and OWF run on one machine, reach them by the same host name (`localhost`) with session cookies of different names, as
-the HR demo does (`hr.sid` and OWF's own).
+application draws those two lines from API v3 and each opens one of the three pages.
 
-The working example is `hrdemo2` (`server/owf.js`) beside `sampleApp2`, in the `owf-integration-demo` repository. OWF's pages are
+The working example is `hrdemo2` (`server/owf.js`) beside `sampleApp2`, in the separate `owf-integration-demo` repository. OWF's pages are
 the application's screens for a task, a start form and a case: the application does not build its own.

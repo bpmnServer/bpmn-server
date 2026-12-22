@@ -51,6 +51,26 @@ export interface IAppContract {
      * `{ model, scenario }`. The browser test takes its users, data and expected results from them.
      */
     tests?: { model: string; scenario: string }[];
+    /**
+     * Where the Item sync add-on sends each item's changes (`to`: a webhook, a connector or a queue), which items
+     * (`items`: filters, default `['userTask']`) and which of the case's fields go with one (`data`). Read by bpmn-web's
+     * addons/itemsync; docs/docs/add-ons/item-sync.md.
+     */
+    itemSync?: {
+        to?: { webhook?: string; connector?: string; queue?: string };
+        items?: any[];
+        data?: string[];
+    };
+    /**
+     * The application's own terms for the policy language: resource `properties` (a field of `resources()`, or a term a
+     * `service` answers), the `case` fields and their types, and `predicates` (their form before 3.8). Read by
+     * bpmn-web's addons/policies; docs/docs/add-ons/policies.md#the-vocabulary.
+     */
+    vocabulary?: {
+        properties?: Record<string, string | { service?: string; takes?: string; field?: string; help?: string; resources?: boolean }>;
+        case?: Record<string, string>;
+        predicates?: Record<string, { service?: string; attribute?: string; takes?: string; help?: string }>;
+    };
 }
 
 const NAME = /^[A-Za-z_$][\w$]*$/;

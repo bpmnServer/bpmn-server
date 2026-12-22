@@ -12,7 +12,18 @@ page is about the data a case carries, where it is kept, and how to find it agai
 | `wf_locks` | The locks running cases take, so two servers never run the same case at once |
 
 The same three exist whichever store is used, MongoDB, SQLite or memory: see
-[Custom persistence](persistence.md).
+[Custom persistence](persistence.md). Other collections are made when they are first used:
+
+| | Holds |
+|---|---|
+| `wf_archive` | Cases moved out of `wf_instances` by the archive ([Data Archiving](advanced.md#data-archiving)) |
+| `wf_counters` | Sequences for case numbers ([Case numbers](case-id.md)) |
+| `wf_outbox_status` | How each outbox entry's delivery went |
+| `wf_connectors` | Each connector's key (encrypted) and its last connection test |
+
+bpmn-web's add-ons add their own, among them `wf_notifications` (the notifications sent, see
+[Notification policies](notification-policies.md)), `wf_inbox`, `wf_endpoints`, `wf_rule_timers`, `wf_rule_hung`,
+`wf_itemsync_sent`, `wf_handoffs` and `wf_tokens`. A backup takes the whole database.
 
 ## The data a case carries
 
@@ -20,8 +31,8 @@ The same three exist whichever store is used, MongoDB, SQLite or memory: see
 |---|---|---|
 | `instance.data` | In the store, with the case | The case's own data: what forms wrote, what services returned, what scripts set |
 | `item.vars` | In the store, with the item | Values belonging to one step |
-| `item.input` | In memory, while the step runs | What was given to the step |
-| `item.output` | In memory, while the step runs | What the step produced, before it is written into the case |
+| `item.input` | In the store, with the item (when it has any) | What was given to the step: its input parameters |
+| `item.output` | In the store, with the item | What the step produced, before it is written into the case |
 
 All four are reachable from a process's scripts, expressions and listeners: see [Scripting](scripting.md).
 
@@ -30,60 +41,68 @@ In code, `api.data` reads and writes cases and items, and `api.model` reads the 
 ## What a case looks like
 
 
-The instance object is similar to: 
-
+A case as it is stored (here on the in-memory store, with a service task done and a user task waiting; the items of
+its start event and flows left out, and `tokens`, `logs` and `source` cut short):
 
 ```json
-
 {
-  "_id": {
-    "$oid": "66500c3ff0dedc85988cf6fa"
-  },
-  "version": 0,
-  "data": {
-        "caseId": 9787,
-        "starterUserId": "system",
-        "needsRepairs": "Yes",
-        "needsCleaning": "No"
-      },
+  "id": "fc2c7571-3723-4b0b-ba7f-93ff0a8946bc",
+  "name": "Buy Used Car",
+  "status": "running",
+  "version": 2,
+  "startedAt": "2026-12-22T00:49:44.657Z",
+  "saved": "2026-12-22T00:49:44.694Z",
+  "data": { "count": 3, "caseId": 9787, "sequence": 7 },
+  "actors": { "initiator": "ann", "assignee": "ann", "candidate": null },
   "items": [
-  {
-      "id": "fd3d38fb-2eab-4ee4-a61e-0fe992f969c2",
-      "seq": 2,
+    {
+      "id": "713723db-0bba-4f93-bf0a-8946bcfa3875",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "svc",
+      "name": "Check price",
+      "status": "end",
+      "userName": "ann",
+      "startedAt": "2026-12-22T00:49:44.706Z",
+      "endedAt": "2026-12-22T00:49:44.778Z",
+      "type": "bpmn:ServiceTask",
+      "vars": {},
+      "input": { "repeat": 3 },
+      "output": { "seq": 7 }
+    },
+    {
+      "id": "23db0bba-7f93-4f0a-8946-bcfa3875e373",
+      "seq": 5,
       "itemKey": null,
       "tokenId": 0,
       "elementId": "task_Buy",
       "name": "Buy",
-      "status": "end",
-      "userName": "system",
-      "startedAt": {       "$date": "2024-05-24T03:40:47.744Z"     },
-      "endedAt": {        "$date": "2024-05-24T03:43:48.045Z"      },
+      "status": "wait",
+      "userName": "ann",
+      "startedAt": "2026-12-22T00:49:44.797Z",
+      "endedAt": null,
       "type": "bpmn:UserTask",
-      "timeDue": null,
       "vars": {},
-      "instanceId": null,
-      "messageId": null,
-      "signalId": null,
-      "assignee": "system",
-      "candidateGroups": [        "Employee",        "Manager"      ],
-      "candidateUsers": [        "User1",        "User2"      ],
-      "dueDate": {        "$date": "2024-05-29T03:40:47.746Z"      },
-      "followUpDate": {        "$date": "2023-10-31T00:00:00.000Z"      },
+      "output": {},
+      "assignee": "ann",
+      "candidateGroups": ["Employee", "Manager"],
+      "dueDate": "2026-12-27T00:49:44.804Z",
       "priority": "5"
-    },
-    
+    }
   ],
-  "tokens": [/*Tokens Data */ ],
+  "tokens": ["..."],
   "loops": [],
-  "id": "0a081355-8050-45df-91db-8dd473b58bc0",
-  "name": "Buy Used Car",
-  "source": "/* ... bpmn in xml format */"
-  "savePoints": {/* SavePoints Data to restart at any point */}
-  "saved": {"$date": "2024-05-24T03:40:47.761Z"  },
-  "endedAt": {"$date": "2024-05-24T03:44:01.463Z"  },
-  "parentItemId": null
+  "logs": ["..."],
+  "source": "... the model's XML ...",
+  "svg": null
 }
 ```
+
+Other fields appear when they apply: `endedAt` once the case ends, `parentItemId` for a called case, `savePoints`
+when save points are kept, `flags`, and `outbox` while it has something to send. An item may also carry
+`statusDetails` (why it failed or how an error was caught), `candidateUsers`, `followUpDate` and `assignment` (what
+decided who has it).
 
 ### Where instance.data is visible
 
@@ -103,19 +122,13 @@ name (`data.results = [...]`) makes the run's own.
 
 ![Image description](images/Data_BuyUsedCar.PNG)
 
-The pictures below are from before 3.8, when a sub-process run once had a scope of its own
-
-![Image description](images/Data_scripts_services_model.PNG)
-![Image description](images/Data_scripts_services.PNG)
-
 ## Finding cases and tasks
 
-The syntax follows MongoDB standards.
+A query is written as for MongoDB, whichever store is used:
 
-the query syntax must be
-- instance attributes unqualified
-- item attributes are qualified by `items.\<attributeName\>`
-- data attributes are qualified by `data.\<attributeName\>`
+- an instance's fields as they are (`id`, `name`, `status`);
+- an item's fields under `items.` (`items.elementId`, `items.status`);
+- the case's data under `data.` (`data.caseId`).
 
 ### A page of instances: dataStore.find
 
@@ -133,9 +146,13 @@ the fields asked for. A list of cases is built on it. See [Finding instances](da
 | `{ id: instanceId, "items.status": 'wait' }`                   | check for items in "wait"                  |
 | `{"items.status": "wait" , "items.elementId": "task_Buy" }`    | find all items that has "wait" status      |
 
+Every `api` call takes the user it is made for (a `SecureUser`, or `SystemUser` for the application itself), and finds
+only what that user may see ([Who may do what](security.md)). The application's own code may read the store directly,
+with no user: `server.dataStore.findItems(query)`.
+
 ```ts
 
-items = await api.data.findItems({ "items.id": item.id  , "items.status": "wait"});
+items = await api.data.findItems({ "items.id": item.id, "items.status": "wait" }, user);
 ```
 `findItems` performs the following 
 - Adds security conditions
@@ -171,7 +188,9 @@ An item query becomes one `$elemMatch` on `items`, so both fields of an `items.*
 
 A query on your own fields (`data.caseId`, a label) still reads every instance. If you run it often on a large database, add an index for it yourself in MongoDB.
 
-The in-memory and SQLite stores make only the unique indexes. They check each instance on every query, and are meant for tests and small installs.
+The in-memory and SQLite stores make only the unique indexes. The in-memory store checks each instance on every query;
+SQLite narrows a query by its plain equalities (`id`, `name`, `items.id`, ...) first, then checks the instances left.
+Both are meant for tests and small installs.
 
 ### Finding instances
 
@@ -182,15 +201,15 @@ Instance Queries are similar to Items Query but return entire Instances with all
 
 instances = await api.data.findInstances({
   'items.elementId': 'task_Buy',
-});
+}, user);
 
-//  find instance by itemd id
+//  find instance by item id
 
-instances = await api.data.findInstances({ 'items.id': item.id });
+instances = await api.data.findInstances({ 'items.id': item.id }, user);
 
 // find instance by caseId
 
-instances = await api.data.findInstances({ 'data.caseId': 3030 });
+instances = await api.data.findInstances({ 'data.caseId': 3030 }, user);
 ```
 For many instances, or a page at a time, use [`dataStore.find`](data_find.md) instead: it filters, sorts and pages.
 
@@ -242,21 +261,22 @@ Input and output is used in the following scenarios:
     <bpmn2:serviceTask id="Task_0xh2iwa" name="service1" implementation="service1">
       <bpmn2:extensionElements>
         <camunda:inputOutput>
-          <camunda:inputParameter name="repeat">item.data.count</camunda:inputParameter>
+          <camunda:inputParameter name="repeat">$item.data.count</camunda:inputParameter>
           <camunda:outputParameter name="sequence">this.output.seq</camunda:outputParameter>
           <camunda:outputParameter name="returnText">'out text:'+this.output.text</camunda:outputParameter>
         </camunda:inputOutput>
       </bpmn2:extensionElements>
 ```
 
-- parameter name is the name of variable
-- value is a JavaScript expression
-
-A value may also be text: `Hello ${data.name}!` is that text with each `${...}` filled in, and one `${...}` by
-itself (`${data.amount + 1}`) is its value, of its own type.
+- the parameter's name is the variable's name;
+- an **input** parameter's value is read as any value in a model ([Model expressions](scripting.md#model-expressions)):
+  `$item.data.count`, `$(...)` or one `${...}` by itself (`${data.amount + 1}`) is an expression, its value of its own
+  type; `Hello ${data.name}!` is that text with each `${...}` filled in; anything else is the text as written
+  (`item.data.count`, unmarked, is the text `"item.data.count"`, and the model check warns of it);
+- an **output** parameter's value is always a JavaScript expression, marked or not (`this.output.seq`).
 
 A parameter given as a script (`camunda:script`) is the script's value, as in Camunda: one expression's, else the
-last statement's; a script with a `return` of its own is what it returns. Before 3.9.3 only one expression worked.
+last statement's; a script with a `return` of its own is what it returns. In 3.9.2 and before, only one expression worked.
 
 ```xml
 <camunda:inputParameter name="total">
@@ -264,6 +284,9 @@ last statement's; a script with a `return` of its own is what it returns. Before
 lines.reduce((sum, line) => sum + line.amount, 0)</camunda:script>
 </camunda:inputParameter>
 ```
+
+In short, how data passes in each case (pseudo-code: `parameters` are the input parameters, set before the call;
+`result` is what the call gives back, mapped by the output parameters):
 
 | Scenario     | before call                              | caller Syntax           | after call                                              |
 | ------------ | ---------------------------------------- | ----------------------- | ------------------------------------------------------- |

@@ -1,4 +1,4 @@
-# Calling OmniWorkflow from your application
+# Calling it from your application: C#, Python, curl
 
 Any application that can make HTTP calls can run workflows: C#, Java, Python, Go, PHP, Ruby, or Node.js. This page
 shows the same four calls in several languages, with the parts that are easy to get wrong spelled out.
@@ -23,6 +23,12 @@ GET https://your-server/api/v3/openapi.json
 Point an OpenAPI generator at that document and you get a typed client in your own language, or read it in Postman
 or Swagger UI.
 
+The examples run the sample application's **Leave Application** (`npx bpmn-server init owf-app --sample`; the HR demo
+has one too). Its name has a space, so its address is `/api/v3/processes/Leave%20Application/start`. Starting it
+takes no data; its first task, **Request**, goes to the employee who started it, with the fields `LeaveType`
+(`Vacation`, `Sick`, `Study`, `Parental`), `StartDate`, `EndDate` and `RequestReason`. Then **Approve** is offered to
+the `Manager` group, with `approval` (`A`, `Reject`, `InformationRequired`) and `comment`.
+
 ## The two credentials
 
 This is the part to understand before writing any code.
@@ -30,7 +36,7 @@ This is the part to understand before writing any code.
 | | What it is | Use it for |
 |---|---|---|
 | **The service key** (`x-api-key`) | One key for the whole application, from its `.env` | System work: issuing tokens, delivering messages and signals |
-| **A user's token** (`Authorization: Bearer ...`) | Issued per person, lasts minutes | Everything a person does: starting processes, listing and completing their tasks |
+| **A user's token** (`Authorization: Bearer ...`) | Issued per person, for `minutes` (15 by default, at most 1440, a day) | Everything a person does: starting processes, listing and completing their tasks |
 
 **Keep the service key on your server.** It can act for any user, so it must never reach a browser or a mobile app.
 
@@ -46,7 +52,7 @@ sequenceDiagram
     App->>OWF: POST /api/v3/tokens<br/>x-api-key: the service key<br/>{ userName, groups, minutes }
     OWF-->>App: { token, expiresAt }
     Note over App: keep the token for this person,<br/>renew it before it expires
-    App->>OWF: POST /api/v3/processes/leave-request/start<br/>Authorization: Bearer the token
+    App->>OWF: POST /api/v3/processes/Leave%20Application/start<br/>Authorization: Bearer the token
     OWF-->>App: { instance, task }
     App-->>P: your own page
 ```
@@ -69,22 +75,30 @@ offered the tasks they may do, and a task they may not complete is refused.
 
 ## C# (.NET)
 
-A small service you can drop into an ASP.NET application. It issues a token per user, keeps it until shortly before
-it expires, and makes the calls with it.
+A small service you can drop into an ASP.NET application. It issues a token per user and set of groups, keeps it
+until shortly before it expires, and makes the calls with it. The tokens are kept in a cache of their own, registered
+once for the application, so they live between requests and are safe to share between them.
 
 ```csharp
+using System.Collections.Concurrent;
+using System.Linq;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-public sealed class OmniWorkflow(HttpClient http, string baseUrl, string serviceKey)
+/// The tokens issued, by user and groups: one for the whole application (a singleton).
+public sealed class OmniWorkflowTokens
 {
-    private readonly Dictionary<string, (string Token, DateTimeOffset Expires)> _tokens = new();
+    public ConcurrentDictionary<string, (string Token, DateTimeOffset Expires)> Kept { get; } = new();
+}
 
-    /// A token for this user, issued when there is none and renewed a minute before it expires.
+public sealed class OmniWorkflow(HttpClient http, OmniWorkflowTokens tokens, string baseUrl, string serviceKey)
+{
+    /// A token for this user and these groups, issued when there is none and renewed a minute before it expires.
     private async Task<string> TokenFor(string userName, string[] groups)
     {
-        if (_tokens.TryGetValue(userName, out var kept) && kept.Expires > DateTimeOffset.UtcNow.AddMinutes(1))
+        var key = userName + "|" + string.Join(",", groups.OrderBy(g => g, StringComparer.Ordinal));
+        if (tokens.Kept.TryGetValue(key, out var kept) && kept.Expires > DateTimeOffset.UtcNow.AddMinutes(1))
             return kept.Token;
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{baseUrl}/api/v3/tokens");
@@ -93,7 +107,7 @@ public sealed class OmniWorkflow(HttpClient http, string baseUrl, string service
 
         var answer = await Send(request);
         var token = answer.GetProperty("token").GetString()!;
-        _tokens[userName] = (token, answer.GetProperty("expiresAt").GetDateTimeOffset());
+        tokens.Kept[key] = (token, answer.GetProperty("expiresAt").GetDateTimeOffset());
         return token;
     }
 
@@ -132,7 +146,8 @@ public sealed class OmniWorkflow(HttpClient http, string baseUrl, string service
     /// Signing out, or a user who has left: their tokens stop working at once.
     public async Task SignOut(string userName)
     {
-        _tokens.Remove(userName);
+        foreach (var key in tokens.Kept.Keys.Where(k => k.StartsWith(userName + "|", StringComparison.Ordinal)))
+            tokens.Kept.TryRemove(key, out _);
         using var request = new HttpRequestMessage(HttpMethod.Delete, $"{baseUrl}/api/v3/tokens?userName={Uri.EscapeDataString(userName)}");
         request.Headers.Add("x-api-key", serviceKey);
         await Send(request);
@@ -150,33 +165,45 @@ public sealed class OmniWorkflowException(int status, string code, string messag
 Using it from a controller:
 
 ```csharp
-// an employee asks for leave: the case is started as them, and its first task comes back
-var started = await workflow.Start(User.Identity!.Name!, ["Employee"], "leave-request",
-    new { startDate = "2026-12-01", endDate = "2026-12-05", reason = "Holiday" });
+// an employee asks for leave: the case is started as them, and its first task, Request, comes back
+var me = User.Identity!.Name!;
+var started = await workflow.Start(me, ["Employee"], "Leave Application", new { });
 
 var instanceId = started.GetProperty("instance").GetProperty("id").GetString();
-var task = started.GetProperty("task");          // null when the case waits for someone else
+var task = started.GetProperty("task");          // JSON null when the case waits for someone else
 
-// their own task list, for your inbox page
-var tasks = await workflow.MyTasks(User.Identity!.Name!, ["Employee"]);
+// the employee fills in Request
+await workflow.Complete(me, ["Employee"], task.GetProperty("id").GetString()!,
+    new { LeaveType = "Vacation", StartDate = "2026-12-01", EndDate = "2026-12-05", RequestReason = "Holiday" });
+
+// a manager's task list, for your inbox page: Approve is there (managerName and approveTaskId are your own)
+var tasks = await workflow.MyTasks(managerName, ["Manager"]);
 foreach (var t in tasks.GetProperty("items").EnumerateArray())
     Console.WriteLine($"{t.GetProperty("name")} in {t.GetProperty("processName")}");
 
-// completing one, with what the form collected
-await workflow.Complete(User.Identity!.Name!, ["Manager"], taskId, new { approved = true });
+// the manager completes it, with what the form collected
+await workflow.Complete(managerName, ["Manager"], approveTaskId, new { approval = "A", comment = "Enjoy" });
 ```
+
+A person's groups are part of the token: the same person with other groups gets a token of its own.
 
 Register it once:
 
 ```csharp
-builder.Services.AddHttpClient<OmniWorkflow>((http, _) =>
-    new OmniWorkflow(http, builder.Configuration["Workflow:Url"]!, builder.Configuration["Workflow:ServiceKey"]!));
+builder.Services.AddSingleton<OmniWorkflowTokens>();
+builder.Services.AddHttpClient<OmniWorkflow>((http, services) =>
+    new OmniWorkflow(http, services.GetRequiredService<OmniWorkflowTokens>(),
+        builder.Configuration["Workflow:Url"]!, builder.Configuration["Workflow:ServiceKey"]!));
 ```
+
+`AddHttpClient<TClient>` with a factory `(HttpClient, IServiceProvider) => TClient` makes the typed client with the
+`HttpClient` the factory manages; the token cache is the singleton, so it outlives each `OmniWorkflow`.
 
 ## Python
 
 ```python
 import httpx
+from urllib.parse import quote
 
 class OmniWorkflow:
     def __init__(self, base_url: str, service_key: str):
@@ -190,14 +217,16 @@ class OmniWorkflow:
         return answer.json()['token']
 
     def start(self, user_name: str, groups: list[str], process: str, data: dict) -> dict:
-        answer = self.client.post(f'{self.base}/api/v3/processes/{process}/start',
+        answer = self.client.post(f'{self.base}/api/v3/processes/{quote(process, safe="")}/start',
                                   headers={'authorization': f'Bearer {self.token_for(user_name, groups)}'},
                                   json={'data': data})
         answer.raise_for_status()
         return answer.json()
 ```
 
-Keep the token between calls rather than issuing one each time, as the C# example does.
+This one issues a token on every call, to stay short. In an application, keep each person's token until shortly
+before its `expiresAt`, as the C# example does. `start(user, ['Employee'], 'Leave Application', {})` quotes the name for
+the address (`Leave%20Application`).
 
 ## curl
 
@@ -209,18 +238,18 @@ TOKEN=$(curl -s -X POST https://your-server/api/v3/tokens \
   -H "x-api-key: $API_KEY" -H 'content-type: application/json' \
   -d '{"userName":"sam","groups":["Employee"],"minutes":30}' | jq -r .token)
 
-# start a process as them
-curl -s -X POST https://your-server/api/v3/processes/leave-request/start \
+# start a process as them: the answer's task is their Request
+curl -s -X POST "https://your-server/api/v3/processes/Leave%20Application/start" \
   -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"data":{"startDate":"2026-12-01","endDate":"2026-12-05","reason":"Holiday"}}'
+  -d '{"data":{}}'
 
 # their waiting tasks
 curl -s "https://your-server/api/v3/tasks?limit=50" -H "authorization: Bearer $TOKEN"
 
-# complete one
+# complete one: Request, with its form's fields
 curl -s -X POST "https://your-server/api/v3/tasks/$TASK_ID/complete" \
   -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"data":{"approved":true}}'
+  -d '{"data":{"LeaveType":"Vacation","StartDate":"2026-12-01","EndDate":"2026-12-05","RequestReason":"Holiday"}}'
 ```
 
 ## Node.js
@@ -234,8 +263,8 @@ import { BPMNClient3 } from 'bpmn-client';
 const service = new BPMNClient3({ url: 'https://your-server', apiKey: process.env.API_KEY });
 const sam = service.as('sam', ['Employee']);      // its token is issued and renewed as needed
 
-const { instance, task } = await sam.processes.start('leave-request', { reason: 'Holiday' });
-await sam.tasks.complete(task.id, { approved: true });
+const { instance, task } = await sam.processes.start('Leave Application', {});   // the client encodes the name
+await sam.tasks.complete(task.id, { LeaveType: 'Vacation', StartDate: '2026-12-01', EndDate: '2026-12-05', RequestReason: 'Holiday' });
 ```
 
 ## A case from start to finish
@@ -251,10 +280,12 @@ sequenceDiagram
     participant M as Manager
 
     E->>App: "I want leave on these dates"
-    App->>OWF: start leave-request, as the employee
+    App->>OWF: start Leave Application, as the employee
     OWF->>OWF: runs the model until it needs someone
-    OWF-->>App: the case started; it waits at "Approve"
-    Note over OWF: the model says the manager's<br/>group gets that task
+    OWF-->>App: the case started; their Request comes back
+    App->>OWF: POST /tasks/{id}/complete, the dates and the reason
+    OWF-->>App: the case waits at "Approve"
+    Note over OWF: the model's Manager lane<br/>gives that task to the Manager group
 
     M->>App: opens their inbox
     App->>OWF: GET /tasks, as the manager
@@ -262,7 +293,7 @@ sequenceDiagram
     App-->>M: your own inbox page
 
     M->>App: approves, on your own form
-    App->>OWF: POST /tasks/{id}/complete { approved: true }
+    App->>OWF: POST /tasks/{id}/complete { approval: "A" }
     OWF->>OWF: carries on: the gateway, the next steps
     OWF-->>App: the task and the case, now ended
     App-->>E: "your leave was approved"
@@ -307,7 +338,8 @@ someone else's is refused with 404 or 403. You do not have to filter the list yo
 **Revoke on sign-out.** `DELETE /api/v3/tokens?userName=sam` stops every token that person has.
 
 **Errors name themselves.** A refusal answers `{ "error": { "code": "...", "message": "..." } }`, with codes such as
-`TASK_NOT_FOUND`, `POLICY_DENIED` and `TOKEN_INVALID`, so your application can act on the code rather than the text.
+`TASK_NOT_FOUND`, `POLICY_DENIED` and `TOKEN_INVALID`, so your application can act on the code rather than the text:
+[every code, and which are worth trying again](client-api.md#api-v3-error-codes).
 
 **Starting a case is not the same as a person having a task.** `start` answers the instance and the first task *if
 that person has it*; when the first step belongs to someone else, `task` is null and it appears in their list.

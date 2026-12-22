@@ -16,7 +16,7 @@ import type { IAddOn, IAddOnManifest } from '../engine/AddOns.js';import type { 
 export class Configuration implements IConfiguration {
 	definitionsPath?: string;
 	templatesPath?: string;
-	timers: { forceTimersDelay: number; precision: number; };
+	timers: { forceTimersDelay?: number; precision: number; pollInterval?: number };
 	database: { 
 		MongoDB: {
 			 db_url: string; 
@@ -51,7 +51,7 @@ export class Configuration implements IConfiguration {
 	}
 	/** Where the application's app-config.json is (which add-ons are on); the working folder's by default. */
 	appConfig?: string;
-	/** Where the application's app-contract.json is (its roles, variables, functions, pages); the working folder's by default. */
+	/** Where the application's app-contract.json is (its roles, functions, APIs, pages); the working folder's by default. */
 	appContract?: string;
 	/**
 	 * The add-ons the engine calls back (engine/AddOns.ts). The engine has none of its own: the host houses them and gives
@@ -81,7 +81,7 @@ export class Configuration implements IConfiguration {
 
 	/** Each factory given replaces the default one; one left out keeps it. */
 	constructor({
-		definitionsPath = undefined, templatesPath = undefined, timers = { forceTimersDelay: 1000, precision: 3000 }, database = undefined, apiKey = undefined, moddleOptions = undefined, servicesFile = undefined, delegateFile = undefined, serviceNames = undefined,
+		definitionsPath = undefined, templatesPath = undefined, timers = { precision: 3000 }, database = undefined, apiKey = undefined, moddleOptions = undefined, servicesFile = undefined, delegateFile = undefined, serviceNames = undefined,
 		logger = undefined,
 		definitions = undefined,
 		appDelegate = undefined,
@@ -125,8 +125,8 @@ export const defaultConfiguration = new Configuration(
 	{
 		definitionsPath: typeof __dirname !== 'undefined' ? __dirname + '/processes/' : undefined,
 		templatesPath: typeof __dirname !== 'undefined' ? __dirname +'/emailTemplates' : undefined,
+		// timers run as the model says: forceTimersDelay (every timer after that many ms) only when a configuration asks
 		timers: {
-			forceTimersDelay: 1000,
 			precision: 3000,
 		},
 		database: {

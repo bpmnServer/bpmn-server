@@ -21,20 +21,10 @@ does the same under the debugger.
 
 Tests: `npm test` at the root (bpmn-server, bpmn-client, testSampleApp); in testSampleApp also `npm run test:ui`.
 
+Before a change is committed, the repository's checklists ask for more than `npm test`: `npm run build`,
+`npm run features -- --check` and `npm run specs -- --check` at the root, `git diff --check`, the affected packages'
+`CHANGELOG.md`, and `docs/features.yaml` (features) and `docs/specs.yaml` (the engine's rules) kept up to date. See
+[CONTRIBUTING.md](https://github.com/bpmnServer/bpmn-server/blob/main/CONTRIBUTING.md) and
+[AGENTS.md](https://github.com/bpmnServer/bpmn-server/blob/main/AGENTS.md).
+
 Releases to npm are published by the maintainers.
-
-
-New Status:
-----------
-
-Action: start/invoke etc.
-Internal Action:
-    -   execute a node completed from wait
-    -   gotoNext Node
-    -   goto wait state
-    -   end parent node (like as subprocess)
-    -   cancel /terminate node (like boundary)
-
-New Debugger
-------------
-server.engine.debug(queryForItem,scriptToRun)

@@ -39,7 +39,7 @@ api.data.getPendingUserTasks({"item.assignee":user.userName});
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:226](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L226)
+[packages/bpmn-server/src/API/API.ts:246](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L246)
 
 ___
 
@@ -64,7 +64,7 @@ returns list of `item`s
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:230](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L230)
+[packages/bpmn-server/src/API/API.ts:250](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L250)
 
 ___
 
@@ -85,7 +85,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:231](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L231)
+[packages/bpmn-server/src/API/API.ts:251](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L251)
 
 ___
 
@@ -109,7 +109,7 @@ returns list of `instance`s
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:235](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L235)
+[packages/bpmn-server/src/API/API.ts:255](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L255)
 
 ___
 
@@ -132,4 +132,4 @@ deletes the `instance`s
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:239](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L239)
+[packages/bpmn-server/src/API/API.ts:259](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L259)

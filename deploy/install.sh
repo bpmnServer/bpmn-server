@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs bpmn-server on a new Linux server (Ubuntu 22.04 or 24.04), ready to use: Node.js 22, MongoDB 8, the
-# application `npx bpmn-server init` makes (with its sample models), run as a service behind nginx on port 80;
+# application `npx bpmn-server init` makes (the Hello application), run as a service behind nginx on port 80;
 # with a domain, HTTPS from Let's Encrypt as soon as the domain points at the server.
 #
 # One line, on the server:
@@ -265,6 +265,8 @@ if [ "$INSTALL_MODE" = production ]; then
     set_env REQUIRE_AUTHENTICATION true
     set_env ENFORCE_SECURITY true
     set_env ALLOW_INSECURE_NO_AUTH false
+    # the environment this is (no band, test runs refused): production, unless the .env already says
+    grep -q '^APP_ENV=' "$APP_DIR/.env" 2>/dev/null || set_env APP_ENV production
     echo "Production mode: authentication and security enabled"
 else
     echo "Development mode: existing authentication settings retained from .env"

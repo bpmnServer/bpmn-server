@@ -4,6 +4,9 @@ This page gives the speed, load and memory figures from OmniWorkflow's own test 
 
 The figures come from one developer machine, so use them as an order of magnitude, not a guarantee. On a shared machine, elapsed times vary by up to about 2× from one run to the next. That is why the suites check CPU time where they can.
 
+**These are 3.7.1's figures.** 3.8 changed the gateways, and 3.9 the failure handling, the policies and the outbox;
+the figures have not been taken again since.
+
 **Measured** on 2026-11-17 at commit `7d404d9` (branch 3.7.1), on an Intel Core i9-13900H with 32 GB of memory, Windows 11, Node 24.14 and a local MongoDB 7.0.
 
 ## How to run the measurements
@@ -71,7 +74,7 @@ An instance's stored document is about 16 KB for the expense process, or 3 KB wh
 
 ## Large databases: indexes
 
-Instances stay in the database after they end, unless they're archived, so queries for the work that's still waiting read through more and more ended instances over time. On MongoDB, setup creates indexes for the queries that task lists and dashboards send. [Data and Persistence](data.md#indexes) lists them. Without these indexes, each of those queries reads every instance.
+Instances stay in the database after they end, unless they're archived, so queries for the work that's still waiting read through more and more ended instances over time. On MongoDB, setup creates indexes for the queries that task lists and dashboards send. [Workflow data](data.md#indexes) lists them. Without these indexes, each of those queries reads every instance.
 
 Measured with 50,000 ended instances and 1,000 waiting, on MongoDB:
 

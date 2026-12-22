@@ -79,7 +79,7 @@ Then @wait :leave passed element:Remind
   ![What happened, under a step](design/what-happened.png)
 - **On the Design dashboard:** every model's tests.
 - **From the command line:** `npm test` runs every model's tests in memory (no database, no server), and exits 1 if
-  one fails: what tutorial 9 runs before each release.
+  one fails: what tutorial 12 runs before each release.
 
 Every command and check: [Testing and debugging models](../testing.md#tests-in-gherkin).
 

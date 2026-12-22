@@ -10,21 +10,15 @@ see [Scripting](scripting.md) and [Custom delegates](delegates.md).
 An application drives all of this through `api.engine`
 ([the engine's API](api-summary.md), [reference](api/interfaces/IAPIEngine.md)).
 ## Starting a case
-For more details about scenarios of Invoking Execution Engine [Engine Invokation](invokation.md)
+Starting a case runs it until every branch waits or ends. It then waits for something from outside:
 
-<table><tr><td>
-This illustrate the flow of Model Execution:
-Once the process goes into a **wait** state, it waits for some external input:
-
-- User Input
-- Message/Signal to be received
-- Timer to expire
-
-</td><td>
+- a person completing a task;
+- a message or signal;
+- a timer.
 
 ![](images/processStart.png)
 
-</td></tr></table>
+How an application starts a case and completes its tasks: [Invoking workflows](invokation.md).
 
 ## Completing a task
 
@@ -84,28 +78,37 @@ Below is the sequence of events after each command:
 ```
 ### engine.invoke, when validation fails
 
+A `validate` script that returns `{ error }` refuses the completion before anything is saved. The call fails with a
+`FormInvalidError`: its `code` is `FORM_INVALID`, its `status` 400, and `details` lists each problem (the form's own
+rules too):
+
 ```
----invoke Approve-----
-
----Event: -->process.restored { option1: 1234, restored: true }
----Event: -->process.invoke { option1: 1234, restored: true }
----Event: -->transformInput item: Approve { option1: 1234, restored: true }
----Event: -->validate item: Approve { option1: 1234, restored: true }
----Event: -->process.error { option1: 1234, restored: true }
-***************BPMNServer UNCAUGHT ERROR***********
-
-Error Message: Error: Validation failed with error:Not a valid value
+FormInvalidError: The form of 'Approve' is not valid: Not a valid value
+details: [ { rule: 'validate', message: 'Not a valid value' } ]
 ```
 
+The task still waits, as it was.
 
 ## What a script can see
-[See Scope and Variables in Scripts](scripting.md#Scripts_scope_and_variables)
+[See Scope and Variables in Scripts](scripting.md#scripts-scope-and-variables)
 
 ## How scripts and services affect a case
-Scripts and Services can impact workflow in the following manners:
-- Change workflow Data
-- Service Tasks and Script Tasks, receive input and return output
-- Scripts and Service Task can raise Errors and Exceptions
+A script or a service can:
+
+- change the case's data;
+- take its task's input and give its output (see [Workflow data](data.md#input-and-output));
+- raise a BPMN error or escalation, or throw an exception (below);
+- make its service task wait. A service sets `item.context.action = NODE_ACTION.wait` (its `context` argument's
+  `item`); the task then waits until it is invoked, and the invoke's data is its answer. The service is not called
+  again.
+
+```ts
+import { NODE_ACTION } from 'bpmn-server';
+
+async later(input, context) {
+    context.item.context.action = NODE_ACTION.wait;   // answered later: engine.invoke on this task
+}
+```
 
 ## Errors, escalations and exceptions
 ### Validation scripts
@@ -114,7 +117,8 @@ Validation Scripts can return an error as such:
     return {error:'Invalid input'};
 ```
 
-As a result execution will raise an exception and the command will fail.
+Completing the task then fails with `FORM_INVALID`, as [above](#engineinvoke-when-validation-fails), and nothing is
+saved. (On `assign`, the error fails the call.)
 
 ### BPMN errors
 
@@ -123,12 +127,15 @@ All Scripts and Services can Raise `BPMN Errors`, to be handled by the appropria
     return {bpmnError:'error code'};
 
 ```
+When an error event catches it, the item that raised it ends (`end`, its `statusDetails.bpmnError` the code) and the
+flow goes on at that error event. When nothing catches it, the item fails as an exception does (below), `error` with
+the code in `statusDetails.bpmnError`; in a called case, the error goes up to the call activity of the calling case.
+
 All Scripts and Services can Raise `BPMN Escalation`, to be handled by the appropriate Catch Escalation Event
 ```
     return {escalation:'escalation code'};
 
 ```
-The current item status will be `error` and execution will continue at the Error node.
 
 ### Throwing exceptions
 ```
@@ -173,6 +180,20 @@ be called, is then raised as a BPMN error, caught as one returned with `{bpmnErr
   <bpmn:errorEventDefinition errorRef="Refused" />
 </bpmn:boundaryEvent>
 ```
+
+## Other calls on a case
+
+Besides starting a case and completing its tasks:
+
+| Call | What it does |
+|---|---|
+| `api.engine.startEvent(instanceId, elementId, data, user)` | Fires a start event of the case's model (an event sub-process, a second start) in this case. |
+| `api.engine.updateData(query, data, user)` | Merges `data` into a running case's data and checks its conditional events ([Conditional events](conditional-events.md)). The system and administrators only. |
+| `api.engine.retry(itemQuery, user)`, `api.engine.restart(itemQuery, data, user)` | Run a failed item again; restart a case that ended, at one of its items ([Restarting](advanced.md#restarting-completed-workflow)). |
+| `server.engine.raiseError(itemQuery, errorCode, userName)` | Raises a BPMN error at a waiting item: its boundary error event of that code catches it; with none, the item is `error` with the code and the call fails. At an item that is not waiting, the call is refused. |
+| `server.engine.cancel(instanceQuery, userName)` | Cancels a running case: its waiting items end, its timers are cancelled, and it is saved as `terminated` (never deleted). |
+
+`raiseError` and `cancel` are the engine's (`server.engine`); `BPMNAPI` has no call for them.
 
 ## Why the engine took a path
 

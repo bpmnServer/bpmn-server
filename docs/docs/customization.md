@@ -1,17 +1,20 @@
 # Integrating OmniWorkflow into your application
 
-OmniWorkflow is an **embeddable execution engine**, not a stand-alone process server. Your application hosts the engine, owns authentication and business data, and provides the business behavior invoked by workflows. Use [bpmn-web](bpmn-web.md) if you also want a packaged UI, modeler and HTTP API.
-
-This guide follows the **3.5 monorepo** and its [sample application](https://github.com/bpmnServer/bpmn-server/tree/main/apps/sampleApp), rather than the retired `WorkflowApp` layout.
+OmniWorkflow's engine, `bpmn-server`, can run inside your application, and [bpmn-web](bpmn-web.md) adds the pages,
+the model editor, the HTTP APIs and the add-ons around it, as a server of its own or inside your Node.js server. Either
+way your application owns authentication and business data, and provides the business behavior invoked by workflows.
+The steps for each way are in [Integration, step by step](integration/integration-guide.md); this page is about who
+owns what, and the [sample application](https://github.com/bpmnServer/bpmn-server/tree/main/apps/sampleApp).
 
 ## Choose your integration
 
 | Option | When to choose it | Entry point |
 | --- | --- | --- |
-| Use the starter | You want a complete web application with tasks, modeling, and admin | `npx bpmn-server init owf-app` |
-| Embed the engine | You already have a Node.js server/UI and want to control its lifecycle | `BPMNServer.create(...)`, `BPMNAPI` |
+| Use the starter | You want a complete web application with tasks, modeling, and admin | `npx bpmn-server init owf-app` (one Hello model), `--sample` (the sample application) |
+| bpmn-web inside your server | You have a Node.js server, its users and pages, and want the workflow pages and APIs in it | `start({ userManager, routes })`: [the guide, section A](integration/integration-guide.md#a-inside-your-server-omniworkflow-in-your-own-nodejs-server) |
+| Embed the engine | You already have a Node.js server/UI and want to control its lifecycle, with no bpmn-web | `BPMNServer.create(...)`, `BPMNAPI`: [Embedding the engine](embedding.md) |
 | Run the engine apart | Production: the host serves pages and APIs, and the engine holds your code | [Ways to run it](setup.md#ways-to-run-it) |
-| Call a remote host | Another application already runs OmniWorkflow and exposes its API | `bpmn-client` |
+| Call a remote host | Your application calls a running OmniWorkflow over API v3, from any language | [Integrate an existing application](integrate.md), `bpmn-client` |
 | Integrate an external HTTP service | A BPMN task must call a REST service described by OpenAPI | [Connectors](connectors.md) |
 
 Start with [Installation](setup.md). For a local evaluation without MongoDB, `npx bpmn-server init owf-app --memory` creates a starter that uses in-memory storage.
@@ -55,19 +58,22 @@ A process can store a business identifier such as `claimId` and call the applica
 
 ## Start with the sample application
 
-The source is at [`apps/sampleApp/`](https://github.com/bpmnServer/bpmn-server/tree/main/apps/sampleApp). The starter command copies its application structure:
+The source is at [`apps/sampleApp/`](https://github.com/bpmnServer/bpmn-server/tree/main/apps/sampleApp).
+`npx bpmn-server init owf-app --sample` copies it (without `--sample`, `init` makes a one-model Hello application):
 
 ```text
 owf-app/
-├── processes/                 # BPMN and DMN definitions
+├── processes/                 # BPMN and DMN definitions, their tests
+│   └── connectors/            # Connectors, once one is added: *.connector.json
 ├── connectors/
-│   └── *.json                 # Editor element templates
+│   └── *.json                 # Editor element templates (not connectors, despite the name)
 ├── delegates/
 │   ├── appDelegate.ts         # App-specific hooks and service provider
 │   ├── appServices.ts         # Code called by service tasks
 │   └── testServices.ts        # The same services, sending nothing (APP_ENV=test)
 ├── settings/
 │   └── config.ts              # Engine/web configuration
+├── app-contract.json          # What the models may use of the application
 ├── index.ts                   # Hosts bpmn-web
 └── .env                       # DB, port and API keys (keep private)
 ```
@@ -117,11 +123,14 @@ const api = new BPMNAPI(server);
 await server.shutdown();
 ```
 
-The application supplies `configuration` (including `appDelegate`, `definitionsPath`, and storage). See [Setup / Configuration](setup.md#configuration), [Invoking workflows](invokation.md), and [Security](security.md). Use `BPMNAdminAPI` only for model administration; normal runtime code should use `BPMNAPI`.
+The application supplies `configuration` (including `appDelegate`, `definitionsPath`, and storage). See [Configuring the engine](configuration.md#options), [Invoking workflows](invokation.md), and [Security](security.md). Use `BPMNAdminAPI` only for model administration; normal runtime code should use `BPMNAPI`.
+
+`bpmn-server` alone has no add-ons: a model's assignees, candidates, lanes, policies and labels do nothing until the
+configuration is given bpmn-web's ([Embedding the engine: the add-ons](embedding.md#the-add-ons)).
 
 ## Implement service tasks in application code
 
-In the starter, [`delegates/appServices.ts`](https://github.com/bpmnServer/bpmn-server/blob/main/apps/sampleApp/delegates/appServices.ts) exports `AppServices`. One of its methods is:
+In the sample application, [`delegates/appServices.ts`](https://github.com/bpmnServer/bpmn-server/blob/main/apps/sampleApp/delegates/appServices.ts) exports `AppServices`. One of its methods is:
 
 ```ts
 class AppServices {
@@ -166,7 +175,7 @@ To load external data into workflow variables, implement `loadDataObject(name, i
 
 ## Persistence and deployment
 
-OmniWorkflow supports MongoDB by default, `SqliteDocumentStore` for small persistent installs on Node.js 22.13+ (22.5 to 22.12 with --experimental-sqlite), and `MemoryDocumentStore` for tests and demos. Custom adapters use the `documentStore` configuration port. Locking, timer scheduling, and shutdown are described in [Setup](persistence.md).
+OmniWorkflow supports MongoDB by default, `SqliteDocumentStore` for small persistent installs on Node.js 22.13+ (22.5 to 22.12 with --experimental-sqlite), and `MemoryDocumentStore` for tests and demos. Custom adapters use the `documentStore` configuration port. Locking, timer scheduling, and shutdown are described in [Custom persistence](persistence.md) and [Configuring the engine](configuration.md).
 
 Before exposing an instance to real users, configure the host's authentication, task authorization, connector keys, persistence, backups, and process recovery. See [Security](security.md) and [Advanced topics](advanced.md).
 

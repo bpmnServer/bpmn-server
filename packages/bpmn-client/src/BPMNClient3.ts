@@ -3,7 +3,7 @@
  *
  *   const service = new BPMNClient3({ url: 'https://bpmn.example.com', apiKey: process.env.API_KEY });
  *   const sam = service.as('sam', ['staff']);          // a token for sam, issued and renewed by the client
- *   const { instance, task } = await sam.processes.start('leave-request', { days: 3 });
+ *   const { instance, task } = await sam.processes.start('Leave Application', { days: 3 });
  *   await sam.tasks.complete(task.id, { reason: 'holiday' });
  *
  * Or with a token the application got itself: new BPMNClient3({ url, token }).

@@ -7,14 +7,16 @@ stored, how timers behave, and which components to use. An application started b
 A server takes one configuration object, so a test can start a server with different settings (another database,
 faster timers) in the same process as another.
 
-bpmn-server is an ES module and needs Node.js 20 or later.
+bpmn-server is an ES module and needs Node.js 20.11 or later (it uses `import.meta.dirname`, as the starter's
+`settings/config.ts` does).
 
 ```ts
+import { fileURLToPath } from 'node:url';
 import { Configuration, DataStore } from 'bpmn-server';
 import { MyAppDelegate } from './appDelegate.js';
 
 export const configuration = new Configuration({
-    definitionsPath: import.meta.dirname + '/processes/',
+    definitionsPath: fileURLToPath(new URL('./processes/', import.meta.url)),
     timers: {
         precision: 3000,
     },
@@ -65,10 +67,10 @@ its own engine, cache, listeners and timers.
 |---|---|
 | `definitionsPath` | the folder of model files |
 | `timers.precision` | milliseconds; timers due within it fire together |
-| `timers.forceTimersDelay` | milliseconds; every timer fires after this delay (for testing). When `timers` is not given at all, the default is `{ forceTimersDelay: 1000, precision: 3000 }`: give `timers` in production |
+| `timers.forceTimersDelay` | milliseconds; every timer fires after this delay (for testing). Off unless given; timers run as modelled (before 3.9.3 a configuration with no `timers` forced 1000) |
 | `timers.pollInterval` | milliseconds between re-reads of waiting timers, so a timer another server scheduled fires here when that server is gone (default 60000; 0: never) |
 | `database.MongoDB` | `db_url`, `db`, and optionally the collections: `Locks_collection`, `Instance_collection`, `Archive_collection` |
-| `documentStore(server)` | the storage both data stores use (MongoDB when absent); see [Storage](#storage) |
+| `documentStore(server)` | the storage both data stores use (MongoDB when absent); see [Storage](persistence.md#storage) |
 | `locker(server)` | the lock manager (the data store's own when absent) |
 | `serverId` | this server's identity as a lock owner (default `SERVER_ID`, else the host, the process id and a random suffix) |
 | `locks.retryDelay` | milliseconds between lock tries (1500) |
@@ -76,6 +78,18 @@ its own engine, cache, listeners and timers.
 | `locks.staleAfter` | milliseconds after which a lock or timer claim is stale and another server may take it (300000) |
 | `shutdownTimeout` | how long `shutdown()` waits for running executions, in milliseconds (10000) |
 | `definitions`, `appDelegate`, `dataStore`, `scriptHandler`, `cacheManager` | the server's components (factories) |
+| `addOns(server)` | the add-ons the engine calls back. `bpmn-server` has none of its own (`[]`): bpmn-web gives its own ([Embedding: the add-ons](embedding.md#the-add-ons)) |
+| `addOnManifests()` | the manifests of the add-ons the host has, on or off, so a model that uses one that is off is told (`add-on-off`) |
+| `appConfig` | where the application's `app-config.json` is (which add-ons are on); the working folder's by default |
+| `appContract` | where the application's `app-contract.json` is ([The application's contract](app-contract.md)); the working folder's by default |
+| `delegateFile` | the delegate's source, read at start for its services' names (default `delegates/appDelegate.ts`) |
+| `moddleOptions` | extensions to the BPMN model's types (bpmn-moddle's) |
+| `runTimers` | `false`: timers are never scheduled; a timer event waits until it is invoked (default `true`) |
+| `runServiceTasks` | `false`: service tasks call nothing and end with no output (default `true`) |
+| `demo` | deprecated: both of the above `false` |
+| `modelHistory` | each save of a model keeps a version in `.history/<name>/` beside it (default `true`) |
+| `formRules` | `false`: a form's rules are not checked when a user task is completed (default `true`) |
+| `connectors` | the connectors' call defaults: `timeout` (30000 ms), `retries` (2), `retryDelay` (200 ms), `maxResponseBytes` (5 MB); see [Connectors](connectors.md#settings) |
 
 Things that usually differ between development and production: the timers (`forceTimersDelay`, `precision`) and
 the database.

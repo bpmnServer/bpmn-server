@@ -14,7 +14,7 @@ saved. (A start event's fields are not checked.)
 
 | Rule | |
 |---|---|
-| `type` | `long`: a whole number; `boolean`: true or false (or yes or no); `date`: a date; `enum`: one of its values |
+| `type` | `long`: a whole number; `boolean`: true or false (or yes or no); `date`: a date; `enum`: one of its values (refused as the rule `enum`, not `type`) |
 | `required` | a value, sent or already in the case |
 | `readonly` | can't be changed (the case's value may be sent back) |
 | `minlength`, `maxlength` | the text's length (`config` is the limit) |

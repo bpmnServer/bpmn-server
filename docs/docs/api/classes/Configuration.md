@@ -26,6 +26,7 @@
 - [serviceNames](Configuration.md#servicenames)
 - [sendGridAPIKey](Configuration.md#sendgridapikey)
 - [appConfig](Configuration.md#appconfig)
+- [appContract](Configuration.md#appcontract)
 - [serverId](Configuration.md#serverid)
 - [locks](Configuration.md#locks)
 - [shutdownTimeout](Configuration.md#shutdowntimeout)
@@ -68,7 +69,7 @@ Each factory given replaces the default one; one left out keeps it.
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:79](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L79)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:83](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L83)
 
 ## Properties
 
@@ -82,7 +83,7 @@ Each factory given replaces the default one; one left out keeps it.
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L18)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:17](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L17)
 
 ___
 
@@ -96,7 +97,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:19](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L19)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:18](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L18)
 
 ___
 
@@ -117,7 +118,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L20)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:19](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L19)
 
 ___
 
@@ -143,7 +144,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:21](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L21)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:20](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L20)
 
 ___
 
@@ -157,7 +158,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L31)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:30](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L30)
 
 ___
 
@@ -171,7 +172,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:32](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L32)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:31](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L31)
 
 ___
 
@@ -187,7 +188,7 @@ Extensions to the BPMN model's types (bpmn-moddle's); reading a model needs them
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:33](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L33)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L32)
 
 ___
 
@@ -203,7 +204,7 @@ No longer read (before 3.7.2: a services.json the scan wrote); the names come fr
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:34](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L34)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L33)
 
 ___
 
@@ -219,7 +220,7 @@ Where the application's delegate's source is, read at start for its services' na
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:35](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L35)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:34](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L34)
 
 ___
 
@@ -236,7 +237,7 @@ for what checks models outside the engine; null when it could not be read (the e
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:36](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L36)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:35](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L35)
 
 ___
 
@@ -246,7 +247,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L37)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:36](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L36)
 
 ___
 
@@ -262,7 +263,19 @@ Where the application's app-config.json is (which add-ons are on); the working f
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:54](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L54)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:53](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L53)
+
+___
+
+### appContract
+
+• `Optional` **appContract**: `string`
+
+Where the application's app-contract.json is (its roles, variables, functions, pages); the working folder's by default.
+
+#### Defined in
+
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:55](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L55)
 
 ___
 
@@ -278,7 +291,7 @@ This process's identity as a lock owner (default `SERVER_ID`, else host, process
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:67](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L67)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:71](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L71)
 
 ___
 
@@ -300,7 +313,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:68](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L68)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:72](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L72)
 
 ___
 
@@ -316,7 +329,7 @@ How long `shutdown()` waits for running executions, in milliseconds (10000).
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:69](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L69)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:73](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L73)
 
 ___
 
@@ -334,7 +347,7 @@ Both of the above false. Set them instead.
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:70](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L70)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:74](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L74)
 
 ___
 
@@ -351,7 +364,7 @@ says so in the run's decisions. Default true.
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:71](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L71)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:75](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L75)
 
 ___
 
@@ -367,7 +380,7 @@ false: service tasks call nothing: they end with no output, and say so in the ru
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:72](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L72)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:76](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L76)
 
 ___
 
@@ -383,7 +396,7 @@ Connectors' calls (docs/docs/connectors.md): the defaults a connector's own time
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:73](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L73)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:77](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L77)
 
 ___
 
@@ -399,7 +412,7 @@ Each save of a model keeps a version in `.history/<name>/` beside it, for the ed
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:74](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L74)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:78](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L78)
 
 ___
 
@@ -415,7 +428,7 @@ false: a form's rules are not checked (elements/FormRules.ts). Default true.
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:76](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L76)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:80](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L80)
 
 ## Methods
 
@@ -439,7 +452,7 @@ false: a form's rules are not checked (elements/FormRules.ts). Default true.
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L38)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L37)
 
 ___
 
@@ -463,7 +476,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:41](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L41)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L40)
 
 ___
 
@@ -487,7 +500,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:44](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L44)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:43](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L43)
 
 ___
 
@@ -511,7 +524,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:47](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L47)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:46](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L46)
 
 ___
 
@@ -535,7 +548,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:50](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L50)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:49](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L49)
 
 ___
 
@@ -543,7 +556,8 @@ ___
 
 ▸ **addOns**(`server`): [`IAddOn`](../interfaces/IAddOn.md)[]
 
-The add-ons that are on (engine/AddOns.ts): those app-config.json names, every one without it; unless the configuration gives its own.
+The add-ons the engine calls back (engine/AddOns.ts). The engine has none of its own: the host houses them and gives
+its list here (bpmn-web: those app-config.json names); with none given, the engine runs BPMN alone.
 
 #### Parameters
 
@@ -561,7 +575,7 @@ The add-ons that are on (engine/AddOns.ts): those app-config.json names, every o
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:56](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L56)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:60](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L60)
 
 ___
 
@@ -569,7 +583,7 @@ ___
 
 ▸ **addOnManifests**(): [`IAddOnManifest`](../interfaces/IAddOnManifest.md)[]
 
-Every add-on bpmn-server comes with, on or off: their manifests.
+The manifests of the add-ons the host has, on or off: the host's; none here.
 
 #### Returns
 
@@ -581,7 +595,7 @@ Every add-on bpmn-server comes with, on or off: their manifests.
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:60](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L60)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:64](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L64)
 
 ___
 
@@ -607,7 +621,7 @@ The storage adapter both data stores use (MongoDB when absent): an in-memory sto
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:65](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L65)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:69](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L69)
 
 ___
 
@@ -633,4 +647,4 @@ The lock adapter (the data store's own when absent).
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:66](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L66)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:70](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L70)

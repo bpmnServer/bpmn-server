@@ -1,52 +1,49 @@
-[bpmn-server](../readme.md) / PolicyDenied
+[bpmn-server](../readme.md) / OutboxGiveUp
 
-# Class: PolicyDenied
+# Class: OutboxGiveUp
 
-A refused action: 403, with the rule that denied it.
+What a handler throws to give an entry up at once (no route for it, a receiver that refuses it for good), not tried again.
 
 ## Hierarchy
 
 - `Error`
 
-  ↳ **`PolicyDenied`**
+  ↳ **`OutboxGiveUp`**
 
 ## Table of contents
 
 ### Constructors
 
-- [constructor](PolicyDenied.md#constructor)
+- [constructor](OutboxGiveUp.md#constructor)
 
 ### Properties
 
-- [cause](PolicyDenied.md#cause)
-- [name](PolicyDenied.md#name)
-- [message](PolicyDenied.md#message)
-- [stack](PolicyDenied.md#stack)
-- [stackTraceLimit](PolicyDenied.md#stacktracelimit)
-- [status](PolicyDenied.md#status)
-- [code](PolicyDenied.md#code)
+- [cause](OutboxGiveUp.md#cause)
+- [name](OutboxGiveUp.md#name)
+- [message](OutboxGiveUp.md#message)
+- [stack](OutboxGiveUp.md#stack)
+- [stackTraceLimit](OutboxGiveUp.md#stacktracelimit)
 
 ### Methods
 
-- [captureStackTrace](PolicyDenied.md#capturestacktrace)
-- [prepareStackTrace](PolicyDenied.md#preparestacktrace)
+- [captureStackTrace](OutboxGiveUp.md#capturestacktrace)
+- [prepareStackTrace](OutboxGiveUp.md#preparestacktrace)
 
 ## Constructors
 
 ### constructor
 
-• **new PolicyDenied**(`action`, `access`): [`PolicyDenied`](PolicyDenied.md)
+• **new OutboxGiveUp**(`message`): [`OutboxGiveUp`](OutboxGiveUp.md)
 
 #### Parameters
 
 | Name | Type |
 | :------ | :------ |
-| `action` | `string` |
-| `access` | [`IAccess`](../interfaces/IAccess.md) |
+| `message` | `string` |
 
 #### Returns
 
-[`PolicyDenied`](PolicyDenied.md)
+[`OutboxGiveUp`](OutboxGiveUp.md)
 
 #### Overrides
 
@@ -54,7 +51,7 @@ Error.constructor
 
 #### Defined in
 
-[packages/bpmn-server/src/addons/security/CaseAccess.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/CaseAccess.ts#L20)
+[packages/bpmn-server/src/engine/Outbox.ts:36](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L36)
 
 ## Properties
 
@@ -135,26 +132,6 @@ Error.stackTraceLimit
 #### Defined in
 
 node_modules/@types/node/globals.d.ts:67
-
-___
-
-### status
-
-• `Readonly` **status**: ``403``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/CaseAccess.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/CaseAccess.ts#L18)
-
-___
-
-### code
-
-• `Readonly` **code**: ``"POLICY_DENIED"``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/CaseAccess.ts:19](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/CaseAccess.ts#L19)
 
 ## Methods
 

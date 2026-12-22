@@ -1,11 +1,11 @@
 # The Buy Used Car example
 
 One small process, run three ways: in the web application, from code in the engine's own process, and from another
-application over the API. The model is the sample application's `apps/testSampleApp/processes/Buy Used Car.bpmn`.
+application over the API. The model is the test application's `apps/testSampleApp/processes/Buy Used Car.bpmn` (the sample application, `init --sample`, has a copy).
 
 ![Buy Used Car](buyUsedCar.png)
 
-The buyer **buys** the car (a user task, with a form: `model`, `needsCleaning`, `needsRepairs`). A gateway sends it to
+The buyer **buys** the car (a user task, whose form asks whether the car needs repairs or cleaning: `needsRepairs` and `needsCleaning`, each Yes or No, No by default). A gateway sends it to
 **Clean** and **Repair** when they are needed, then to **Drive**, the last task. A case that needs neither goes
 straight to Drive.
 
@@ -15,8 +15,7 @@ straight to Drive.
 
     ![The case waits at Buy](BuyCar-web2.png)
 
-2. Open **Buy**. Its form asks for the model and whether the car needs cleaning or repairs: answer No to both, and
-   submit.
+2. Open **Buy**. Its form asks whether the car needs repairs or cleaning: answer No to both, and submit.
 
     ![The form of Buy](BuyCar-web3.png)
 

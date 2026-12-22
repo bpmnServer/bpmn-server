@@ -87,7 +87,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:143](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L143)
+[packages/bpmn-server/src/connectors/Connectors.ts:152](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L152)
 
 ## Properties
 
@@ -99,7 +99,7 @@ each connector's document and operations, read once and kept until the document 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:139](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L139)
+[packages/bpmn-server/src/connectors/Connectors.ts:148](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L148)
 
 ___
 
@@ -111,7 +111,7 @@ each file as last read, kept while it is the same (its time and size)
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:141](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L141)
+[packages/bpmn-server/src/connectors/Connectors.ts:150](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L150)
 
 ___
 
@@ -121,7 +121,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:143](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L143)
+[packages/bpmn-server/src/connectors/Connectors.ts:152](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L152)
 
 ___
 
@@ -131,7 +131,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:171](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L171)
+[packages/bpmn-server/src/connectors/Connectors.ts:180](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L180)
 
 ## Accessors
 
@@ -145,7 +145,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:156](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L156)
+[packages/bpmn-server/src/connectors/Connectors.ts:165](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L165)
 
 ___
 
@@ -159,7 +159,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:157](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L157)
+[packages/bpmn-server/src/connectors/Connectors.ts:166](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L166)
 
 ___
 
@@ -176,7 +176,7 @@ without a `db` leaves it undefined: MongoDB then uses the database its URL names
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:162](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L162)
+[packages/bpmn-server/src/connectors/Connectors.ts:171](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L171)
 
 ___
 
@@ -190,7 +190,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:166](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L166)
+[packages/bpmn-server/src/connectors/Connectors.ts:175](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L175)
 
 ___
 
@@ -206,7 +206,7 @@ The connectors' folder, in the models folder.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:168](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L168)
+[packages/bpmn-server/src/connectors/Connectors.ts:177](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L177)
 
 ## Methods
 
@@ -234,7 +234,7 @@ The connector's document and operations, from the cache while the document is th
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:146](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L146)
+[packages/bpmn-server/src/connectors/Connectors.ts:155](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L155)
 
 ___
 
@@ -254,7 +254,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:169](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L169)
+[packages/bpmn-server/src/connectors/Connectors.ts:178](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L178)
 
 ___
 
@@ -271,7 +271,7 @@ and before the first read. One already in the folder is kept; the other is left 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:176](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L176)
+[packages/bpmn-server/src/connectors/Connectors.ts:185](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L185)
 
 ___
 
@@ -293,7 +293,7 @@ A connector's definition from its file, or undefined; read again only when the f
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:194](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L194)
+[packages/bpmn-server/src/connectors/Connectors.ts:203](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L203)
 
 ___
 
@@ -315,7 +315,7 @@ Writes a connector's definition to its file (as the models are written: by the s
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:212](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L212)
+[packages/bpmn-server/src/connectors/Connectors.ts:221](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L221)
 
 ___
 
@@ -331,7 +331,7 @@ The ids of the connectors' files.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:220](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L220)
+[packages/bpmn-server/src/connectors/Connectors.ts:229](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L229)
 
 ___
 
@@ -351,7 +351,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:228](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L228)
+[packages/bpmn-server/src/connectors/Connectors.ts:237](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L237)
 
 ___
 
@@ -373,7 +373,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:233](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L233)
+[packages/bpmn-server/src/connectors/Connectors.ts:242](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L242)
 
 ___
 
@@ -387,7 +387,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:237](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L237)
+[packages/bpmn-server/src/connectors/Connectors.ts:246](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L246)
 
 ___
 
@@ -403,7 +403,7 @@ Every connector, without its key.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:246](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L246)
+[packages/bpmn-server/src/connectors/Connectors.ts:255](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L255)
 
 ___
 
@@ -425,7 +425,7 @@ One connector, without its key; undefined when there is none.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:258](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L258)
+[packages/bpmn-server/src/connectors/Connectors.ts:267](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L267)
 
 ___
 
@@ -447,7 +447,7 @@ A connector's operations: every one the document has, and whether designers may 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:264](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L264)
+[packages/bpmn-server/src/connectors/Connectors.ts:273](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L273)
 
 ___
 
@@ -469,7 +469,7 @@ A connector's OpenAPI document, as it was read.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:271](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L271)
+[packages/bpmn-server/src/connectors/Connectors.ts:280](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L280)
 
 ___
 
@@ -485,7 +485,7 @@ What this server keeps of its connectors (keys encrypted, tests): for a backup. 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:276](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L276)
+[packages/bpmn-server/src/connectors/Connectors.ts:285](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L285)
 
 ___
 
@@ -507,7 +507,7 @@ A connector: its file, with this server's key and test. One kept whole in the co
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:281](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L281)
+[packages/bpmn-server/src/connectors/Connectors.ts:290](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L290)
 
 ___
 
@@ -529,7 +529,7 @@ A connector kept whole in the collection (3.6): its definition to its file; its 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:293](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L293)
+[packages/bpmn-server/src/connectors/Connectors.ts:302](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L302)
 
 ___
 
@@ -549,7 +549,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:310](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L310)
+[packages/bpmn-server/src/connectors/Connectors.ts:321](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L321)
 
 ___
 
@@ -571,7 +571,7 @@ What callers see: no key, and the document only described (`document(id)` reads 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:317](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L317)
+[packages/bpmn-server/src/connectors/Connectors.ts:328](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L328)
 
 ___
 
@@ -594,7 +594,7 @@ Adds a connector from its OpenAPI document (given, or fetched from `source`): it
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:331](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L331)
+[packages/bpmn-server/src/connectors/Connectors.ts:342](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L342)
 
 ___
 
@@ -609,7 +609,7 @@ Changes a connector's name, description, base URL, operations, groups, enabled, 
 | Name | Type |
 | :------ | :------ |
 | `id` | `string` |
-| `patch` | `Partial`\<`Pick`\<[`Connector`](../interfaces/Connector.md), ``"name"`` \| ``"timeout"`` \| ``"description"`` \| ``"baseUrl"`` \| ``"operations"`` \| ``"groups"`` \| ``"enabled"`` \| ``"retries"`` \| ``"testing"``\>\> |
+| `patch` | `Partial`\<`Pick`\<[`Connector`](../interfaces/Connector.md), ``"name"`` \| ``"timeout"`` \| ``"description"`` \| ``"baseUrl"`` \| ``"operations"`` \| ``"groups"`` \| ``"enabled"`` \| ``"retries"`` \| ``"testing"`` \| ``"actingHeader"``\>\> |
 
 #### Returns
 
@@ -617,7 +617,7 @@ Changes a connector's name, description, base URL, operations, groups, enabled, 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:360](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L360)
+[packages/bpmn-server/src/connectors/Connectors.ts:373](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L373)
 
 ___
 
@@ -641,7 +641,7 @@ new ones are enabled. Returns what changed.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:378](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L378)
+[packages/bpmn-server/src/connectors/Connectors.ts:391](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L391)
 
 ___
 
@@ -673,7 +673,7 @@ What is kept of a document: where it came from, its version and title, and itsel
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:389](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L389)
+[packages/bpmn-server/src/connectors/Connectors.ts:404](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L404)
 
 ___
 
@@ -695,7 +695,7 @@ Removes a connector: its file, and this server's key and test. Its halves: `remo
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:394](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L394)
+[packages/bpmn-server/src/connectors/Connectors.ts:409](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L409)
 
 ___
 
@@ -717,7 +717,7 @@ The connector's file gone (model access's).
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:401](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L401)
+[packages/bpmn-server/src/connectors/Connectors.ts:416](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L416)
 
 ___
 
@@ -739,7 +739,7 @@ This server's key and test for the connector gone (the engine's).
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:413](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L413)
+[packages/bpmn-server/src/connectors/Connectors.ts:428](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L428)
 
 ___
 
@@ -767,7 +767,7 @@ name of the document, or a scheme given here; none: the document's only scheme. 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:424](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L424)
+[packages/bpmn-server/src/connectors/Connectors.ts:439](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L439)
 
 ___
 
@@ -791,7 +791,7 @@ How the connector's key is sent, into its file (written only when it changes); t
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:430](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L430)
+[packages/bpmn-server/src/connectors/Connectors.ts:445](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L445)
 
 ___
 
@@ -815,7 +815,7 @@ This server's key for the connector, stored encrypted (SECRETS_KEY): the engine'
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:444](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L444)
+[packages/bpmn-server/src/connectors/Connectors.ts:459](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L459)
 
 ___
 
@@ -837,7 +837,7 @@ Removes the connector's key: its calls go without authorization. Its halves: `cl
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:453](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L453)
+[packages/bpmn-server/src/connectors/Connectors.ts:468](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L468)
 
 ___
 
@@ -859,7 +859,7 @@ No scheme in the connector's file.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:459](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L459)
+[packages/bpmn-server/src/connectors/Connectors.ts:474](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L474)
 
 ___
 
@@ -881,7 +881,7 @@ This server's key for the connector, gone.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:466](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L466)
+[packages/bpmn-server/src/connectors/Connectors.ts:481](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L481)
 
 ___
 
@@ -904,7 +904,7 @@ How a key is sent: from the document's securitySchemes (by name, or its only one
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:473](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L473)
+[packages/bpmn-server/src/connectors/Connectors.ts:488](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L488)
 
 ___
 
@@ -924,7 +924,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:495](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L495)
+[packages/bpmn-server/src/connectors/Connectors.ts:510](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L510)
 
 ___
 
@@ -948,7 +948,7 @@ Tests the connection: calls an operation (none named: a GET that needs no input)
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:503](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L503)
+[packages/bpmn-server/src/connectors/Connectors.ts:518](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L518)
 
 ___
 
@@ -969,6 +969,7 @@ or its fields as `body.<field>`. Answers { status, output }; a status other than
 | `options.signal?` | `AbortSignal` |
 | `options.test?` | `boolean` |
 | `options.log?` | (`line`: `string`) => `void` |
+| `options.actingAs?` | `string` |
 
 #### Returns
 
@@ -976,7 +977,7 @@ or its fields as `body.<field>`. Answers { status, output }; a status other than
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:526](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L526)
+[packages/bpmn-server/src/connectors/Connectors.ts:541](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L541)
 
 ___
 
@@ -1003,7 +1004,7 @@ else its document's example of its first success response, else one made from th
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:579](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L579)
+[packages/bpmn-server/src/connectors/Connectors.ts:594](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L594)
 
 ___
 
@@ -1025,7 +1026,7 @@ A connector's testing, checked: its answer one of real, examples, sandbox; a san
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:602](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L602)
+[packages/bpmn-server/src/connectors/Connectors.ts:617](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L617)
 
 ___
 
@@ -1045,13 +1046,13 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:617](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L617)
+[packages/bpmn-server/src/connectors/Connectors.ts:632](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L632)
 
 ___
 
 ### buildRequest
 
-▸ **buildRequest**(`connector`, `op`, `input`): `Object`
+▸ **buildRequest**(`connector`, `op`, `input`, `actingAs?`): `Object`
 
 The request: the base URL joined with the operation's path, its parameters in place, the body, the key.
 
@@ -1062,6 +1063,7 @@ The request: the base URL joined with the operation's path, its parameters in pl
 | `connector` | [`Connector`](../interfaces/Connector.md) |
 | `op` | [`Operation`](../interfaces/Operation.md) |
 | `input` | `Record`\<`string`, `any`\> |
+| `actingAs?` | `string` |
 
 #### Returns
 
@@ -1076,7 +1078,7 @@ The request: the base URL joined with the operation's path, its parameters in pl
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:623](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L623)
+[packages/bpmn-server/src/connectors/Connectors.ts:638](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L638)
 
 ___
 
@@ -1099,13 +1101,13 @@ The body: JSON when it is, else text; refused past the size limit.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:686](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L686)
+[packages/bpmn-server/src/connectors/Connectors.ts:705](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L705)
 
 ___
 
 ### readDocument
 
-▸ **readDocument**(`input`): `Promise`\<`any`\>
+▸ **readDocument**(`input`, `headers?`): `Promise`\<`any`\>
 
 #### Parameters
 
@@ -1115,6 +1117,7 @@ ___
 | `input.id` | `string` |
 | `input.source?` | `string` |
 | `input.document?` | `string` \| `object` |
+| `headers?` | `Record`\<`string`, `string`\> |
 
 #### Returns
 
@@ -1122,7 +1125,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:705](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L705)
+[packages/bpmn-server/src/connectors/Connectors.ts:724](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L724)
 
 ___
 
@@ -1145,7 +1148,7 @@ An http(s) URL on an allowed host; a relative server URL is read against the doc
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:720](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L720)
+[packages/bpmn-server/src/connectors/Connectors.ts:741](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L741)
 
 ___
 
@@ -1167,4 +1170,4 @@ CONNECTORS_ALLOW_HOSTS (a comma list; *.example.com for its subdomains), when se
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:735](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L735)
+[packages/bpmn-server/src/connectors/Connectors.ts:756](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L756)

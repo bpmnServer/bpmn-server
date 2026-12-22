@@ -8,19 +8,25 @@ Workbench, the application's own screens and the API all see the same form.
 <div style="clear:both"></div>
 
 ```xml
-<bpmn:userTask id="task_Buy" name="Buy">
+<bpmn:userTask id="task_Buy" name="Buy" camunda:assignee="$(this.userId)">
   <bpmn:extensionElements>
     <camunda:formData>
-      <camunda:formField id="model" label="Which model?" type="string" />
-      <camunda:formField id="needsRepairs" label="Repairs required?" type="boolean" />
-      <camunda:formField id="needsCleaning" label="Cleaning required?" type="boolean" />
+      <camunda:formField id="needsRepairs" label="Repairs Required?" type="enum" defaultValue="No">
+        <camunda:value id="Yes" name="Yes" />
+        <camunda:value id="No" name="No" />
+      </camunda:formField>
+      <camunda:formField id="needsCleaning" label="Cleaning Required?" type="enum" defaultValue="No">
+        <camunda:value id="Yes" name="Yes" />
+        <camunda:value id="No" name="No" />
+      </camunda:formField>
     </camunda:formData>
   </bpmn:extensionElements>
 </bpmn:userTask>
 ```
 
 Each field has an `id`, which is the name it is stored under in the case's data, a `label` shown to the person, and a
-`type`: `string`, `long`, `boolean`, `date`, `enum`.
+`type`: `string`, `long`, `boolean`, `date`, `enum`. An `enum` lists its choices (`camunda:value`), and `defaultValue`
+is what the form shows first.
 
 ## What the fields are for
 
@@ -43,10 +49,13 @@ the application's own data. See [Lists and lookups in forms](../form-lookups.md)
 An application that has its own screens reads the task's fields from the API and draws the form itself, sending back
 the values under the same ids. The model stays the one place the fields are defined.
 
-Naming one of the application's own forms in the model instead (`camunda:formKey`) is planned, not yet built: see
-[Architecture](../architecture.md).
+Or the model names the application's own page instead of fields (`camunda:formKey="/forms/assignment"`, a path on the
+same host or a full URL): OWF sends the person there, with identifiers only (`?instance=&item=` for a task), and the
+page reads and completes the task through API v3, as the person. A task list's `GET /api/v3/tasks` gives each task
+its `form.formKey`. See [Your own forms](../integration/integration-guide.md#a9-your-own-forms-optional).
 
 ## Models to look at
 
-`apps/testSampleApp/processes/Buy Used Car.bpmn` has the form above on its Buy task, and
+`apps/testSampleApp/processes/Buy Used Car.bpmn` has the form above on its Buy task (it asks whether the car needs
+repairs or cleaning), and
 [Example: Buy Used Car](buy-used-car.md) fills it in three different ways.

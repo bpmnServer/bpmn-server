@@ -10,14 +10,17 @@ Set it up with [Installation](setup.md); what the Workbench and the editors offe
 
 Every page has the same menu: **Workbench** (the home page: models, pending tasks, instances), then
 **Dashboard**. For a designer or an administrator, Dashboard is a drop-down: **My work** (their tasks and
-processes), **Design** (the models and decisions, their tests) and, for administrators, **Administration**;
-everyone else has **My work** alone. On the right: the user (My account, Sign out) and About. The model and
+processes), **Notifications** (with the Policies add-on), **Messages** (administrators), **Design** (designers: the
+models and decisions, their tests), **Analytics** (administrators, designers and the groups `PERFORMANCE_GROUPS`
+names), **Administration** (administrators) and **Settings**. Everyone else has **My work**, **Notifications** and, when
+they may, **Analytics** in the menu itself. **AI Agent** (`/ai/key`) is there for everyone signed in, with the AI Agents
+add-on. On the right: the user (My account, Sign out) and About. The model and
 decision editors show the same places in their header. A page's own links (the Workbench's sections, the docs' pages)
 are in the page, not in the menu, and pages that only say something (not found, not allowed, an error) have the menu too.
 
-# Create an application
+## Create an application
 
-You need Node.js 20 or later. MongoDB is the default production database, but SQLite and in-memory development setups
+The steps are in [Installation](setup.md); in short: you need Node.js 20.11 or later. MongoDB is the default production database, but SQLite and in-memory development setups
 are also supported.
 
 Create an application with the setup wizard:
@@ -110,14 +113,20 @@ Commands:
         i       Invoke Task
         sgl     Signal Task
         msg     Message Task
+        se      Start Event
+        rs      Restart an Instance
         d       delete instnaces
         lm      List of Models
-        lme     List of Models
+        lme     List of Model Events
         ck      Check locked instnaces
         re      Recover hung processes
         lu      List Users
         spw     Set User Password
+        sv      Call one of the application services on its own: sv <name> [JSON input] [user], e.g. sv managerOf {"userName":"david.kim"} sarah.chen
+        co      List connectors (coa add, cok set its key, coe enable/disable, cot test, cor refresh, cod delete, coc call)
         ?       repeat this list
+
+From the command line, a command and its answers: npm run cli -- cod asana (then it quits)
 Enter Command, q to quit, or ? to list commands
 >
 ```

@@ -2,6 +2,8 @@
 
 The same leave request, from a script: start it as `user1`, fill in the request, and approve it as `manager1`. The script runs the engine itself, in its own process, on the same database as your application: this needs MongoDB or SQLite, not `--memory`.
 
+Keep the server running (`npm start`, the sample application of [Tutorial 1](start.md#set-up-the-developer-environment)) while the script runs: the approval runs **Record the leave**, whose service calls the sample's HR stand-in, served by the running server through the connector `hr` that it adds when it starts. With SQLite, the script and the server share the file; their writes take turns.
+
 ## The script
 
 In your application's folder, create `leave.ts`:

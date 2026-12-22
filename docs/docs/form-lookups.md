@@ -3,6 +3,9 @@
 A form field can offer **choices from your application**: a drop-down of departments, or a search for an employee.
 Its value is the choice's key, and the name shown is kept beside it.
 
+Lists and lookups are the **Extended Forms** add-on's ([Extended Forms](add-ons/forms.md), a Model Options switch):
+with it off (`EXTENDED_FORMS=false`), the model keeps them and the form offers no choices from them.
+
 ## A drop-down: `owf:list`
 
 ```xml
@@ -64,7 +67,11 @@ POST /api/v3/processes/{name}/choices/{field}    { "text": "mar", "startNodeId":
 → { "items": [ { "key": "maria.garcia", "display": "Maria Garcia" } ] }
 ```
 
-A task's form (`GET /api/v3/tasks/{id}`) says which fields have one: `"lookup": { "source", "key", "display", "filter" }`.
+A task's form (`GET /api/v3/tasks/{id}`) says which fields have one, under the kind's name: `"list": { "source", "key",
+"display", "filter" }` for a drop-down, `"lookup": { … }` for a search.
+
+At most 50 choices are answered: a longer list is cut at 50, with nothing said. For more, use a lookup: it searches as
+the person types, and answers at most 50 of the choices that match.
 
 In the model editor, a form field's **Choices** (in its Form fields entry) sets these: List or Lookup, then the
 source and the other attributes.

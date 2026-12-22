@@ -22,7 +22,7 @@ What a decision is about, as the application's hook is told.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:36](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L36)
+[packages/bpmn-server/src/engine/DecisionContext.ts:35](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L35)
 
 ___
 
@@ -34,7 +34,7 @@ the decision's or the policy's name
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L38)
+[packages/bpmn-server/src/engine/DecisionContext.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L37)
 
 ___
 
@@ -44,7 +44,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:39](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L39)
+[packages/bpmn-server/src/engine/DecisionContext.ts:38](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L38)
 
 ___
 
@@ -54,7 +54,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:40](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L40)
+[packages/bpmn-server/src/engine/DecisionContext.ts:39](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L39)
 
 ___
 
@@ -64,4 +64,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:41](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L41)
+[packages/bpmn-server/src/engine/DecisionContext.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L40)

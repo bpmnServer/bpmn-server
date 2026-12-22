@@ -37,6 +37,10 @@ REQUIRE_AUTHENTICATION=true
 ENFORCE_SECURITY=true
 ```
 
+The sample application turns sign-in off when it starts, whatever `.env` says, unless `DEMO_NO_LOGIN=false` is set
+there ([Tutorial 1](start.md#set-up-the-developer-environment) sets it). With sign-in off, everyone is an administrator
+and these rules show nothing.
+
 With them, a task can be seen and completed only by its assignee, a candidate user, or a member of a candidate group
 (a lane's included). The same rules apply to the REST APIs and scripts: a call says which user it acts for. See
 [Security](../security.md).
@@ -45,8 +49,8 @@ With them, a task can be seen and completed only by its assignee, a candidate us
 
 - **Groups, not people.** A model that names a person breaks when that person is away. Use a group (a lane, or
   **Candidate groups**), and let anyone in it take the task.
-- **Computed assignment.** An assignee can be computed by your code: `#(appServices.managerOf(this.data.requester))`
-  would give Approve to the requester's own manager. See [Scripting](../scripting.md).
+- **Computed assignment.** An assignee can be computed by your code: `${appServices.managerOf(data.requester)}`
+  would give Approve to the requester's own manager, if your services had a `managerOf`. See [Scripting](../scripting.md).
 - **Due dates and priority** are in the same **User assignment** group, for the task lists to show.
 
 Previous: [Tutorial 1](start.md). Next: [Tutorial 3, forms and data](forms.md).

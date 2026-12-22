@@ -1,8 +1,5 @@
 # Connectors
 
-> **Integration protocol (canonical):** [OWF Integration Protocol](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/integration-protocol.md) defines the application-scoped operation allowlist, OpenAPI entity discovery, native-form lookups and shared editor/runtime validation. Existing features versus proposed extensions are distinguished there.
-
-
 A service task can call a **connector** instead of a service. A connector is a REST API, described by an
 OpenAPI document, that an administrator adds to the server with its authorization key. The model names the
 connector and one of its operations, and gives the operation's inputs and the parts of the answer to keep.
@@ -14,8 +11,6 @@ connector and one of its operations, and gives the operation's inputs and the pa
 
 Services stay: a service task calls either a service (application code, as in [Service Task](examples/serviceTask.md))
 or a connector, never both.
-
-New in 3.5: see [What's new in 3.5](whats-new-3.5.md).
 
 ## In the model
 
@@ -92,7 +87,7 @@ A connector's page sets:
 | Section | |
 |---|---|
 | **Settings** | Name, description, base URL, the **groups** that may design with it (empty: every designer), timeout, retries, enabled. |
-| **Authorization key** | The scheme from the document's `securitySchemes`, or one given by hand: bearer token, API key (its header, query parameter or cookie name), or basic (`user:password`). The key is write-only: the page shows its type, its last 4 characters and when it was set, never the key. |
+| **Authorization key** | The scheme from the document's `securitySchemes`, or one given by hand: bearer token, API key (its header, query parameter or cookie name), or basic (`user:password`). The key is write-only: the page shows its type, its last 4 characters and when it was set, never the key. These three are all: a connector does not get or renew a token itself (no OAuth2 client credentials), so an API that needs one is called through a service of the application. |
 | **Operations** | Which of the API's operations designers may use. A large API is narrowed to the few that matter. |
 | **Test the connection** | Calls an operation (by default a GET that needs no input) with the inputs given, and shows the answer. |
 | **OpenAPI document** | Refresh it from its URL, or give a new one; the operations added and removed are listed. |
@@ -116,10 +111,16 @@ operations:
 | `cok` | set its key |
 | `coe` | enable or disable it |
 | `cot` | test it |
-| `sv` | not a connector: call one of the application's services on its own (`sv <name> [JSON input]`), with no model and no case |
 | `cor` | refresh its document |
 | `cod` | delete it |
 | `coc` | call one of its operations with inputs |
+
+`sv` is not a connector command, but sits beside them: it calls one of the application's services, or a connector's
+operation, on its own (`sv <name> [JSON input] [user]`), with no model and no case. The name is a method of the
+application's services (`managerOf`, `hr.managerOf`) or a connector's operation (`hr/listEmployees`), which calls the
+API as that user (empty: `SYSTEM`). An application made by `init` has `test/services/services.feature`, Gherkin
+scenarios that call one service each (`@call service:managerOf as :manager`) and check what comes back
+(`@check :manager output.userName is "..."`), and `test/services.test.ts`, the same in TypeScript.
 
 From the command line, the command and its answers: `npm run cli -- cod asana` deletes the connector `asana`
 (and quits), `npm run cli -- co` lists them.
@@ -242,7 +243,7 @@ In the console, `sv <service> [JSON input] [user]` runs a service as that user (
 
 ### Which request a call is for
 
-A call made while a request is being served carries that request's correlation id: `traceparent` (the same trace, a new span for each call) and `X-Correlation-Id`, beside `X-OWF-On-Behalf-Of`. The application's logs and its tracing show whose call it was, and the id is the one in this server's `API_TRACE` and in the answer's header. A call made by a timer or at start-up, with no request behind it, carries none. See [API v3](api-v3.md). The name is a method of the application's services (`managerOf`, `hr.managerOf`) or a connector's operation (`hr/listEmployees`), which calls the API as that user. An application made by `init` has `test/services/services.feature`, Gherkin scenarios that call one service each (`@call service:managerOf as :manager`) and check what comes back (`@check :manager output.userName is "..."`), and `test/services.test.ts`, the same in TypeScript.
+A call made while a request is being served carries that request's correlation id: `traceparent` (the same trace, a new span for each call) and `X-Correlation-Id`, beside `X-OWF-On-Behalf-Of`. The application's logs and its tracing show whose call it was, and the id is the one in this server's `API_TRACE` and in the answer's header. A call made by a timer or at start-up, with no request behind it, carries none. See [API v3](api-v3.md).
 
 ## Settings
 
@@ -277,3 +278,9 @@ The sample application's model **GitHub repository** calls `github/repos/get` fo
 repository's `description` and `starsCount`, and ends at *Not found* on a 404. Add GitHub from the catalog (id
 `github`), then run the model: [Connect external services](tutorial/tutorial-connectors.md) does it step by step, with what you
 should see.
+
+## Design notes
+
+[OWF Integration Protocol](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/integration-protocol.md):
+the application-scoped operation allowlist, OpenAPI entity discovery, native-form lookups and shared editor/runtime
+validation, with what exists and what is proposed.

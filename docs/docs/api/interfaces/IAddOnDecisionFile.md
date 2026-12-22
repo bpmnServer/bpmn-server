@@ -23,7 +23,7 @@ what it is, in words: `assignment policy Approval`
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L37)
+[packages/bpmn-server/src/engine/AddOns.ts:39](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L39)
 
 ___
 
@@ -33,7 +33,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L38)
+[packages/bpmn-server/src/engine/AddOns.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L40)
 
 ___
 
@@ -45,7 +45,7 @@ whether the actors it reads are checked against the model's (default true)
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:40](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L40)
+[packages/bpmn-server/src/engine/AddOns.ts:42](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L42)
 
 ___
 
@@ -57,4 +57,4 @@ whether the functions it calls are checked against the application's contract (d
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L42)
+[packages/bpmn-server/src/engine/AddOns.ts:44](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L44)

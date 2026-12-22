@@ -30,8 +30,8 @@ something always happens:
 A condition is JavaScript over the case's data unless it says `language="FEEL"`: see
 [Conditional flow](conditionalFlow.md) and [Scripting](../scripting.md). When no condition is true and no path is
 unconditional, the gateway fails as a step does: its item's status is `error` (`NO_WAY_OUT`), the call that reached it
-fails with the reason, and once the data is fixed (`engine.updateData`) a retry looks again. The model's checks warn
-about such a gateway before it runs. (Before 3.9 the case ended there, as if it had finished.)
+fails with the reason, and once the data is fixed (`engine.updateData`) a retry looks again. The model's checks note such a
+gateway before it runs (`no-default-flow`, as information). (Before 3.9 the case ended there, as if it had finished.)
 
 ## A parallel gateway: every path, then wait for them all
 

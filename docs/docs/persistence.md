@@ -53,11 +53,18 @@ dataStore: (server) => {
 },
 ```
 
-## ModelDataStore Options
-### MongoDB
-This the preferred and default option, models are saved and loaded in MongoDB 
-Additionally, if you define a definitionsPath in configuration.ts, ModelsDatastore will monitor your path for changes, allowing you to edit bpmn files externally.
-### Remote-Load-Only
-This option can be used for minimal installation by having models at a remote location
+A case can choose for itself with its start option `flags` (`{ flags: { savePoints: true, saveLogs: false } }`).
 
+bpmn-web sets the three from `.env`: `SAVE_POINTS`, `SAVE_LOGS` and `SAVE_SOURCE`, each on only when it is `true`
+(so in bpmn-web, a setting left out is off).
 
+The collections' names are database settings (`database.MongoDB` in the configuration), each with its default:
+`Instance_collection` (`wf_instances`), `Locks_collection` (`wf_locks`), `Archive_collection` (`wf_archive`) and
+`Counters_collection` (`wf_counters`). The full list of collections is in [Workflow data](data.md#what-is-stored).
+
+## Model data store options
+
+`definitions: (server) => new ModelsDatastore(server)`, the default, keeps each model as files in `definitionsPath`
+(`<name>.bpmn`, its `.svg` and its tests), and an index of the models in `wf_models`, on the same document store as the
+instances, so cases can be found by what their models contain. `definitions.rebuild()` (at each server start that runs
+timers) brings the index up to date with the files, so a `.bpmn` file edited outside the server is picked up then.

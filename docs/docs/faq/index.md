@@ -21,10 +21,11 @@ it a name that the rest of the model can rely on:
 data.quote = item.output;
 ```
 
-**3. Later tasks read that name:**
+**3. Later tasks read that name:** `data.quote.price` in a script, or `$(data.quote.price)` as the whole value of an
+input parameter, a condition or an assignee:
 
 ```js
-$data.quote.price
+data.quote.price
 ```
 
 If the task can run more than once, give each run its own name, for example by including the item's key:
@@ -55,8 +56,12 @@ covers finding and releasing those.
 
 ## Can I change a model while cases are running on it?
 
-Yes. Running cases keep the version of the model they started on, and new cases use the saved one. The model editor
-keeps the previous versions when Model History is on: [Model Options](../add-ons/modeling.md).
+Yes. New cases use the model as saved. In a bpmn-web application, what running cases use depends on `SAVE_SOURCE`:
+with `SAVE_SOURCE=true` (in `.env`, before they start), each case keeps the model it started with; without it, which
+is bpmn-web's default, a running case goes on with the model as it is saved now. (An application that creates the
+engine itself keeps the source unless it sets the data store's `saveSource` to `false`.) `engine.upgradeRunning` moves kept cases onto a new version:
+[Revise a model with running cases](../walkthroughs/revise-running-model.md). The model editor keeps the previous
+versions when Model History is on: [Model Options](../add-ons/modeling.md).
 
 ## What is kept in the workflow database, and what should stay in mine?
 

@@ -28,7 +28,8 @@
 - [standardValues](ScriptHandler.md#standardvalues)
 - [namesRead](ScriptHandler.md#namesread)
 - [executionOf](ScriptHandler.md#executionof)
-- [appVarsOf](ScriptHandler.md#appvarsof)
+- [visibleData](ScriptHandler.md#visibledata)
+- [chainedData](ScriptHandler.md#chaineddata)
 - [contextValues](ScriptHandler.md#contextvalues)
 - [evaluateCondition](ScriptHandler.md#evaluatecondition)
 - [evaluateFeel](ScriptHandler.md#evaluatefeel)
@@ -60,7 +61,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:24](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L24)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L32)
 
 ## Properties
 
@@ -76,7 +77,7 @@ Variables scripts and expressions see besides their own, by name. The applicatio
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:22](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L22)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:30](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L30)
 
 ___
 
@@ -86,7 +87,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:49](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L49)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:57](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L57)
 
 ## Methods
 
@@ -111,7 +112,7 @@ application's script context of the same name is used instead. `materialized`: p
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:36](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L36)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:44](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L44)
 
 ___
 
@@ -133,7 +134,7 @@ The names a script reads without declaring them (Expressions.freeNames), remembe
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:51](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L51)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:59](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L59)
 
 ___
 
@@ -155,32 +156,53 @@ The execution a scope (an item, a token, an execution) is of.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:62](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L62)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:70](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L70)
 
 ___
 
-### appVarsOf
+### visibleData
 
-▸ **appVarsOf**(`scope`, `text`): `Promise`\<`Record`\<`string`, `any`\>\>
+▸ **visibleData**(`scope`, `fallback`): `Record`\<`string`, `any`\>
 
-The application's variables a text reads (appVars.<name>, docs/design/app-contract.md §2.1), worked out before it
-runs: the delegate's getAppVars, made from this evaluation's context (its data, user, instance, item, and what is
-evaluating: `evaluatingSource`). None read: none asked.
+The names an expression reads by themselves (FEEL's `amount`): its scope's, then its parents', up to the
+process's (DataHandler.visible); `fallback` where the scope has no data path.
 
 #### Parameters
 
 | Name | Type |
 | :------ | :------ |
 | `scope` | `any` |
-| `text` | `string` |
+| `fallback` | `any` |
 
 #### Returns
 
-`Promise`\<`Record`\<`string`, `any`\>\>
+`Record`\<`string`, `any`\>
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:73](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L73)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:80](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L80)
+
+___
+
+### chainedData
+
+▸ **chainedData**(`scope`): `any`
+
+A script's `data`: its scope, reading up the chain for a name it does not have (DataHandler.chained).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `scope` | `any` |
+
+#### Returns
+
+`any`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ScriptHandler.ts:90](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L90)
 
 ___
 
@@ -202,7 +224,7 @@ The context's values for a scope.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:94](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L94)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:100](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L100)
 
 ___
 
@@ -232,7 +254,7 @@ around it is a wrapper, whatever the language.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:105](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L105)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:111](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L111)
 
 ___
 
@@ -257,7 +279,7 @@ service, as the whole expression, is awaited.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:116](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L116)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:124](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L124)
 
 ___
 
@@ -298,7 +320,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:155](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L155)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:160](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L160)
 
 ___
 
@@ -326,7 +348,7 @@ execute JavaScript expression , no need for $
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:183](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L183)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:191](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L191)
 
 ___
 
@@ -354,7 +376,7 @@ label: which script it is (an event's, a script task's): its name for debuggers 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:214](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L214)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:222](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L222)
 
 ___
 
@@ -381,7 +403,7 @@ name and stops at its breakpoints and at `debugger;`, and an error's stack says 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:268](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L268)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:276](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L276)
 
 ___
 
@@ -405,7 +427,7 @@ Runs a script, with the context's variables as its parameters.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:276](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L276)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:284](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L284)
 
 ___
 
@@ -428,13 +450,13 @@ bpmn:///<model>/<element>/<label>.js: the element is the item's; a process's own
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:286](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L286)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:294](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L294)
 
 ___
 
 ### getJSvars
 
-▸ **getJSvars**(`scope`): ``"\n            var data=this.data;\n            var instance=this.execution.instance;\n            var input=this.input;\n            var output=this.output;\n            var appDelegate=this.execution.appDelegate;\n            var appServices=this.execution.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            var item=this;  // for backward support only\n            "`` \| ``"\n            var appDelegate=this.appDelegate;\n            var instance=this.instance;\n            var data=this.instance.data;      // a process's own script: the instance's data, at the top\n            var appServices=this.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            "`` \| ``"\n            var item=this;\n            var data=this.data;\n            var instance=this.token.execution.instance;\n            var input=this.input;\n            var output=this.output;\n            var appDelegate=this.token.execution.appDelegate;\n            var appServices=this.token.execution.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            "``
+▸ **getJSvars**(`scope`): ``"\n            var data=(typeof __owfScopeData !== 'undefined' && __owfScopeData) || this.data;\n            var instance=this.execution.instance;\n            var input=this.input;\n            var output=this.output;\n            var appDelegate=this.execution.appDelegate;\n            var appServices=this.execution.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            var item=this;  // for backward support only\n            "`` \| ``"\n            var appDelegate=this.appDelegate;\n            var instance=this.instance;\n            var data=this.instance.data;      // a process's own script: the instance's data, at the top\n            var appServices=this.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            "`` \| ``"\n            var item=this;\n            var data=(typeof __owfScopeData !== 'undefined' && __owfScopeData) || this.data;\n            var instance=this.token.execution.instance;\n            var input=this.input;\n            var output=this.output;\n            var appDelegate=this.token.execution.appDelegate;\n            var appServices=this.token.execution.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            "``
 
 #### Parameters
 
@@ -444,11 +466,11 @@ ___
 
 #### Returns
 
-``"\n            var data=this.data;\n            var instance=this.execution.instance;\n            var input=this.input;\n            var output=this.output;\n            var appDelegate=this.execution.appDelegate;\n            var appServices=this.execution.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            var item=this;  // for backward support only\n            "`` \| ``"\n            var appDelegate=this.appDelegate;\n            var instance=this.instance;\n            var data=this.instance.data;      // a process's own script: the instance's data, at the top\n            var appServices=this.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            "`` \| ``"\n            var item=this;\n            var data=this.data;\n            var instance=this.token.execution.instance;\n            var input=this.input;\n            var output=this.output;\n            var appDelegate=this.token.execution.appDelegate;\n            var appServices=this.token.execution.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            "``
+``"\n            var data=(typeof __owfScopeData !== 'undefined' && __owfScopeData) || this.data;\n            var instance=this.execution.instance;\n            var input=this.input;\n            var output=this.output;\n            var appDelegate=this.execution.appDelegate;\n            var appServices=this.execution.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            var item=this;  // for backward support only\n            "`` \| ``"\n            var appDelegate=this.appDelegate;\n            var instance=this.instance;\n            var data=this.instance.data;      // a process's own script: the instance's data, at the top\n            var appServices=this.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            "`` \| ``"\n            var item=this;\n            var data=(typeof __owfScopeData !== 'undefined' && __owfScopeData) || this.data;\n            var instance=this.token.execution.instance;\n            var input=this.input;\n            var output=this.output;\n            var appDelegate=this.token.execution.appDelegate;\n            var appServices=this.token.execution.servicesProvider;\n            var appUtils=appDelegate.appUtils;\n            "``
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:291](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L291)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:299](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L299)
 
 ___
 
@@ -470,4 +492,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:333](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L333)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:341](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L341)

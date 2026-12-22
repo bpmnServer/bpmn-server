@@ -6,12 +6,18 @@ state that was not saved, and a stop between the save and the delivery loses not
 is back. This is the engine's, on every store (MongoDB, SQLite, memory), with nothing to turn on. [How it works](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/communication-interaction.md)
 
 The **Messaging** add-on adds an **inbox** for what comes in from outside, applied once, and the delivery adapters (a connector's
-operation, a webhook; a queue a package adds) that [item sync](item-sync.md) sends through. It is **off** until `app-config.json`
-names it:
+operation, a webhook; a queue a package adds) that [item sync](item-sync.md) sends through. It is **off** until it is turned on:
+its switch on **Dashboard ▸ Settings ▸ Messaging**, or its name in `app-config.json`'s list, beside the add-ons on by default:
 
 ```json
-{ "addOns": ["assignment", "notification", "messaging"] }
+{ "addOns": ["messaging"] }
 ```
+
+!!! note "`addOns` adds to the defaults"
+    A name in `app-config.json`'s `addOns` turns that add-on on as well as those on by default (Policies, Labels,
+    Model Options, Extended Forms, AI Agents); `-name` turns a default one off (`["messaging", "-labels"]`). The
+    add-on's switch on the [Settings page](../integration-settings.md#add-ons-on-and-off) writes it for you. Before
+    3.9.3 the list was the whole set: one it left out was off.
 
 Both the outbox and the inbox are shown, with what is pending, failed and given up, on **Dashboard ▸ Messages** (administrators).
 

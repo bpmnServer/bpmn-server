@@ -13,7 +13,7 @@ Start with BPMN structure and business behavior. Keep this part free of JavaScri
 
 | Tutorial | Build this |
 |---|---|
-| [1. The workflow brief](#developer-brief-what-the-process-must-do) | Define the process and its acceptance criteria |
+| [1. Build a workflow: the brief](#developer-brief-what-the-process-must-do) | Define the process and its acceptance criteria |
 | [2. Roles and assignment](roles.md) | Model lanes, task ownership, and authorization boundaries |
 | [3. Forms and data](forms.md) | Define user-task forms and the data contract |
 | [4. Decisions and paths](paths.md) | Model gateways, outcomes, and joins |
@@ -48,17 +48,27 @@ An employee asks for leave. Before it is used for real:
 
 ## Set up the developer environment
 
-You need Node.js 20 or later.
+You need Node.js 20.11 or later.
 
 ```sh
-npx bpmn-server init owf-app
+npx bpmn-server init owf-app --sample
 cd owf-app
-npm start
 ```
 
-`init` asks for the database (MongoDB; `--memory` to try it without one). Open **http://localhost:3000** and sign in as `admin`, with the
-password printed where `npm start` runs. The tutorials use two more users: on **Dashboard > Administration**, add `user1` (group
-`Employee`) and `manager1` (groups `Employee, Manager`). See [The first start](../setup.md#the-first-start).
+`--sample` makes the sample application, which has the leave request and the folders the tutorials name
+(`processes/`, `delegates/`, `settings/`, `connectors/`). Without it, `init` makes a one-model Hello application
+instead ([Installation](../setup.md)). `init` asks for the database (MongoDB or SQLite; `--memory` to try it without one).
+
+The sample application starts with **no sign-in**: whoever reaches it, from this machine only, is an administrator. The
+tutorials sign in as different people, so turn sign-in on before the first start: add this line to `.env`:
+
+```
+DEMO_NO_LOGIN=false
+```
+
+Then `npm start`, open **http://localhost:3000**, and sign in as `admin`, with the password printed where `npm start`
+runs. The tutorials use three more users: on **Dashboard > Administration**, add `user1` (group `Employee`), `manager1`
+(groups `Employee, Manager`) and `hr1` (groups `Employee, HR`). See [The first start](../setup.md#the-first-start).
 
 ## The model
 

@@ -26,6 +26,7 @@ Process-wide error handling belongs to the host.
 - [dataStore](BPMNServer.md#datastore)
 - [cache](BPMNServer.md#cache)
 - [scriptHandler](BPMNServer.md#scripthandler)
+- [outbox](BPMNServer.md#outbox)
 - [cron](BPMNServer.md#cron)
 - [documentStore](BPMNServer.md#documentstore)
 - [locker](BPMNServer.md#locker)
@@ -77,7 +78,7 @@ Server Constructor: builds the server's components and starts it; `ready` says w
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:114](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L114)
+[packages/bpmn-server/src/server/BPMNServer.ts:118](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L118)
 
 ## Properties
 
@@ -89,7 +90,7 @@ Legacy static access retained for existing consumers; new integrations use insta
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:52](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L52)
+[packages/bpmn-server/src/server/BPMNServer.ts:54](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L54)
 
 ___
 
@@ -103,7 +104,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:55](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L55)
+[packages/bpmn-server/src/server/BPMNServer.ts:57](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L57)
 
 ___
 
@@ -117,7 +118,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:56](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L56)
+[packages/bpmn-server/src/server/BPMNServer.ts:58](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L58)
 
 ___
 
@@ -131,7 +132,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:57](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L57)
+[packages/bpmn-server/src/server/BPMNServer.ts:59](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L59)
 
 ___
 
@@ -145,7 +146,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:58](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L58)
+[packages/bpmn-server/src/server/BPMNServer.ts:60](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L60)
 
 ___
 
@@ -159,7 +160,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:59](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L59)
+[packages/bpmn-server/src/server/BPMNServer.ts:61](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L61)
 
 ___
 
@@ -173,7 +174,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:60](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L60)
+[packages/bpmn-server/src/server/BPMNServer.ts:62](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L62)
 
 ___
 
@@ -187,7 +188,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:61](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L61)
+[packages/bpmn-server/src/server/BPMNServer.ts:63](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L63)
 
 ___
 
@@ -201,7 +202,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:62](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L62)
+[packages/bpmn-server/src/server/BPMNServer.ts:64](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L64)
 
 ___
 
@@ -215,7 +216,19 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L63)
+[packages/bpmn-server/src/server/BPMNServer.ts:65](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L65)
+
+___
+
+### outbox
+
+• **outbox**: [`Outbox`](Outbox.md)
+
+what instances send, delivered after their saves (engine/Outbox.ts)
+
+#### Defined in
+
+[packages/bpmn-server/src/server/BPMNServer.ts:67](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L67)
 
 ___
 
@@ -229,7 +242,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:64](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L64)
+[packages/bpmn-server/src/server/BPMNServer.ts:68](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L68)
 
 ___
 
@@ -245,7 +258,7 @@ The configuration's storage adapter, shared by the data stores (absent: each ope
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:66](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L66)
+[packages/bpmn-server/src/server/BPMNServer.ts:70](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L70)
 
 ___
 
@@ -261,7 +274,7 @@ The lock port the engine uses.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:68](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L68)
+[packages/bpmn-server/src/server/BPMNServer.ts:72](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L72)
 
 ___
 
@@ -277,7 +290,7 @@ The connectors an administrator added: REST APIs service tasks call (docs/docs/c
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:70](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L70)
+[packages/bpmn-server/src/server/BPMNServer.ts:74](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L74)
 
 ___
 
@@ -293,7 +306,7 @@ What is built on the engine and plugs into its hooks (engine/AddOns.ts): the con
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:72](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L72)
+[packages/bpmn-server/src/server/BPMNServer.ts:76](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L76)
 
 ___
 
@@ -305,7 +318,7 @@ What the add-ons registered where the engine has no event: model checks, decisio
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:74](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L74)
+[packages/bpmn-server/src/server/BPMNServer.ts:78](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L78)
 
 ___
 
@@ -321,7 +334,7 @@ What the tests running in here replace: no call of the engine reaches them.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:76](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L76)
+[packages/bpmn-server/src/server/BPMNServer.ts:80](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L80)
 
 ___
 
@@ -331,7 +344,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:77](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L77)
+[packages/bpmn-server/src/server/BPMNServer.ts:81](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L81)
 
 ___
 
@@ -343,7 +356,7 @@ Settles when the server has started: the application delegate's start-up, then (
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:79](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L79)
+[packages/bpmn-server/src/server/BPMNServer.ts:83](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L83)
 
 ___
 
@@ -353,7 +366,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:80](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L80)
+[packages/bpmn-server/src/server/BPMNServer.ts:84](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L84)
 
 ## Accessors
 
@@ -371,7 +384,7 @@ Prefer server.engine.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:221](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L221)
+[packages/bpmn-server/src/server/BPMNServer.ts:234](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L234)
 
 ## Methods
 
@@ -404,7 +417,7 @@ data, not running executions. The delegate and services are inside the engine, a
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:92](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L92)
+[packages/bpmn-server/src/server/BPMNServer.ts:96](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L96)
 
 ___
 
@@ -426,7 +439,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:101](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L101)
+[packages/bpmn-server/src/server/BPMNServer.ts:105](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L105)
 
 ___
 
@@ -446,7 +459,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:147](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L147)
+[packages/bpmn-server/src/server/BPMNServer.ts:153](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L153)
 
 ___
 
@@ -464,7 +477,7 @@ declare (a warning). Said in the log; nothing stops.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:158](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L158)
+[packages/bpmn-server/src/server/BPMNServer.ts:168](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L168)
 
 ___
 
@@ -492,7 +505,7 @@ Subscribe without coupling the engine to application implementations.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:174](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L174)
+[packages/bpmn-server/src/server/BPMNServer.ts:185](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L185)
 
 ___
 
@@ -510,7 +523,7 @@ stale age), its cache, listeners and subscriptions cleared, and its connections 
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:182](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L182)
+[packages/bpmn-server/src/server/BPMNServer.ts:193](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L193)
 
 ___
 
@@ -524,7 +537,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:186](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L186)
+[packages/bpmn-server/src/server/BPMNServer.ts:197](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L197)
 
 ___
 
@@ -544,7 +557,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:201](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L201)
+[packages/bpmn-server/src/server/BPMNServer.ts:214](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L214)
 
 ___
 
@@ -572,7 +585,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:205](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L205)
+[packages/bpmn-server/src/server/BPMNServer.ts:218](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L218)
 
 ___
 
@@ -590,7 +603,7 @@ Prefer the instance returned by the constructor or `create`.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:216](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L216)
+[packages/bpmn-server/src/server/BPMNServer.ts:229](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L229)
 
 ___
 
@@ -604,4 +617,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/BPMNServer.ts:222](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/BPMNServer.ts#L222)
+[packages/bpmn-server/src/server/BPMNServer.ts:235](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/BPMNServer.ts#L235)

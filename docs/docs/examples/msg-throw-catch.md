@@ -80,8 +80,10 @@ Either way, the key belongs to that throw alone. A later throw in the same run h
 
 Signals take a matching key the same way. A signal goes to every waiting instance that the key matches.
 
-From outside, the API takes the key with the message:
-`POST /api/engine/throwMessage` with `{ "messageId": "Confirm1", "data": { ... }, "messageMatchingKey": { "data.caseId": 7 } }`.
+From outside, API v3 takes the key with the message, with the service key (`x-api-key`, an account in the `SYSTEM`
+group): `POST /api/v3/messages/Confirm1` with `{ "data": { ... }, "matchingKey": { "data.caseId": 7 } }`
+([Tutorial 11](../tutorial/tutorial-connectors.md#hearing-back-from-outside)). The older
+`POST /api/engine/throwMessage` (`messageMatchingKey`) is deprecated since 3.7.
 
 ![Image description](../examples/msg-throw-catch.png)
 

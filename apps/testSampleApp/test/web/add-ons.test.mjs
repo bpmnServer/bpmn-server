@@ -15,7 +15,7 @@ const optionsOf = page => JSON.parse(/<script id="modeler-options" type="applica
 
 test.before(async () => {
     // every add-on off, before the server starts
-    fs.writeFileSync(path.join(dir, 'app-config.json'), JSON.stringify({ addOns: [] }));
+    fs.writeFileSync(path.join(dir, 'app-config.json'), JSON.stringify({ addOns: ['-policies', '-labels', '-forms', '-modeling', '-ai'] }));
     web = await startWebApp({ isolated: true, envFile: path.join(dir, '.env') });
     admin = await web.login('admin');
 });

@@ -33,6 +33,7 @@ this process (holding the engine, when it is the one in this process).
 - [definitions](LaunchedServer.md#definitions)
 - [connectors](LaunchedServer.md#connectors)
 - [documentStore](LaunchedServer.md#documentstore)
+- [outbox](LaunchedServer.md#outbox)
 - [models](LaunchedServer.md#models)
 - [scriptHandler](LaunchedServer.md#scripthandler)
 
@@ -64,7 +65,7 @@ this process (holding the engine, when it is the one in this process).
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:218](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L218)
+[packages/bpmn-server/src/server/LaunchedServer.ts:226](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L226)
 
 ## Properties
 
@@ -74,7 +75,7 @@ this process (holding the engine, when it is the one in this process).
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:213](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L213)
+[packages/bpmn-server/src/server/LaunchedServer.ts:221](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L221)
 
 ___
 
@@ -84,7 +85,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:214](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L214)
+[packages/bpmn-server/src/server/LaunchedServer.ts:222](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L222)
 
 ___
 
@@ -94,7 +95,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:215](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L215)
+[packages/bpmn-server/src/server/LaunchedServer.ts:223](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L223)
 
 ___
 
@@ -104,7 +105,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:216](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L216)
+[packages/bpmn-server/src/server/LaunchedServer.ts:224](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L224)
 
 ## Accessors
 
@@ -118,7 +119,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:234](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L234)
+[packages/bpmn-server/src/server/LaunchedServer.ts:242](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L242)
 
 ___
 
@@ -132,7 +133,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:235](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L235)
+[packages/bpmn-server/src/server/LaunchedServer.ts:243](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L243)
 
 ___
 
@@ -146,7 +147,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:236](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L236)
+[packages/bpmn-server/src/server/LaunchedServer.ts:244](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L244)
 
 ___
 
@@ -163,7 +164,7 @@ is the engine's (`engine`); the raw store is not here (`documentStore` is the ho
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:241](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L241)
+[packages/bpmn-server/src/server/LaunchedServer.ts:249](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L249)
 
 ___
 
@@ -179,7 +180,7 @@ Model access: the models' files (read and written, with no database), and the en
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:254](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L254)
+[packages/bpmn-server/src/server/LaunchedServer.ts:262](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L262)
 
 ___
 
@@ -195,7 +196,7 @@ The connectors: their files (model access's); their keys and tests the engine's.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:262](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L262)
+[packages/bpmn-server/src/server/LaunchedServer.ts:270](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L270)
 
 ___
 
@@ -211,7 +212,24 @@ The host's own store, for what is the host's (users, sessions, API tokens): not 
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:271](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L271)
+[packages/bpmn-server/src/server/LaunchedServer.ts:279](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L279)
+
+___
+
+### outbox
+
+• `get` **outbox**(): `any`
+
+The outbox, as the Messages page reads it (what cases send and how it went: the instances and wf_outbox_status). Its pass
+runs in the engine's process; Retry and Discard write the status here (engine-isolation.md, its known limitation).
+
+#### Returns
+
+`any`
+
+#### Defined in
+
+[packages/bpmn-server/src/server/LaunchedServer.ts:284](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L284)
 
 ___
 
@@ -235,7 +253,7 @@ database, and the engine updates its index of them. Models kept in the database 
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:276](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L276)
+[packages/bpmn-server/src/server/LaunchedServer.ts:289](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L289)
 
 ___
 
@@ -251,7 +269,7 @@ Which handler checks a model's scripts, and the variables it adds.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:305](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L305)
+[packages/bpmn-server/src/server/LaunchedServer.ts:318](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L318)
 
 ## Methods
 
@@ -279,7 +297,7 @@ Which handler checks a model's scripts, and the variables it adds.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:306](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L306)
+[packages/bpmn-server/src/server/LaunchedServer.ts:319](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L319)
 
 ___
 
@@ -293,4 +311,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/LaunchedServer.ts:307](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/LaunchedServer.ts#L307)
+[packages/bpmn-server/src/server/LaunchedServer.ts:320](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/LaunchedServer.ts#L320)

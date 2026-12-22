@@ -22,7 +22,7 @@ An issue an application's verifyModel reports (verifyModel's IModelIssue).
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:241](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L241)
+[packages/bpmn-server/src/interfaces/common.ts:253](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L253)
 
 ___
 
@@ -34,7 +34,7 @@ stable identifier of the check, e.g. 'ambiguous-route'
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:243](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L243)
+[packages/bpmn-server/src/interfaces/common.ts:255](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L255)
 
 ___
 
@@ -44,7 +44,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:244](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L244)
+[packages/bpmn-server/src/interfaces/common.ts:256](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L256)
 
 ___
 
@@ -54,7 +54,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:245](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L245)
+[packages/bpmn-server/src/interfaces/common.ts:257](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L257)
 
 ___
 
@@ -64,4 +64,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:246](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L246)
+[packages/bpmn-server/src/interfaces/common.ts:258](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L258)

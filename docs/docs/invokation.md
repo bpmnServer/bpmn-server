@@ -2,10 +2,8 @@
 
 ## From the web application
 
-Since workflow require a User Interface, a web-app is required as front-end to interact with user providing at least:
-- Selection of Workflows to Start
-- Show outstanding Tasks
-- Show recent Tasks
+People who work on cases need a user interface: one to choose a workflow to start, and to see their outstanding and
+recent tasks. bpmn-web is one; an application can also call the engine from its own code (below).
 
 [the Buy Used Car example in the web application](examples/buy-used-car.md#in-the-web-application)
 
@@ -32,10 +30,13 @@ import { configuration } from './configuration.js';
 
     console.log('Invoking Buy');
 
-    response = await api.engine.invoke({instanceId , elementId: 'task_Buy' },
+    response = await api.engine.invoke({ id: instanceId, 'items.elementId': 'task_Buy' },
         { model: 'Thunderbird', needsRepairs: false, needsCleaning: false },SystemUser);
 
 ```
+A query names the instance's fields as they are (`id`) and an item's under `items.` (`items.elementId`): see
+[Finding cases and tasks](data.md#finding-cases-and-tasks).
+
 The above code uses `SystemUser`, to define another user:
 ```
     const user1 =new SecureUser({ userName: 'user1', userGroups: ['Owner', 'Others']});
@@ -43,9 +44,10 @@ The above code uses `SystemUser`, to define another user:
 ```
 In real applications, you get userName and userGroups from you application UserAccess. 
 
-## Invoking remotely, over the API ([example](examples/buy-used-car.md#from-another-application-over-the-api))
+## Invoking remotely, over the API
 
-NPM package 'bpmn-client' provide access to bpmn-server using remotely using webServices
+The npm package `bpmn-client` calls a bpmn-server over its web API
+([example](examples/buy-used-car.md#from-another-application-over-the-api)):
 ```ts
 
 import { BPMNClient } from 'bpmn-client';
@@ -57,10 +59,8 @@ let response = await client.engine.start('Buy Used Car');
 
 ### Asynchronous execution
 
-The default behaviour is that `engine.start` and `engine.invoke` will execute the process in sequence specified in a synchronous fashion and returns control in one of these cases:
-
-  1. Process has completed or Aborted; this happens when all active tokens come to completions
-  2. All active tokens( threads) come to completion or **wait** state like in case of User Input, timers or Send Message
+By default `engine.start` and `engine.invoke` run the case until every branch has ended or waits (for a person, a
+timer, a message), and then return.
 
 You can change this behaviour with the `noWait` option, so the call returns without waiting for the execution.
 
@@ -75,15 +75,10 @@ You can change this behaviour with the `noWait` option, so the call returns with
 
     console.log('immediate response id',response.instance.id);
 ```
-In the above example; engine.start return immediatly, but other nodes will continue to execute 
+In the above example `engine.start` returns at once, with the new case's id; its steps go on running after the call
+has returned, and what the services print comes after:
 ```js
 starting serviceTask
 immediate response id d7df99ab-f0b5-4fdf-8ac3-2701d0bf9b79
- add service start: { v1: 1, v2: 2 }
-Add Service 5 3
-Add Service 33 25
-delaying ... 5000
-delayed is done.
-appDelegate service1 is now complete input: { repeat: '100', inputVar2: undefined } output: 1 item.data { v1: 1, v2: 2, result: 8, result2: 158 }
- service1 end: { v1: 1, v2: 2, result: 8, result2: 158 }
+... the services' own output follows, as they run
 ```

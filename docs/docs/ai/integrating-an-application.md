@@ -9,7 +9,7 @@ neither, do Part 1.
 
 | Part | What | Done when |
 |---|---|---|
-| **1. The services** | OWF calls the application: the operations the models need (people, managers, records, delivery), as connectors to the application's API | `npm test` passes with the stubs of those services removed, and a case of each chosen model runs from start to end in OWF's own pages. People can already work the cases there |
+| **1. The services** | OWF calls the application: the operations the models need (people, managers, records, delivery), as connectors to the application's API | The models' tests (`npm test`) pass with the stubs of those services removed, and a case of each chosen model runs from start to end in OWF's own pages. People can already work the cases there |
 | **2. The pages** | The application sends people to OWF's own pages (a task, a start form, a case) and keeps its own lists and navigation | The browser test passes |
 
 Read [Building workflows with an AI agent](building-workflows.md) for the models themselves; this page is only the integration.
@@ -84,7 +84,18 @@ Rules for what you add to the application:
 - **The application:** how people sign in and what *groups or roles* they have; its API (is there an OpenAPI document? does
   every operation have an `operationId`?); what it notifies and how.
 - **The OWF host:** `processes/` (the models and their `.feature` files), `connectors/`, `app-contract.json`, `.env.example`,
-  `settings/config.ts`, `delegates/`; run `npm run verify` and read what it says.
+  its configuration and delegate; run `npm run verify` and read what it says. Where they are depends on what the host was
+  made from (`bpmn-server init`):
+
+  | Host made with | Configuration, delegate | `npm test` (the models' `.feature` files) | `test/services/` (the services' scenarios, step 4) |
+  |---|---|---|---|
+  | `init --sample` (the sample application) | `settings/config.ts`, `delegates/` | yes | no |
+  | `init` (the default: the Hello application) | `src/config.ts`, `src/appDelegate.ts` | no | yes |
+
+  Where the host has no `npm test`, run its models' tests on the Design dashboard (**Run all tests**) or with
+  `POST /api/v3/models/<name>/test`. Where it has no `test/services/`, the runners are in the Hello template,
+  `node_modules/bpmn-server/templates/minimal/test/` (`app.ts` imports `../src/config.js` and `../src/appDelegate.js`:
+  point it at the host's own). Say in your report which of these you used.
 
 Write down, before changing anything, what the models need from the application (the table above): its roles, the user queries
 and services each model asks for and which of them the application already offers, and the delivery.
@@ -165,11 +176,11 @@ may be tried. Do it for every service the models name, with an input that works 
 `bpmnError` such as `RecordFailed`, shown as failed with that code), then run the models. A service that checks its input itself
 before calling the application hides what the application would say: let the application decide. Exit code 1 when it failed.
 
-**Keep those tries as scenarios, in Gherkin.** The host has `test/services/services.feature`: each scenario calls one service with `@call service:<name> as :<answer>` (a method of the services, or a connector's operation as `hr/listEmployees`), its input a table or a JSON doc string, who it is for `Given user:<userName> @login` (the one the person signs in with; none: SYSTEM), and checks what came back: `@check :answer ok is true`, `output.userName is "..."`, `error.code is "HTTP_403"`. Add one for each try above, the input that works and the one that is refused, and run `node --import tsx --test test/services.features.ts` (`--test-name-pattern <words>` for some). `test/services.test.ts` is the same in TypeScript, for those who prefer it. A service that reads `context.instance` fails there: it is called with no case, so it must not need one. Report which scenarios passed, failed or were not run.
+**Keep those tries as scenarios, in Gherkin.** A Hello host has `test/services/services.feature` (a sample host does not: see step 1): each scenario calls one service with `@call service:<name> as :<answer>` (a method of the services, or a connector's operation as `hr/listEmployees`), its input a table or a JSON doc string, who it is for `Given user:<userName> @login` (the one the person signs in with; none: SYSTEM), and checks what came back: `@check :answer ok is true`, `output.userName is "..."`, `error.code is "HTTP_403"`. Add one for each try above, the input that works and the one that is refused, and run `node --import tsx --test test/services.features.ts` (`--test-name-pattern <words>` for some). `test/services.test.ts` is the same in TypeScript, for those who prefer it. A service that reads `context.instance` fails there: it is called with no case, so it must not need one. Report which scenarios passed, failed or were not run.
 
 ### 5. Check it works
 
-`npm run verify` reports no errors and `npm test` passes. Then start both servers (the application first: the connector is made from its
+`npm run verify` reports no errors and the models' tests pass (`npm test`, or as step 1 says where the host has none). Then start both servers (the application first: the connector is made from its
 document) and, in OWF's own pages, run one case of each chosen model from start to end: it ends with the data its scenario expects. The
 contract card shows each API *connected*.
 
@@ -237,8 +248,8 @@ browser test below, and say which recommended screens you built and which you le
 ## Where the API is described
 
 - **The shapes** (paths, bodies, answers): the OpenAPI document, `GET <OWF address>/api/v3/openapi.json` while OWF runs (always the
-  version you are running), and a copy in this folder's `openapi-v3.json` if it has one. It is large: query it (`jq '.paths | keys'`,
-  then one path), do not read it whole. `api-v3.md`, beside it, is the same in prose; search it by heading.
+  version you are running), and a copy, `openapi-v3.json`, if one of the folders you were given has it. It is large: query it
+  (`jq '.paths | keys'`, then one path), do not read it whole. [API v3](../api-v3.md) is the same in prose; search it by heading.
 - The published docs site shows the last release, which may be older than the OWF you run: prefer the two above.
 
 ## What to do
@@ -272,8 +283,8 @@ and what you did not do and why. Do not say it works unless you ran it.
 
 Do **not** write a browser test. OWF has one: `bpmn-web-e2e` replays the models' `.feature` flows (the tests `npm test` already runs)
 through **the application's pages and the OWF pages they hand off to**, as ordinary people, and writes the evidence. You write its
-config and make your lists testable. Its reference is `e2e.md`, beside this guide (and in `node_modules/bpmn-web/ai/`): read it before
-you write the config.
+config and make your lists testable. Its reference is [the browser test page](../e2e.md) (in an installed host,
+`node_modules/bpmn-web/ai/e2e.md`, beside this guide): read it before you write the config.
 
 1. **Install:** `npm install --save-dev playwright && npx playwright install chromium`, in the folder that holds `e2e/`.
 2. **Configure:** write `e2e/e2e.config.json`: the servers to start (`command`, `cwd`, `env` with `{port:name}` and `{secret:name}` for free
@@ -295,6 +306,10 @@ was not run, whatever else is said. A NOT RUN because a scenario stubs services 
 
 ## Where the example has each piece
 
+The example is not in the bpmn-server repository: it is a separate checkout, `owf-integration-demo`, with two folders,
+`hrdemo2` (the application) and `sampleApp2` (the OWF host, made from the sample). Use this table only if you were given
+it; otherwise the steps above are the method.
+
 | | |
 |---|---|
 | The application's API and its OpenAPI document | `hrdemo2/server/routes.js`, `server/openapi.json` |
@@ -302,5 +317,5 @@ was not run, whatever else is said. A NOT RUN because a scenario stubs services 
 | Its call to OWF (token, handoff routes, lists) | `hrdemo2/server/owf.js`, `server/index.js` |
 | Its lists that open OWF's pages | `hrdemo2/src/pages/Workflow.jsx` |
 | The OWF host's contract | `sampleApp2/app-contract.json` |
-| The connector to the application | `sampleApp2/integration/hrConnector.ts`, `index.ts` |
+| The connector to the application | none to copy: it is made on the contract card (step 2). `sampleApp2/integration/hrConnector.ts` makes it in start-up code, which step 2 says not to write |
 | The models | `sampleApp2/processes/` |

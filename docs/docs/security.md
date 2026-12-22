@@ -1,18 +1,18 @@
 # Security 
 In general Application Security deals with the following topics:
 
-- [User Identification and Authentication](#User-Identificaiton-and-authentication)
+- [User Identification and Authentication](#user-identification-and-authentication)
 
-- [Access Control Rules](#Access-Control-rules)
+- [Access Control Rules](#access-control-rules)
 
-- [Access Rules Enfocement](#access-control-enforcement)
+- [Access Control Enforcement](#access-control-enforcement)
 
-# User Identification and Authentication
+## User Identification and Authentication
 
 The engine (bpmn-server) does not sign anyone in: the calling application authenticates the user and tells the engine who it is. bpmn-web, the web application on top of it, signs users in with its own accounts (or your application's, through a user manager) and enforces the security rules for its pages and its APIs.
 
 Every API call names the user it runs for: a principal your application built after authenticating the user
-(since 3.x, a call without one is refused; there is no default user).
+(a call without one is refused: "A trusted authenticated principal is required"; there is no default user).
 
 ### Web App example/ Server Side Scripts
 
@@ -52,7 +52,7 @@ See [Integration, step by step](integration/integration-guide.md#b-remote-your-a
 ## Using BPMNClient as a service
 
 ```ts
-const client = new BPMNClient(url, apiKey);
+const client = new BPMNClient(host, port, apiKey);
 // acts as the service account: the user a call names is ignored (unless API_IMPERSONATION=true, until 4.0)
 let response = await client.engine.start('Buy Used Car', { caseId: 1050 });
 ```
@@ -76,7 +76,11 @@ The following properties can be defined for each `User Task`
 | followUpDate    | Date to follow up|
 | priority        | Task priority |
 
-Values provided in the model editor, can be static string or an [Model Expressions](scripting.md#ModelExpressions)
+Values provided in the model editor, can be static string or an [Model Expressions](scripting.md#model-expressions)
+
+`assignee`, `candidateUsers` and `candidateGroups`, and the lane's group (below), are applied by bpmn-web's Assignment
+add-on as the task starts; the engine by itself sets only `dueDate`, `followUpDate` and `priority`
+([Where assignment is done](assignment-policies.md#where-assignment-is-done)).
 
 A task can instead name an [assignment policy](assignment-policies.md): a decision table, kept with the models,
 whose first matching rule assigns it when it starts.
@@ -90,15 +94,16 @@ This will assign the userId of that started the process
 ```
     console.log(data.starterUserId)
 ```
-## Pool as a role
+## Lane as a role
 
-BPMNServer allows you to define pools and using the pool name as userGroup
+A user task in a lane is offered to the group of the lane's name too (its `candidateGroups` get the lane's name), with
+bpmn-web's Assignment add-on on.
 
 ### BPMN Editor
 
 ![BPMN Editor Assignee](images/Assignee1.PNG)
 
-At the start of the userTask the designer values are evaluated into the instance item.
+At the start of the userTask the designer values are evaluated into the instance item (by the Assignment add-on).
 
 These fields can accept the following:
 
@@ -106,7 +111,8 @@ These fields can accept the following:
 
 - JavaScript expression `$(this.data.requester)`
 
-- JavaScript Async function call `$(return services.getSupervisorUser(this.data.requester))`
+- A call to the application's services, `$(appServices.getSupervisorUser(this.data.requester))`: when it returns a
+  promise, the value it gives is used
 
 ![image](https://github.com/ralphhanna/bpmn-server/assets/11893416/88299e86-dd9d-4fb0-9324-9209904ef881)
 
@@ -115,7 +121,8 @@ For example: variable data.dueDate is copied into item.dueDate
 
 ## Manual Assignment
 
-An application can prove a UI to allow users to assign tasks to others, this can be done throught the 'assign' method:
+An application can provide a UI to allow users to assign tasks to others, this can be done through the `assign` method,
+`assign(itemQuery, data, assignment, userName)`:
 
 ```
 
@@ -123,12 +130,14 @@ An application can prove a UI to allow users to assign tasks to others, this can
     const newData={var1:650};
 
 
-    response = await server.engine.assign({id: response.id , "items.elementId": 'task_Buy' },newData,userId,assignment);
+    response = await server.engine.assign({ id: instanceId, "items.elementId": 'task_Buy' }, newData, assignment, user.userName);
 ```
 
-# Access Control Enforcement
+Through `BPMNAPI` the user comes last: `api.engine.assign(query, newData, assignment, user)`.
 
-## Security Rules:
+## Access Control Enforcement
+
+### Security Rules
 
 The security rules are on unless `.env` turns them off: `ENFORCE_SECURITY=false`, or `REQUIRE_AUTHENTICATION=false`.
 A new application's `.env` has both `true`.
@@ -141,30 +150,40 @@ A new application's `.env` has both `true`.
 !!! warning "Production security"
     Set **both** `REQUIRE_AUTHENTICATION=true` and `ENFORCE_SECURITY=true` for a network-accessible application. The host must authenticate callers and pass a trusted principal; never let an untrusted client choose privileged groups or use `SystemUser`. See the implementation in `packages/bpmn-server/src/API/SecureUser.ts`.
    
-### User can View/Assign Item if:
+### What a user may see and complete
 
--1. Item has no restrictions if (Assignee==null and CandidateUsers == null and CandidateGroups==null)
+With the rules on, a user's calls through `BPMNAPI` find only the items they may see. A waiting item is seen by:
 
--2. User has a group indicated in item.CandidateGroups 
-  
-### User can Execute Item if:
+1. anyone, when it has no `assignee`, no `candidateUsers` and no `candidateGroups`;
+2. its `assignee`;
+3. a user named in its `candidateUsers`;
+4. a member of a group in its `candidateGroups`.
 
--1. User is the Assignee
-   
-### Scenarios:
+Administrators (`ADMIN`, `SYSTEM`) see every item of their tenant.
 
--1. User is Assignee
+**Completing a task (`api.engine.invoke`):** a task given to someone (its `assignee`) is completed only by them or an
+administrator (`SecureUser.canInvoke`); anyone else is refused with `NOT_ASSIGNEE` (403 in the API), even a candidate
+who sees it: they claim it first. A task given to no one is completed by anyone who sees it (its candidates; anyone,
+when it has none). Before 3.9.3 anyone who saw a task completed it. **Assigning it (`api.engine.assign`)** is allowed on
+any item the user sees.
 
- --  Can Invoke/Complete Task
+To refuse more, an application listens to the API's `pre-action` event. It is fired before each action, once for each
+waiting item the call's query found (`context.action` is `complete`, `claim`, `assign`, `restart`, `start` or
+`events`, with `context.user`, and `context.item` and `context.instance` for an action on an item), and a listener that
+throws refuses the call with its error:
 
- --  Can Assign to another User
+```ts
+// a task given to no one: only its candidate groups' members, not anyone who sees it
+server.listener.on('pre-action', (context) => {
+    const groups = [].concat(context.item?.candidateGroups ?? []);
+    if (context.action === 'complete' && !context.item.assignee && groups.length
+        && !groups.some(g => context.user.userGroups.includes(g)) && !context.user.isAdmin())
+        throw new Error('Only a member of ' + groups.join(', ') + ' may complete this task');
+});
+```
 
--2. User is not Assignee but Can View (see rules above)
-
--- Can Assign Task to either another user or self (Take Task)
-
--- Then User can Invoke Task
- 
+bpmn-web's [security policies](add-ons/security.md) (Access Control, part of the Policies add-on) listen to it, and
+decide per case who may claim, complete, assign or restart.
 
 ## Searching for Assignment Data
 
@@ -191,9 +210,7 @@ The above will return all items Buy Tasks in wait state assigned to 'user5' or '
 
 If you have selected to enforce Security Rules, the above will by automatically done for you.
 
--- check following if covered here
-
-### Demo Application Authentication and Security
+### bpmn-web: sign-in and the security settings
 
 **A new application** (`npx bpmn-server init`) has sign-in and the security rules on: its `.env` has
 
@@ -304,18 +321,15 @@ Here is a typical flow of a Process:
 
 1. User1 will `Start` Process `Request Vacation`
 2. System will store the initiator as `item.data.requester='User1'` 
-3. Since Task Request has `assignee=item.data.requester` only `User1` can invoke this task
+3. Since Task Request has `assignee=item.data.requester`, it is User1's: other users do not see it (unless it is also
+   offered to them), so they can not complete it
 4. Once Task Request is completed by User1 , Task Approve will be created.
-5. `Task Approve` Need to be assigned to the requester supervisor
-    A Javascript event trigger on `start' will determine the supervisor userName and assign it the task
-```ts
-    item.assignee=appServices.getSupervisor(item.data.requester);
-```
-    Assuming appServices class contain such an async method that my call MongoDB
-    Alternatively; in the model editor 
-        `assignee` field `$(appServices.getSupervisor(this.data.requester))`
-
-7. To `Notify` the supervisor user, a JS trigger will invoke `notify` function
+5. `Task Approve` Need to be assigned to the requester supervisor: in the model editor, its `assignee` field is
+   `$(appServices.getSupervisor(this.data.requester))`. A service that returns a promise (one that reads a database)
+   is waited for. A start listener that sets `item.assignee = appServices.getSupervisor(...)` would set the promise,
+   not the name: a script can not `await` ([Scripting](scripting.md#model-listeners)).
+6. To tell the supervisor, a [notification policy](notification-policies.md) names who is told what as the task is
+   assigned.
 
 ### Filtering data for Security:
 ```ts
@@ -323,13 +337,13 @@ Here is a typical flow of a Process:
 ```
 or
 ```ts
-    let pending = await bpmnAPI.data.getPendingTasks({}, user); 
+    let pending = await bpmnAPI.data.getPendingUserTasks({}, user);
 
 ```
 will return all pending tasks that the user is **AUTHORIZED TO SEE** 
 To See only Tasks Assigned to User
 ```ts
-    let pending = await bpmnAPI.data.getPendingTasks({'items.assignee':user.userName},user); 
+    let pending = await bpmnAPI.data.getPendingUserTasks({'items.assignee':user.userName},user);
 ```
 or you can use filter for the items to check `item.assignee`
 

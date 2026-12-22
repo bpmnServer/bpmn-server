@@ -26,9 +26,6 @@ bpmn-server
 - [APIModelReader](classes/APIModelReader.md)
 - [APIModel](classes/APIModel.md)
 - [SecureUser](classes/SecureUser.md)
-- [PolicyDenied](classes/PolicyDenied.md)
-- [CaseAccess](classes/CaseAccess.md)
-- [SecurityPolicy](classes/SecurityPolicy.md)
 - [Configuration](classes/Configuration.md)
 - [Logger](classes/Logger.md)
 - [ConnectorError](classes/ConnectorError.md)
@@ -62,6 +59,7 @@ bpmn-server
 - [FormInvalidError](classes/FormInvalidError.md)
 - [Gateway](classes/Gateway.md)
 - [XORGateway](classes/XORGateway.md)
+- [ComplexGateway](classes/ComplexGateway.md)
 - [EventBasedGateway](classes/EventBasedGateway.md)
 - [Node](classes/Node.md)
 - [NodeLoader](classes/NodeLoader.md)
@@ -99,6 +97,8 @@ bpmn-server
 - [TokenObject](classes/TokenObject.md)
 - [LoopObject](classes/LoopObject.md)
 - [Query](classes/Query.md)
+- [OutboxGiveUp](classes/OutboxGiveUp.md)
+- [Outbox](classes/Outbox.md)
 - [SandboxScriptHandler](classes/SandboxScriptHandler.md)
 - [ScriptHandler](classes/ScriptHandler.md)
 - [TestStubs](classes/TestStubs.md)
@@ -110,6 +110,7 @@ bpmn-server
 - [Cron](classes/Cron.md)
 - [ReentrantCallError](classes/ReentrantCallError.md)
 - [ItemNotWaitingError](classes/ItemNotWaitingError.md)
+- [BroadcastError](classes/BroadcastError.md)
 - [Engine](classes/Engine.md)
 - [EngineNotRunningError](classes/EngineNotRunningError.md)
 - [LaunchedEngine](classes/LaunchedEngine.md)
@@ -123,26 +124,7 @@ bpmn-server
 - [IAPIEngine](interfaces/IAPIEngine.md)
 - [IAPIData](interfaces/IAPIData.md)
 - [IAPIModel](interfaces/IAPIModel.md)
-- [IItemAssignment](interfaces/IItemAssignment.md)
-- [IFormLookup](interfaces/IFormLookup.md)
-- [ILookupChoice](interfaces/ILookupChoice.md)
-- [ILookupCriteria](interfaces/ILookupCriteria.md)
-- [ILabelValue](interfaces/ILabelValue.md)
-- [ILabel](interfaces/ILabel.md)
-- [ILabelPart](interfaces/ILabelPart.md)
-- [IModelLabels](interfaces/IModelLabels.md)
-- [ILabelField](interfaces/ILabelField.md)
-- [ILabelFilter](interfaces/ILabelFilter.md)
-- [INotification](interfaces/INotification.md)
-- [INotificationQuery](interfaces/INotificationQuery.md)
-- [ISecurityUser](interfaces/ISecurityUser.md)
-- [IPolicyRule](interfaces/IPolicyRule.md)
-- [IAccess](interfaces/IAccess.md)
-- [IWho](interfaces/IWho.md)
-- [IWhoMay](interfaces/IWhoMay.md)
-- [IModelSecurity](interfaces/IModelSecurity.md)
-- [ISecurityTask](interfaces/ISecurityTask.md)
-- [ISeeUser](interfaces/ISeeUser.md)
+- [Correlation](interfaces/Correlation.md)
 - [ConnectorAuth](interfaces/ConnectorAuth.md)
 - [Connector](interfaces/Connector.md)
 - [ConnectorTesting](interfaces/ConnectorTesting.md)
@@ -167,6 +149,10 @@ bpmn-server
 - [IFieldProblem](interfaces/IFieldProblem.md)
 - [IFieldRule](interfaces/IFieldRule.md)
 - [IFieldChoices](interfaces/IFieldChoices.md)
+- [OutgoingMessage](interfaces/OutgoingMessage.md)
+- [IncomingMessage](interfaces/IncomingMessage.md)
+- [IncomingReceipt](interfaces/IncomingReceipt.md)
+- [IDeliveryAdapter](interfaces/IDeliveryAdapter.md)
 - [IAddOn](interfaces/IAddOn.md)
 - [IContractParam](interfaces/IContractParam.md)
 - [IContractExpression](interfaces/IContractExpression.md)
@@ -175,12 +161,22 @@ bpmn-server
 - [IContext](interfaces/IContext.md)
 - [IDecisionUser](interfaces/IDecisionUser.md)
 - [IDecisionAbout](interfaces/IDecisionAbout.md)
+- [DocumentationSections](interfaces/DocumentationSections.md)
+- [DocumentationScope](interfaces/DocumentationScope.md)
+- [DocumentationProblem](interfaces/DocumentationProblem.md)
 - [ExecutionDecision](interfaces/ExecutionDecision.md)
 - [IListField](interfaces/IListField.md)
 - [IListColumn](interfaces/IListColumn.md)
+- [IModelNeeds](interfaces/IModelNeeds.md)
+- [IModelSummary](interfaces/IModelSummary.md)
+- [IOutboxStatus](interfaces/IOutboxStatus.md)
+- [IPlaygroundRequest](interfaces/IPlaygroundRequest.md)
+- [IPlaygroundResult](interfaces/IPlaygroundResult.md)
+- [ShowIfScope](interfaces/ShowIfScope.md)
 - [StubSet](interfaces/StubSet.md)
 - [IItemData](interfaces/IItemData.md)
 - [IInstanceData](interfaces/IInstanceData.md)
+- [IOutboxEntry](interfaces/IOutboxEntry.md)
 - [IInstanceFlags](interfaces/IInstanceFlags.md)
 - [IDefinitionData](interfaces/IDefinitionData.md)
 - [IElementData](interfaces/IElementData.md)
@@ -213,6 +209,7 @@ bpmn-server
 - [IBPMNServer](interfaces/IBPMNServer.md)
 - [IServerComponent](interfaces/IServerComponent.md)
 - [IEngine](interfaces/IEngine.md)
+- [IStuckJoin](interfaces/IStuckJoin.md)
 - [IUpgradeInstanceReport](interfaces/IUpgradeInstanceReport.md)
 - [IUpgradeReport](interfaces/IUpgradeReport.md)
 - [ICron](interfaces/ICron.md)
@@ -222,11 +219,6 @@ bpmn-server
 
 ### Type Aliases
 
-- [Actor](readme.md#actor)
-- [PolicyKind](readme.md#policykind)
-- [LookupKind](readme.md#lookupkind)
-- [NotificationEvent](readme.md#notificationevent)
-- [SeeConditions](readme.md#seeconditions)
 - [InstanceLockerOptions](readme.md#instancelockeroptions)
 - [DMNOptions](readme.md#dmnoptions)
 - [FoundDecision](readme.md#founddecision)
@@ -239,125 +231,59 @@ bpmn-server
 - [DMNIssue](readme.md#dmnissue)
 - [ModelIssueSeverity](readme.md#modelissueseverity)
 - [DecisionLookup](readme.md#decisionlookup)
+- [SaveTrigger](readme.md#savetrigger)
+- [OutgoingHandler](readme.md#outgoinghandler)
+- [IncomingHandler](readme.md#incominghandler)
 - [ApiEvent](readme.md#apievent)
+- [RolePermission](readme.md#rolepermission)
 - [ContextKind](readme.md#contextkind)
 - [DecisionKind](readme.md#decisionkind)
+- [OutboxStatus](readme.md#outboxstatus)
+- [OutboxHandler](readme.md#outboxhandler)
 - [ScriptContext](readme.md#scriptcontext)
 - [LifecycleNotification](readme.md#lifecyclenotification)
 - [IUpgradeOutcome](readme.md#iupgradeoutcome)
 - [StorageQuery](readme.md#storagequery)
 - [StorageProjection](readme.md#storageprojection)
 - [StorageSort](readme.md#storagesort)
+- [IDocumentTransaction](readme.md#idocumenttransaction)
 
 ### Variables
 
 - [SystemUser](readme.md#systemuser)
-- [aiManifest](readme.md#aimanifest)
-- [aiAddOn](readme.md#aiaddon)
-- [POLICY\_FIELDS](readme.md#policy_fields)
-- [POLICIES\_FOLDER](readme.md#policies_folder)
-- [assignmentManifest](readme.md#assignmentmanifest)
-- [assignmentAddOn](readme.md#assignmentaddon)
-- [ACTOR\_ELEMENTS](readme.md#actor_elements)
-- [BUILT\_IN\_ACTORS](readme.md#built_in_actors)
-- [actorsName](readme.md#actorsname)
-- [OLD\_POLICIES\_FOLDER](readme.md#old_policies_folder)
-- [LOOKUP\_LIMIT](readme.md#lookup_limit)
-- [formsManifest](readme.md#formsmanifest)
-- [formsAddOn](readme.md#formsaddon)
-- [POLICY\_ADD\_ONS](readme.md#policy_add_ons)
-- [policiesManifest](readme.md#policiesmanifest)
-- [policiesAddOn](readme.md#policiesaddon)
-- [APP\_CONFIG\_FILE](readme.md#app_config_file)
-- [FILTER\_OPS](readme.md#filter_ops)
-- [labelsManifest](readme.md#labelsmanifest)
-- [labelsAddOn](readme.md#labelsaddon)
-- [modelingManifest](readme.md#modelingmanifest)
-- [modelingAddOn](readme.md#modelingaddon)
-- [NOTIFICATION\_FOLDER](readme.md#notification_folder)
-- [NOTIFICATION\_TEMPLATES](readme.md#notification_templates)
-- [NOTIFICATION\_COLLECTION](readme.md#notification_collection)
-- [NOTIFICATION\_EVENTS](readme.md#notification_events)
-- [NOTIFICATION\_OUTPUTS](readme.md#notification_outputs)
-- [notificationManifest](readme.md#notificationmanifest)
-- [notificationAddOn](readme.md#notificationaddon)
-- [DECIDE\_AT\_ONCE](readme.md#decide_at_once)
-- [SECURITY\_FOLDER](readme.md#security_folder)
-- [DEFAULT\_SECURITY\_POLICY](readme.md#default_security_policy)
-- [SECURITY\_ACTIONS](readme.md#security_actions)
-- [FULL\_ACCESS](readme.md#full_access)
-- [securityManifest](readme.md#securitymanifest)
-- [securityAddOn](readme.md#securityaddon)
 - [defaultConfiguration](readme.md#defaultconfiguration)
 - [HTTP\_METHODS](readme.md#http_methods)
 - [SECRETS\_KEY](readme.md#secrets_key)
 - [OLD\_SECRETS\_KEY](readme.md#old_secrets_key)
 - [HIT\_POLICIES](readme.md#hit_policies)
 - [Behaviour\_names](readme.md#behaviour_names)
+- [moddleOptions](readme.md#moddleoptions)
 - [OWF\_NAMESPACE](readme.md#owf_namespace)
 - [LEGACY\_CAMUNDA](readme.md#legacy_camunda)
 - [ASSIGNMENT\_FIELDS](readme.md#assignment_fields)
 - [API\_EVENTS](readme.md#api_events)
 - [APP\_CONTRACT\_FILE](readme.md#app_contract_file)
+- [ROLE\_PERMISSIONS](readme.md#role_permissions)
 - [DECISION\_KEYS](readme.md#decision_keys)
+- [DOCUMENTATION\_ROOTS](readme.md#documentation_roots)
 - [MAX\_COLUMNS](readme.md#max_columns)
+- [OUTBOX\_STATUS](readme.md#outbox_status)
+- [LEASE\_MS](readme.md#lease_ms)
+- [SHOWIF\_ROOTS](readme.md#showif_roots)
 
 ### Functions
 
-- [policyFile](readme.md#policyfile)
-- [policyNames](readme.md#policynames)
-- [evaluatePolicy](readme.md#evaluatepolicy)
-- [applyPolicy](readme.md#applypolicy)
-- [reassigned](readme.md#reassigned)
-- [roleUses](readme.md#roleuses)
-- [actorElements](readme.md#actorelements)
-- [initiatorOf](readme.md#initiatorof)
-- [actorsOf](readme.md#actorsof)
-- [actorNamesOf](readme.md#actornamesof)
-- [movePolicyFolder](readme.md#movepolicyfolder)
-- [registerPolicyBasics](readme.md#registerpolicybasics)
-- [parseLookupSource](readme.md#parselookupsource)
-- [lookupElement](readme.md#lookupelement)
-- [lookupElements](readme.md#lookupelements)
-- [formFieldLookup](readme.md#formfieldlookup)
-- [filterPath](readme.md#filterpath)
-- [filterValue](readme.md#filtervalue)
-- [choicesOf](readme.md#choicesof)
-- [lookupChoices](readme.md#lookupchoices)
-- [readAppConfig](readme.md#readappconfig)
-- [addOnManifests](readme.md#addonmanifests)
-- [enabledAddOns](readme.md#enabledaddons)
-- [addOnNames](readme.md#addonnames)
-- [policyAddOns](readme.md#policyaddons)
-- [labelParts](readme.md#labelparts)
-- [namedValues](readme.md#namedvalues)
-- [templateProblems](readme.md#templateproblems)
-- [fillTemplate](readme.md#filltemplate)
-- [modelLabels](readme.md#modellabels)
-- [labelsOn](readme.md#labelson)
-- [caseLabel](readme.md#caselabel)
-- [activityLabel](readme.md#activitylabel)
-- [labelInstances](readme.md#labelinstances)
-- [labelItems](readme.md#labelitems)
-- [labelFields](readme.md#labelfields)
-- [labelQuery](readme.md#labelquery)
-- [notificationPolicyFile](readme.md#notificationpolicyfile)
-- [notificationPolicyNames](readme.md#notificationpolicynames)
-- [notificationTemplateFile](readme.md#notificationtemplatefile)
-- [deliversNotifications](readme.md#deliversnotifications)
-- [notifyEvent](readme.md#notifyevent)
-- [findNotifications](readme.md#findnotifications)
-- [notificationsOf](readme.md#notificationsof)
-- [securityUser](readme.md#securityuser)
-- [seeConditionsOfTable](readme.md#seeconditionsoftable)
-- [builtInSeeConditions](readme.md#builtinseeconditions)
-- [combineSeeConditions](readme.md#combineseeconditions)
+- [correlationFrom](readme.md#correlationfrom)
+- [runWithCorrelation](readme.md#runwithcorrelation)
+- [currentCorrelation](readme.md#currentcorrelation)
+- [correlationHeaders](readme.md#correlationheaders)
 - [settingProblem](readme.md#settingproblem)
 - [settingsProblems](readme.md#settingsproblems)
 - [parseEnv](readme.md#parseenv)
 - [renderEnv](readme.md#renderenv)
 - [dateDiff](readme.md#datediff)
 - [connectorsTesting](readme.md#connectorstesting)
+- [withoutOverlap](readme.md#withoutoverlap)
 - [parseDocument](readme.md#parsedocument)
 - [refResolver](readme.md#refresolver)
 - [resolveRefs](readme.md#resolverefs)
@@ -365,6 +291,8 @@ bpmn-server
 - [exampleOf](readme.md#exampleof)
 - [secretsKey](readme.md#secretskey)
 - [canEncrypt](readme.md#canencrypt)
+- [withDraftModels](readme.md#withdraftmodels)
+- [draftModel](readme.md#draftmodel)
 - [databaseName](readme.md#databasename)
 - [orderedId](readme.md#orderedid)
 - [feelParses](readme.md#feelparses)
@@ -376,6 +304,7 @@ bpmn-server
 - [formProblems](readme.md#formproblems)
 - [checkForm](readme.md#checkform)
 - [taskAttribute](readme.md#taskattribute)
+- [waitsAsEventSubProcessStart](readme.md#waitsaseventsubprocessstart)
 - [owfAttribute](readme.md#owfattribute)
 - [legacyAttributes](readme.md#legacyattributes)
 - [verifyModel](readme.md#verifymodel)
@@ -385,11 +314,17 @@ bpmn-server
 - [addOnsOf](readme.md#addonsof)
 - [contractProblems](readme.md#contractproblems)
 - [readAppContract](readme.md#readappcontract)
+- [saveContractRoles](readme.md#savecontractroles)
+- [saveContractModels](readme.md#savecontractmodels)
+- [saveContractApi](readme.md#savecontractapi)
+- [saveContractTests](readme.md#savecontracttests)
+- [saveContractItemSyncTo](readme.md#savecontractitemsyncto)
+- [rolePermissionsOf](readme.md#rolepermissionsof)
 - [contractNames](readme.md#contractnames)
 - [methodNames](readme.md#methodnames)
 - [compareWithCode](readme.md#comparewithcode)
-- [appVarsRead](readme.md#appvarsread)
-- [appVarsFor](readme.md#appvarsfor)
+- [currentContext](readme.md#currentcontext)
+- [runInContext](readme.md#runincontext)
 - [makeContext](readme.md#makecontext)
 - [itemContext](readme.md#itemcontext)
 - [elementContext](readme.md#elementcontext)
@@ -411,8 +346,18 @@ bpmn-server
 - [decisionContext](readme.md#decisioncontext)
 - [namesAt](readme.md#namesat)
 - [runningDecisionContext](readme.md#runningdecisioncontext)
+- [hasGuidance](readme.md#hasguidance)
+- [documentationText](readme.md#documentationtext)
+- [parseDocumentation](readme.md#parsedocumentation)
+- [documentationOf](readme.md#documentationof)
+- [placeholdersOf](readme.md#placeholdersof)
+- [documentationProblems](readme.md#documentationproblems)
+- [fillDocumentation](readme.md#filldocumentation)
 - [formatDecision](readme.md#formatdecision)
+- [templateParts](readme.md#templateparts)
+- [expressionScript](readme.md#expressionscript)
 - [isExpression](readme.md#isexpression)
+- [evaluateTemplate](readme.md#evaluatetemplate)
 - [columnKeys](readme.md#columnkeys)
 - [listColumns](readme.md#listcolumns)
 - [columnPath](readme.md#columnpath)
@@ -424,10 +369,28 @@ bpmn-server
 - [sortRecords](readme.md#sortrecords)
 - [modelFormFields](readme.md#modelformfields)
 - [sortOrder](readme.md#sortorder)
+- [modelSummary](readme.md#modelsummary)
+- [featureScenarios](readme.md#featurescenarios)
+- [modelNeeds](readme.md#modelneeds)
+- [maxAttempts](readme.md#maxattempts)
+- [pollSeconds](readme.md#pollseconds)
+- [backoffMs](readme.md#backoffms)
+- [outboxEntry](readme.md#outboxentry)
+- [addToOutbox](readme.md#addtooutbox)
+- [throwerFrom](readme.md#throwerfrom)
+- [messageHandler](readme.md#messagehandler)
+- [signalHandler](readme.md#signalhandler)
+- [evaluateInPlayground](readme.md#evaluateinplayground)
 - [roleNames](readme.md#rolenames)
 - [roleNameProblem](readme.md#rolenameproblem)
 - [saveRoleNames](readme.md#saverolenames)
 - [runSandboxed](readme.md#runsandboxed)
+- [showIfProblem](readme.md#showifproblem)
+- [showIfHolds](readme.md#showifholds)
+- [showIfOf](readme.md#showifof)
+- [visibleFields](readme.md#visiblefields)
+- [cloneData](readme.md#clonedata)
+- [callService](readme.md#callservice)
 - [invokeDecision](readme.md#invokedecision)
 - [delegateFacts](readme.md#delegatefacts)
 - [executionResult](readme.md#executionresult)
@@ -435,60 +398,6 @@ bpmn-server
 - [startEngineService](readme.md#startengineservice)
 
 ## Type Aliases
-
-### Actor
-
-Ƭ **Actor**: `string` \| `string`[] \| ``null``
-
-An actor: a user's name, several (latest first), or none.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/actors.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/actors.ts#L18)
-
-___
-
-### PolicyKind
-
-Ƭ **PolicyKind**: ``"assignment"`` \| ``"notification"`` \| ``"security"``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/folders.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/folders.ts#L11)
-
-___
-
-### LookupKind
-
-Ƭ **LookupKind**: ``"list"`` \| ``"lookup"``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:27](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L27)
-
-___
-
-### NotificationEvent
-
-Ƭ **NotificationEvent**: typeof [`NOTIFICATION_EVENTS`](readme.md#notification_events)[`number`]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:25](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L25)
-
-___
-
-### SeeConditions
-
-Ƭ **SeeConditions**: ``null`` \| `object`[]
-
-A policy's narrowing: null, any case may be seen; [] none; else the case conditions, any of which.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/SecurityQuery.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/SecurityQuery.ts#L18)
-
-___
 
 ### InstanceLockerOptions
 
@@ -510,7 +419,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/InstanceLocker.ts:8](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/InstanceLocker.ts#L8)
+[packages/bpmn-server/src/datastore/InstanceLocker.ts:8](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/InstanceLocker.ts#L8)
 
 ___
 
@@ -526,10 +435,12 @@ ___
 | `log?` | (`message`: `string`) => `void` | - |
 | `keepOutput?` | (`cell`: `string`) => `boolean` | - |
 | `listInputs?` | `boolean` | an input whose value is a list matches a rule's test when the list or one of its values does (every decision: engine/DecisionContext.ts) |
+| `from?` | `Partial`\<[`IContext`](interfaces/IContext.md)\> | What the decision is called from (an item's context, an instance's): the services its cells call read the decision's context, kind dmn, by currentContext() (engine/Context.ts). Unset, the context running when it is evaluated, if any. |
+| `policy?` | `string` | the policy it is, when it is one (assignment, security, notification) |
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:19](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L19)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:21](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L21)
 
 ___
 
@@ -549,7 +460,7 @@ Where a decision was found.
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:29](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L29)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:39](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L39)
 
 ___
 
@@ -569,7 +480,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:12](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L12)
+[packages/bpmn-server/src/dmn/DMNParser.ts:12](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L12)
 
 ___
 
@@ -589,7 +500,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:13](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L13)
+[packages/bpmn-server/src/dmn/DMNParser.ts:13](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L13)
 
 ___
 
@@ -608,7 +519,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L14)
+[packages/bpmn-server/src/dmn/DMNParser.ts:14](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L14)
 
 ___
 
@@ -628,7 +539,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:16](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L16)
+[packages/bpmn-server/src/dmn/DMNParser.ts:16](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L16)
 
 ___
 
@@ -651,7 +562,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:24](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L24)
+[packages/bpmn-server/src/dmn/DMNParser.ts:24](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L24)
 
 ___
 
@@ -669,7 +580,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:32](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L32)
+[packages/bpmn-server/src/dmn/DMNParser.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L32)
 
 ___
 
@@ -690,7 +601,7 @@ A problem found in a DMN file: where it is and what is wrong.
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:35](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L35)
+[packages/bpmn-server/src/dmn/DMNParser.ts:35](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L35)
 
 ___
 
@@ -708,7 +619,7 @@ running it (errors) and what is likely a modelling mistake (warnings), without s
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/verifyModel.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/verifyModel.ts#L31)
+[packages/bpmn-server/src/elements/verifyModel.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/verifyModel.ts#L33)
 
 ___
 
@@ -735,7 +646,85 @@ A decision found by its tests' name (`LeaveApproval.policy`): its folder and nam
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:138](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L138)
+[packages/bpmn-server/src/engine/AddOns.ts:147](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L147)
+
+___
+
+### SaveTrigger
+
+Ƭ **SaveTrigger**: (`tx`: [`IDocumentTransaction`](readme.md#idocumenttransaction), `state`: `any`, `execution?`: `any`) => `Promise`\<`void`\> \| `void`
+
+Work done inside the transaction of an instance's save, in the same database (docs/design/communication-interaction.md §8): called
+`(tx, state, execution)` after the instance's own write, writing through `tx`. It throws to refuse: the save is rolled back with it.
+The engine runs what is registered and knows nothing of what a trigger writes.
+
+#### Type declaration
+
+▸ (`tx`, `state`, `execution?`): `Promise`\<`void`\> \| `void`
+
+##### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `tx` | [`IDocumentTransaction`](readme.md#idocumenttransaction) |
+| `state` | `any` |
+| `execution?` | `any` |
+
+##### Returns
+
+`Promise`\<`void`\> \| `void`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AddOns.ts:158](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L158)
+
+___
+
+### OutgoingHandler
+
+Ƭ **OutgoingHandler**: (`message`: [`OutgoingMessage`](interfaces/OutgoingMessage.md)) => `Promise`\<`void`\> \| `void`
+
+#### Type declaration
+
+▸ (`message`): `Promise`\<`void`\> \| `void`
+
+##### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `message` | [`OutgoingMessage`](interfaces/OutgoingMessage.md) |
+
+##### Returns
+
+`Promise`\<`void`\> \| `void`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AddOns.ts:166](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L166)
+
+___
+
+### IncomingHandler
+
+Ƭ **IncomingHandler**: (`message`: [`IncomingMessage`](interfaces/IncomingMessage.md)) => `Promise`\<[`IncomingReceipt`](interfaces/IncomingReceipt.md)\>
+
+#### Type declaration
+
+▸ (`message`): `Promise`\<[`IncomingReceipt`](interfaces/IncomingReceipt.md)\>
+
+##### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `message` | [`IncomingMessage`](interfaces/IncomingMessage.md) |
+
+##### Returns
+
+`Promise`\<[`IncomingReceipt`](interfaces/IncomingReceipt.md)\>
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AddOns.ts:185](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L185)
 
 ___
 
@@ -745,7 +734,17 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:173](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L173)
+[packages/bpmn-server/src/engine/AddOns.ts:250](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L250)
+
+___
+
+### RolePermission
+
+Ƭ **RolePermission**: typeof [`ROLE_PERMISSIONS`](readme.md#role_permissions)[`number`]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AppContract.ts:201](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L201)
 
 ___
 
@@ -755,7 +754,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L18)
+[packages/bpmn-server/src/engine/Context.ts:20](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L20)
 
 ___
 
@@ -767,7 +766,50 @@ What is deciding: a business rule task's decision, an assignment, security or no
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:25](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L25)
+[packages/bpmn-server/src/engine/DecisionContext.ts:24](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L24)
+
+___
+
+### OutboxStatus
+
+Ƭ **OutboxStatus**: ``"sending"`` \| ``"sent"`` \| ``"failed"`` \| ``"dead"`` \| ``"superseded"``
+
+How an entry went, by its key: sending (held for its lease), sent, failed (tried again at nextAt), dead (given up), superseded.
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:18](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L18)
+
+___
+
+### OutboxHandler
+
+Ƭ **OutboxHandler**: (`entry`: [`IOutboxEntry`](interfaces/IOutboxEntry.md), `context`: \{ `server`: `any` ; `instanceId`: `string` ; `attempts`: `number`  }) => `Promise`\<`void` \| ``"superseded"``\> \| `void` \| ``"superseded"``
+
+Delivers one entry of its kind. Throws to have it tried again later (OutboxGiveUp: not again); answers 'superseded' when there is
+nothing to send (an item's snapshot older than one sent). At least once: the entry's key is what a receiver deduplicates on.
+
+#### Type declaration
+
+▸ (`entry`, `context`): `Promise`\<`void` \| ``"superseded"``\> \| `void` \| ``"superseded"``
+
+##### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `entry` | [`IOutboxEntry`](interfaces/IOutboxEntry.md) |
+| `context` | `Object` |
+| `context.server` | `any` |
+| `context.instanceId` | `string` |
+| `context.attempts` | `number` |
+
+##### Returns
+
+`Promise`\<`void` \| ``"superseded"``\> \| `void` \| ``"superseded"``
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:43](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L43)
 
 ___
 
@@ -779,7 +821,7 @@ A variable scripts see besides their own: its value, from a copy of the data (so
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ScriptHandler.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ScriptHandler.ts#L18)
+[packages/bpmn-server/src/engine/ScriptHandler.ts:26](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ScriptHandler.ts#L26)
 
 ___
 
@@ -806,7 +848,7 @@ itself (an outbox) and treats a repeat as a duplicate (`item.id` with the event 
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/lifecycle.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/lifecycle.ts#L11)
+[packages/bpmn-server/src/interfaces/lifecycle.ts:11](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/lifecycle.ts#L11)
 
 ___
 
@@ -818,7 +860,7 @@ What upgradeRunning did with an instance.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:150](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L150)
+[packages/bpmn-server/src/interfaces/server.ts:174](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L174)
 
 ___
 
@@ -838,7 +880,7 @@ refuses it, never ignores part of it.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:12](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L12)
+[packages/bpmn-server/src/interfaces/storage.ts:12](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L12)
 
 ___
 
@@ -848,7 +890,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:13](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L13)
+[packages/bpmn-server/src/interfaces/storage.ts:13](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L13)
 
 ___
 
@@ -858,7 +900,19 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L14)
+[packages/bpmn-server/src/interfaces/storage.ts:14](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L14)
+
+___
+
+### IDocumentTransaction
+
+Ƭ **IDocumentTransaction**: `Pick`\<[`IDocumentStore`](interfaces/IDocumentStore.md), ``"find"`` \| ``"insert"`` \| ``"update"`` \| ``"remove"``\> & `Partial`\<`Pick`\<[`IDocumentStore`](interfaces/IDocumentStore.md), ``"count"``\>\>
+
+What a transaction offers: the store's reads and writes, the writes made together.
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/storage.ts:46](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L46)
 
 ## Variables
 
@@ -868,404 +922,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:248](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L248)
-
-___
-
-### aiManifest
-
-• `Const` **aiManifest**: [`IAddOnManifest`](interfaces/IAddOnManifest.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/ai/index.ts:9](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/ai/index.ts#L9)
-
-___
-
-### aiAddOn
-
-• `Const` **aiAddOn**: [`IAddOn`](interfaces/IAddOn.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/ai/index.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/ai/index.ts#L11)
-
-___
-
-### POLICY\_FIELDS
-
-• `Const` **POLICY\_FIELDS**: readonly [``"assignee"``, ``"candidateUsers"``, ``"candidateGroups"``] = `ASSIGNMENT_FIELDS`
-
-What a policy's rule sets: the engine's assignment fields.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts:21](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts#L21)
-
-___
-
-### POLICIES\_FOLDER
-
-• `Const` **POLICIES\_FOLDER**: ``"assignment"``
-
-The models folder's assignment policies: the Assignment add-on's own folder (before 3.7.5, policies/assignment).
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts:23](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts#L23)
-
-___
-
-### assignmentManifest
-
-• `Const` **assignmentManifest**: [`IAddOnManifest`](interfaces/IAddOnManifest.md)
-
-The Assignment add-on's manifest (addon.json): what it reads of a model, its settings, its doc page.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/assignment/index.ts:107](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/index.ts#L107)
-
-___
-
-### assignmentAddOn
-
-• `Const` **assignmentAddOn**: [`IAddOn`](interfaces/IAddOn.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/assignment/index.ts:109](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/index.ts#L109)
-
-___
-
-### ACTOR\_ELEMENTS
-
-• `Const` **ACTOR\_ELEMENTS**: `string`[]
-
-The elements that may name an actor: the user who completes a user task, or starts the process at a start event.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/actors.ts:12](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/actors.ts#L12)
-
-___
-
-### BUILT\_IN\_ACTORS
-
-• `Const` **BUILT\_IN\_ACTORS**: readonly [``"initiator"``, ``"assignee"``, ``"candidate"``]
-
-The actors every instance has; a model names its own with owf:actor.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/actors.ts:15](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/actors.ts#L15)
-
-___
-
-### actorsName
-
-• `Const` **actorsName**: [`IExpressionName`](interfaces/IExpressionName.md)
-
-`actors`, the name every expression sees: for a place in an instance, worked out when read (a script's), or at once
-(`materialized`: a decision's, the sandbox's).
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/actors.ts:106](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/actors.ts#L106)
-
-___
-
-### OLD\_POLICIES\_FOLDER
-
-• `Const` **OLD\_POLICIES\_FOLDER**: ``"policies"``
-
-The folder before 3.7.5 that held the policies' folders.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/folders.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/folders.ts#L14)
-
-___
-
-### LOOKUP\_LIMIT
-
-• `Const` **LOOKUP\_LIMIT**: ``50``
-
-At most this many choices are answered.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:25](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L25)
-
-___
-
-### formsManifest
-
-• `Const` **formsManifest**: [`IAddOnManifest`](interfaces/IAddOnManifest.md) = `manifest`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/index.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/index.ts#L14)
-
-___
-
-### formsAddOn
-
-• `Const` **formsAddOn**: [`IAddOn`](interfaces/IAddOn.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/index.ts:102](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/index.ts#L102)
-
-___
-
-### POLICY\_ADD\_ONS
-
-• `Const` **POLICY\_ADD\_ONS**: `string`[]
-
-The policies' three add-ons, in the order they are registered: who works on a task is decided before anyone is told.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L31)
-
-___
-
-### policiesManifest
-
-• `Const` **policiesManifest**: [`IAddOnManifest`](interfaces/IAddOnManifest.md)
-
-**`Deprecated`**
-
-the three add-ons' manifests together: what `policies` was before 3.7.5
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:34](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L34)
-
-___
-
-### policiesAddOn
-
-• `Const` **policiesAddOn**: [`IAddOn`](interfaces/IAddOn.md)
-
-**`Deprecated`**
-
-the three add-ons, registered together: what `policies` was before 3.7.5
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L42)
-
-___
-
-### APP\_CONFIG\_FILE
-
-• `Const` **APP\_CONFIG\_FILE**: ``"app-config.json"``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:60](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L60)
-
-___
-
-### FILTER\_OPS
-
-• `Const` **FILTER\_OPS**: readonly [``"contains"``, ``"is"``, ``"gt"``, ``"lt"``]
-
-The filter's ops: contains (any case), is, more than, less than.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:301](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L301)
-
-___
-
-### labelsManifest
-
-• `Const` **labelsManifest**: [`IAddOnManifest`](interfaces/IAddOnManifest.md) = `manifest`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/index.ts:13](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/index.ts#L13)
-
-___
-
-### labelsAddOn
-
-• `Const` **labelsAddOn**: [`IAddOn`](interfaces/IAddOn.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/index.ts:34](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/index.ts#L34)
-
-___
-
-### modelingManifest
-
-• `Const` **modelingManifest**: [`IAddOnManifest`](interfaces/IAddOnManifest.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/modeling/index.ts:9](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/modeling/index.ts#L9)
-
-___
-
-### modelingAddOn
-
-• `Const` **modelingAddOn**: [`IAddOn`](interfaces/IAddOn.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/modeling/index.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/modeling/index.ts#L11)
-
-___
-
-### NOTIFICATION\_FOLDER
-
-• `Const` **NOTIFICATION\_FOLDER**: ``"notification"``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L20)
-
-___
-
-### NOTIFICATION\_TEMPLATES
-
-• `Const` **NOTIFICATION\_TEMPLATES**: ``"notification/templates"``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:21](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L21)
-
-___
-
-### NOTIFICATION\_COLLECTION
-
-• `Const` **NOTIFICATION\_COLLECTION**: ``"wf_notifications"``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:22](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L22)
-
-___
-
-### NOTIFICATION\_EVENTS
-
-• `Const` **NOTIFICATION\_EVENTS**: readonly [``"assigned"``, ``"completed"``, ``"ended"``]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:23](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L23)
-
-___
-
-### NOTIFICATION\_OUTPUTS
-
-• `Const` **NOTIFICATION\_OUTPUTS**: readonly [``"notify"``, ``"template"``, ``"channel"``]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:24](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L24)
-
-___
-
-### notificationManifest
-
-• `Const` **notificationManifest**: [`IAddOnManifest`](interfaces/IAddOnManifest.md)
-
-The Notifications add-on's manifest (addon.json): what it reads of a model, its settings, its doc page.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/index.ts:84](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/index.ts#L84)
-
-___
-
-### notificationAddOn
-
-• `Const` **notificationAddOn**: [`IAddOn`](interfaces/IAddOn.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/index.ts:86](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/index.ts#L86)
-
-___
-
-### DECIDE\_AT\_ONCE
-
-• `Const` **DECIDE\_AT\_ONCE**: ``16``
-
-How many cases a list's page decides at once (CaseAccess.decideAll).
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/CaseAccess.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/CaseAccess.ts#L14)
-
-___
-
-### SECURITY\_FOLDER
-
-• `Const` **SECURITY\_FOLDER**: ``"security"``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/SecurityPolicy.ts:25](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/SecurityPolicy.ts#L25)
-
-___
-
-### DEFAULT\_SECURITY\_POLICY
-
-• `Const` **DEFAULT\_SECURITY\_POLICY**: ``"default"``
-
-The application's default policy, for a process that names none.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/SecurityPolicy.ts:27](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/SecurityPolicy.ts#L27)
-
-___
-
-### SECURITY\_ACTIONS
-
-• `Const` **SECURITY\_ACTIONS**: readonly [``"see"``, ``"data"``, ``"claim"``, ``"complete"``, ``"assign"``, ``"restart"``, ``"events"``]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/SecurityPolicy.ts:28](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/SecurityPolicy.ts#L28)
-
-___
-
-### FULL\_ACCESS
-
-• `Const` **FULL\_ACCESS**: [`IAccess`](interfaces/IAccess.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/SecurityPolicy.ts:80](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/SecurityPolicy.ts#L80)
-
-___
-
-### securityManifest
-
-• `Const` **securityManifest**: [`IAddOnManifest`](interfaces/IAddOnManifest.md)
-
-The Access Control add-on's manifest (addon.json): what it reads of a model, its settings, its doc page.
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/index.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/index.ts#L63)
-
-___
-
-### securityAddOn
-
-• `Const` **securityAddOn**: [`IAddOn`](interfaces/IAddOn.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/index.ts:65](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/index.ts#L65)
+[packages/bpmn-server/src/API/SecureUser.ts:279](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L279)
 
 ___
 
@@ -1275,7 +932,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/DefaultConfiguration.ts:119](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/DefaultConfiguration.ts#L119)
+[packages/bpmn-server/src/common/DefaultConfiguration.ts:124](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/DefaultConfiguration.ts#L124)
 
 ___
 
@@ -1285,7 +942,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/OpenAPI.ts:7](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/OpenAPI.ts#L7)
+[packages/bpmn-server/src/connectors/OpenAPI.ts:7](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/OpenAPI.ts#L7)
 
 ___
 
@@ -1297,7 +954,7 @@ The variable that holds the key, and its name before 3.7.5.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Secrets.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Secrets.ts#L11)
+[packages/bpmn-server/src/connectors/Secrets.ts:11](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Secrets.ts#L11)
 
 ___
 
@@ -1307,7 +964,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Secrets.ts:12](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Secrets.ts#L12)
+[packages/bpmn-server/src/connectors/Secrets.ts:12](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Secrets.ts#L12)
 
 ___
 
@@ -1317,7 +974,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L37)
+[packages/bpmn-server/src/dmn/DMNParser.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L37)
 
 ___
 
@@ -1339,16 +996,39 @@ ___
 | `EscalationEventDefinition` | `string` |
 | `CancelEventDefinition` | `string` |
 | `CompensateEventDefinition` | `string` |
+| `ConditionalEventDefinition` | `string` |
 | `CamundaFormData` | `string` |
 | `CamundaScript` | `string` |
 | `CamundaScript2` | `string` |
 | `CamundaScript3` | `string` |
 | `CamundaIO` | `string` |
+| `ZeebeIO` | `string` |
 | `CamundaConnector` | `string` |
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/behaviours/BehaviourLoader.ts:22](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/behaviours/BehaviourLoader.ts#L22)
+[packages/bpmn-server/src/elements/behaviours/BehaviourLoader.ts:23](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/behaviours/BehaviourLoader.ts#L23)
+
+___
+
+### moddleOptions
+
+• `Const` **moddleOptions**: `Object`
+
+#### Type declaration
+
+| Name | Type |
+| :------ | :------ |
+| `name` | `string` |
+| `uri` | `string` |
+| `prefix` | `string` |
+| `xml` | \{ `tagAlias`: `string` = "lowerCase" } |
+| `xml.tagAlias` | `string` |
+| `types` | (\{ `name`: `string` = "Output"; `superClass`: `string`[] ; `isAbstract?`: `undefined` = true; `extends?`: `undefined` ; `properties?`: `undefined`  } \| \{ `superClass?`: `undefined` ; `name`: `string` = "processExtensions"; `isAbstract`: `boolean` = true; `extends`: `string`[] ; `properties`: (\{ `name`: `string` = "camunda:candidateStarterGroups"; `isAttr`: `boolean` = true; `type`: `string` = "String"; `default?`: `undefined` = true } \| \{ `name`: `string` = "camunda:isStartableInTasklist"; `isAttr`: `boolean` = true; `type`: `string` = "Boolean"; `default`: `boolean` = true })[]  })[] |
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/js-bpmn-moddle.ts:1](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/js-bpmn-moddle.ts#L1)
 
 ___
 
@@ -1360,7 +1040,7 @@ The `owf:` namespace's URI, as a model declares it: xmlns:owf="http://omniworkfl
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/owfAttributes.ts:8](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/owfAttributes.ts#L8)
+[packages/bpmn-server/src/elements/owfAttributes.ts:8](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/owfAttributes.ts#L8)
 
 ___
 
@@ -1372,7 +1052,7 @@ OWF's attributes once written as `camunda:` (Camunda does not define them).
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/owfAttributes.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/owfAttributes.ts#L11)
+[packages/bpmn-server/src/elements/owfAttributes.ts:11](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/owfAttributes.ts#L11)
 
 ___
 
@@ -1384,7 +1064,7 @@ The fields that say who works on a user task: its assignee and its candidates. T
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L18)
+[packages/bpmn-server/src/engine/AddOns.ts:20](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L20)
 
 ___
 
@@ -1398,7 +1078,7 @@ refuse, by throwing). An add-on listens as to any event, `server.listener.on('pr
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:172](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L172)
+[packages/bpmn-server/src/engine/AddOns.ts:249](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L249)
 
 ___
 
@@ -1408,7 +1088,19 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AppContract.ts:13](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AppContract.ts#L13)
+[packages/bpmn-server/src/engine/AppContract.ts:13](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L13)
+
+___
+
+### ROLE\_PERMISSIONS
+
+• `Const` **ROLE\_PERMISSIONS**: readonly [``"user"``, ``"designer"``, ``"administrator"``]
+
+What a role may be allowed to do beyond its own tasks (docs/design/security-profiles.md).
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AppContract.ts:200](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L200)
 
 ___
 
@@ -1420,7 +1112,19 @@ The names the protocol sets: the data and the prepared inputs can't.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:45](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L45)
+[packages/bpmn-server/src/engine/DecisionContext.ts:44](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L44)
+
+___
+
+### DOCUMENTATION\_ROOTS
+
+• `Const` **DOCUMENTATION\_ROOTS**: readonly [``"data"``, ``"assignee"``, ``"completedBy"``]
+
+What a placeholder may start with: the case's data, who the task is given to, who completed it.
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Documentation.ts:27](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Documentation.ts#L27)
 
 ___
 
@@ -1432,1130 +1136,129 @@ At most this many columns in a list.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L14)
+[packages/bpmn-server/src/engine/ListColumns.ts:14](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L14)
+
+___
+
+### OUTBOX\_STATUS
+
+• `Const` **OUTBOX\_STATUS**: ``"wf_outbox_status"``
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L32)
+
+___
+
+### LEASE\_MS
+
+• `Const` **LEASE\_MS**: `number`
+
+How long an entry being delivered is held: a server that stops part way leaves it `sending`; after this it is due again.
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:50](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L50)
+
+___
+
+### SHOWIF\_ROOTS
+
+• `Const` **SHOWIF\_ROOTS**: readonly [``"data"``, ``"assignee"``]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ShowIf.ts:19](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ShowIf.ts#L19)
 
 ## Functions
 
-### policyFile
+### correlationFrom
 
-▸ **policyFile**(`definitionsPath`, `name`): `string` \| ``null``
+▸ **correlationFrom**(`headers?`): [`Correlation`](interfaces/Correlation.md)
 
-A policy's file in a models folder, or null when it isn't there.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `definitionsPath` | `string` |
-| `name` | `string` |
-
-#### Returns
-
-`string` \| ``null``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts:34](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts#L34)
-
-___
-
-### policyNames
-
-▸ **policyNames**(`definitionsPath`): `string`[]
-
-The policies of a models folder, by name.
+The correlation of a request from its headers: its `traceparent`, else its `X-Correlation-Id`, else a new one. A malformed one is replaced, not refused.
 
 #### Parameters
 
 | Name | Type |
 | :------ | :------ |
-| `definitionsPath` | `string` |
+| `headers?` | `Record`\<`string`, `any`\> |
 
 #### Returns
 
-`string`[]
+[`Correlation`](interfaces/Correlation.md)
 
 #### Defined in
 
-[packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts:41](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts#L41)
+[packages/bpmn-server/src/common/correlation.ts:43](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/correlation.ts#L43)
 
 ___
 
-### evaluatePolicy
+### runWithCorrelation
 
-▸ **evaluatePolicy**(`file`, `context`, `log?`): `Promise`\<\{ `rule?`: `number` ; `outputs`: `Record`\<`string`, `any`\> \| ``null``  }\>
+▸ **runWithCorrelation**\<`T`\>(`correlation`, `fn`): `T`
 
-A policy evaluated with this data: the first matching rule's number and its outputs (a `$(...)` cell as its text,
-for the caller to evaluate), or no rule. Throws when the file can't be read or a cell isn't FEEL.
+Runs `fn` with this correlation current: what it awaits, and the calls it makes, see it.
+
+#### Type parameters
+
+| Name |
+| :------ |
+| `T` |
 
 #### Parameters
 
 | Name | Type |
 | :------ | :------ |
-| `file` | `string` |
-| `context` | `Record`\<`string`, `any`\> |
-| `log?` | (`message`: `string`) => `void` |
+| `correlation` | [`Correlation`](interfaces/Correlation.md) |
+| `fn` | () => `T` |
 
 #### Returns
 
-`Promise`\<\{ `rule?`: `number` ; `outputs`: `Record`\<`string`, `any`\> \| ``null``  }\>
+`T`
 
 #### Defined in
 
-[packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts:55](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts#L55)
+[packages/bpmn-server/src/common/correlation.ts:59](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/correlation.ts#L59)
 
 ___
 
-### applyPolicy
+### currentCorrelation
 
-▸ **applyPolicy**(`node`, `item`, `policy`): `Promise`\<\{ `set`: `Record`\<`string`, `any`\> ; `why`: [`IItemAssignment`](interfaces/IItemAssignment.md)  } \| ``null``\>
+▸ **currentCorrelation**(): [`Correlation`](interfaces/Correlation.md) \| `undefined`
 
-Evaluates the task's policy: what the matching rule's outputs give (each field it sets to replace the model's), and
-what decided it; null when it assigns nothing. Writes a Rationale entry either way; never throws. The caller sets
-them (Execution.assignItem).
+The correlation of the request being served, or undefined outside one (a timer, a start-up task).
+
+#### Returns
+
+[`Correlation`](interfaces/Correlation.md) \| `undefined`
+
+#### Defined in
+
+[packages/bpmn-server/src/common/correlation.ts:64](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/correlation.ts#L64)
+
+___
+
+### correlationHeaders
+
+▸ **correlationHeaders**(`correlation?`): `Record`\<`string`, `string`\>
+
+The headers to send on a call made for this request: `traceparent` (the same trace, a new span, so the receiver's logs and any
+tracing show whose call it was) and `X-Correlation-Id`. None outside a request.
 
 #### Parameters
 
 | Name | Type |
 | :------ | :------ |
-| `node` | `any` |
-| `item` | `any` |
-| `policy` | `string` |
+| `correlation` | [`Correlation`](interfaces/Correlation.md) |
 
 #### Returns
 
-`Promise`\<\{ `set`: `Record`\<`string`, `any`\> ; `why`: [`IItemAssignment`](interfaces/IItemAssignment.md)  } \| ``null``\>
+`Record`\<`string`, `string`\>
 
 #### Defined in
 
-[packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts:67](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts#L67)
-
-___
-
-### reassigned
-
-▸ **reassigned**(`execution`, `item`, `before`, `changed`, `userName`, `previous?`): `void`
-
-A person changed a waiting task's assignee or candidates (Execution.assign, its `assign` event), and the Rationale
-says what it was and what it is now. `before`: its fields beforehand; `changed`: the assignment's fields given;
-`previous`: what had decided it. A claim (taking an unassigned task oneself) keeps what offered it to them; any other
-change is that person's (the engine records it).
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `execution` | `any` |
-| `item` | `any` |
-| `before` | `Record`\<`string`, `any`\> |
-| `changed` | `Record`\<`string`, `any`\> |
-| `userName` | `string` |
-| `previous?` | [`IItemAssignment`](interfaces/IItemAssignment.md) |
-
-#### Returns
-
-`void`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts:122](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts#L122)
-
-___
-
-### roleUses
-
-▸ **roleUses**(`definitionsPath`): `Promise`\<`Map`\<`string`, `string`[]\>\>
-
-Where each name is used as a role in a models folder: the lanes of its models (`<model>: lane`), and the groups its
-policies assign as literals (`policy <name>, rule <n>`). By name.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `definitionsPath` | `string` |
-
-#### Returns
-
-`Promise`\<`Map`\<`string`, `string`[]\>\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts:140](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/assignment/AssignmentPolicy.ts#L140)
-
-___
-
-### actorElements
-
-▸ **actorElements**(`model`): `Map`\<`string`, `string`\>
-
-The elements a model names as actors (`owf:actor="approver"`), by element id: an actor is the name for the user who
-completes a user task, or starts the process at a start event; on any other element it means nothing (verifyModel
-warns). `model`: its XML, or a loaded definition (its nodes).
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `model` | `any` |
-
-#### Returns
-
-`Map`\<`string`, `string`\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/actors.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/actors.ts#L31)
-
-___
-
-### initiatorOf
-
-▸ **initiatorOf**(`instance`, `items?`): `string` \| ``null``
-
-Who started an instance: its start event's item's user, else its first item's, else the instance's.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `instance` | `any` |
-| `items` | `any`[] |
-
-#### Returns
-
-`string` \| ``null``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/actors.ts:56](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/actors.ts#L56)
-
-___
-
-### actorsOf
-
-▸ **actorsOf**(`«destructured»`): `Record`\<`string`, [`Actor`](readme.md#actor)\>
-
-An instance's actors, worked out from its items: who started it, who completed each element the model names
-(`elements`, from actorElements), the waiting user tasks' assignees and candidates (users and groups). With
-`scope` (an item's data path), only the items of its branch count, as its `data` does; without, all of them.
-
-#### Parameters
-
-| Name | Type | Default value |
-| :------ | :------ | :------ |
-| `«destructured»` | `Object` | `undefined` |
-| › `instance?` | `any` | `undefined` |
-| › `items?` | `any`[] | `undefined` |
-| › `tokens?` | `any`[] | `instance.tokens` |
-| › `elements?` | `Map`\<`string`, `string`\> | `undefined` |
-| › `scope?` | `string` | `undefined` |
-
-#### Returns
-
-`Record`\<`string`, [`Actor`](readme.md#actor)\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/actors.ts:72](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/actors.ts#L72)
-
-___
-
-### actorNamesOf
-
-▸ **actorNamesOf**(`user`, `actors`): `string`[]
-
-The actors a user is: the names whose value is them (or, for a candidate, one of their groups).
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `user` | [`IDecisionUser`](interfaces/IDecisionUser.md) |
-| `actors` | `Record`\<`string`, [`Actor`](readme.md#actor)\> |
-
-#### Returns
-
-`string`[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/actors.ts:93](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/actors.ts#L93)
-
-___
-
-### movePolicyFolder
-
-▸ **movePolicyFolder**(`definitionsPath`, `kind`, `warn?`): `string`
-
-The add-on's folder in this models folder (`<definitionsPath>/<kind>`), its policies moved there first from where
-they were before 3.7.5. `warn`: where the move is reported (once per folder).
-
-#### Parameters
-
-| Name | Type | Default value |
-| :------ | :------ | :------ |
-| `definitionsPath` | `string` | `undefined` |
-| `kind` | [`PolicyKind`](readme.md#policykind) | `undefined` |
-| `warn` | (`message`: `string`) => `void` | `console.warn` |
-
-#### Returns
-
-`string`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/folders.ts:52](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/folders.ts#L52)
-
-___
-
-### registerPolicyBasics
-
-▸ **registerPolicyBasics**(`server`): `void`
-
-The actors, registered once on a server (each of the three add-ons asks).
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-
-#### Returns
-
-`void`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/basics/index.ts:45](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/basics/index.ts#L45)
-
-___
-
-### parseLookupSource
-
-▸ **parseLookupSource**(`text`): [`IFormLookup`](interfaces/IFormLookup.md)[``"source"``] \| `undefined`
-
-A source as written: `service:<name>` or `connector:<connector>/<operationId>`; undefined when it is neither.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `text` | `string` |
-
-#### Returns
-
-[`IFormLookup`](interfaces/IFormLookup.md)[``"source"``] \| `undefined`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:59](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L59)
-
-___
-
-### lookupElement
-
-▸ **lookupElement**(`field`): `any`
-
-A form field's `<owf:list>` or `<owf:lookup>` element (the first, when it has more).
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `field` | `any` |
-
-#### Returns
-
-`any`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:72](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L72)
-
-___
-
-### lookupElements
-
-▸ **lookupElements**(`field`): `any`[]
-
-The lookup elements of a field: more than one is a model's mistake (verifyModel).
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `field` | `any` |
-
-#### Returns
-
-`any`[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:77](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L77)
-
-___
-
-### formFieldLookup
-
-▸ **formFieldLookup**(`field`): [`IFormLookup`](interfaces/IFormLookup.md) \| `undefined`
-
-A form field's list or lookup, read from its `<owf:list>` or `<owf:lookup>`; undefined when it has none or no valid source.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `field` | `any` |
-
-#### Returns
-
-[`IFormLookup`](interfaces/IFormLookup.md) \| `undefined`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:82](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L82)
-
-___
-
-### filterPath
-
-▸ **filterPath**(`filter`): `string` \| `undefined`
-
-A filter's data path: `${data.department}` reads `department`; anything else is not one.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `filter` | `string` |
-
-#### Returns
-
-`string` \| `undefined`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:103](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L103)
-
-___
-
-### filterValue
-
-▸ **filterValue**(`lookup`, `data?`): `any`
-
-A filter's value, from the form's values first, then the case's data.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `lookup` | [`IFormLookup`](interfaces/IFormLookup.md) |
-| `data` | `Record`\<`string`, `any`\> |
-
-#### Returns
-
-`any`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:108](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L108)
-
-___
-
-### choicesOf
-
-▸ **choicesOf**(`output`, `lookup`, `text?`): [`ILookupChoice`](interfaces/ILookupChoice.md)[]
-
-The choices in a source's answer: its rows' key and display, those with a key; searched when the source did not.
-
-#### Parameters
-
-| Name | Type | Default value |
-| :------ | :------ | :------ |
-| `output` | `any` | `undefined` |
-| `lookup` | [`IFormLookup`](interfaces/IFormLookup.md) | `undefined` |
-| `text` | `string` | `''` |
-
-#### Returns
-
-[`ILookupChoice`](interfaces/ILookupChoice.md)[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:114](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L114)
-
-___
-
-### lookupChoices
-
-▸ **lookupChoices**(`server`, `lookup`, `criteria?`, `context?`): `Promise`\<[`ILookupChoice`](interfaces/ILookupChoice.md)[]\>
-
-A field's choices, asked for now: its source called with the criteria (the text typed, the filter's value), and
-its answer's rows as choices. `server`: its `appDelegate` for a service (`getServicesProvider`), its `connectors`
-for a connector (their keys stay with the server). `context`: who is asking and from where, given to a service as
-its second argument. A source that is missing or fails throws.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-| `lookup` | [`IFormLookup`](interfaces/IFormLookup.md) |
-| `criteria` | [`ILookupCriteria`](interfaces/ILookupCriteria.md) |
-| `context` | `Record`\<`string`, `any`\> |
-
-#### Returns
-
-`Promise`\<[`ILookupChoice`](interfaces/ILookupChoice.md)[]\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/forms/FormLookup.ts:155](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/forms/FormLookup.ts#L155)
-
-___
-
-### readAppConfig
-
-▸ **readAppConfig**(`file?`): \{ `[more: string]`: `any`; `addOns?`: `string`[]  } \| ``null``
-
-The application's `app-config.json` (the working folder's, or the one given), or null when there is none.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `file` | `string` |
-
-#### Returns
-
-\{ `[more: string]`: `any`; `addOns?`: `string`[]  } \| ``null``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L63)
-
-___
-
-### addOnManifests
-
-▸ **addOnManifests**(): [`IAddOnManifest`](interfaces/IAddOnManifest.md)[]
-
-The manifests of every add-on bpmn-server comes with, on or off.
-
-#### Returns
-
-[`IAddOnManifest`](interfaces/IAddOnManifest.md)[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:72](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L72)
-
-___
-
-### enabledAddOns
-
-▸ **enabledAddOns**(`file?`, `warn?`): [`IAddOn`](interfaces/IAddOn.md)[]
-
-The add-ons that are on: those `app-config.json` names, in bpmn-server's order; every one with no file or no
-`addOns`. A name that isn't an add-on is reported (`warn`) and left out.
-
-#### Parameters
-
-| Name | Type | Default value |
-| :------ | :------ | :------ |
-| `file?` | `string` | `undefined` |
-| `warn` | (`message`: `string`) => `void` | `console.warn` |
-
-#### Returns
-
-[`IAddOn`](interfaces/IAddOn.md)[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:80](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L80)
-
-___
-
-### addOnNames
-
-▸ **addOnNames**(`names`): `string`[]
-
-The names an app-config.json's `addOns` means: `policies` (before 3.7.5) is the three it became.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `names` | `string`[] |
-
-#### Returns
-
-`string`[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:95](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L95)
-
-___
-
-### policyAddOns
-
-▸ **policyAddOns**(): [`IAddOn`](interfaces/IAddOn.md)[]
-
-The policies' add-ons, alone (Assignment, Notifications, Access Control): what a server had before `app-config.json`.
-
-#### Returns
-
-[`IAddOn`](interfaces/IAddOn.md)[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/index.ts:100](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/index.ts#L100)
-
-___
-
-### labelParts
-
-▸ **labelParts**(`template`): [`ILabelPart`](interfaces/ILabelPart.md)[]
-
-A template's parts, in order. In parts (`;`): each part, with at most one value (a second is reported by
-templateProblems, and read as part of its text). Else, as before 3.7.5: each value with the text before it, and the
-text after the last one a part of its own.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `template` | `string` |
-
-#### Returns
-
-[`ILabelPart`](interfaces/ILabelPart.md)[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/LabelTemplate.ts:69](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/LabelTemplate.ts#L69)
-
-___
-
-### namedValues
-
-▸ **namedValues**(`template`): \{ `name`: `string` ; `path`: `string`  }[]
-
-A template's values: their names and the paths they read, in order.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `template` | `string` |
-
-#### Returns
-
-\{ `name`: `string` ; `path`: `string`  }[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/LabelTemplate.ts:94](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/LabelTemplate.ts#L94)
-
-___
-
-### templateProblems
-
-▸ **templateProblems**(`template`): `string`[]
-
-A template's problems: each value a path, at most one in a part, a name given a name, no name twice.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `template` | `unknown` |
-
-#### Returns
-
-`string`[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/LabelTemplate.ts:99](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/LabelTemplate.ts#L99)
-
-___
-
-### fillTemplate
-
-▸ **fillTemplate**(`template`, `scope`): [`ILabel`](interfaces/ILabel.md)
-
-A template filled in from `scope`. A part whose value is missing (none, null, '', only spaces) is left out, its text
-too, so a label never shows a name with nothing after it. In parts, the parts are joined with ` · `; separators left
-at either end are trimmed.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `template` | `string` |
-| `scope` | `Record`\<`string`, `unknown`\> |
-
-#### Returns
-
-[`ILabel`](interfaces/ILabel.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/LabelTemplate.ts:125](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/LabelTemplate.ts#L125)
-
-___
-
-### modelLabels
-
-▸ **modelLabels**(`source`, `moddleOptions?`): `Promise`\<[`IModelLabels`](interfaces/IModelLabels.md)\>
-
-The label templates of a model's source: its process's, and every element's, sub-processes included.
-
-#### Parameters
-
-| Name | Type | Default value |
-| :------ | :------ | :------ |
-| `source` | `string` | `undefined` |
-| `moddleOptions` | `Object` | `defaultModdleOptions` |
-| `moddleOptions.name` | `string` | `"Node bpmn-engine"` |
-| `moddleOptions.uri` | `string` | `"http://paed01.github.io/bpmn-engine/schema/2017/08/bpmn"` |
-| `moddleOptions.prefix` | `string` | `"js"` |
-| `moddleOptions.xml` | `Object` | `undefined` |
-| `moddleOptions.xml.tagAlias` | `string` | `"lowerCase"` |
-| `moddleOptions.types` | (\{ `name`: `string` = "Output"; `superClass`: `string`[] ; `isAbstract?`: `undefined` = true; `extends?`: `undefined` ; `properties?`: `undefined`  } \| \{ `superClass?`: `undefined` ; `name`: `string` = "processExtensions"; `isAbstract`: `boolean` = true; `extends`: `string`[] ; `properties`: (\{ `name`: `string` = "camunda:candidateStarterGroups"; `isAttr`: `boolean` = true; `type`: `string` = "String"; `default?`: `undefined` = true } \| \{ `name`: `string` = "camunda:isStartableInTasklist"; `isAttr`: `boolean` = true; `type`: `string` = "Boolean"; `default`: `boolean` = true })[]  })[] | `undefined` |
-
-#### Returns
-
-`Promise`\<[`IModelLabels`](interfaces/IModelLabels.md)\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L38)
-
-___
-
-### labelsOn
-
-▸ **labelsOn**(`server`): `boolean`
-
-Whether the Labels add-on is on for this server (app-config.json): off, a case is shown by its default (`<model>
-#<caseId>`) and a task by its name. A server that says nothing of add-ons (an object of the application's): on.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-
-#### Returns
-
-`boolean`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:76](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L76)
-
-___
-
-### caseLabel
-
-▸ **caseLabel**(`server`, `instance`, `labels?`): `Promise`\<[`ILabel`](interfaces/ILabel.md)\>
-
-A case's label: its model's template, else the application's instanceLabel hook, else `<model> #<caseId>`.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-| `instance` | `any` |
-| `labels?` | [`IModelLabels`](interfaces/IModelLabels.md) |
-
-#### Returns
-
-`Promise`\<[`ILabel`](interfaces/ILabel.md)\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:123](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L123)
-
-___
-
-### activityLabel
-
-▸ **activityLabel**(`item`, `labels`, `caseValues`, `instance?`): [`ILabel`](interfaces/ILabel.md) \| `undefined`
-
-An activity's own label: once it has ended, its endLabel; else (or when that says nothing) its label. The
-template sees the item's data (a loop round's or a sub-process's own), its fields, and its case's named values
-as `instance.<Name>`. Undefined when the element has none.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `item` | `any` |
-| `labels` | [`IModelLabels`](interfaces/IModelLabels.md) |
-| `caseValues` | [`ILabelValue`](interfaces/ILabelValue.md)[] |
-| `instance?` | `any` |
-
-#### Returns
-
-[`ILabel`](interfaces/ILabel.md) \| `undefined`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:132](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L132)
-
-___
-
-### labelInstances
-
-▸ **labelInstances**(`server`, `instances`): `Promise`\<`any`[]\>
-
-Cases labeled for display, from their own model's templates: `instance.label` (text), `instance.labelValues`
-(its named values), and each item's `label` and `labelValues` when its element has a label. Nothing is saved.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-| `instances` | `any`[] |
-
-#### Returns
-
-`Promise`\<`any`[]\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:162](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L162)
-
-___
-
-### labelItems
-
-▸ **labelItems**(`server`, `items`): `Promise`\<`any`[]\>
-
-Tasks labeled for display (findItems' items: each with its data and its case's): `item.caseLabel`, its case's
-label; `item.label`, its own, else its name and its case's. The cases' own sources are read in one query.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-| `items` | `any`[] |
-
-#### Returns
-
-`Promise`\<`any`[]\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:203](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L203)
-
-___
-
-### labelFields
-
-▸ **labelFields**(`server`, `models?`): `Promise`\<[`ILabelField`](interfaces/ILabelField.md)[]\>
-
-The values the models' case labels (their current versions) show, for the lists' filters.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-| `models?` | `string`[] |
-
-#### Returns
-
-`Promise`\<[`ILabelField`](interfaces/ILabelField.md)[]\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:259](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L259)
-
-___
-
-### labelQuery
-
-▸ **labelQuery**(`fields`, `filter?`): `Record`\<`string`, `any`\> \| `undefined`
-
-A filter as a query on the cases (findInstances, and findItems for their tasks): the model, then the named value
-on each model's own path, then the search on every named value. Undefined when there is nothing to filter.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `fields` | [`ILabelField`](interfaces/ILabelField.md)[] |
-| `filter` | [`ILabelFilter`](interfaces/ILabelFilter.md) |
-
-#### Returns
-
-`Record`\<`string`, `any`\> \| `undefined`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/labels/Labels.ts:307](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/labels/Labels.ts#L307)
-
-___
-
-### notificationPolicyFile
-
-▸ **notificationPolicyFile**(`definitionsPath`, `name`): `string` \| ``null``
-
-A notification policy's file, or null.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `definitionsPath` | `string` |
-| `name` | `string` |
-
-#### Returns
-
-`string` \| ``null``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:56](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L56)
-
-___
-
-### notificationPolicyNames
-
-▸ **notificationPolicyNames**(`definitionsPath`): `string`[]
-
-The models folder's notification policies, by name.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `definitionsPath` | `string` |
-
-#### Returns
-
-`string`[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L63)
-
-___
-
-### notificationTemplateFile
-
-▸ **notificationTemplateFile**(`definitionsPath`, `name`): `string` \| ``null``
-
-A template's file (`templates/<name>.md` or `.txt`), or null: a value that isn't one is the message itself.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `definitionsPath` | `string` |
-| `name` | `string` |
-
-#### Returns
-
-`string` \| ``null``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:70](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L70)
-
-___
-
-### deliversNotifications
-
-▸ **deliversNotifications**(`instance`): `boolean`
-
-Whether notifications are delivered: not for a test run's instance, nor with NOTIFICATIONS=record.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `instance` | `any` |
-
-#### Returns
-
-`boolean`
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:81](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L81)
-
-___
-
-### notifyEvent
-
-▸ **notifyEvent**(`execution`, `event`, `item?`): `Promise`\<[`INotification`](interfaces/INotification.md)[]\>
-
-An event of an instance (`item`: its user task, for `assigned` and `completed`): the process's policy and the task's
-own asked, each matching rule's notification worked out, delivered (or not) and kept. Never throws.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `execution` | `any` |
-| `event` | ``"ended"`` \| ``"assigned"`` \| ``"completed"`` |
-| `item?` | `any` |
-
-#### Returns
-
-`Promise`\<[`INotification`](interfaces/INotification.md)[]\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:93](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L93)
-
-___
-
-### findNotifications
-
-▸ **findNotifications**(`server`, `query?`): `Promise`\<[`INotification`](interfaces/INotification.md)[]\>
-
-Notifications across the instances, newest first: to whom, of which instance or process, in which status.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-| `query` | [`INotificationQuery`](interfaces/INotificationQuery.md) |
-
-#### Returns
-
-`Promise`\<[`INotification`](interfaces/INotification.md)[]\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:225](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L225)
-
-___
-
-### notificationsOf
-
-▸ **notificationsOf**(`server`, `instanceId`): `Promise`\<[`INotification`](interfaces/INotification.md)[]\>
-
-An instance's notifications, oldest first.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `server` | `any` |
-| `instanceId` | `string` |
-
-#### Returns
-
-`Promise`\<[`INotification`](interfaces/INotification.md)[]\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/notification/NotificationPolicy.ts:242](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/notification/NotificationPolicy.ts#L242)
-
-___
-
-### securityUser
-
-▸ **securityUser**(`user`): [`ISecurityUser`](interfaces/ISecurityUser.md)
-
-A user as a policy sees them: administrators, the system, and security turned off are not asked.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `user` | `SecureUser` |
-
-#### Returns
-
-[`ISecurityUser`](interfaces/ISecurityUser.md)
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/CaseAccess.ts:27](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/CaseAccess.ts#L27)
-
-___
-
-### seeConditionsOfTable
-
-▸ **seeConditionsOfTable**(`file`, `user`): `Promise`\<`any`[]\>
-
-One policy table's narrowing for this user.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `file` | `string` |
-| `user` | [`ISeeUser`](interfaces/ISeeUser.md) |
-
-#### Returns
-
-`Promise`\<`any`[]\>
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/SecurityQuery.ts:50](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/SecurityQuery.ts#L50)
-
-___
-
-### builtInSeeConditions
-
-▸ **builtInSeeConditions**(`user`): `any`[]
-
-The built-in default's narrowing (SecurityPolicy.builtInDefault): designers any case; the others, theirs.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `user` | [`ISeeUser`](interfaces/ISeeUser.md) |
-
-#### Returns
-
-`any`[]
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/SecurityQuery.ts:96](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/SecurityQuery.ts#L96)
-
-___
-
-### combineSeeConditions
-
-▸ **combineSeeConditions**(`byPolicy`, `fallback`): `object` \| ``null``
-
-The store's condition for the cases this user may see, across the models: each policy's narrowing for the models
-that name it, the default's for every case (a superset for the others). null: no narrowing (any case may be seen).
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `byPolicy` | \{ `models`: `string`[] ; `conditions`: `object`[]  }[] |
-| `fallback` | `object`[] |
-
-#### Returns
-
-`object` \| ``null``
-
-#### Defined in
-
-[packages/bpmn-server/src/addons/security/SecurityQuery.ts:109](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/addons/security/SecurityQuery.ts#L109)
+[packages/bpmn-server/src/common/correlation.ts:72](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/correlation.ts#L72)
 
 ___
 
@@ -2578,7 +1281,7 @@ Why a value does not fit its schema entry, or null. An empty value is unset, and
 
 #### Defined in
 
-[packages/bpmn-server/src/common/settingValue.ts:8](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/settingValue.ts#L8)
+[packages/bpmn-server/src/common/settingValue.ts:8](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/settingValue.ts#L8)
 
 ___
 
@@ -2604,7 +1307,7 @@ A name far from every setting is the application's own, and not reported.
 
 #### Defined in
 
-[packages/bpmn-server/src/common/settingValue.ts:40](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/settingValue.ts#L40)
+[packages/bpmn-server/src/common/settingValue.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/settingValue.ts#L40)
 
 ___
 
@@ -2626,7 +1329,7 @@ A .env file's values, by name (quotes removed).
 
 #### Defined in
 
-[packages/bpmn-server/src/common/settingValue.ts:59](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/settingValue.ts#L59)
+[packages/bpmn-server/src/common/settingValue.ts:59](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/settingValue.ts#L59)
 
 ___
 
@@ -2650,7 +1353,7 @@ The .env with the changes (lines it adds go under a comment saying who set them,
 
 #### Defined in
 
-[packages/bpmn-server/src/common/settingValue.ts:74](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/settingValue.ts#L74)
+[packages/bpmn-server/src/common/settingValue.ts:74](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/settingValue.ts#L74)
 
 ___
 
@@ -2670,7 +1373,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/common/timer.ts:4](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/common/timer.ts#L4)
+[packages/bpmn-server/src/common/timer.ts:4](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/common/timer.ts#L4)
 
 ___
 
@@ -2692,7 +1395,31 @@ The environment connectors may answer outside production in: APP_ENV, when it sa
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Connectors.ts:93](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Connectors.ts#L93)
+[packages/bpmn-server/src/connectors/Connectors.ts:100](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L100)
+
+___
+
+### withoutOverlap
+
+▸ **withoutOverlap**(`base`, `paths`): `string`
+
+A base address whose last segment the document's paths all begin with is that segment twice: `http://h/hr/api` with `/api/employees` calls
+`/hr/api/api/employees`. The segment is taken off once (`http://h/hr`). Paths that do not all begin with it leave the address as given.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `base` | `string` |
+| `paths` | `string`[] |
+
+#### Returns
+
+`string`
+
+#### Defined in
+
+[packages/bpmn-server/src/connectors/Connectors.ts:777](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Connectors.ts#L777)
 
 ___
 
@@ -2716,7 +1443,7 @@ stored resolved (that copies each shared schema wherever it is used: GitHub's 11
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/OpenAPI.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/OpenAPI.ts#L37)
+[packages/bpmn-server/src/connectors/OpenAPI.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/OpenAPI.ts#L37)
 
 ___
 
@@ -2752,7 +1479,7 @@ refers back to itself), so resolving costs what the document is, however often i
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/OpenAPI.ts:79](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/OpenAPI.ts#L79)
+[packages/bpmn-server/src/connectors/OpenAPI.ts:79](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/OpenAPI.ts#L79)
 
 ___
 
@@ -2774,7 +1501,7 @@ The document with its references resolved (shared: see refResolver).
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/OpenAPI.ts:126](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/OpenAPI.ts#L126)
+[packages/bpmn-server/src/connectors/OpenAPI.ts:126](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/OpenAPI.ts#L126)
 
 ___
 
@@ -2801,7 +1528,7 @@ Every operation of the document that has an operationId, by it; `skipped` lists 
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/OpenAPI.ts:142](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/OpenAPI.ts#L142)
+[packages/bpmn-server/src/connectors/OpenAPI.ts:142](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/OpenAPI.ts#L142)
 
 ___
 
@@ -2826,7 +1553,7 @@ date for a date, 0, false, a string.
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/OpenAPI.ts:189](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/OpenAPI.ts#L189)
+[packages/bpmn-server/src/connectors/OpenAPI.ts:189](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/OpenAPI.ts#L189)
 
 ___
 
@@ -2849,7 +1576,7 @@ The server's key for the secrets it stores: SECRETS_KEY, else CONNECTORS_KEY (it
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Secrets.ts:17](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Secrets.ts#L17)
+[packages/bpmn-server/src/connectors/Secrets.ts:17](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Secrets.ts#L17)
 
 ___
 
@@ -2865,7 +1592,58 @@ Whether keys can be stored: SECRETS_KEY (or CONNECTORS_KEY, before 3.7.5) is set
 
 #### Defined in
 
-[packages/bpmn-server/src/connectors/Secrets.ts:35](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/connectors/Secrets.ts#L35)
+[packages/bpmn-server/src/connectors/Secrets.ts:35](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/connectors/Secrets.ts#L35)
+
+___
+
+### withDraftModels
+
+▸ **withDraftModels**\<`T`\>(`models`, `run`): `Promise`\<`T`\>
+
+Runs `run` with these models ({ name: BPMN XML }) in place of the saved ones of the same names, for it alone.
+
+#### Type parameters
+
+| Name |
+| :------ |
+| `T` |
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `models` | `Record`\<`string`, `string`\> |
+| `run` | () => `Promise`\<`T`\> |
+
+#### Returns
+
+`Promise`\<`T`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/datastore/ModelsDatastoreDB.ts:25](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/ModelsDatastoreDB.ts#L25)
+
+___
+
+### draftModel
+
+▸ **draftModel**(`name`): `string`
+
+This run's model of that name, when one was given (withDraftModels).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `name` | `string` |
+
+#### Returns
+
+`string`
+
+#### Defined in
+
+[packages/bpmn-server/src/datastore/ModelsDatastoreDB.ts:31](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/ModelsDatastoreDB.ts#L31)
 
 ___
 
@@ -2892,7 +1670,7 @@ driver while the lock manager used the literal 'bpmn', so locks were kept in a d
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/MongoDB.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/MongoDB.ts#L20)
+[packages/bpmn-server/src/datastore/MongoDB.ts:20](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/MongoDB.ts#L20)
 
 ___
 
@@ -2910,7 +1688,7 @@ milliseconds (12), a counter within the millisecond (4), random (8). In one proc
 
 #### Defined in
 
-[packages/bpmn-server/src/datastore/orderedId.ts:10](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/datastore/orderedId.ts#L10)
+[packages/bpmn-server/src/datastore/orderedId.ts:10](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/datastore/orderedId.ts#L10)
 
 ___
 
@@ -2933,7 +1711,7 @@ The FEEL text parses: as unary tests (an input cell) or as an expression.
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:173](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L173)
+[packages/bpmn-server/src/dmn/DMNParser.ts:173](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L173)
 
 ___
 
@@ -2955,7 +1733,7 @@ Input cells written for bpmn-server's earlier evaluator: `== 5` and `!= 5` are F
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNParser.ts:189](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNParser.ts#L189)
+[packages/bpmn-server/src/dmn/DMNParser.ts:189](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNParser.ts#L189)
 
 ___
 
@@ -2977,7 +1755,7 @@ An element in a decision's words: 'Name' (Id), or Id.
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Flow.ts:15](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Flow.ts#L15)
+[packages/bpmn-server/src/elements/Flow.ts:15](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Flow.ts#L15)
 
 ___
 
@@ -3000,7 +1778,7 @@ The values of the data an expression reads (data.x, $data.x.y, item.data.z): "x=
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Flow.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Flow.ts#L18)
+[packages/bpmn-server/src/elements/Flow.ts:18](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Flow.ts#L18)
 
 ___
 
@@ -3022,7 +1800,7 @@ A field's constraints, as { name: config }: from the parsed model, or the editor
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/FormRules.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/FormRules.ts#L37)
+[packages/bpmn-server/src/elements/FormRules.ts:38](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/FormRules.ts#L38)
 
 ___
 
@@ -3048,7 +1826,7 @@ The problems of one field's value (`value`) by its type and constraints, but its
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/FormRules.ts:59](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/FormRules.ts#L59)
+[packages/bpmn-server/src/elements/FormRules.ts:60](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/FormRules.ts#L60)
 
 ___
 
@@ -3075,7 +1853,7 @@ against its source's choices (as `context` asks); a source that fails refuses th
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/FormRules.ts:103](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/FormRules.ts#L103)
+[packages/bpmn-server/src/elements/FormRules.ts:104](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/FormRules.ts#L104)
 
 ___
 
@@ -3102,7 +1880,7 @@ Throws FormInvalidError when the values break the form's rules.
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/FormRules.ts:131](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/FormRules.ts#L131)
+[packages/bpmn-server/src/elements/FormRules.ts:135](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/FormRules.ts#L135)
 
 ___
 
@@ -3129,7 +1907,29 @@ add-ons that read others (who works on it).
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Tasks.ts:282](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Tasks.ts#L282)
+[packages/bpmn-server/src/elements/Tasks.ts:355](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Tasks.ts#L355)
+
+___
+
+### waitsAsEventSubProcessStart
+
+▸ **waitsAsEventSubProcessStart**(`item`): `boolean`
+
+A catching start event of an event sub-process waits for what it catches (a process's own start is started from outside).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `item` | [`Item`](classes/Item.md) |
+
+#### Returns
+
+`boolean`
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/behaviours/MessageSignal.ts:9](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/behaviours/MessageSignal.ts#L9)
 
 ___
 
@@ -3152,7 +1952,7 @@ An element's (or a process's) OWF attribute: `owf:<name>`, else the old `camunda
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/owfAttributes.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/owfAttributes.ts#L14)
+[packages/bpmn-server/src/elements/owfAttributes.ts:14](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/owfAttributes.ts#L14)
 
 ___
 
@@ -3174,7 +1974,7 @@ The OWF attributes an element still has under the old `camunda:` name.
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/owfAttributes.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/owfAttributes.ts#L20)
+[packages/bpmn-server/src/elements/owfAttributes.ts:20](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/owfAttributes.ts#L20)
 
 ___
 
@@ -3200,7 +2000,7 @@ against the application; without it only the model itself is checked.
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/verifyModel.ts:852](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/verifyModel.ts#L852)
+[packages/bpmn-server/src/elements/verifyModel.ts:1092](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/verifyModel.ts#L1092)
 
 ___
 
@@ -3223,7 +2023,7 @@ Whether anything listens to an API event: with none, the API's built-in rules ap
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:184](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L184)
+[packages/bpmn-server/src/engine/AddOns.ts:261](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L261)
 
 ___
 
@@ -3247,7 +2047,7 @@ An API event, to each listener in turn, awaited. A listener that throws refuses:
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:189](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L189)
+[packages/bpmn-server/src/engine/AddOns.ts:266](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L266)
 
 ___
 
@@ -3272,7 +2072,7 @@ server's configuration's.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:212](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L212)
+[packages/bpmn-server/src/engine/AddOns.ts:289](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L289)
 
 ___
 
@@ -3295,7 +2095,7 @@ configuration's; none when there is neither.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:228](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L228)
+[packages/bpmn-server/src/engine/AddOns.ts:305](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L305)
 
 ___
 
@@ -3317,7 +2117,7 @@ What is wrong with a contract, as sentences; none when it is fine.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AppContract.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AppContract.ts#L42)
+[packages/bpmn-server/src/engine/AppContract.ts:59](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L59)
 
 ___
 
@@ -3346,7 +2146,164 @@ when there is no file, or it can't be read. Read again only when the file change
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AppContract.ts:76](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AppContract.ts#L76)
+[packages/bpmn-server/src/engine/AppContract.ts:104](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L104)
+
+___
+
+### saveContractRoles
+
+▸ **saveContractRoles**(`file`, `roles`): `string`[]
+
+The roles the application declares, written back to its `app-contract.json` (3.7.5: where roles belong, replacing
+the models folder's `roles.json`). Each role keeps what it had; a new one is added with its name only, and the
+order given is kept. Returns the names written.
+
+An application whose contract comes from its delegate's `describe()` has no file to write: the caller checks
+`readAppContract(file).contract` is from the file before offering to edit.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `file` | `string` |
+| `roles` | \{ `name`: `string` ; `title?`: `string` ; `description?`: `string`  }[] |
+
+#### Returns
+
+`string`[]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AppContract.ts:129](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L129)
+
+___
+
+### saveContractModels
+
+▸ **saveContractModels**(`file`, `models`): \{ `name`: `string` ; `forms`: ``"application"`` \| ``"owf"``  }[]
+
+The models the application implements, written back to its `app-contract.json`: each with who draws its forms
+(`application` unless it says `owf`). The order given is kept; a name twice is kept once. Returns what was written.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `file` | `string` |
+| `models` | \{ `name`: `string` ; `forms?`: ``"application"`` \| ``"owf"``  }[] |
+
+#### Returns
+
+\{ `name`: `string` ; `forms`: ``"application"`` \| ``"owf"``  }[]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AppContract.ts:145](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L145)
+
+___
+
+### saveContractApi
+
+▸ **saveContractApi**(`file`, `api`): `Object`
+
+An API the application publishes, written to `app-contract.json`: `openapi` is the path of its document (the host is in `.env`, as
+`<ID>_URL`). The API of that id is replaced, the others kept. The file is made when there is none. Returns the entry written.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `file` | `string` |
+| `api` | `Object` |
+| `api.id` | `string` |
+| `api.openapi` | `string` |
+
+#### Returns
+
+`Object`
+
+| Name | Type |
+| :------ | :------ |
+| `id` | `string` |
+| `openapi` | `string` |
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AppContract.ts:161](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L161)
+
+___
+
+### saveContractTests
+
+▸ **saveContractTests**(`file`, `tests`): \{ `model`: `string` ; `scenario`: `string`  }[]
+
+The flows to replay in a browser, written back to `app-contract.json`; a pair twice is kept once. Returns what was written.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `file` | `string` |
+| `tests` | \{ `model`: `string` ; `scenario`: `string`  }[] |
+
+#### Returns
+
+\{ `model`: `string` ; `scenario`: `string`  }[]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AppContract.ts:172](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L172)
+
+___
+
+### saveContractItemSyncTo
+
+▸ **saveContractItemSyncTo**(`file`, `to`): `any`
+
+Where the item sync add-on sends items (the contract's itemSync.to): { webhook }, { connector } or { queue }, the rest
+of itemSync (items, data) kept; null removes it. Returns what is saved.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `file` | `string` |
+| `to` | `Object` |
+| `to.webhook?` | `string` |
+| `to.connector?` | `string` |
+| `to.queue?` | `string` |
+
+#### Returns
+
+`any`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AppContract.ts:188](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L188)
+
+___
+
+### rolePermissionsOf
+
+▸ **rolePermissionsOf**(`contract`): `Map`\<`string`, [`RolePermission`](readme.md#rolepermission)[]\>
+
+The permissions the contract gives each role, by role name: what an application has said its roles may do, which
+the server grants in addition to the groups it has always matched on (ADMIN, SYSTEM, DESIGNER). Nothing is taken
+away by this, so a server that declares none behaves as before.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `contract` | [`IAppContract`](interfaces/IAppContract.md) |
+
+#### Returns
+
+`Map`\<`string`, [`RolePermission`](readme.md#rolepermission)[]\>
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/AppContract.ts:208](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L208)
 
 ___
 
@@ -3354,7 +2311,7 @@ ___
 
 ▸ **contractNames**(`contract`): `Object`
 
-A contract's names, by kind: its variables and functions (by name), its roles, its pages.
+A contract's names, by kind: its functions (by name), its roles, its pages.
 
 #### Parameters
 
@@ -3368,14 +2325,13 @@ A contract's names, by kind: its variables and functions (by name), its roles, i
 
 | Name | Type |
 | :------ | :------ |
-| `vars` | `Map`\<`string`, [`IContractExpression`](interfaces/IContractExpression.md)\> |
 | `functions` | `Map`\<`string`, [`IContractExpression`](interfaces/IContractExpression.md)\> |
 | `roles` | `string`[] |
 | `pages` | `string`[] |
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AppContract.ts:94](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AppContract.ts#L94)
+[packages/bpmn-server/src/engine/AppContract.ts:218](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L218)
 
 ___
 
@@ -3383,7 +2339,7 @@ ___
 
 ▸ **methodNames**(`aClass`): `string`[]
 
-The names of a class's methods (its prototype's, and its parents' up to Object's): a variables or functions class.
+The names of a class's methods (its prototype's, and its parents' up to Object's): a services class.
 
 #### Parameters
 
@@ -3397,7 +2353,7 @@ The names of a class's methods (its prototype's, and its parents' up to Object's
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AppContract.ts:105](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AppContract.ts#L105)
+[packages/bpmn-server/src/engine/AppContract.ts:228](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L228)
 
 ___
 
@@ -3406,7 +2362,8 @@ ___
 ▸ **compareWithCode**(`contract`, `«destructured»`): \{ `severity`: ``"error"`` \| ``"warning"`` ; `message`: `string`  }[]
 
 The contract compared with the delegate's code: a declared function the services provider lacks is an error, one
-it has that is not declared a warning; the same for the variables and the variables class. As { severity, message }.
+it has that is not declared a warning. A contract that declares no `expressions` says nothing about its functions
+(the sample application's has only roles), so nothing is compared. As { severity, message }.
 
 #### Parameters
 
@@ -3415,7 +2372,6 @@ it has that is not declared a warning; the same for the variables and the variab
 | `contract` | [`IAppContract`](interfaces/IAppContract.md) |
 | `«destructured»` | `Object` |
 | › `services?` | `string`[] |
-| › `vars?` | `string`[] |
 
 #### Returns
 
@@ -3423,55 +2379,54 @@ it has that is not declared a warning; the same for the variables and the variab
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AppContract.ts:117](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AppContract.ts#L117)
+[packages/bpmn-server/src/engine/AppContract.ts:241](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AppContract.ts#L241)
 
 ___
 
-### appVarsRead
+### currentContext
 
-▸ **appVarsRead**(`text`): `string`[]
+▸ **currentContext**(): [`IContext`](interfaces/IContext.md) \| `undefined`
 
-The `appVars.<name>`s a text reads (an expression, a script, a decision table's cells).
+The context of the call running now, for code that is not handed one: a service a decision's table calls
+(`appServices.tierOf(score)` in a cell) is called with the cell's arguments only, and reads its context, kind dmn
+(the decision, its input, the item it was called from), here. Undefined outside a decision.
+
+#### Returns
+
+[`IContext`](interfaces/IContext.md) \| `undefined`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Context.ts:92](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L92)
+
+___
+
+### runInContext
+
+▸ **runInContext**\<`T`\>(`context`, `fn`): `T`
+
+Runs `fn` with `context` as the current context (currentContext), and everything it awaits.
+
+#### Type parameters
+
+| Name |
+| :------ |
+| `T` |
 
 #### Parameters
 
 | Name | Type |
 | :------ | :------ |
-| `text` | `string` |
+| `context` | [`IContext`](interfaces/IContext.md) |
+| `fn` | () => `T` |
 
 #### Returns
 
-`string`[]
+`T`
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AppContract.ts:131](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AppContract.ts#L131)
-
-___
-
-### appVarsFor
-
-▸ **appVarsFor**(`delegate`, `context`, `names?`): `Promise`\<`Record`\<`string`, `any`\>\>
-
-The application's variables an evaluation reads, worked out before it runs (docs/design/app-contract.md §2.1):
-the delegate's getAppVars(context) object, each name read once (a method called, an async one awaited). A name it
-doesn't have reads as undefined. `names`: those read; all of the class's, when not known.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `delegate` | `any` |
-| `context` | `Record`\<`string`, `any`\> |
-| `names?` | `string`[] |
-
-#### Returns
-
-`Promise`\<`Record`\<`string`, `any`\>\>
-
-#### Defined in
-
-[packages/bpmn-server/src/engine/AppContract.ts:140](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AppContract.ts#L140)
+[packages/bpmn-server/src/engine/Context.ts:97](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L97)
 
 ___
 
@@ -3495,7 +2450,7 @@ A context of these fields. With `execution`, what it doesn't have is read from t
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:72](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L72)
+[packages/bpmn-server/src/engine/Context.ts:105](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L105)
 
 ___
 
@@ -3518,7 +2473,7 @@ Kind item: an item that exists.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:109](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L109)
+[packages/bpmn-server/src/engine/Context.ts:142](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L142)
 
 ___
 
@@ -3542,7 +2497,7 @@ Kind element: an element with no item yet (or the process itself, with none give
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:126](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L126)
+[packages/bpmn-server/src/engine/Context.ts:167](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L167)
 
 ___
 
@@ -3567,7 +2522,7 @@ Kind dmn: a decision, from the context it was called from (an item's, an instanc
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:139](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L139)
+[packages/bpmn-server/src/engine/Context.ts:180](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L180)
 
 ___
 
@@ -3591,7 +2546,7 @@ Kind query: a read, its query and the conditions the `pre-query` listeners add.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:153](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L153)
+[packages/bpmn-server/src/engine/Context.ts:194](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L194)
 
 ___
 
@@ -3616,7 +2571,7 @@ and choices were handed before 3.7.5 (`processName`, `elementId`, `instanceId`, 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:161](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L161)
+[packages/bpmn-server/src/engine/Context.ts:202](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L202)
 
 ___
 
@@ -3647,7 +2602,7 @@ model's element; a model's name for a model's change).
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:175](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L175)
+[packages/bpmn-server/src/engine/Context.ts:216](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L216)
 
 ___
 
@@ -3671,7 +2626,7 @@ where they are new, the query and the condition both kept (`$and`) where they sa
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Context.ts:186](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Context.ts#L186)
+[packages/bpmn-server/src/engine/Context.ts:227](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Context.ts#L227)
 
 ___
 
@@ -3693,7 +2648,7 @@ Why a path can't be used, or null: names separated by dots, none of them __proto
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DataPaths.ts:9](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DataPaths.ts#L9)
+[packages/bpmn-server/src/engine/DataPaths.ts:9](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DataPaths.ts#L9)
 
 ___
 
@@ -3716,7 +2671,7 @@ The value at a path, own fields only; undefined when it is not there.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DataPaths.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DataPaths.ts#L18)
+[packages/bpmn-server/src/engine/DataPaths.ts:18](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DataPaths.ts#L18)
 
 ___
 
@@ -3738,7 +2693,7 @@ A value as text: '' for none, ISO for a date, lists joined, objects as JSON.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DataPaths.ts:28](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DataPaths.ts#L28)
+[packages/bpmn-server/src/engine/DataPaths.ts:28](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DataPaths.ts#L28)
 
 ___
 
@@ -3761,7 +2716,7 @@ An item's data path (its scope): a running item's token's, else its saved token'
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:48](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L48)
+[packages/bpmn-server/src/engine/DecisionContext.ts:47](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L47)
 
 ___
 
@@ -3784,7 +2739,7 @@ Whether an item at `path` is in the scope `scope`: the same branch, one inside i
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:58](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L58)
+[packages/bpmn-server/src/engine/DecisionContext.ts:57](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L57)
 
 ___
 
@@ -3804,7 +2759,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L63)
+[packages/bpmn-server/src/engine/DecisionContext.ts:62](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L62)
 
 ___
 
@@ -3824,7 +2779,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:64](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L64)
+[packages/bpmn-server/src/engine/DecisionContext.ts:63](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L63)
 
 ___
 
@@ -3845,7 +2800,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:70](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L70)
+[packages/bpmn-server/src/engine/DecisionContext.ts:69](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L69)
 
 ___
 
@@ -3886,7 +2841,7 @@ An item as an expression reads it: its own fields and its element, not the engin
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:97](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L97)
+[packages/bpmn-server/src/engine/DecisionContext.ts:96](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L96)
 
 ___
 
@@ -3917,7 +2872,7 @@ An instance as an expression reads it.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:109](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L109)
+[packages/bpmn-server/src/engine/DecisionContext.ts:108](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L108)
 
 ___
 
@@ -3953,7 +2908,7 @@ application's functions.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:120](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L120)
+[packages/bpmn-server/src/engine/DecisionContext.ts:119](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L119)
 
 ___
 
@@ -3977,7 +2932,7 @@ instance: its items, its model, the data path of the branch (`scope`).
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:178](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L178)
+[packages/bpmn-server/src/engine/DecisionContext.ts:161](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L161)
 
 ___
 
@@ -4004,7 +2959,165 @@ data in its scope, its prepared inputs, the operation's user, and the add-ons' n
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DecisionContext.ts:191](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DecisionContext.ts#L191)
+[packages/bpmn-server/src/engine/DecisionContext.ts:174](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DecisionContext.ts#L174)
+
+___
+
+### hasGuidance
+
+▸ **hasGuidance**(`type`): `boolean`
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `type` | `string` |
+
+#### Returns
+
+`boolean`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Documentation.ts:38](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Documentation.ts#L38)
+
+___
+
+### documentationText
+
+▸ **documentationText**(`def`): `string`
+
+The text of an element's documentation (a model element's `documentation`, one or several), or ''.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `def` | `any` |
+
+#### Returns
+
+`string`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Documentation.ts:45](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Documentation.ts#L45)
+
+___
+
+### parseDocumentation
+
+▸ **parseDocumentation**(`text`): [`DocumentationSections`](interfaces/DocumentationSections.md)
+
+A documentation's parts. Text before the first reserved heading is the general documentation; each reserved heading's
+runs to the next one. A heading of any other kind stays in the part it is in; a reserved heading in a code fence is code.
+A part with nothing in it is left out.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `text` | `string` |
+
+#### Returns
+
+[`DocumentationSections`](interfaces/DocumentationSections.md)
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Documentation.ts:76](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Documentation.ts#L76)
+
+___
+
+### documentationOf
+
+▸ **documentationOf**(`def`, `type?`): [`DocumentationSections`](interfaces/DocumentationSections.md)
+
+An element's parts, by what it is: a process or an element other than a start event and a user task has its
+documentation only (a reserved heading there is just text of it, as it always was).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `def` | `any` |
+| `type?` | `string` |
+
+#### Returns
+
+[`DocumentationSections`](interfaces/DocumentationSections.md)
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Documentation.ts:90](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Documentation.ts#L90)
+
+___
+
+### placeholdersOf
+
+▸ **placeholdersOf**(`text`): `string`[]
+
+The placeholders of a text: what is inside each `${ }`, trimmed.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `text` | `string` |
+
+#### Returns
+
+`string`[]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Documentation.ts:97](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Documentation.ts#L97)
+
+___
+
+### documentationProblems
+
+▸ **documentationProblems**(`text`, `type?`): [`DocumentationProblem`](interfaces/DocumentationProblem.md)[]
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `text` | `string` |
+| `type?` | `string` |
+
+#### Returns
+
+[`DocumentationProblem`](interfaces/DocumentationProblem.md)[]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Documentation.ts:104](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Documentation.ts#L104)
+
+___
+
+### fillDocumentation
+
+▸ **fillDocumentation**(`text`, `scope?`): `string`
+
+A text with its placeholders filled in from `scope`, the Markdown around them as it is. A value that is missing (not
+there, null, empty) or a placeholder that is not a safe path is left out; never `undefined`, never the placeholder.
+Values go in as text: a host that shows Markdown as HTML escapes them as it does any text it did not write.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `text` | `string` |
+| `scope` | [`DocumentationScope`](interfaces/DocumentationScope.md) |
+
+#### Returns
+
+`string`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Documentation.ts:130](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Documentation.ts#L130)
 
 ___
 
@@ -4033,7 +3146,51 @@ A decision as a block:
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Execution.ts:940](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Execution.ts#L940)
+[packages/bpmn-server/src/engine/Execution.ts:1126](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Execution.ts#L1126)
+
+___
+
+### templateParts
+
+▸ **templateParts**(`text`): `TemplatePart`[] \| ``null``
+
+The parts of a text with ${...} in it; null when it has none, or one of them is not closed.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `text` | `any` |
+
+#### Returns
+
+`TemplatePart`[] \| ``null``
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Expressions.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Expressions.ts#L32)
+
+___
+
+### expressionScript
+
+▸ **expressionScript**(`value`): `string` \| ``null``
+
+The JavaScript of an expression ($js, $(js), or ${js} as the whole value); null for any other value.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `value` | `any` |
+
+#### Returns
+
+`string` \| ``null``
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Expressions.ts:52](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Expressions.ts#L52)
 
 ___
 
@@ -4055,7 +3212,31 @@ A decision table's cell that is a model expression, `$(...)` or `${...}`, evalua
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Expressions.ts:69](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Expressions.ts#L69)
+[packages/bpmn-server/src/engine/Expressions.ts:77](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Expressions.ts#L77)
+
+___
+
+### evaluateTemplate
+
+▸ **evaluateTemplate**(`handler`, `scope`, `text`): `Promise`\<`string`\>
+
+A text with ${...} parts: each part's value in its place ('' for null and undefined).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `handler` | [`IScriptHandler`](interfaces/IScriptHandler.md) |
+| `scope` | `any` |
+| `text` | `string` |
+
+#### Returns
+
+`Promise`\<`string`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Expressions.ts:118](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Expressions.ts#L118)
 
 ___
 
@@ -4077,7 +3258,7 @@ The keys asked, as a list: `Client,data.amount` or an array; each once, empty on
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:33](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L33)
+[packages/bpmn-server/src/engine/ListColumns.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L33)
 
 ___
 
@@ -4102,7 +3283,7 @@ one is chosen. A key that is neither is a 400 BAD_COLUMN.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L42)
+[packages/bpmn-server/src/engine/ListColumns.ts:42](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L42)
 
 ___
 
@@ -4125,7 +3306,7 @@ The path a column reads in a model's case; undefined when that model doesn't nam
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:59](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L59)
+[packages/bpmn-server/src/engine/ListColumns.ts:59](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L59)
 
 ___
 
@@ -4147,7 +3328,7 @@ The one path a column reads in every case, so a database can sort by it; undefin
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:64](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L64)
+[packages/bpmn-server/src/engine/ListColumns.ts:64](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L64)
 
 ___
 
@@ -4171,7 +3352,7 @@ A case's value of a column (its model, its data), as it is.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:71](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L71)
+[packages/bpmn-server/src/engine/ListColumns.ts:71](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L71)
 
 ___
 
@@ -4195,7 +3376,7 @@ A case's columns as text, by key: `{ Client: 'acme', 'data.amount': '1200' }`.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:77](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L77)
+[packages/bpmn-server/src/engine/ListColumns.ts:77](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L77)
 
 ___
 
@@ -4218,7 +3399,7 @@ Whether a data path is one the models' case labels read: shown in every list alr
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:82](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L82)
+[packages/bpmn-server/src/engine/ListColumns.ts:82](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L82)
 
 ___
 
@@ -4241,7 +3422,7 @@ Two values in a sort's order: none last, numbers as numbers, dates by time, text
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:87](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L87)
+[packages/bpmn-server/src/engine/ListColumns.ts:87](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L87)
 
 ___
 
@@ -4272,7 +3453,7 @@ Records sorted by a value, in `direction`; those without one last either way; `t
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:97](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L97)
+[packages/bpmn-server/src/engine/ListColumns.ts:97](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L97)
 
 ___
 
@@ -4295,7 +3476,7 @@ A model's form fields, each once, in the order the model has them: their ids (ea
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:114](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L114)
+[packages/bpmn-server/src/engine/ListColumns.ts:114](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L114)
 
 ___
 
@@ -4318,7 +3499,277 @@ The order asked: asc or desc (a 400 BAD_SORT otherwise); `fallback` when none.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/ListColumns.ts:131](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/ListColumns.ts#L131)
+[packages/bpmn-server/src/engine/ListColumns.ts:131](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ListColumns.ts#L131)
+
+___
+
+### modelSummary
+
+▸ **modelSummary**(`source`): [`IModelSummary`](interfaces/IModelSummary.md)
+
+A model's summary for a catalog (no engine run): the first process's `name`, its own `documentation` (not an element's),
+and OWF's `owf:category` and `owf:keywords` on it (docs/design/owf-namespace.md: OWF's attributes are `owf:`).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `source` | `string` |
+
+#### Returns
+
+[`IModelSummary`](interfaces/IModelSummary.md)
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ModelNeeds.ts:36](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ModelNeeds.ts#L36)
+
+___
+
+### featureScenarios
+
+▸ **featureScenarios**(`source`): `string`[]
+
+The scenarios of a model's `.feature` file (Gherkin): the names after `Scenario:` or `Scenario Outline:`, in order.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `source` | `string` |
+
+#### Returns
+
+`string`[]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ModelNeeds.ts:53](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ModelNeeds.ts#L53)
+
+___
+
+### modelNeeds
+
+▸ **modelNeeds**(`source`): [`IModelNeeds`](interfaces/IModelNeeds.md)
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `source` | `string` |
+
+#### Returns
+
+[`IModelNeeds`](interfaces/IModelNeeds.md)
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ModelNeeds.ts:57](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ModelNeeds.ts#L57)
+
+___
+
+### maxAttempts
+
+▸ **maxAttempts**(): `number`
+
+#### Returns
+
+`number`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:45](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L45)
+
+___
+
+### pollSeconds
+
+▸ **pollSeconds**(): `number`
+
+#### Returns
+
+`number`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:46](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L46)
+
+___
+
+### backoffMs
+
+▸ **backoffMs**(`attempts`): `number`
+
+After a failure: 1 minute, 5, 30, 2 hours, 12 hours.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `attempts` | `number` |
+
+#### Returns
+
+`number`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:48](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L48)
+
+___
+
+### outboxEntry
+
+▸ **outboxEntry**(`e`): [`IOutboxEntry`](interfaces/IOutboxEntry.md)
+
+An entry as kept in an instance's outbox: its key (made unless given: unique), kind, data, when, the item that made it.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `e` | `Object` |
+| `e.kind` | `string` |
+| `e.data` | `any` |
+| `e.key?` | `string` |
+| `e.itemId?` | `string` |
+
+#### Returns
+
+[`IOutboxEntry`](interfaces/IOutboxEntry.md)
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:53](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L53)
+
+___
+
+### addToOutbox
+
+▸ **addToOutbox**(`execution`, `e`): [`IOutboxEntry`](interfaces/IOutboxEntry.md)
+
+Adds to a running instance's outbox (in its step): saved with its next save, delivered after it. An entry with the key of one
+there replaces it (an item's snapshot, the last in the save). Outside a step: engine.appendOutbox.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `execution` | `any` |
+| `e` | `Object` |
+| `e.kind` | `string` |
+| `e.data` | `any` |
+| `e.key?` | `string` |
+| `e.itemId?` | `string` |
+
+#### Returns
+
+[`IOutboxEntry`](interfaces/IOutboxEntry.md)
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:63](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L63)
+
+___
+
+### throwerFrom
+
+▸ **throwerFrom**(`execution`, `item`): `Object`
+
+Who threw it, as the receiver's Rationale names it (the thrower's instance and element).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `execution` | `any` |
+| `item` | `any` |
+
+#### Returns
+
+`Object`
+
+| Name | Type |
+| :------ | :------ |
+| `instanceId` | `any` |
+| `name` | `string` |
+| `elementId` | `any` |
+| `elementName` | `any` |
+| `seq` | `any` |
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:253](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L253)
+
+___
+
+### messageHandler
+
+▸ **messageHandler**(`entry`, `context`): `void` \| ``"superseded"`` \| `Promise`\<`void` \| ``"superseded"``\>
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `entry` | [`IOutboxEntry`](interfaces/IOutboxEntry.md) |
+| `context` | `Object` |
+| `context.server` | `any` |
+| `context.instanceId` | `string` |
+| `context.attempts` | `number` |
+
+#### Returns
+
+`void` \| ``"superseded"`` \| `Promise`\<`void` \| ``"superseded"``\>
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:267](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L267)
+
+___
+
+### signalHandler
+
+▸ **signalHandler**(`entry`, `context`): `void` \| ``"superseded"`` \| `Promise`\<`void` \| ``"superseded"``\>
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `entry` | [`IOutboxEntry`](interfaces/IOutboxEntry.md) |
+| `context` | `Object` |
+| `context.server` | `any` |
+| `context.instanceId` | `string` |
+| `context.attempts` | `number` |
+
+#### Returns
+
+`void` \| ``"superseded"`` \| `Promise`\<`void` \| ``"superseded"``\>
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Outbox.ts:282](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Outbox.ts#L282)
+
+___
+
+### evaluateInPlayground
+
+▸ **evaluateInPlayground**(`request`): `Promise`\<[`IPlaygroundResult`](interfaces/IPlaygroundResult.md)\>
+
+Evaluates on a copy: see the file's comment.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `request` | [`IPlaygroundRequest`](interfaces/IPlaygroundRequest.md) |
+
+#### Returns
+
+`Promise`\<[`IPlaygroundResult`](interfaces/IPlaygroundResult.md)\>
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Playground.ts:73](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Playground.ts#L73)
 
 ___
 
@@ -4340,7 +3791,7 @@ The roles of a models folder (`roles.json`, a list of names), or null when it ha
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Roles.ts:9](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Roles.ts#L9)
+[packages/bpmn-server/src/engine/Roles.ts:9](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Roles.ts#L9)
 
 ___
 
@@ -4362,7 +3813,7 @@ Why a role name can't be used, or null: a name of letters, digits, spaces, `_`, 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Roles.ts:19](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Roles.ts#L19)
+[packages/bpmn-server/src/engine/Roles.ts:19](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Roles.ts#L19)
 
 ___
 
@@ -4385,7 +3836,7 @@ Writes roles.json: the names, each once, in the order given.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Roles.ts:27](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Roles.ts#L27)
+[packages/bpmn-server/src/engine/Roles.ts:27](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Roles.ts#L27)
 
 ___
 
@@ -4422,7 +3873,144 @@ script's error, or a time-limit error. The time limit is the script's own: not w
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/SandboxScriptHandler.ts:81](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/SandboxScriptHandler.ts#L81)
+[packages/bpmn-server/src/engine/SandboxScriptHandler.ts:81](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/SandboxScriptHandler.ts#L81)
+
+___
+
+### showIfProblem
+
+▸ **showIfProblem**(`text`): `string` \| ``null``
+
+Why a condition can't be used, or null.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `text` | `string` |
+
+#### Returns
+
+`string` \| ``null``
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ShowIf.ts:105](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ShowIf.ts#L105)
+
+___
+
+### showIfHolds
+
+▸ **showIfHolds**(`text`, `scope`): `boolean`
+
+Whether the field is there: its condition's answer; no condition, or one that doesn't parse, is yes.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `text` | `string` |
+| `scope` | [`ShowIfScope`](interfaces/ShowIfScope.md) |
+
+#### Returns
+
+`boolean`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ShowIf.ts:149](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ShowIf.ts#L149)
+
+___
+
+### showIfOf
+
+▸ **showIfOf**(`field`): `string` \| `undefined`
+
+A form field's `owf:showIf`, as written, or undefined. From the parsed model or the editor's moddle object.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `field` | `any` |
+
+#### Returns
+
+`string` \| `undefined`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ShowIf.ts:157](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ShowIf.ts#L157)
+
+___
+
+### visibleFields
+
+▸ **visibleFields**(`fields`, `scope`): `any`[]
+
+The fields that are there, by their conditions and the data.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `fields` | `any`[] |
+| `scope` | [`ShowIfScope`](interfaces/ShowIfScope.md) |
+
+#### Returns
+
+`any`[]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/ShowIf.ts:163](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/ShowIf.ts#L163)
+
+___
+
+### cloneData
+
+▸ **cloneData**(`data`): `any`
+
+A copy of the case's data as it was (a value that cannot be cloned is kept as it is).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `data` | `any` |
+
+#### Returns
+
+`any`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Token.ts:54](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L54)
+
+___
+
+### callService
+
+▸ **callService**(`server`, `name`, `input?`, `as?`): `Promise`\<\{ `ms`: `number`  }\>
+
+A service by its name (`managerOf`, `hr.managerOf`), or a connector's operation (`hr/listEmployees`), called with this input and no case, as the user `as` (none: SYSTEM).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `server` | `any` |
+| `name` | `string` |
+| `input` | `Record`\<`string`, `any`\> |
+| `as?` | `string` |
+
+#### Returns
+
+`Promise`\<\{ `ms`: `number`  }\>
+
+#### Defined in
+
+[packages/bpmn-server/src/server/EngineService.ts:14](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/EngineService.ts#L14)
 
 ___
 
@@ -4448,7 +4036,7 @@ an add-on's by its tests' name (a policy: `LeaveApproval.policy`, `Cases.securit
 
 #### Defined in
 
-[packages/bpmn-server/src/server/EngineService.ts:22](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/EngineService.ts#L22)
+[packages/bpmn-server/src/server/EngineService.ts:61](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/EngineService.ts#L61)
 
 ___
 
@@ -4475,7 +4063,7 @@ The application's delegate: its class, and the methods it defines itself (not th
 
 #### Defined in
 
-[packages/bpmn-server/src/server/EngineService.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/EngineService.ts#L31)
+[packages/bpmn-server/src/server/EngineService.ts:70](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/EngineService.ts#L70)
 
 ___
 
@@ -4495,7 +4083,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/server/EngineService.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/EngineService.ts#L42)
+[packages/bpmn-server/src/server/EngineService.ts:81](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/EngineService.ts#L81)
 
 ___
 
@@ -4518,7 +4106,7 @@ what is not here can't be asked.
 
 #### Defined in
 
-[packages/bpmn-server/src/server/EngineService.ts:82](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/EngineService.ts#L82)
+[packages/bpmn-server/src/server/EngineService.ts:121](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/EngineService.ts#L121)
 
 ___
 
@@ -4547,4 +4135,4 @@ Private: it listens on this machine alone unless told otherwise, and no one but 
 
 #### Defined in
 
-[packages/bpmn-server/src/server/EngineService.ts:211](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/server/EngineService.ts#L211)
+[packages/bpmn-server/src/server/EngineService.ts:263](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/server/EngineService.ts#L263)

@@ -18,7 +18,7 @@ The application delegate loads it:
 import { DefaultAppDelegate } from 'bpmn-server';
 
 class MyAppDelegate extends DefaultAppDelegate {
-    async loadDataObject(name: string, item) {
+    async loadDataObject(name: string, item, context) {
         if (name == 'client')
             return await clients.findOne({ id: item.data.clientId });
     }
@@ -26,7 +26,7 @@ class MyAppDelegate extends DefaultAppDelegate {
 ```
 
 `name` is the data object's name in the diagram; `item` is the element running, with the instance data in
-`item.data`.
+`item.data`; `context` is the call's context, as for the delegate's other methods ([Custom delegates](delegates.md)).
 
 The value is put in the instance data under that name, `data.client`, and saved with the instance like any data.
 Later elements read and change it: `$data.client.name` in an expression, `this.data.client` in a script.

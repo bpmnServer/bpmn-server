@@ -166,7 +166,7 @@ class Engine extends ServerComponent implements IEngine{
 
 	}
 
-	/** A BPMN error raised at a waiting item (Execution.raiseError): its error event takes it, else the case ends. */
+	/** A BPMN error raised at a waiting item (Execution.raiseError): its error event takes it; nothing catching it, the item is `error` and the call fails (spec raise-error-uncaught). */
 	public async raiseError(itemQuery, errorCode: string, userName: string = null, options: { calledCaseEnded?: boolean } = {}): Promise<Execution> {
 		this.assertOpen();
 		this.logger.log(`^Action:engine.raiseError`);

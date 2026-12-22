@@ -88,15 +88,14 @@ class IOParameter {
     /**
      * 
      * 
-#### Input/Output
-
-`myVar` Type| Example Value| |
---- | --- | --- |
-Text/String| hello| No explicit quotes needed
-List| [ 'str1', 'str2', item.data.myExistingVar ]
-Map| { 'key1':  'val1', 'key2': 'val2' } 
-JavaScript | data.item.myExistingVar 
-JavaScript| { 'key1': 'val1', 'key2': 'val2' , 'key3': [item.data.myExistingVar, 'hello'], 'key4': { 'ikey5': item.data.myExistingVar}}
+     * A parameter's value, by its kind:
+     * - plain (an input's): text, unless marked: `${data.count}` or `$item.data.count` is evaluated, `hello` is the text
+     *   (an output's is evaluated as it stands)
+     * - camunda:text: the text as written
+     * - camunda:list: each entry evaluated as an expression (`'str1'`, `item.data.x`)
+     * - camunda:map: each value evaluated as an expression, by its key
+     * - camunda:script: its script's value (the last statement's, or what it returns)
+     * docs/docs/scripting.md#inputoutput; specs io-input-text, io-script-parameter.
 
      * 
      * @param item 

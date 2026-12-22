@@ -4,7 +4,7 @@
 ```sh
 >npm run cli
 ```
-```{.text hl_lines="15-16"}
+```text
 server started..
 Commands:
         q       to quit
@@ -16,16 +16,20 @@ Commands:
         i       Invoke Task
         sgl     Signal Task
         msg     Message Task
+        se      Start Event
+        rs      Restart an Instance
         d       delete instnaces
         lm      List of Models
-        lme     List of Models
+        lme     List of Model Events
         ck      Check locked instnaces
         re      Recover hung processes
         lu      List Users
         spw     Set User Password
+        sv      Call one of the application services on its own: sv <name> [JSON input] [user], e.g. sv managerOf {"userName":"david.kim"} sarah.chen
+        co      List connectors (coa add, cok set its key, coe enable/disable, cot test, cor refresh, cod delete, coc call)
         ?       repeat this list
-Enter Command, q to quit, or ? to list commands
->
+
+From the command line, a command and its answers: npm run cli -- cod asana (then it quits)
 ```
 
 ### One command, from the command line
@@ -58,30 +62,37 @@ This is also useful, when having one server, since there is a potential of multi
 
 The intent is to ensure that only one process/executing is running against the instance, others have to wait till completion.
 
-This is acomplished through `wf-locks` MongoDB collection.
+This is accomplished through the `wf_locks` collection, on whichever store is used.
 
-When a server encounter failure, running instances may remain locked, this scenario can be repaired through `cli` command as above
+When a server fails, the instances it was running may stay locked. A lock older than `locks.staleAfter` (five minutes
+by default, see [Configuration](configuration.md)) is taken over by the next server that needs it; the console's `ck`
+lists the locks and, when you answer yes, releases them all.
 
 ## Scalability Feature
 
 Scalability feature works out the box, no additional action on your part.
 
-- define servers pointing to same MongoDB
-- set SERVER_ID to unique values for each server
-- Only one server should have CRON (timers on), others should be:
+- define servers pointing to the same database;
+- each server has its own identity as a lock owner: by default `SERVER_ID`, else one made from the host, the process
+  id and a random suffix, so there is nothing to set;
+- every server may run timers: before a timer fires, the server claims it, so one server fires each, and each server
+  reads the store again every `timers.pollInterval` to take up the timers of one that stopped
+  ([Timers](timers.md#several-servers-and-restarts)).
+
+A server that should run no timers at all is started with `{ cron: false }`:
 
 ```
-const server = new BPMNServer(configuration, logger,{cron:false});
+const server = new BPMNServer(configuration, logger, { cron: false });
 
 ```
 ## Concurrency Implementation
 - Workflow instances are database bound; retrieved and saved all the time
-- Before retrieving the instance, a lock is issued against it in collection `wf-locks`
+- Before retrieving the instance, a lock is issued against it in collection `wf_locks`
 - After execution of an instance is complete and data is saved, lock is released.
 - This to ensure only one operation can be performed against the workflow at any time, other operations will have to wait for the lock to be released.
 - The scope of the lock is the workflow instance only, other instances of same model or different models can still be executed
 
-# Hung Tasks
+## Hung Tasks
 
 When running long running tasks and a system failure occures, bpmn-server saves the activity state at start and recognize the hung task on restart
 
@@ -92,37 +103,39 @@ To detect hung instances:
 ```js
 	var list = await server.dataStore.findItems({ "items.status": "start" });
 ```
-To recover:
+To recover (on the engine itself, as the console does; through `api.engine.invoke`, pass a user such as `SystemUser`
+instead of `null`):
 
 ```js
-		let ret = await api.engine.invoke({ "items.id": item.id }, {}, null, { recover: true });
+		let ret = await server.engine.invoke({ "items.id": item.id }, {}, null, { recover: true });
 ```
 
 The console's `re` does this, and the Admin dashboard lists hung items. A restart doesn't recover them by itself.
 
 **A recovered step runs again from its start.** bpmn-server can't know how far it got before the failure, so a service that had already sent an email or charged a card does so again. Make services that have side effects safe to repeat, for example with the instance and item ids as an idempotency key, or check before recovering. Timers aren't affected: one that falls due while the engine is down fires once when it's back.
 
-# Data Archiving
+## Data Archiving
 
-`scripts/archive` tools takes 2 parameters
-1.  days to archive :   ex: 30      - all instances completed more than 30 days will be moved to archive
-2.  days to clean archive:  ex: 120 - all instances completed more than 120 days will erased from archive
+bpmn-web's `scripts/archive` takes two parameters:
+
+1. days to archive, e.g. 30: the instances that ended more than 30 days ago are moved to the archive collection
+   (`wf_archive`, `Archive_collection` in the database settings);
+2. days to clean the archive, e.g. 120: the archived instances that ended more than 120 days ago are erased from it.
 
 ```sh
-PS C:/bp/dev/bpmn-web> node dist/scripts/archive 30 120
+node dist/scripts/archive 30 120
 ```
+
+It prints the cut-off of each step and how many instances it erased from the archive. Run without both numbers, it
+says:
+
 ```text
-BPMNServer from  C:\bp\dev\bpmn-server\dist\server\BPMNServer.js
-appDelegate from  C:\bp\dev\bpmn-web\dist\WorkflowApp\appDelegate.js
-bpmn-server version 2.1.12
-server started..
-****Security is disabled as requested in .env****
-Require 2 parameters: 1) daysToArchive 2) daysToCleanArchive
+Requires 2 parameters: 1) daysToArchive 2) daysToCleanArchive, e.g. node dist/scripts/archive 30 120
 ```
 
-# Restarting Completed Workflow
+## Restarting Completed Workflow
 
-Restarting an already completed instance at a particular node is acheived by calling [api.engine.restart](./api/classes/APIEngine.md/#restart)
+Restarting an already completed instance at a particular node is achieved by calling [api.engine.restart](api/classes/APIEngine.md#restart)
 
  this function requires dataStore.enableSavePoints to be true in configuration.ts
 
@@ -138,10 +151,10 @@ Restarting an already completed instance at a particular node is acheived by cal
 
 The case goes back to how it was at that item's save point: the item waiting again, what came after it gone, with the case's data and the data you pass. Completing the item goes on from there. Without save points the call is refused (`No savePoint found for item`), and a case that has not ended is refused too unless you pass `{ rewind: true }`. Each case can keep its own with the start option `{ flags: { savePoints: true } }`.
 
-see test scenario `/src/test/feature/restart1.js`
+In bpmn-web, `SAVE_POINTS=true` in `.env` turns save points on. See the example `apps/testSampleApp/examples/restart.test.ts`.
 
 
-# Performance Benchmark
+## Performance Benchmark
 
 For measured figures (speed, load, memory, the effect of the indexes) and the commands that reproduce them, see [Performance and test coverage](performance.md).
 

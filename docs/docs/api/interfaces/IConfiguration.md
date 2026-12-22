@@ -51,7 +51,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:11](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L11)
+[packages/bpmn-server/src/interfaces/common.ts:11](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L11)
 
 ___
 
@@ -61,7 +61,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:12](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L12)
+[packages/bpmn-server/src/interfaces/common.ts:12](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L12)
 
 ___
 
@@ -79,7 +79,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:13](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L13)
+[packages/bpmn-server/src/interfaces/common.ts:13](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L13)
 
 ___
 
@@ -89,7 +89,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:19](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L19)
+[packages/bpmn-server/src/interfaces/common.ts:19](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L19)
 
 ___
 
@@ -99,7 +99,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L20)
+[packages/bpmn-server/src/interfaces/common.ts:20](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L20)
 
 ___
 
@@ -111,7 +111,7 @@ Extensions to the BPMN model's types (bpmn-moddle's); reading a model needs them
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:22](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L22)
+[packages/bpmn-server/src/interfaces/common.ts:22](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L22)
 
 ___
 
@@ -123,7 +123,7 @@ Where the application's delegate's source is, read at start for its services' na
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:24](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L24)
+[packages/bpmn-server/src/interfaces/common.ts:24](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L24)
 
 ___
 
@@ -136,7 +136,7 @@ for what checks models outside the engine; null when it could not be read (the e
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:29](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L29)
+[packages/bpmn-server/src/interfaces/common.ts:29](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L29)
 
 ___
 
@@ -148,7 +148,7 @@ No longer read (before 3.7.2: a services.json the scan wrote); the names come fr
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L31)
+[packages/bpmn-server/src/interfaces/common.ts:31](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L31)
 
 ___
 
@@ -158,7 +158,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:32](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L32)
+[packages/bpmn-server/src/interfaces/common.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L32)
 
 ___
 
@@ -170,7 +170,7 @@ Where the application's app-config.json is (which add-ons are on); the working f
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:50](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L50)
+[packages/bpmn-server/src/interfaces/common.ts:50](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L50)
 
 ___
 
@@ -182,7 +182,7 @@ This process's identity as a lock owner (default `SERVER_ID`, else host, process
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:52](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L52)
+[packages/bpmn-server/src/interfaces/common.ts:52](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L52)
 
 ___
 
@@ -200,7 +200,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:53](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L53)
+[packages/bpmn-server/src/interfaces/common.ts:53](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L53)
 
 ___
 
@@ -212,7 +212,7 @@ How long `shutdown()` waits for running executions, in milliseconds (10000).
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:62](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L62)
+[packages/bpmn-server/src/interfaces/common.ts:62](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L62)
 
 ___
 
@@ -225,7 +225,7 @@ says so in the run's decisions. Default true.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:67](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L67)
+[packages/bpmn-server/src/interfaces/common.ts:67](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L67)
 
 ___
 
@@ -237,7 +237,7 @@ false: service tasks call nothing: they end with no output, and say so in the ru
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:69](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L69)
+[packages/bpmn-server/src/interfaces/common.ts:69](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L69)
 
 ___
 
@@ -251,7 +251,7 @@ Both of the above false. Set them instead.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:71](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L71)
+[packages/bpmn-server/src/interfaces/common.ts:71](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L71)
 
 ___
 
@@ -263,7 +263,7 @@ Each save of a model keeps a version in `.history/<name>/` beside it, for the ed
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:73](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L73)
+[packages/bpmn-server/src/interfaces/common.ts:73](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L73)
 
 ___
 
@@ -276,7 +276,7 @@ when a user task is completed (the validate event still runs). Default true.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:78](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L78)
+[packages/bpmn-server/src/interfaces/common.ts:78](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L78)
 
 ___
 
@@ -288,7 +288,7 @@ Connectors' calls (docs/docs/connectors.md): the defaults a connector's own time
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:80](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L80)
+[packages/bpmn-server/src/interfaces/common.ts:80](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L80)
 
 ## Methods
 
@@ -308,7 +308,7 @@ Connectors' calls (docs/docs/connectors.md): the defaults a connector's own time
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:33](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L33)
+[packages/bpmn-server/src/interfaces/common.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L33)
 
 ___
 
@@ -328,7 +328,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:34](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L34)
+[packages/bpmn-server/src/interfaces/common.ts:34](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L34)
 
 ___
 
@@ -348,7 +348,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:35](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L35)
+[packages/bpmn-server/src/interfaces/common.ts:35](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L35)
 
 ___
 
@@ -368,7 +368,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:36](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L36)
+[packages/bpmn-server/src/interfaces/common.ts:36](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L36)
 
 ___
 
@@ -388,7 +388,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L37)
+[packages/bpmn-server/src/interfaces/common.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L37)
 
 ___
 
@@ -410,7 +410,7 @@ The storage adapter both data stores use (MongoDB when absent): an in-memory sto
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:39](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L39)
+[packages/bpmn-server/src/interfaces/common.ts:39](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L39)
 
 ___
 
@@ -432,7 +432,7 @@ The lock adapter (the data store's own when absent).
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:41](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L41)
+[packages/bpmn-server/src/interfaces/common.ts:41](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L41)
 
 ___
 
@@ -440,8 +440,8 @@ ___
 
 ▸ **addOns**(`server`): [`IAddOn`](IAddOn.md)[]
 
-What is built on the engine and plugs into its hooks (engine/AddOns.ts): by default the policies (assignment,
-notification, security). `() => []`: the engine alone.
+What is built on the engine and plugs into its hooks (engine/AddOns.ts): the host's (bpmn-web: the add-ons that are
+on, its enabledAddOns()). By default none: the engine alone, so no assignment, policies or labels.
 
 #### Parameters
 
@@ -455,7 +455,7 @@ notification, security). `() => []`: the engine alone.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:46](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L46)
+[packages/bpmn-server/src/interfaces/common.ts:46](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L46)
 
 ___
 
@@ -471,4 +471,4 @@ Every add-on bpmn-server comes with, on or off: their manifests (which attribute
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:48](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L48)
+[packages/bpmn-server/src/interfaces/common.ts:48](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L48)

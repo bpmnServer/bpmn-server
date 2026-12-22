@@ -23,12 +23,16 @@ read [AGENTS.md](https://github.com/bpmnServer/bpmn-server/blob/main/AGENTS.md) 
 | For | Read |
 |---|---|
 | How models run: tokens, gateways, timers, events | [Workflow execution](../execution.md), [Timers](../timers.md) |
-| BPMN XML as bpmn-server reads it: `camunda:` forms, assignee, candidate groups, scripts | [The model editor](../modeler.md), [Scripting](../scripting.md), [Security](../security.md) (who may do a task) |
+| BPMN XML as bpmn-server reads it: `camunda:` and `owf:` attributes, forms, assignee, candidate groups, scripts | [The properties it reads](https://github.com/bpmnServer/bpmn-server/blob/main/packages/bpmn-web/modeler/PROPERTIES.md) (each attribute, as the editor writes it), [Scripting](../scripting.md), [Security](../security.md) (who may do a task), [The model editor](../modeler.md) (its screens) |
+| Forms: which fields, their rules, their choices | [Form rules](../form-rules.md), [Lists and lookups](../form-lookups.md), [Showing a field only when it has something to show](../form-fields.md) (`owf:showIf`), [Documentation, instructions and confirmation](../documentation.md) |
+| Who does a task, and when: policies | [Assignment policies](../assignment-policies.md), [Policies](../add-ons/policies.md) |
+| What a case shows: its label, its id; events on its data | [Labels](../labels.md), [A case's own id](../case-id.md), [Conditional events](../conditional-events.md) |
 | Calling services: an app's services, or a connector from an OpenAPI document | [Delegates](../delegates.md), [Connectors](../connectors.md) |
 | Decisions (DMN) | [Decisions](../decisions.md) |
 | Checking a model | [Checking models](../verify.md) |
 | Tests: the `.feature` file and its steps (`@start`, `@invoke`, `@check`, `@wait`, `@stub`, ...) | [Testing](../testing.md) |
-| A complete example: model, forms, rules, tests | the sample application's **Leave Application**: [its model](https://github.com/bpmnServer/bpmn-server/blob/main/apps/sampleApp/processes/Leave%20Application.bpmn) and [its tests](https://github.com/bpmnServer/bpmn-server/blob/main/apps/sampleApp/processes/Leave%20Application.feature), and the [tutorials](../tutorial/start.md), which design it step by step |
+| A complete example: model, forms, rules, tests | the sample application's **Leave Application**: [its model](https://github.com/bpmnServer/bpmn-server/blob/main/apps/sampleApp/processes/Leave%20Application.bpmn) and [its tests](https://github.com/bpmnServer/bpmn-server/blob/main/apps/sampleApp/processes/Leave%20Application.feature) (the repository's `main` branch, which may be ahead of the server you work with; `init --sample` gives you this version's copy), and the [tutorials](../tutorial/start.md), which design it step by step |
+| The REST API, call by call | [API v3](../api-v3.md) |
 
 A site says in its `/llms.txt` which environment it is. Build and test on a **test** environment: its services have
 the same names as production's but reach nothing outside (no message sent, nothing recorded). On a production site,
@@ -147,15 +151,21 @@ Feature: approval
 
 ## Working locally
 
-No server to run, no database:
+The tests run in memory: no server to run, no database.
 
 ```sh
-npx bpmn-server init owf-app --memory          # an application with the sample models
+npx bpmn-server init owf-app --sample --sqlite --yes   # the sample application, its models and its tests
 cd owf-app
 # write processes/<Name>.bpmn and processes/<Name>.feature
 npx bpmn-server verify processes/ --json      # errors and warnings, as JSON
 npm test                                      # every model's .feature, in memory; exit code 1 when one fails
 ```
+
+- `--sample` matters: without it `init` makes the Hello application (one model, `Hello.bpmn`), which has no
+  `npm test` and no Leave Application to copy from.
+- `--yes` asks nothing; without it, at a terminal, `init` asks its questions and waits.
+- `--sqlite` keeps the database in a file, for when you start the server (`npm start`); nothing to install. The tests
+  do not use it.
 
 A failed scenario names its step and why (`task_issue_invoice in :instance: found 0 items, not one`). The editor's
 Test tab shows the same run step by step: under each step, **What happened**: the items it started, ended or left
@@ -184,7 +194,7 @@ The whole loop, with no editor (a design link):
 | Create or change a model | `PUT /api/v3/models/<name>`, `{ "source": "<xml>" }`: checked first; with errors it is not saved (`422 MODEL_INVALID`, the errors in `error.details`) unless `?force=true`; a model without a diagram is laid out |
 | One element: its form, its assignment | `GET /api/v3/models/<name>/elements/<id>` |
 | Write its tests | `PUT /api/v3/models/<name>/feature`, `{ "text": "Feature: ..." }` (with `base`, only over that text) |
-| Run them | `POST /api/v3/models/<name>/test` (or `{ "source": "..." }`, a `.feature` not saved): each scenario `passed` or `failed`, the failing step, the error, its instances |
+| Run them | `POST /api/v3/models/<name>/test` (or `{ "source": "..." }`, a `.feature` not saved, and `"model": "<xml>"`, a model not saved): each scenario `passed` or `failed`, the failing step, the error, its instances |
 | Why an instance went the way it did | `GET /api/v3/instances/<id>/rationale`: its status, data and Rationale by step (each operation, its outcome, each decision) |
 | Start a process, work on a task | `POST /api/v3/processes/<name>/start`; `GET /api/v3/tasks`, `GET /api/v3/tasks/<id>` (with its form), `POST /api/v3/tasks/<id>/complete` |
 

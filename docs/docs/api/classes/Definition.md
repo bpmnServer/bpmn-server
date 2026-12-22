@@ -31,6 +31,7 @@
 - [moddleFor](Definition.md#moddlefor)
 - [loadProcess](Definition.md#loadprocess)
 - [load](Definition.md#load)
+- [linkEvents](Definition.md#linkevents)
 - [getJson](Definition.md#getjson)
 - [getDefinition](Definition.md#getdefinition)
 - [getFields](Definition.md#getfields)
@@ -59,7 +60,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:46](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L46)
+[packages/bpmn-server/src/elements/Definition.ts:46](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L46)
 
 ## Properties
 
@@ -71,7 +72,7 @@ One BpmnModdle per extension set: building one registers every BPMN type (about 
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:26](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L26)
+[packages/bpmn-server/src/elements/Definition.ts:26](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L26)
 
 ___
 
@@ -85,7 +86,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:36](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L36)
+[packages/bpmn-server/src/elements/Definition.ts:36](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L36)
 
 ___
 
@@ -99,7 +100,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L37)
+[packages/bpmn-server/src/elements/Definition.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L37)
 
 ___
 
@@ -113,7 +114,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L38)
+[packages/bpmn-server/src/elements/Definition.ts:38](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L38)
 
 ___
 
@@ -127,7 +128,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:39](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L39)
+[packages/bpmn-server/src/elements/Definition.ts:39](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L39)
 
 ___
 
@@ -141,7 +142,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:40](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L40)
+[packages/bpmn-server/src/elements/Definition.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L40)
 
 ___
 
@@ -155,7 +156,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:41](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L41)
+[packages/bpmn-server/src/elements/Definition.ts:41](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L41)
 
 ___
 
@@ -169,7 +170,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L42)
+[packages/bpmn-server/src/elements/Definition.ts:42](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L42)
 
 ___
 
@@ -179,7 +180,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:43](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L43)
+[packages/bpmn-server/src/elements/Definition.ts:43](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L43)
 
 ___
 
@@ -189,7 +190,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:44](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L44)
+[packages/bpmn-server/src/elements/Definition.ts:44](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L44)
 
 ___
 
@@ -203,7 +204,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:45](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L45)
+[packages/bpmn-server/src/elements/Definition.ts:45](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L45)
 
 ## Methods
 
@@ -223,7 +224,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:27](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L27)
+[packages/bpmn-server/src/elements/Definition.ts:27](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L27)
 
 ___
 
@@ -245,7 +246,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:56](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L56)
+[packages/bpmn-server/src/elements/Definition.ts:56](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L56)
 
 ___
 
@@ -263,7 +264,28 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:159](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L159)
+[packages/bpmn-server/src/elements/Definition.ts:159](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L159)
+
+___
+
+### linkEvents
+
+▸ **linkEvents**(): `void`
+
+Link events (BPMN 10.4.5, spec link-event): a link throw event goes on at its catch, as by a sequence flow. Each
+throw gets a flow of its own to the catch, made here: the one its link names as target, or the catch event of the
+same name in the same process or sub-process (a link does not cross a sub-process's boundary). The flow is a
+sequence flow like any other, so a join's walk follows it, and it is kept among the nodes by its id, so an item
+that went along it is found again when the case is read back. A throw with no such catch has no way on (the model
+check says so: link-unmatched).
+
+#### Returns
+
+`void`
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Definition.ts:327](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L327)
 
 ___
 
@@ -281,7 +303,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:308](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L308)
+[packages/bpmn-server/src/elements/Definition.ts:346](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L346)
 
 ___
 
@@ -306,7 +328,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:336](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L336)
+[packages/bpmn-server/src/elements/Definition.ts:374](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L374)
 
 ___
 
@@ -326,7 +348,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:349](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L349)
+[packages/bpmn-server/src/elements/Definition.ts:387](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L387)
 
 ___
 
@@ -346,7 +368,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:360](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L360)
+[packages/bpmn-server/src/elements/Definition.ts:398](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L398)
 
 ___
 
@@ -366,7 +388,7 @@ Where a start with no start event named begins: one a user can start (not a mess
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:372](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L372)
+[packages/bpmn-server/src/elements/Definition.ts:410](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L410)
 
 ___
 
@@ -390,7 +412,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:375](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L375)
+[packages/bpmn-server/src/elements/Definition.ts:413](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L413)
 
 ___
 
@@ -416,4 +438,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Definition.ts:378](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Definition.ts#L378)
+[packages/bpmn-server/src/elements/Definition.ts:416](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Definition.ts#L416)

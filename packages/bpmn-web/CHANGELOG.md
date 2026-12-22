@@ -14,6 +14,33 @@ and here
   notification policy's cell calls reads `currentContext()` (bpmn-server), kind `dmn`, with the policy and the task's
   item or the instance it was asked about.
 - **API v3: `GET /instances/stuck-joins`** (`?name=<model>`): the running instances held at a join nothing can reach any more, each with its waiting joins and since when, as bpmn-server's `engine.stuckJoins` finds them (#313). Read across cases, so the service key and administrators only (`ADMIN_REQUIRED` otherwise); within the user's tenant; not paged.
+### Fixed
+Found by the documentation review of 2026-12-21:
+- **The guides shipped in `ai/` link the published docs**: `npm run build:guide` (scripts/copy-ai-guides.mjs) makes
+  their relative links (`../handoffs.md`) the site's, since only three pages are beside them in the package.
+- **`engines` says Node.js 20.11** (`import.meta.dirname`).
+- **`/llms.txt`'s links to pages beside the guide keep their folder**: a link in docs/ai/building-workflows.md to
+  `chat-assistants.md` pointed at `…/chat-assistants/` instead of `…/ai/chat-assistants/`.
+- **The archive script works** (`node dist/scripts/archive <daysToArchive> <daysToCleanArchive>`): it archived by the
+  second number instead of the first, did not wait for the archive or the clean-up before it exited, and read the
+  archive collection's name from the wrong place.
+- **A refused request for an action link answers `400`** (or `403 GROUP_REFUSED`) with its own code (`BAD_OPERATION`,
+  `BAD_USER`, `BAD_GROUPS`, `BAD_EXPIRY`): API v3 answered `500 TASK_FAILED` for each. Its `ADDON_OFF` message no
+  longer suggests an `app-config.json` that turns every other add-on off.
+- **Settings texts**: `ITSM_HOST` says that unset, any origin may call; `ADMIN_API_KEY` says what it opens; others
+  name the pages as they are now (Analytics, Administration ▸ Connectors) and API v3.
+- **The documentation was reviewed and corrected** (2026-12-21): tutorials use `init --sample`, the add-on pages say
+  `addOns` is the whole list, the API reference is regenerated, and a page for upgrading from 3.8 to 3.9 is added.
+
+### Changed
+Decided after the documentation review of 2026-12-21:
+- **`addOns` in app-config.json adds to the defaults** (spec `addons-named-add`): a name turns that add-on on, `-name`
+  turns a default off, `[]` is the defaults. It was the whole list. A list that leaves out a default leaves it on, and
+  the server warns at start; Settings ▸ Add-ons writes the new form.
+- **No CORS unless `ITSM_HOST` is set**: unset, no other origin may call the server from a browser; before, any could.
+- **A task assigned to someone else answers 403 `NOT_ASSIGNEE`** in the task APIs (see bpmn-server).
+- **A page's `panels` switches apply**: `false` takes the panel out of the page's blocks, and `caseList.columns` and
+  `items.columns` are the columns shown until the person chooses their own. Both were read and ignored.
 
 ## Release 3.9.2 (2026-12-17)
 3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.

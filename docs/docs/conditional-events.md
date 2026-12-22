@@ -82,6 +82,9 @@ const started = await server.engine.evaluateConditions({ temperature: 35 });    
 await server.engine.evaluateConditions({ temperature: 35 }, { models: ['Cooling'] });    // only these
 ```
 
+Through `BPMNAPI` the user comes second: `api.engine.evaluateConditions(data, user, { models })`, and
+`api.engine.updateData(query, data, user)`; both take the system user or an administrator.
+
 ```http
 POST /api/v3/conditions/evaluate
 { "data": { "temperature": 35 }, "models": ["Cooling"] }

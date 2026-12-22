@@ -1,142 +1,84 @@
-# Boundary Events:
+# Boundary events
 
-- Boundary Events start with the owner Activity
-- Are cancelled when the the owner activity is completed
-- Intrupting BoundaryEvent, when complete they cancel (Intrupt) the owner
-- Non-Intrupting BoundaryEvent they fire without impacting the owner
+A boundary event sits on the edge of an activity and waits while the activity does:
 
-![BPMN Diagram](boundary-event1.png)
+- It **starts with its activity**, in a wait state, and waits as long as the activity does.
+- When the activity is done first, its boundary events are **cancelled** (status `cancelled`).
+- An **interrupting** boundary event (the default) cancels its activity when it fires, and the case goes on from the
+  event.
+- A **non-interrupting** one (`cancelActivity="false"`) fires beside it: the activity keeps waiting, and the event's
+  path runs as well.
 
+![The boundary-event model](boundary-event.svg)
+
+The model `boundary-event.bpmn` has a user task with three boundary events: a reminder timer after 15 seconds that does
+not interrupt, an expiry timer after 35 seconds that does, and a message, **Cancel-Request**, that does:
+
+```xml
+<bpmn:userTask id="user_task" name="User Task" />
+<bpmn:boundaryEvent id="Reminder-Timer" cancelActivity="false" attachedToRef="user_task">
+  <bpmn:timerEventDefinition>
+    <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT15S</bpmn:timeDuration>
+  </bpmn:timerEventDefinition>
+</bpmn:boundaryEvent>
+<bpmn:boundaryEvent id="Expired-Timer" attachedToRef="user_task">
+  <bpmn:timerEventDefinition>
+    <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT35S</bpmn:timeDuration>
+  </bpmn:timerEventDefinition>
+</bpmn:boundaryEvent>
+<bpmn:boundaryEvent id="Cancel-Message" attachedToRef="user_task">
+  <bpmn:messageEventDefinition messageRef="Message_1pyeyw2" />
+</bpmn:boundaryEvent>
+<bpmn:message id="Message_1pyeyw2" name="Cancel-Request" />
+```
+
+## What the engine does
+
+**Started:** the case waits at **User Task**, and the three boundary events wait with it.
+
+| Element | Status |
+|---|---|
+| `user_task` | `wait` |
+| `Reminder-Timer`, `Expired-Timer`, `Cancel-Message` | `wait` |
+
+**The task done right away:** the three boundary events are cancelled, and the case goes on to **Process Request** and
+ends.
+
+| Element | Status |
+|---|---|
+| `user_task` | `end` |
+| `Reminder-Timer`, `Expired-Timer`, `Cancel-Message` | `cancelled` |
+
+**The reminder fires** (after 15 seconds): **Issue Reminder** runs and its path ends, while **User Task** still waits,
+with the expiry timer and the message.
+
+**The expiry fires** (after 35 seconds): **User Task** is cancelled, with the boundary events that had not fired, and
+the case goes on by **Expired**.
+
+**The message arrives:** the same, by the message's path. A message from your code:
 
 ```ts
+import { BPMNAPI, SecureUser } from 'bpmn-server';
 
-const { BPMNServer, DefaultHandler, Logger } = require("../../");
-const { configuration } = require('../../configuration');
+const api = new BPMNAPI(server);
+const sam = new SecureUser({ userName: 'sam', userGroups: ['Staff'] });
 
+const { instance } = await api.engine.start('boundary-event', { caseId: 77 }, sam);
 
-const logger = new Logger({ toConsole: false });
-
-const server = new BPMNServer(configuration, logger);
-var caseId = Math.floor(Math.random() * 10000);
-
-let name = 'boundary-event';
-let response;
-let instanceId;
-
-Feature('Boundary Event', () => {
+// messages and signals are system work: the system user throws them
+await api.engine.throwMessage('Cancel-Request', {}, { 'data.caseId': 77 }, SecureUser.SystemUser());
 ```
-## Do the task right-away
-```ts
-        Scenario('do the task right-away- events will cancel', () => {
-            Given('Start '+ name + ' Process',async () => {
-                response = await server.engine.start(name, {});
-            });
-            Then('check for output', () => {
-                expect(response).to.have.property('execution');
-                instanceId = response.execution.id;
-                expect(getItem('user_task').status).equals('wait');
-                expect(getItem('BoundaryEvent_timer').status).equals('wait');
-                expect(getItem('BoundaryEvent_message').status).equals('wait');
-            });
-```
-![BPMN Diagram](boundary-event2.png)
 
-boundary events have started in a wait state
-```ts
+The matching key (`{ 'data.caseId': 77 }`) chooses the case the message reaches: see
+[Messages](msg-throw-catch.md). From another application, API v3 delivers it: `POST /api/v3/messages/Cancel-Request`.
 
-            When('I invoke user_task', async () => {
+The timers fire on the server's clock ([Timers](../timers.md)). A test does not wait for them: `@invoke
+element:Expired-Timer` fires a waiting timer at once, as the model's `.feature` does.
 
-                const data = { };
-                const query ={
-                   id: instanceId ,
-                    "items.elementId" : 'user_task' };
-                response= await server.engine.invoke(query ,data );
-            });
-```
-![BPMN Diagram](boundary-event-nowait.png)
+Before 3.8, the boundary events that never fired were left with the status `end`; they are `cancelled` since
+([Upgrade from 3.7 to 3.8](../upgrade-3.8.md)).
 
-Events are terminated.
-```ts
+## Models to look at
 
-            When('I dont wait for events to complete', async () => {
-
-                expect(getItem('BoundaryEvent_timer').status).equals('end');
-                expect(getItem('BoundaryEvent_message').status).equals('end');
-
-            });
-
-            let fileName = __dirname + '/../logs/'+ name +'1.log';
-
-            and('write log file to ' + fileName, async () => {
-              logger.save(fileName);
-            });
-        });
-```
-## Don't do the task right-away , wait for timer to fire
-```ts
-            Scenario('Dont do the task right - away, wait for timer to fire', () => {
-                Given('Start ' + name + ' Process', async () => {
-                    response = await server.engine.start(name, {});
-                });
-                Then('check for output', () => {
-                    expect(response).to.have.property('execution');
-                    instanceId = response.execution.id;
-                    expect(getItem('user_task').status).equals('wait');
-                    expect(getItem('BoundaryEvent_timer').status).equals('wait');
-                    expect(getItem('BoundaryEvent_message').status).equals('wait');
-                });
-```
-![BPMN Diagram](boundary-event2.png)
-
-boundary events have started in a wait state
-```ts
-            When('wait for the timer to fire', async () => {
-
-                await server.cron.checkTimers();
-                await delay(1500);
-            });
-
-```
-![BPMN Diagram](boundary-event3.png)
-
-
-```ts
-
-            When('I wait for events to complete', async () => {
-
-                expect(getItem('BoundaryEvent_timer').status).equals('end');
-                expect(getItem('BoundaryEvent_message').status).equals('wait');
-                expect(getItem('task_2').status).equals('end');     // issue reminder
-                
-
-            });
-
-            let fileName = __dirname + '/../logs/' + name + '2.log';
-
-            and('write log file to ' + fileName, async () => {
-                logger.save(fileName);
-            });
-
-       });
-
-
-
-    });
-
-async function delay(time) {
-    log("delaying ... " + time)
-    return new Promise(function (resolve) {
-        setTimeout(function () {
-            log("delayed is done.");
-            resolve();
-        }, time);
-    });
-}
-function log(msg) {
-    logger.log(msg);
-}
-function getItem(id)
-{
-    return response.items.filter(item => { return item.elementId == id; })[0];
-}
-```
+`apps/testSampleApp/processes/boundary-event.bpmn` and its `.feature`; `test-boundary-timer.bpmn` for a timer on a
+task. Errors and escalations caught on a boundary: [Errors and escalations](error_events.md).

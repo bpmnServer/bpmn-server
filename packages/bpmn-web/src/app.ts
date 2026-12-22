@@ -157,9 +157,12 @@ export class WebApp {
 		if (process.env.HTTPS === 'true' || process.env.SECURE_COOKIES === 'true') {
 			app.set('trust proxy', 1);
 		}
-        app.use(cors({
-            origin: process.env.ITSM_HOST,
-        }));
+        // a browser on another origin may call only when ITSM_HOST names it; unset, none may (no CORS headers: the
+        // browser keeps to this site). It allowed any origin (cors with no origin answers *).
+        if (process.env.ITSM_HOST?.trim())
+            app.use(cors({
+                origin: process.env.ITSM_HOST.trim(),
+            }));
 		// an AI link's key is a credential: not in the request log
 		morgan.token('url', (req: any) => String(req.originalUrl || req.url).replace(/\/ai\/bpt_[\w-]+/g, '/ai/bpt_***'));
 		// a route that is asked all the time (a page polling) sets res.locals.quiet: not in the request log

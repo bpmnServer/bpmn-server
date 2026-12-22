@@ -29,7 +29,7 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
 let web, browser;
 test.before(async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-web-addons-ui-'));
-    fs.writeFileSync(path.join(dir, 'app-config.json'), JSON.stringify({ addOns: ['modeling'] }));
+    fs.writeFileSync(path.join(dir, 'app-config.json'), JSON.stringify({ addOns: ['-policies', '-labels', '-forms', '-ai'] }));
     web = await startWebApp({ envFile: path.join(dir, '.env') });
     fs.writeFileSync(path.join(web.definitionsPath, MODEL + '.bpmn'), XML);
     await web.bpmnServer.engine.install({ rebuild: true });

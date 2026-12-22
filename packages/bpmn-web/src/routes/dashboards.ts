@@ -41,7 +41,7 @@ import { performanceReport, mayMeasure as measures, byPersonOn } from './perform
 import { attachedInSource, servicesNeeded } from '../index.js';
 import { INTEGRATION_POINTS, groupedPoints, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, arrangeAreas, allSettingsArea, rolePermissions, SERVER_ROLES, contractCard, deliveryOf, SECTION_OF } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
-import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
+import { addOnsOf, readAppConfig, addOnsOn, addOnsSaid, APP_CONFIG_FILE } from '../index.js';
 import type { IAddOnManifest } from '../index.js';
 import { markdownHtml } from './markdown.js';
 
@@ -1103,8 +1103,9 @@ export class Dashboards extends Common {
             try { config = readAppConfig(appConfigFile()); } catch (exc) { problem = exc.message; }
             const dir = folder();
             const models = (() => { try { return FS.readdirSync(dir).filter(f => f.endsWith('.bpmn')); } catch { return []; } })();
+            const savedOn = addOnsOn(config?.addOns, manifests);
             return manifests.map(m => {
-                const saved = config?.addOns ? addOnNames(config.addOns).includes(m.name) : true;
+                const saved = savedOn.includes(m.name);
                 const uses = models.filter(file => {
                     const xml = FS.readFileSync(path.join(dir, file), 'utf8');
                     return m.attributes.some(attr => xml.includes(` ${attr}=`) || xml.includes(` ${attr.replace(/^owf:/, 'camunda:')}=`));
@@ -1165,12 +1166,13 @@ export class Dashboards extends Common {
         router.post('/settings/add-ons', mayIntegrate, handler(async (req, res) => {
             const back = (message: string) => res.redirect('/dashboard/settings?message=' + encodeURIComponent(message) + '#add-ons');
             if (!integrationViewer(req).isAdmin) return back('Nothing saved. Only an administrator turns add-ons on and off.');
-            const known = (server.configuration?.addOnManifests?.() ?? []).map(m => m.name);
-            const on = known.filter(name => req.body?.[`addon:${name}`] === 'on');
+            const manifests: IAddOnManifest[] = server.configuration?.addOnManifests?.() ?? [];
+            const on = manifests.map(m => m.name).filter(name => req.body?.[`addon:${name}`] === 'on');
             const file = appConfigFile();
             let config = {};
             try { config = readAppConfig(file) ?? {}; } catch (exc) { return back(`Nothing saved. ${exc.message}`); }
-            FS.writeFileSync(file, JSON.stringify({ ...config, addOns: on }, null, 2) + '\n');
+            // written as what differs from the defaults (addOnsSaid): a name to turn on, -name to turn off
+            FS.writeFileSync(file, JSON.stringify({ ...config, addOns: addOnsSaid(on, manifests) }, null, 2) + '\n');
             back(`Saved to ${APP_CONFIG_FILE}: ${on.length ? on.join(', ') : 'no add-ons'} on. It applies when the server restarts.`);
         }));
         // one add-on on or off, from its card or its area: the others as app-config.json has them
@@ -1184,10 +1186,10 @@ export class Dashboards extends Common {
             const file = appConfigFile();
             let config: any = {};
             try { config = readAppConfig(file) ?? {}; } catch (exc) { return back(`Nothing saved. ${exc.message}`); }
-            // none said: those on by default (not one that is off until named, such as messaging); `policies`, the three
-            const before: string[] = Array.isArray(config.addOns) ? addOnNames(config.addOns) : manifests.filter(m => m.defaultOn !== false).map(m => m.name);
+            // as app-config.json has them now: the defaults, as it changes them (addOnsOn); `policies`, the three
+            const before = addOnsOn(config.addOns, manifests);
             const on = req.body?.on === 'true' ? [...new Set([...before, name])] : before.filter(n => n !== name);
-            FS.writeFileSync(file, JSON.stringify({ ...config, addOns: known.filter(n => on.includes(n)) }, null, 2) + '\n');
+            FS.writeFileSync(file, JSON.stringify({ ...config, addOns: addOnsSaid(on, manifests) }, null, 2) + '\n');
             back(`Saved to ${APP_CONFIG_FILE}: ${name} ${on.includes(name) ? 'on' : 'off'}. It applies when the server restarts.`);
         }));
         router.get('/settings/:point', mayIntegrate, handler(async (req, res) => {

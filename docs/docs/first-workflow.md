@@ -45,7 +45,7 @@ everything you make is visible to other visitors, and they can change it. Accoun
 
 To build a process:
 
-1. Open **Design**, then **New model**, or open one that is already there.
+1. Open **Dashboard > Design**, then **New model**, or open one that is already there.
 2. In the model editor, draw a start event, a user task and an end event. Give the task a name, and the people or
    group it goes to.
 3. Open **Problems**: it lists what is wrong or missing as you draw, and what to do about it.

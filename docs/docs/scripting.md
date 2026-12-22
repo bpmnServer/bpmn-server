@@ -12,11 +12,12 @@
 - [Scripts Scope and variables](#scripts-scope-and-variables)
   - [Item Scope](#item-scope)
   - [Execution Scope](#execution-scope)
-  - [Application Listener](#application-listener)
-
 - [Conditions in FEEL](#conditions-in-feel)
 - [Conditions that give their value by next](#conditions-that-give-their-value-by-next)
 - [Variables of your own in scripts](#variables-of-your-own-in-scripts)
+- [Trying an expression: the Playground](#trying-an-expression-the-playground)
+- [Where scripts run: in the server or in a sandbox](#where-scripts-run-in-the-server-or-in-a-sandbox)
+  - [Python](#python)
 
 <!-- tocstop -->
 
@@ -26,7 +27,7 @@ BPMN-Server provides scripting throughout the workflow.
 - The primary(default) script language is `JavaScript`.
 - `Python` support is also available, using prefix `$py` at the start of any script.
 
-Scripts are passed parameters values to the context:
+What a script sees (`data`, `item`, `appServices`, ...) is listed under [Scripts Scope and variables](#scripts-scope-and-variables).
 
 ## Model Expressions/Scripts
 
@@ -66,27 +67,37 @@ Expressions are JavaScript, and they see `data`, `item`, `instance`, `input`, `o
 <div style="clear:both;" />
 
 #### timers examples:
-For duration timers
+A duration (`timeDuration`), filled in from the data:
 ```
-    $appServices.dateAdd(item.dateStarted,10,'days')
     PT${data.reminderHours}H
-```   
+```
+A date (`timeDate`), from the data:
+```
+    ${data.dueDate}
+```
+See [Timers](timers.md).
 
 
 #### Input/Output
 
-<table>
-<tr><th>Type</th><th>Example Value</th></tr>
-<tr><td>Text/String</td><td>hello</td></tr>
-<tr><td>List</td><td>[ 'str1', 'str2', item.data.myExistingVar ]</td></tr>
-<tr><td>Map</td><td>\{ 'key1':  'val1', 'key2': 'val2' \}</td></tr>
-<tr><td>JavaScript</td><td>data.item.myExistingVar</td></tr>
-<tr><td>JavaScript</td><td>\{ 'key1': 'val1', 'key2': 'val2' , 'key3': [item.data.myExistingVar, 'hello'], 'key4': \{ 'ikey5': item.data.myExistingVar\}\}</td></tr>
-</table>
+An input parameter's value is read as the table above says; an output parameter's is always JavaScript
+([Workflow data](data.md#with-input-and-output-parameters)).
+
+| Input parameter | Example value | Gives |
+|---|---|---|
+| Text | `hello` | `"hello"` |
+| An expression | `$item.data.myExistingVar` or `${data.myExistingVar}` | its value |
+| An object, by an expression | `${{ key1: 'val1', key3: [data.myExistingVar, 'hello'] }}` | the object |
+| A `camunda:list` | entries `'str1'`, `item.data.myExistingVar` | a list: each entry is evaluated as JavaScript (so a text entry is quoted) |
+| A `camunda:map` | entries `k1` = `'val1'`, `k2` = `item.data.myExistingVar` | a map: each entry's value is evaluated as JavaScript |
+
+Unmarked, `item.data.myExistingVar` is the text `"item.data.myExistingVar"` (the model check warns:
+`parameter-is-text`).
 
 #### Assignment properties
 
-User Task Assignment properties can be JavaScript expression, in this case they must start with '$'
+User Task Assignment properties can be JavaScript expression, in this case they must start with '$'. They are read
+by bpmn-web's Assignment add-on as the task starts ([Assignment policies](assignment-policies.md#where-assignment-is-done)).
 
 For example:
 
@@ -98,19 +109,18 @@ For example:
 
 Inside your model, you can attach Listeners to various nodes as `JavaScript Listeners`
 
-These are similar to expressions above but can invoke async functions and can include more complete Javascript
+These are JavaScript statements, written as they are (no `$` or `${...}`).
 
-No syntax required for these scripts
+**A script can not `await`**: it runs as a plain function, so `await` in it is a syntax error. A promise it
+**returns** is waited for, so the step does not go on until it is settled. An expression (`$...`, `${...}`) that gives
+a promise is waited for too.
 
 #### Examples
 ```
-    let userManager=await appServices.retrieveManagerForUser(item.userName);
-
-    data.manager=userManager;
-    
     if (data.var1>5) {
         data.message='any text here';
     }
+    return appServices.retrieveManagerForUser(item.userName).then(manager => { data.manager = manager; });
 ```
 ## Execution Listeners
 These are for all node types and processes
@@ -120,9 +130,14 @@ These are for all node types and processes
 
 | event         |       Description        |
 |-------------  |-----------------------|
+| enter   |   is fired as the item is entered, before its `start` |
 | start   |   is fired at the start of item execution|
+| wait    |   is fired when the item starts to wait (a user task, a catch event) |
 | end   |	  is fired at the end of item execution|
 | take   |	  on a sequence flow: fired as the flow is taken, with the step it leaves as `item` (3.9.2) |
+
+A listener runs for the event it names, so these are the ones to name. Camunda's task listener events `create`,
+`assignment` and `complete` are not events here and do not run; use `start`, `assign` and `validate` or `end`.
 
 An event that is cancelled before it happens (a boundary event whose activity ended first, the other events after an
 event-based gateway) does not run its `end` listeners; a boundary event that fires runs them as it ends (3.9.2).
@@ -136,7 +151,7 @@ These are for User Tasks only
 
 | event        |       Description        |
 |-------------  |-------------   |
-| assign   |   invoked after `assign` command is issued |
+| assign   |   invoked when who works on the task is set: as it starts (by bpmn-web's Assignment add-on), and after an `assign` command |
 | validate  |invoked after `assign` or `invoke`  command is issued|
 
 `validate` scripts have a special handling, that they can stop execution by raising errors, to return errors to the execution:
@@ -145,7 +160,8 @@ These are for User Tasks only
     return {error:'Not a valid Input'};
 
 ```
-As a result execution will raise an exception and the command will fail.
+On completion (`invoke`) the task is then refused with `FORM_INVALID` and nothing is saved; the task still waits
+([How a workflow runs](execution.md#engineinvoke-when-validation-fails)). On `assign`, the error fails the call.
 
 
 ## Application Listener
@@ -153,7 +169,7 @@ As a result execution will raise an exception and the command will fail.
 You can place a listener in your application delegate or your execution scripts class to listen to all events
 Example:
 ```
-    const api = new BPMNAPI(new BPMNServer(configuration,new Logger({ toConsole: false}),{cron:false}));
+    const api = new BPMNAPI(await BPMNServer.create(configuration, new Logger({ toConsole: false }), { cron: false }));
 
     let options= {option1:1234}; //,option2:SystemUser};
 
@@ -170,6 +186,9 @@ Example:
     });
 
 ```
+
+`BPMNServer.create` waits for the server to be ready; `new BPMNServer(...)` does not, and needs `await server.ready`
+before it is used.
 
 # Scripts Scope and variables
 ## Item Scope
@@ -222,29 +241,6 @@ Expressions and Listeners have the following variables
 |appServices| reference to appServices object	|
 |appUtils|	   reference to appUtils object|
 
-
-## Application Listener
-
-You can place a listener in your application delegate or your execution scripts class to listen to all events
-Example:
-```
-    const api = new BPMNAPI(new BPMNServer(configuration,new Logger({ toConsole: false}),{cron:false}));
-
-    let options= {option1:1234}; //,option2:SystemUser};
-
-    api.server.listener.on('all', async function ({ context, event, }) {
-        if (event=='process.restored')
-            {
-            context.options=options;
-            context.options['restored']=true;
-            }
-        if (event.startsWith('process.'))
-            console.log('---Event: -->' + event , context.options);
-        else 
-            console.log('---Event: -->'+event, 'item:',context.item.elementId,context.options );
-    });
-
-```
 
 # Conditions in FEEL
 
@@ -350,7 +346,7 @@ Every script and expression in a model runs through the configuration's `scriptH
 
 - **`ScriptHandler`, the default.** Scripts run in the server's own Node.js process, with its permissions. They
   see the real objects (`this`, `data`, `item`, `appServices`, `appDelegate`) and may call the application,
-  `await` its services and use Node.js.
+  wait for its services (by returning their promise, above) and use Node.js.
 - **`SandboxScriptHandler`.** Scripts run in QuickJS, a JavaScript engine compiled to WebAssembly, with no
   access to Node.js, files, the network or the server's objects. bpmn-web uses it with `SCRIPT_SANDBOX=true`
   ([What runs](security.md#what-runs)).

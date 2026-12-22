@@ -193,7 +193,7 @@ features:
     xml: ["bpmn:timerEventDefinition"]
     docs: [docs/docs/timers.md]
     code: [packages/bpmn-server/src/elements/behaviours/Timer.ts, packages/bpmn-server/src/server/Cron.ts]
-    tests: [packages/bpmn-server/test/timers-long.test.mjs, apps/testSampleApp/processes/timer-sample.engine.feature]
+    tests: [packages/bpmn-server/test/timers-long.test.mjs, packages/bpmn-server/test/specs-22-review.test.mjs, apps/testSampleApp/processes/timer-sample.engine.feature]
   - id: messages-signals
     area: modeling
     name: "Messages and signals"
@@ -596,7 +596,7 @@ features:
     what: "api.engine (start, invoke, assign, throwMessage, throwSignal, restart, retry) and api.data / api.model, as a user."
     docs: [docs/docs/api-summary.md, docs/docs/invokation.md]
     code: [packages/bpmn-server/src/API/API.ts]
-    tests: [packages/bpmn-server/test/runtime-api.test.mjs, packages/bpmn-server/test/api-boundary.test.mjs, packages/bpmn-server/test/secure-user.test.mjs, packages/bpmn-server/test/element-kinds.test.mjs, packages/bpmn-server/test/engine-results.test.mjs, packages/bpmn-server/test/instance-label-hook.test.mjs, apps/testSampleApp/test/web/engine-calls.test.mjs]
+    tests: [packages/bpmn-server/test/runtime-api.test.mjs, packages/bpmn-server/test/api-boundary.test.mjs, packages/bpmn-server/test/secure-user.test.mjs, packages/bpmn-server/test/specs-22-review.test.mjs, packages/bpmn-server/test/element-kinds.test.mjs, packages/bpmn-server/test/engine-results.test.mjs, packages/bpmn-server/test/instance-label-hook.test.mjs, apps/testSampleApp/test/web/engine-calls.test.mjs]
   - id: mcp
     area: api
     name: "MCP for AI clients"
@@ -733,7 +733,7 @@ features:
     what: "For a client that builds workflows (an AI agent, a script), with the API key: read a model, check it, create or change it (refused with its errors), its .feature written and run (each scenario, where and why it failed), an instance's Rationale by step; GET /api2/openapi.json describes them."
     docs: [docs/docs/ai/building-workflows.md]
     code: [packages/bpmn-web/src/routes/modelApi.ts]
-    tests: [apps/testSampleApp/test/web/model-api.test.mjs]
+    tests: [apps/testSampleApp/test/web/model-api.test.mjs, apps/testSampleApp/test/unit/ai-guides.test.mjs]
 # ----------------------------------------------------------------------------------------------
   - id: test-tab
     area: web
@@ -928,7 +928,7 @@ features:
     what: "CSRF tokens, sessions, security headers, rate limits on sign-in, error pages without secrets."
     docs: [docs/docs/security.md]
     code: [packages/bpmn-web/src/routes/middleware]
-    tests: [apps/testSampleApp/test/unit/web-security.test.mjs, apps/testSampleApp/test/ui/csrf.test.mjs, apps/testSampleApp/test/unit/error-details.test.mjs]
+    tests: [apps/testSampleApp/test/unit/web-security.test.mjs, apps/testSampleApp/test/web/cors.test.mjs, apps/testSampleApp/test/ui/csrf.test.mjs, apps/testSampleApp/test/unit/error-details.test.mjs]
   - id: roles
     area: security
     name: "Roles and access"

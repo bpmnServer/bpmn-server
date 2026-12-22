@@ -1,7 +1,16 @@
 {
   "title": "HR case",
   "panels": {
-    "diagram": { "tools": ["tokens", "simulate"] },
-    "items": { "columns": ["seq", "name", "started", "ended", "status", "user", "assignee"] }
+    "items": {
+      "columns": [
+        "seq",
+        "name",
+        "started",
+        "ended",
+        "status",
+        "user",
+        "assignee"
+      ]
+    }
   }
 }

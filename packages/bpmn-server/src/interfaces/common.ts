@@ -11,6 +11,7 @@ interface IConfiguration
     definitionsPath?: string,
     templatesPath?: string,
     timers: {
+        /** For tests and demonstrations: every timer of a case fires after this many ms, whatever the model says. Off unless given. */
         forceTimersDelay?: number,
         precision?: number,
         /** Milliseconds between re-reads of waiting timers, so a timer another server scheduled is fired here when that server is gone (0: never; default 60000). */
@@ -40,8 +41,8 @@ interface IConfiguration
     /** The lock adapter (the data store's own when absent). */
     locker?(server): ILockManager,
     /**
-     * What is built on the engine and plugs into its hooks (engine/AddOns.ts): by default the policies (assignment,
-     * notification, security). `() => []`: the engine alone.
+     * What is built on the engine and plugs into its hooks (engine/AddOns.ts): the host's (bpmn-web: the add-ons that are
+     * on, its enabledAddOns()). By default none: the engine alone, so no assignment, policies or labels.
      */
     addOns?(server): IAddOn[],
     /** Every add-on bpmn-server comes with, on or off: their manifests (which attributes each reads). */

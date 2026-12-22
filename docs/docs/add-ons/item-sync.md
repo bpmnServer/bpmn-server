@@ -3,8 +3,20 @@
 An application may want its user tasks in **its own relational database**, to list, join and report on them as it likes. The
 **Item sync** add-on (`itemsync`) keeps a full **snapshot of an item** each time it changes (starts, waits, is assigned or reassigned,
 ends, is cancelled: `terminated`) in the case's [outbox](messaging.md), **saved with the case's state**, and delivers it after the save
-through the messaging add-on's adapters (a webhook, a connector, a queue), with retries. **Both must be on**:
-`"addOns": ["messaging", "itemsync"]`. Any store will do.
+through the messaging add-on's adapters (a webhook, a connector, a queue), with retries. **Both must be on**, beside the
+add-ons on by default: their switches on the Settings page (**Messaging**, **Item sync**), or in `app-config.json`:
+
+```json
+{ "addOns": ["messaging", "itemsync"] }
+```
+
+!!! note "`addOns` adds to the defaults"
+    A name in `app-config.json`'s `addOns` turns that add-on on as well as those on by default (Policies, Labels,
+    Model Options, Extended Forms, AI Agents); `-name` turns a default one off (`["messaging", "itemsync", "-labels"]`). The
+    add-on's switch on the [Settings page](../integration-settings.md#add-ons-on-and-off) writes it for you. Before
+    3.9.3 the list was the whole set: one it left out was off.
+
+Any store will do.
 
 A snapshot older than one already sent for the same item (a retry that comes late) is **not sent**: it is marked `superseded`, so OWF
 never writes an older state over a newer one. Each snapshot still carries the instance's `version` for the receiver to check.

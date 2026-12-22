@@ -9,7 +9,7 @@ Administration behind it, and its model editor as a stand-alone design server: s
 
 ## 1. Install
 
-Install Node.js 20 or later. To avoid database setup for a first run:
+Install Node.js 20.11 or later. To avoid database setup for a first run:
 
 ```sh
 npx bpmn-server init owf-app --memory
@@ -21,26 +21,30 @@ Open **http://localhost:3000**. Sign in as `admin`, with the password the server
 
 For data that is kept, create the application without `--memory`: it uses MongoDB, or SQLite as [Custom persistence](persistence.md) shows. See [Installation](setup.md).
 
-The generated project contains:
+The generated project is the one-model Hello application:
 
 | Location | Role |
 | --- | --- |
-| `processes/` | BPMN process models and DMN decisions, with their tests |
-| `delegates/appServices.ts` | TypeScript services called by service tasks |
-| `delegates/appDelegate.ts` | Application lifecycle hooks and service provider |
-| `settings/config.ts` | How the application behaves |
+| `processes/` | BPMN process models and DMN decisions, with their tests (`Hello.bpmn`, `Hello.feature`) |
+| `src/appDelegate.ts` | The app delegate: application hooks, and the services service tasks call |
+| `src/config.ts` | How the application behaves |
+| `src/index.ts` | Starts the host web application |
+| `test/` | Tests of the services on their own, with no model |
 | `.env` | What differs per machine, and secrets |
-| `index.ts` | Starts the host web application |
+
+`npx bpmn-server init owf-app --sample` makes the sample application instead, which the tutorials use: more models,
+the services in `delegates/appServices.ts`, the delegate in `delegates/appDelegate.ts`, the settings in
+`settings/config.ts`, `index.ts` at the root, and `npm test`. See [Installation](setup.md).
 
 ## 2. Configure
 
-What goes in `.env` and what in `settings/config.ts`, and every setting: [Settings](settings.md). Add users and their groups from **Administration**: [Security](security.md).
+What goes in `.env` and what in the settings file (`src/config.ts`; `settings/config.ts` in the sample), and every setting: [Settings](settings.md). Add users and their groups from **Administration**: [Security](security.md).
 
 ## 3. Design and test
 
 Model in the [model editor](modeler.md): its **Problems** tab checks the model as you edit, its **Test** tab records and runs scenarios. Run a process from **My work**, complete its tasks, and look at the instance and its history.
 
-Tests are Gherkin files beside the models, run in the engine: [Testing and debugging models](testing.md), and [Tutorial 7](tutorial/tutorial-testing.md).
+Tests are Gherkin files beside the models, run in the engine from the editor's **Test** tab. From the command line, `npm test` runs them in the sample application; the Hello application has no `test` script, and runs its services' tests with `node --import tsx --test test/services.features.ts`. See [Testing and debugging models](testing.md), and [Tutorial 7](tutorial/tutorial-testing.md).
 
 A first model to try: the request approval of [try.omniworkflow.com](first-workflow.md#tryomniworkflowcom-your-own-workflows).
 

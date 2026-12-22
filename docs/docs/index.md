@@ -125,7 +125,7 @@ and OmniWorkflow is built so that it can check its own output instead of guessin
 
 ## Trying it locally
 
-With Node.js 20 or later:
+With Node.js 20.11 or later:
 
 ```sh
 npx bpmn-server init owf-app --memory
@@ -134,9 +134,10 @@ npm start
 ```
 
 Then open **http://localhost:3000** and sign in as `admin`, with the password the server prints when it first starts
-([The first start](setup.md#the-first-start)). With `--memory` nothing is
+([The first start](setup.md#the-first-start)). This makes a one-model Hello application; `--sample` makes the sample
+application the tutorials use. With `--memory` nothing is
 kept when the server stops; without it, the application keeps its data in MongoDB or SQLite
-([Installation](setup.md)).
+([Installation](setup.md)). Moving from 3.8: [Upgrade from 3.8 to 3.9](upgrade-3.9.md).
 
 ## How the parts fit
 
@@ -153,12 +154,13 @@ flowchart LR
 The engine runs the processes; bpmn-web is how people and other applications reach it. The engine can run inside the
 web application or as a separate service: see [Architecture](architecture.md).
 
-It comes as three packages:
+It comes as four packages:
 
 - **bpmn-server**, the engine. It runs the processes and stores the cases.
 - **bpmn-web**, the web application on top of it: the Workbench where people see and do their tasks, the model editor
   where the processes are drawn and tested, the Settings page, and the API other applications call.
 - **bpmn-client**, for another application that calls a running server.
+- **bpmn-mcp**, which connects AI clients to a running server over MCP; an application `npx bpmn-server init` makes with the REST APIs has it.
 
 The engine keeps the processes, the cases, their tasks and the data the process needs. The business records, such as
 orders, claims or employees, stay in the application's own database. A case carries their keys, calls the application

@@ -27,7 +27,7 @@ the models folder (decision files, policies), or null when the model is checked 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:23](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L23)
+[packages/bpmn-server/src/engine/AddOns.ts:25](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L25)
 
 ## Methods
 
@@ -43,7 +43,7 @@ the roles (roles.json and the application's contract), or null when there are no
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:25](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L25)
+[packages/bpmn-server/src/engine/AddOns.ts:27](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L27)
 
 ___
 
@@ -68,7 +68,7 @@ an issue about this element (its process is the one being checked)
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:27](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L27)
+[packages/bpmn-server/src/engine/AddOns.ts:29](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L29)
 
 ___
 
@@ -90,7 +90,7 @@ whether the application has a service (`billing.charge`); undefined when its ser
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:29](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L29)
+[packages/bpmn-server/src/engine/AddOns.ts:31](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L31)
 
 ___
 
@@ -114,4 +114,4 @@ a connector's operation (`connector/operationId`), the issues of one that isn't 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L31)
+[packages/bpmn-server/src/engine/AddOns.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L33)

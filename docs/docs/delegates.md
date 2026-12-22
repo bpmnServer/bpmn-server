@@ -21,12 +21,23 @@ sendEmail(to, msg, body);
 moddleOptions;
 ```
 
+Optional, called only when the delegate has them:
+
+```ts
+decisionContext(context, about);   // the application's facts for a decision table or a policy, before it is evaluated
+notify(notification);              // delivers a notification a notification policy decided on (bpmn-web's add-on)
+instanceLabel(instance);           // a case's label, for a model with no camunda:label of its own
+verifyModel(model);                // the application's own checks on a model, after the engine's
+mayViewWorkload(asker, of);        // whether asker may see a person's or a team's workload (bpmn-web)
+describe();                        // the application's contract (app-contract.json), checked against the code at start
+```
+
 **The context** (3.7.5) is the call's: `source` (where it was made: `item`, `element`, `dmn`, `query`, `form`),
 `user`, `instance` (its actors: `instance.actors`), `element`, `item` (the item of this call, fixed for it), `data`,
 `input`. A service is called `service(input, context)`. The hooks' earlier arguments are still given first. What the
 context doesn't have it reads from the execution, as the execution was what code was handed before (`context.tokens`):
 deprecated, removed in 4.0; reach the execution through `context.item.token.execution`. See
-`docs/design/context-object.md`.
+[the design note](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/context-object.md) (in the repository).
 
 **A service a decision calls** (3.9: `appServices.tierOf(score)` in a table's cell, a business rule task's or a policy's)
 is called with the cell's arguments only; it reads the decision's context, kind `dmn`, with `currentContext()` (exported

@@ -29,9 +29,11 @@ chooses it, and the Problems tab checks it:
 
 ## Always leave one way out
 
-Out of an exclusive gateway, the first true condition wins. If no condition is true and no flow is left
-unconditional, the case stops there with nowhere to go. Give one flow no condition at all, as the "otherwise" path.
-The model's checks warn when every flow out of a gateway has a condition: [Checking models](../verify.md).
+Out of an exclusive gateway, the first true condition wins. If no condition is true and the gateway has no default
+flow, the gateway fails there (`NO_WAY_OUT`; before 3.9 the case ended). Mark one flow as the gateway's **default
+flow**, the "otherwise" path, taken when no other holds. The model's checks note (as information, `no-default-flow`) a
+gateway whose flows all have conditions and none is the default, and warn (`flow-without-condition`) about a flow
+with no condition that is not the default, since it is always taken: [Checking models](../verify.md).
 
 ## In the editor, and in the Rationale
 

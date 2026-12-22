@@ -15,7 +15,7 @@ on or off on its area of the [Settings page](../integration-settings.md) (**Dash
   - **Integrate** (designers and administrators): building the application's side with an agent, step by step: what
     to generate (the app services, the screens, or both), and the OWF pages the application shows (My to-do
     `/dashboard`, Start `/owf/start/<process>`, Task `/owf/task/<id>`, Case `/owf/instance/<id>`, Notifications,
-    Performance). The Settings page's contract card links here.
+    Analytics `/dashboard/performance`). The Settings page's contract card links here.
   - **Install** (designers and administrators): a prompt for an agent to install OWF.
 
   A section's link is offered only when its level is allowed (`AI_ACCESS`); the prompts are there either way.

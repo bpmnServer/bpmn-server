@@ -1,8 +1,10 @@
 # BPMN by example
 
 Each page here takes one BPMN element or pattern: what it does in OmniWorkflow, the model's XML for it, and what the
-engine does when it runs. The models are in the sample application's `apps/testSampleApp/processes/`, each with its
-`.feature`, run by the test suite: open one in the model editor and run its Test tab to watch it.
+engine does when it runs. The models are in the repository's test application, `apps/testSampleApp/processes/`, each
+with its `.feature`, run by the test suite. An application made by `npx bpmn-server init` does not have them: clone
+[bpmnServer/bpmn-server](https://github.com/bpmnServer/bpmn-server) ([The source](setup.md#the-source-with-the-sample-application)),
+or copy a model into your `processes/`, then open it in the model editor and run its Test tab to watch it.
 
 | Element | What it shows |
 |---|---|
@@ -13,6 +15,7 @@ engine does when it runs. The models are in the sample application's `apps/testS
 | [Script listeners](examples/scriptEvents.md) | Scripts on an element's start and end |
 | [Gateways](examples/gateways.md) | Exclusive, parallel and inclusive |
 | [Event-based gateway](examples/ebg.md) | Whichever event comes first |
+| [Link events](examples/link-events.md) | Two parts of one diagram joined without a drawn flow |
 | [Multiple start events](examples/multiStartEvent.md) | One model, several ways to start it |
 | [Input fields](examples/inputFields.md) | A form's fields on a user task |
 | [Boundary events](examples/boundary-events.md) | A timer, error or message on a task |

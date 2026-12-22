@@ -21,18 +21,21 @@ keeps each saved version, by who saved it: **Compare** shows what changed betwee
 
 ## Run an end-to-end acceptance check
 
+With sign-in on (`DEMO_NO_LOGIN=false`, [Tutorial 1](start.md#set-up-the-developer-environment)) and the users of
+Tutorial 1:
+
 1. Sign in as `user1`. **My work → Start a process → Leave Application**, then open **Request** under **Assigned to
    me**, fill it in, and complete it.
 2. Sign in as `manager1`. **Approve** is under **Available to me**: offered to the Manager group. Approve it, with a
    comment.
 3. As the administrator, open the instance (**Workbench → Instances**). Its page shows the data, the diagram with the
-   path it took (**Show animation** replays it), every item, and the **Rationale**, step by step: each step's line (who took it, its data) opens to what followed,
+   path it took (**Simulate** plays it), every item, and the **Rationale**, step by step: each step's line (who took it, its data) opens to what followed,
    each decision and why. The filters open the steps with a row of what they show.
 
    ![The Rationale, step by step](design/rationale-steps.png)
 
-`user1` never sees Approve: tutorial 2's rules at work. The server's log shows what `notifyUsers` and `recordLeave` were
-asked to do.
+`user1` never sees Approve: tutorial 2's rules at work. The server's log shows what `notifyUsers` was asked to send;
+**Record the leave** kept the leave in the sample's stand-in for HR's system, and its `recordId` is in the instance's data.
 
 ## What to look for
 
@@ -40,4 +43,4 @@ asked to do.
 - A task whose form asks for something nobody uses, or misses something somebody needs.
 - Names the business doesn't use.
 
-Previous: [Tutorial 7](tutorial-testing.md). Next: [Tutorial 9, execute from Node.js](tutorial-script.md).
+Previous: [Tutorial 7](tutorial-testing.md). Next: [Calling OmniWorkflow from your application](calling-owf.md), tutorials 9 to 12.

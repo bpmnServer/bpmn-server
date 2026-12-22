@@ -102,4 +102,4 @@ A part the model did not write is absent. The answer to a failed call has no con
 Values are put in as text: a host that shows the Markdown as HTML escapes it as it does any text it did not write.
 
 `documentationOf`, `fillDocumentation`, `parseDocumentation` and `documentationProblems` (bpmn-server's
-`engine/Documentation.ts`) are what the API, the model check and, later, the editor and the UI components use.
+`engine/Documentation.ts`) are what the API, the model check and bpmn-web's pages use.

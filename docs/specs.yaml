@@ -1915,3 +1915,31 @@ specs:
     status: holds
     from: existing tests
     bpmn: "Not BPMN: actors are OWF's."
+# ------------------------------------------------------------------------------------------------------- doc review
+  - id: task-complete-assignee
+    area: calls
+    feature: [engine-api, user-task]
+    rule: "Through BPMNAPI, with security enforced, a task given to someone (its assignee) is completed only by them or an administrator (SecureUser.canInvoke); a task given to no one, by anyone who may see it."
+    never: "A candidate who sees a task given to someone else completes it."
+    status: holds
+    question: "Decided 2026-12-21 (documentation review): call canInvoke, else anyone. canInvoke was not called: anyone who could see a task completed it. Refused with NOT_ASSIGNEE (403 in the API)."
+    from: docs review B1
+    bpmn: "BPMN has no rule: who may complete a user task is the engine's (13.3.3 leaves it to the performer's role)."
+  - id: timers-explicit
+    area: timers
+    feature: [timers]
+    rule: "A timer waits as its model says unless the configuration asks otherwise (timers.forceTimersDelay): a configuration with no timers, or timers without it, speeds up none."
+    never: "Every timer fires after a second because the configuration said nothing."
+    status: holds
+    question: "Decided 2026-12-21 (documentation review): make it explicit. A Configuration given no timers had forceTimersDelay 1000."
+    from: docs review B (timers.md)
+    bpmn: "BPMN 10.5.4: a timer fires at its time, date or cycle; a forced delay is OWF's, for tests."
+  - id: addons-named-add
+    area: context
+    feature: [add-ons]
+    rule: "app-config.json's addOns changes the defaults: a name turns that add-on on as well, -name turns a default one off; none, or no file: the defaults. A list of before 3.9.3 that leaves out a default is warned about at start."
+    never: "Naming one add-on turns the others off."
+    status: holds
+    question: "Decided 2026-12-21 (documentation review): a named add-on is added. addOns was the whole list: { addOns: ['endpoints'] } turned Policies, Labels and Model Options off."
+    from: docs review C1
+    bpmn: "Not BPMN: add-ons are OWF's."

@@ -56,7 +56,7 @@ Re-running `deploy-client.sh` with the same client and port preserves stored dat
 [`install.sh`](install.sh) installs bpmn-server on a new Linux server (Ubuntu 22.04 or 24.04), ready to use:
 
 - Node.js 22 and MongoDB 8;
-- the application `npx bpmn-server init` makes, with its sample models, in `/opt/owf/my-app`;
+- the application `npx bpmn-server init` makes (the Hello application), in `/opt/owf/my-app`;
 - run as a service (`owf-my-app`), restarted if it stops and when the server starts;
 - behind nginx on port 80; with a domain, HTTPS from Let's Encrypt as soon as the domain points at the server;
 - an `admin` user with a generated password, shown at the end (and kept in `/opt/owf/admin-password.txt`,

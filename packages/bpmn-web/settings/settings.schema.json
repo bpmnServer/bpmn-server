@@ -55,7 +55,7 @@
       "x-restart": true
     },
     "APP_CONTRACT": {
-      "description": "The application's contract file: its roles, variables, functions and pages. Unset, `app-contract.json` in the application's folder",
+      "description": "The application's contract file: its roles, functions and pages. Unset, `app-contract.json` in the application's folder",
       "x-where": "env",
       "x-group": "models",
       "type": "string",
@@ -100,7 +100,7 @@
       "default": true
     },
     "ELEMENT_TEMPLATES": {
-      "description": "`on` offers the application's element templates (configured tasks) in the model editor and lists them on the Design page. Off by default in 3.7.1: a preview, to be finished (docs/design/roadmap.md)",
+      "description": "`on` offers the application's element templates (configured tasks) in the model editor and lists them on the Design page. Off by default: a preview, to be finished (docs/design/roadmap.md)",
       "x-where": "env",
       "x-group": "models",
       "type": "string",
@@ -139,7 +139,7 @@
       "x-restart": false
     },
     "PERFORMANCE_BY_PERSON": {
-      "description": "Performance (Dashboard ▸ Performance, API v3 `/performance/people`) shows each person's figures (tasks done, working time, open) and each group's (tasks offered, how long they waited): `true` to turn on. Default off",
+      "description": "Analytics (Dashboard ▸ Analytics, API v3 `/performance/people`) shows each person's figures (tasks done, working time, open) and each group's (tasks offered, how long they waited): `true` to turn on. Default off",
       "x-where": "env",
       "x-group": "access",
       "type": "boolean",
@@ -201,7 +201,7 @@
       "x-restart": true
     },
     "ADMIN_API_KEY": {
-      "description": "**A secret.** Also changes models",
+      "description": "**A secret.** Opens the administration API (`/admin/api`, `/admin/api2`) as an administrator with no security rules: it can also change models",
       "x-where": "env",
       "x-group": "api",
       "x-clients": true,
@@ -220,7 +220,7 @@
       "x-restart": true
     },
     "API_IMPERSONATION": {
-      "description": "`true`: `/api` acts as the user a call names (`userName`, or `options.userName`), with no security rules, as before 3.7. For integrations that need time to move to `/api2/tasks`; goes at 4.0. Default off: the name is ignored, and the answer's `Warning` header says so",
+      "description": "`true`: `/api` acts as the user a call names (`userName`, or `options.userName`), with no security rules, as before 3.7. For integrations that need time to move to API v3 (`/api/v3`); goes at 4.0. Default off: the name is ignored, and the answer's `Warning` header says so",
       "x-where": "env",
       "x-group": "api",
       "type": "boolean",
@@ -577,7 +577,7 @@
       "x-restart": true
     },
     "SECRETS_KEY": {
-      "description": "**A secret.** Encrypts the secrets the server stores: each connector's own key (entered on the Settings page). Not a connector's credential. Required to give a connector a key, and keep it: backups need the same one. Before 3.7.5: `CONNECTORS_KEY`, still read",
+      "description": "**A secret.** Encrypts the secrets the server stores: each connector's own key (entered on Administration ▸ Connectors). Not a connector's credential. Required to give a connector a key, and keep it: backups need the same one. Before 3.7.5: `CONNECTORS_KEY`, still read",
       "x-where": "env",
       "x-group": "models",
       "type": "string",
@@ -699,7 +699,7 @@
       "x-restart": true
     },
     "ITSM_HOST": {
-      "description": "The origin allowed to call the server from a browser (CORS)",
+      "description": "The origin allowed to call the server from a browser on another site (CORS), e.g. `https://itsm.example.com`. Unset, none may: only pages of this site call it (before 3.9.3, unset allowed any origin)",
       "x-where": "env",
       "x-group": "server",
       "type": "string",
