@@ -28,14 +28,17 @@ async function report() {
     for (const model of names) {
         const { elements, listeners } = await modelElements(fs.readFileSync(path.join(PROCESSES, `${model}.bpmn`), 'utf8'));
         const scenarios = await loadScenarios(model).catch(() => []);
-        const runs = [], failed = [];
+        const runs = [], failed = [], skipped = [];
         for (const scenario of scenarios) {
+            // @integration needs what is not here (a connector added on the server, the network): skipped, as test:features does
+            const tags = [...(scenario.tags ?? []), ...(scenario.featureTags ?? [])].map(tag => tag?.name ?? tag);
+            if (tags.includes('@integration')) { skipped.push(scenario.name); continue; }
             const result = await runScenarioInEngine(web.bpmnServer, model, scenario, 'admin');
             if (!result.ok) failed.push({ name: scenario.name, error: result.error ?? result.steps?.find(s => !s.ok)?.error ?? result.checks?.find(c => !c.ok)?.text ?? 'a check failed' });
             if (result.instance) runs.push({ ok: result.ok, items: result.instance.items, generated: !!scenario.generated });
         }
         const { nodes, flows } = coverageOf(elements, runs, listeners);
-        models.push({ model, scenarios: scenarios.length, failed, nodes: count(nodes), flows: count(flows), notCovered: [...untested(nodes), ...untested(flows)] });
+        models.push({ model, scenarios: scenarios.length - skipped.length, failed, skipped, nodes: count(nodes), flows: count(flows), notCovered: [...untested(nodes), ...untested(flows)] });
     }
     await web.stop();
     return { at: new Date().toISOString(), models };
