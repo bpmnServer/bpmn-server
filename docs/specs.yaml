@@ -488,6 +488,7 @@ specs:
     never: "A step after it runs."
     status: holds
     from: R1
+    question: "Decided 2026-12-22: intentional, kept. A fault fails the step so it can be fixed and retried; owf:exceptionsAsErrors raises it as a BPMN error."
     bpmn: "BPMN 13.2.3 treats a service's fault as an interrupting error (OWF does with owf:exceptionsAsErrors); without it the step is Failed (13.2.2) and waits for a fix, as Camunda's incident."
   - id: retry-once
     area: errors
@@ -1571,6 +1572,7 @@ specs:
     never: "An activity still waits after the end event, or the flow after it is taken twice."
     status: holds
     from: "AH6, AH5b"
+    question: "Decided 2026-12-22: intentional, kept. An end event inside is the model's way to say the ad hoc sub-process is done."
     bpmn: "Not BPMN: 13.2.5 has an ad hoc sub-process hold no end event, and complete by its completionCondition. OWF runs one, as its way to say done."
   - id: adhoc-interrupted
     area: adhoc

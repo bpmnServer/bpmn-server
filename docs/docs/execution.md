@@ -165,7 +165,9 @@ part-way, with nothing waiting and nothing to retry.)
 #### Exceptions as BPMN errors
 A service, send or script task can choose otherwise: **Exceptions raise a BPMN error** in its properties
 (`owf:exceptionsAsErrors="true"`). An exception of its work, a service that throws or a connector that can not
-be called, is then raised as a BPMN error, caught as one returned with `{bpmnError}`:
+be called, is then raised as a BPMN error, caught as one returned with `{bpmnError}`. (BPMN 13.2.3 treats every
+service fault as an interrupting error. OWF fails the step by default, on purpose, so the cause can be fixed and the step
+retried; it raises the fault as an error only when the task says so.)
 
 - its error code is the exception's `code` when it has one (`ECONNREFUSED`, `ETIMEDOUT`), else its name
   (`TypeError`);

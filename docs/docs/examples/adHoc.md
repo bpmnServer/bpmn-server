@@ -5,7 +5,8 @@ Ad-Hoc subprocess allow you to choose the activity you like to invoke:
 - User can Invoke 'Execute' any task, in any order
 - SubProcess is completed when:
     - its last activity is done (no `completionCondition`)
-    - End Event is reached through a sequence flow
+    - End Event is reached through a sequence flow (BPMN 13.2.5 has an ad hoc sub-process hold no end event; OWF allows
+      one, on purpose, as a way to say it is done)
     - `completionCondition` returns true; it is checked each time an activity is done, never before
 - When it completes by its condition, the activities still waiting are cancelled. With `cancelRemainingInstances="false"`
   they are left to finish, and the sub-process completes when the last of them is done; an end event reached inside
