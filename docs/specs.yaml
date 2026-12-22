@@ -1181,6 +1181,15 @@ specs:
     status: holds
     from: existing tests
     bpmn: "BPMN 10.4.4 and 13.4.3: a conditional boundary event is triggered when its condition becomes true; interrupting or not."
+  - id: conditional-already-true
+    area: conditional
+    feature: [conditional-event, boundary-events]
+    rule: "A condition already true when its event starts waiting: an intermediate event passes at once, and an interrupting boundary fires at once, cancelling its task as it starts. A non-interrupting boundary does not fire until the condition has been false and becomes true."
+    never: "An intermediate event, or an interrupting boundary, whose condition is already true waits for the condition to change."
+    status: holds
+    question: "Decided 2026-12-22: kept as it is (as Camunda 7), and said in the user docs. The other readings: wait for a change from false to true, as a strict reading of BPMN 10.4.4 has it (models that count on passing at once would wait for good); or a per-model option (no opt-out flags, as with the gateways)."
+    from: R22 review of the BPMN differences
+    bpmn: "BPMN 10.4.4: a conditional event is triggered when its condition becomes true; 13.4.2 and 13.4.3: an intermediate event waits once reached, a boundary event while its activity runs. Already true at the start passes or fires at once: OWF's, as Camunda 7; the non-interrupting boundary keeps BPMN's 'becomes true'."
   - id: conditional-event-subprocess
     area: conditional
     feature: [conditional-event, event-sub-process]

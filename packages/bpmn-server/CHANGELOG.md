@@ -107,6 +107,12 @@ Specs round 11, the ad hoc sub-process (`docs/specs.yaml`, area `adhoc`):
   inside still ends it at once. Both are kept with the case, so another server reads them the same way.
 
 ### Changed
+Decided 2026-12-22:
+- **A conditional event whose condition is already true** (spec `conditional-already-true`, decided 2026-12-22: kept as
+  it is): an intermediate event passes at once and an interrupting boundary fires at once, cancelling its task as it
+  starts, as Camunda 7 does; a non-interrupting boundary waits for the condition to be false and become true. The
+  behaviour is unchanged; the interrupting boundary's case and the difference from a strict reading of BPMN 10.4.4 are
+  now in the user docs (conditional-events.md) and tested (specs-14-conditional C9 to C11).
 Decided after the documentation review of 2026-12-21:
 - **A task given to someone is completed only by them or an administrator** (spec `task-complete-assignee`):
   `api.engine.invoke` calls `SecureUser.canInvoke` for each waiting item it would complete, and refuses one assigned

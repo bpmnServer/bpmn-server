@@ -175,3 +175,42 @@ test('C8 two servers make one condition true at once: it fires once @spec:condit
   await first.server.shutdown();
   await second.server.shutdown();
 });
+
+// ---------------------------------------------------------- a condition already true (decided 2026-12-22: kept, as Camunda 7)
+test('C9 an intermediate conditional event whose condition is already true when it is reached passes at once @spec:conditional-already-true @never:conditional-already-true', async () => {
+  const { server, id } = await run('C9', proc('C9', `<bpmn:startEvent id="S" />
+    <bpmn:intermediateCatchEvent id="Paid">${cond('${data.paid === true}')}</bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="Ship" />${flow('f1', 'S', 'Paid')}${flow('f2', 'Paid', 'Ship')}`), { paid: true });
+  const inst = await stored(server, id);
+  assert.equal(st(inst, 'Paid'), 'end', 'already true: it does not wait for a change: ' + summary(inst));
+  assert.equal(st(inst, 'Ship'), 'wait', summary(inst));
+  await server.shutdown();
+});
+
+test('C10 an interrupting conditional boundary whose condition is already true when its task starts fires at once: the task cancelled @spec:conditional-already-true @never:conditional-already-true', async () => {
+  const { server, id } = await run('C10', proc('C10', `<bpmn:startEvent id="S" /><bpmn:userTask id="Approve" />
+    <bpmn:boundaryEvent id="Lapsed" attachedToRef="Approve">${cond('${data.lapsed === true}')}</bpmn:boundaryEvent>
+    <bpmn:userTask id="Stop" /><bpmn:userTask id="Next" />
+    ${flow('f1', 'S', 'Approve')}${flow('f2', 'Approve', 'Next')}${flow('f3', 'Lapsed', 'Stop')}`), { lapsed: true });
+  const inst = await stored(server, id);
+  assert.equal(st(inst, 'Approve'), 'cancelled', 'already true as the task starts: it fires in the same operation: ' + summary(inst));
+  assert.equal(st(inst, 'Stop'), 'wait', summary(inst));
+  assert.equal(items(inst, 'Next').length, 0, summary(inst));
+  await server.shutdown();
+});
+
+test('C11 a non-interrupting conditional boundary whose condition is already true when its task starts does not fire until it has been false and becomes true @spec:conditional-already-true', async () => {
+  const { server, id } = await run('C11', proc('C11', `<bpmn:startEvent id="S" /><bpmn:userTask id="Work" />
+    <bpmn:boundaryEvent id="Over" attachedToRef="Work" cancelActivity="false">${cond('${data.cost > 100}')}</bpmn:boundaryEvent>
+    <bpmn:userTask id="Tell" /><bpmn:userTask id="Next" />
+    ${flow('f1', 'S', 'Work')}${flow('f2', 'Work', 'Next')}${flow('f3', 'Over', 'Tell')}`), { cost: 150 });
+  let inst = await stored(server, id);
+  assert.equal(items(inst, 'Tell').length, 0, 'true as the task starts is not a change: ' + summary(inst));
+  assert.equal(st(inst, 'Work'), 'wait', summary(inst));
+  await update(server, id, { cost: 50 });
+  await update(server, id, { cost: 200 });
+  inst = await stored(server, id);
+  assert.equal(items(inst, 'Tell').length, 1, 'false, then true: it fires once: ' + summary(inst));
+  assert.equal(st(inst, 'Work'), 'wait', summary(inst));
+  await server.shutdown();
+});
