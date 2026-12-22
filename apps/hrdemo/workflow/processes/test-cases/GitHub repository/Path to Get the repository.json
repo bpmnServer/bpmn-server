@@ -1,0 +1,1840 @@
+{
+ "format": "owf-test-case",
+ "version": 1,
+ "model": "GitHub repository",
+ "scenario": "Path to Get the repository",
+ "ranAt": "2026-12-06T05:02:51.025Z",
+ "ok": true,
+ "error": null,
+ "modelHash": "a5e0ded14fff76c206ef574fd99dd40c277b8c7439f0e8bed265e8c0a98f63bc",
+ "instance": {
+  "version": 3,
+  "tenantId": null,
+  "startedAt": "2026-12-06T05:02:50.757Z",
+  "endedAt": "2026-12-06T05:02:50.978Z",
+  "status": "end",
+  "saved": "2026-12-06T05:02:50.763Z",
+  "tokens": [
+   {
+    "id": 0,
+    "type": "Primary",
+    "status": "end",
+    "dataPath": "",
+    "loopId": null,
+    "parentToken": null,
+    "originItem": null,
+    "startNodeId": "Asked",
+    "currentNode": "Done",
+    "itemsKey": null
+   },
+   {
+    "id": 1,
+    "type": "BoundaryEvent",
+    "status": "terminated",
+    "dataPath": "",
+    "loopId": null,
+    "parentToken": 0,
+    "originItem": "d298a04c-1ac2-4ad0-94c3-c664a650480c",
+    "startNodeId": "NoSuchRepo",
+    "currentNode": "NoSuchRepo",
+    "itemsKey": null
+   }
+  ],
+  "items": [
+   {
+    "id": "4288d298-a04c-4ac2-aad0-94c3c664a650",
+    "seq": 1,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Asked",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-06T05:02:50.760Z",
+    "endedAt": "2026-12-06T05:02:50.770Z",
+    "type": "bpmn:StartEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "88d298a0-4c1a-422a-9094-c3c664a65048",
+    "seq": 2,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "toGet",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "d298a04c-1ac2-4ad0-94c3-c664a650480c",
+    "seq": 3,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "GetRepo",
+    "name": "Get the repository",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-06T05:02:50.772Z",
+    "endedAt": "2026-12-06T05:02:50.968Z",
+    "type": "bpmn:ServiceTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {
+     "id": 266181578,
+     "node_id": "MDEwOlJlcG9zaXRvcnkyNjYxODE1Nzg=",
+     "name": "bpmn-server",
+     "full_name": "bpmnServer/bpmn-server",
+     "private": false,
+     "owner": {
+      "login": "bpmnServer",
+      "id": 149647864,
+      "node_id": "O_kgDOCOtx-A",
+      "avatar_url": "https://avatars.githubusercontent.com/u/149647864?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/bpmnServer",
+      "html_url": "https://github.com/bpmnServer",
+      "followers_url": "https://api.github.com/users/bpmnServer/followers",
+      "following_url": "https://api.github.com/users/bpmnServer/following{/other_user}",
+      "gists_url": "https://api.github.com/users/bpmnServer/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/bpmnServer/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/bpmnServer/subscriptions",
+      "organizations_url": "https://api.github.com/users/bpmnServer/orgs",
+      "repos_url": "https://api.github.com/users/bpmnServer/repos",
+      "events_url": "https://api.github.com/users/bpmnServer/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/bpmnServer/received_events",
+      "type": "Organization",
+      "user_view_type": "public",
+      "site_admin": false
+     },
+     "html_url": "https://github.com/bpmnServer/bpmn-server",
+     "description": "BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0",
+     "fork": false,
+     "url": "https://api.github.com/repos/bpmnServer/bpmn-server",
+     "forks_url": "https://api.github.com/repos/bpmnServer/bpmn-server/forks",
+     "keys_url": "https://api.github.com/repos/bpmnServer/bpmn-server/keys{/key_id}",
+     "collaborators_url": "https://api.github.com/repos/bpmnServer/bpmn-server/collaborators{/collaborator}",
+     "teams_url": "https://api.github.com/repos/bpmnServer/bpmn-server/teams",
+     "hooks_url": "https://api.github.com/repos/bpmnServer/bpmn-server/hooks",
+     "issue_events_url": "https://api.github.com/repos/bpmnServer/bpmn-server/issues/events{/number}",
+     "events_url": "https://api.github.com/repos/bpmnServer/bpmn-server/events",
+     "assignees_url": "https://api.github.com/repos/bpmnServer/bpmn-server/assignees{/user}",
+     "branches_url": "https://api.github.com/repos/bpmnServer/bpmn-server/branches{/branch}",
+     "tags_url": "https://api.github.com/repos/bpmnServer/bpmn-server/tags",
+     "blobs_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/blobs{/sha}",
+     "git_tags_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/tags{/sha}",
+     "git_refs_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/refs{/sha}",
+     "trees_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/trees{/sha}",
+     "statuses_url": "https://api.github.com/repos/bpmnServer/bpmn-server/statuses/{sha}",
+     "languages_url": "https://api.github.com/repos/bpmnServer/bpmn-server/languages",
+     "stargazers_url": "https://api.github.com/repos/bpmnServer/bpmn-server/stargazers",
+     "contributors_url": "https://api.github.com/repos/bpmnServer/bpmn-server/contributors",
+     "subscribers_url": "https://api.github.com/repos/bpmnServer/bpmn-server/subscribers",
+     "subscription_url": "https://api.github.com/repos/bpmnServer/bpmn-server/subscription",
+     "commits_url": "https://api.github.com/repos/bpmnServer/bpmn-server/commits{/sha}",
+     "git_commits_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/commits{/sha}",
+     "comments_url": "https://api.github.com/repos/bpmnServer/bpmn-server/comments{/number}",
+     "issue_comment_url": "https://api.github.com/repos/bpmnServer/bpmn-server/issues/comments{/number}",
+     "contents_url": "https://api.github.com/repos/bpmnServer/bpmn-server/contents/{+path}",
+     "compare_url": "https://api.github.com/repos/bpmnServer/bpmn-server/compare/{base}...{head}",
+     "merges_url": "https://api.github.com/repos/bpmnServer/bpmn-server/merges",
+     "archive_url": "https://api.github.com/repos/bpmnServer/bpmn-server/{archive_format}{/ref}",
+     "downloads_url": "https://api.github.com/repos/bpmnServer/bpmn-server/downloads",
+     "issues_url": "https://api.github.com/repos/bpmnServer/bpmn-server/issues{/number}",
+     "pulls_url": "https://api.github.com/repos/bpmnServer/bpmn-server/pulls{/number}",
+     "milestones_url": "https://api.github.com/repos/bpmnServer/bpmn-server/milestones{/number}",
+     "notifications_url": "https://api.github.com/repos/bpmnServer/bpmn-server/notifications{?since,all,participating}",
+     "labels_url": "https://api.github.com/repos/bpmnServer/bpmn-server/labels{/name}",
+     "releases_url": "https://api.github.com/repos/bpmnServer/bpmn-server/releases{/id}",
+     "deployments_url": "https://api.github.com/repos/bpmnServer/bpmn-server/deployments",
+     "created_at": "2020-05-22T18:33:26Z",
+     "updated_at": "2026-11-27T08:39:19Z",
+     "pushed_at": "2026-12-05T20:49:07Z",
+     "git_url": "git://github.com/bpmnServer/bpmn-server.git",
+     "ssh_url": "git@github.com:bpmnServer/bpmn-server.git",
+     "clone_url": "https://github.com/bpmnServer/bpmn-server.git",
+     "svn_url": "https://github.com/bpmnServer/bpmn-server",
+     "homepage": null,
+     "size": 40454,
+     "stargazers_count": 248,
+     "watchers_count": 248,
+     "language": "JavaScript",
+     "has_issues": true,
+     "has_projects": true,
+     "has_downloads": false,
+     "has_wiki": true,
+     "has_pages": true,
+     "has_discussions": true,
+     "forks_count": 60,
+     "mirror_url": null,
+     "archived": false,
+     "disabled": false,
+     "open_issues_count": 11,
+     "license": null,
+     "allow_forking": true,
+     "is_template": false,
+     "web_commit_signoff_required": false,
+     "has_pull_requests": true,
+     "pull_request_creation_policy": "all",
+     "topics": [
+      "bpmn",
+      "bpmn-engine",
+      "bpmn-js",
+      "nodejs",
+      "typescript",
+      "workflow"
+     ],
+     "visibility": "public",
+     "forks": 60,
+     "open_issues": 11,
+     "watchers": 248,
+     "default_branch": "main",
+     "temp_clone_token": null,
+     "custom_properties": {},
+     "organization": {
+      "login": "bpmnServer",
+      "id": 149647864,
+      "node_id": "O_kgDOCOtx-A",
+      "avatar_url": "https://avatars.githubusercontent.com/u/149647864?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/bpmnServer",
+      "html_url": "https://github.com/bpmnServer",
+      "followers_url": "https://api.github.com/users/bpmnServer/followers",
+      "following_url": "https://api.github.com/users/bpmnServer/following{/other_user}",
+      "gists_url": "https://api.github.com/users/bpmnServer/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/bpmnServer/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/bpmnServer/subscriptions",
+      "organizations_url": "https://api.github.com/users/bpmnServer/orgs",
+      "repos_url": "https://api.github.com/users/bpmnServer/repos",
+      "events_url": "https://api.github.com/users/bpmnServer/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/bpmnServer/received_events",
+      "type": "Organization",
+      "user_view_type": "public",
+      "site_admin": false
+     },
+     "network_count": 60,
+     "subscribers_count": 14
+    },
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "98a04c1a-c22a-4094-83c6-64a650480cc2",
+    "seq": 4,
+    "itemKey": null,
+    "tokenId": 1,
+    "elementId": "NoSuchRepo",
+    "name": "No such repository",
+    "status": "cancelled",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-06T05:02:50.776Z",
+    "endedAt": "2026-12-06T05:02:50.967Z",
+    "type": "bpmn:BoundaryEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "a04c1ac2-2ad0-44c3-8664-a650480cc218",
+    "seq": 5,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "toDone",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "seq": 6,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Done",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-06T05:02:50.969Z",
+    "endedAt": "2026-12-06T05:02:50.977Z",
+    "type": "bpmn:EndEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   }
+  ],
+  "loops": [],
+  "name": "GitHub repository",
+  "data": {
+   "owner": "bpmnServer",
+   "repo": "bpmn-server",
+   "description": "BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0",
+   "starsCount": 248
+  },
+  "parentItemId": null,
+  "logs": [
+   {
+    "date": "2026-12-06T05:02:50.749Z",
+    "message": "ACTION:execute:",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-06T05:02:50.749Z",
+    "message": "{\"type\":\"execution\",\"label\":\"Start Process\",\"userName\":null,\"action\":\"execute\",\"name\":\"GitHub repository\",\"startNodeId\":null,\"options\":{\"instanceId\":\"test-72360d48-9bb6-4b2c-98e4-3d3ab65cc5f3\",\"flags\":{\"savePoints\":true,\"saveLogs\":true}},\"inputData\":{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\"}}",
+    "type": "info",
+    "level": 0
+   },
+   {
+    "date": "2026-12-06T05:02:50.758Z",
+    "message": "..starting at :Asked",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-06T05:02:50.758Z",
+    "message": "Token(*).startNewToken:  starting new Token with id=0 start node=Asked",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-06T05:02:50.759Z",
+    "message": "Process(GitHub repository|GitHubRepo).doEvent: executing script for event:start",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-06T05:02:50.759Z",
+    "message": "Token(0).execute:start input{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\"}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-06T05:02:50.759Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Asked currentNode=[object Object]",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.759Z",
+    "message": "Token(0).execute: new Item created itemId=4288d298-a04c-4ac2-aad0-94c3c664a650",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.759Z",
+    "message": "Node(|Asked).setInput: input{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Node(|Asked).getInput: input{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Node(|Asked).doEvent: executing script for event:transformInput newStatus:null",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Node(|Asked).doEvent: executing script for event:transformInput ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Token(0).execute: executing currentNodeId=Asked",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Node(|Asked).execute: item=4288d298-a04c-4ac2-aad0-94c3c664a650 token:0",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Node(|Asked).execute: execute enter ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Node(|Asked).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Node(|Asked).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.760Z",
+    "message": "Node(|Asked).enter: item=4288d298-a04c-4ac2-aad0-94c3c664a650",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.761Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'Asked',\"action\":'Started'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.761Z",
+    "message": "Node(|Asked).execute: execute start ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.761Z",
+    "message": "Node(|Asked).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.762Z",
+    "message": "Node(|Asked).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.762Z",
+    "message": "Node(|Asked).start: item=4288d298-a04c-4ac2-aad0-94c3c664a650",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.762Z",
+    "message": "Node(|Asked).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.762Z",
+    "message": "..Saving instance test-72360d48-9bb6-4b2c-98e4-3d3ab65cc5f3{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\"}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.762Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"4288d298-a04c-4ac2-aad0-94c3c664a650\",\"seq\":1,\"elementId\":\"Asked\",\"name\":\"\",\"type\":\"bpmn:StartEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.769Z",
+    "message": "Node(|Asked).execute: execute run ...token:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.769Z",
+    "message": "Node(|Asked).run: item=4288d298-a04c-4ac2-aad0-94c3c664a650",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.769Z",
+    "message": "Node(|Asked).continue: item=4288d298-a04c-4ac2-aad0-94c3c664a650",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.769Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'Asked',\"action\":'Ended'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.769Z",
+    "message": "Node(|Asked|1).end: item=4288d298-a04c-4ac2-aad0-94c3c664a650 cancel:false attachments:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.769Z",
+    "message": "Node(|Asked).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.770Z",
+    "message": "Node(|Asked).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.770Z",
+    "message": "Node(|Asked).end: setting item status to end itemId=4288d298-a04c-4ac2-aad0-94c3c664a650 itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.770Z",
+    "message": "Node(|Asked).end: finished",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.770Z",
+    "message": "Node(|Asked).end: ended item=4288d298-a04c-4ac2-aad0-94c3c664a650",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.770Z",
+    "message": "Node(|Asked).execute: execute continue...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.770Z",
+    "message": "Token(0).goNext(): currentNodeId=Asked type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.770Z",
+    "message": "Token(0).goNext(): currentNodeId=Asked type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.770Z",
+    "message": "Node(|Asked).getOutbounds: itemId=4288d298-a04c-4ac2-aad0-94c3c664a650",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "Flow(undefined|toGet).run: from= to=Get the repository find action... ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "{\"seq\":2,\"type\":'bpmn:SequenceFlow',\"id\":'toGet',\"action\":'Taken'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "(Flow:toGet)Flow(undefined|toGet).run: going to GetRepo action : take",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "Node(|Asked).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=88d298a0-4c1a-422a-9094-c3c664a65048",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=toGet currentNode=[object Object]",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|toGet) processing  Flow(toGet) to GetRepo",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.771Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.772Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=GetRepo currentNode=[object Object]",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.772Z",
+    "message": "Token(0).execute: new Item created itemId=d298a04c-1ac2-4ad0-94c3-c664a650480c",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.772Z",
+    "message": "Token(0).execute: executing currentNodeId=GetRepo",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.772Z",
+    "message": "Node(Get the repository|GetRepo).execute: item=d298a04c-1ac2-4ad0-94c3-c664a650480c token:0",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.772Z",
+    "message": "Node(Get the repository|GetRepo).execute: execute enter ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.772Z",
+    "message": "Node(Get the repository|GetRepo).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.772Z",
+    "message": "Node(Get the repository|GetRepo).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.772Z",
+    "message": "Node(Get the repository|GetRepo).enter: item=d298a04c-1ac2-4ad0-94c3-c664a650480c",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.773Z",
+    "message": "[\"...set at enter data input : input.owner = bpmnServer\"]",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.774Z",
+    "message": "[\"...set at enter data input : input.repo = bpmn-server\"]",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.774Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:ServiceTask',\"id\":'GetRepo',\"action\":'Started'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.774Z",
+    "message": "Node(Get the repository|GetRepo).execute: execute start ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.775Z",
+    "message": "Node(Get the repository|GetRepo).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.775Z",
+    "message": "Node(Get the repository|GetRepo).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.775Z",
+    "message": "Node(Get the repository|GetRepo).start: item=d298a04c-1ac2-4ad0-94c3-c664a650480c",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.775Z",
+    "message": "Token(*).startNewToken:  starting new Token with id=1 start node=NoSuchRepo",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.775Z",
+    "message": "Token(1).execute:start inputnull",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.775Z",
+    "message": "Token(1).setCurrentNode():  newCurrentNode.id=NoSuchRepo currentNode=[object Object]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Token(1).execute: new Item created itemId=98a04c1a-c22a-4094-83c6-64a650480cc2",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Token(1).execute: executing currentNodeId=NoSuchRepo",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Node(No such repository|NoSuchRepo).execute: item=98a04c1a-c22a-4094-83c6-64a650480cc2 token:1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Node(No such repository|NoSuchRepo).execute: execute enter ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Node(No such repository|NoSuchRepo).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Node(No such repository|NoSuchRepo).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Node(No such repository|NoSuchRepo).enter: item=98a04c1a-c22a-4094-83c6-64a650480cc2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:BoundaryEvent',\"id\":'NoSuchRepo',\"action\":'Started'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Node(No such repository|NoSuchRepo).execute: execute start ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.776Z",
+    "message": "Node(No such repository|NoSuchRepo).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "Node(No such repository|NoSuchRepo).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "Node(No such repository|NoSuchRepo).start: item=98a04c1a-c22a-4094-83c6-64a650480cc2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "Node(No such repository|NoSuchRepo).execute: start complete ...token:1 ret:2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "[\"staring an Error Events true\"]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "Node(No such repository|NoSuchRepo).doEvent: executing script for event:wait newStatus:wait",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "Node(No such repository|NoSuchRepo).doEvent: executing script for event:wait ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:BoundaryEvent',\"id\":'NoSuchRepo',\"action\":'Waiting'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "Node(No such repository|NoSuchRepo).execute: start complete ...token:1 ret:2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "Token(1).execute:end executing currentNodeId=NoSuchRepo item.seq=4 is done!",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "Node(Get the repository|GetRepo).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.777Z",
+    "message": "..Saving instance test-72360d48-9bb6-4b2c-98e4-3d3ab65cc5f3{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\"}",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.778Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"4288d298-a04c-4ac2-aad0-94c3c664a650\",\"seq\":1,\"elementId\":\"Asked\",\"name\":\"\",\"type\":\"bpmn:StartEvent\",\"status\":\"end\"},{\"id\":\"88d298a0-4c1a-422a-9094-c3c664a65048\",\"seq\":2,\"elementId\":\"toGet\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"d298a04c-1ac2-4ad0-94c3-c664a650480c\",\"seq\":3,\"elementId\":\"GetRepo\",\"name\":\"Get the repository\",\"type\":\"bpmn:ServiceTask\",\"status\":\"start\"},{\"id\":\"98a04c1a-c22a-4094-83c6-64a650480cc2\",\"seq\":4,\"elementId\":\"NoSuchRepo\",\"name\":\"No such repository\",\"type\":\"bpmn:BoundaryEvent\",\"status\":\"wait\"}],\"waiting\":[{\"id\":\"98a04c1a-c22a-4094-83c6-64a650480cc2\",\"seq\":4,\"elementId\":\"NoSuchRepo\",\"name\":\"No such repository\",\"type\":\"bpmn:BoundaryEvent\",\"status\":\"wait\"}]}",
+    "type": "info",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.786Z",
+    "message": "Node(Get the repository|GetRepo).execute: execute run ...token:0",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.965Z",
+    "message": "[\"connector github/repos/get: GET https://api.github.com/repos/bpmnServer/bpmn-server → 200 in 173 ms\"]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.965Z",
+    "message": "Node(Get the repository|GetRepo).continue: item=d298a04c-1ac2-4ad0-94c3-c664a650480c",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.965Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:ServiceTask',\"id\":'GetRepo',\"action\":'Ended'}",
+    "type": "info",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.965Z",
+    "message": "Node(Get the repository|GetRepo|3).end: item=d298a04c-1ac2-4ad0-94c3-c664a650480c cancel:false attachments:1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.965Z",
+    "message": "Node(Get the repository|GetRepo).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.966Z",
+    "message": "Node(Get the repository|GetRepo).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.966Z",
+    "message": "Node(Get the repository|GetRepo).end: setting item status to end itemId=d298a04c-1ac2-4ad0-94c3-c664a650480c itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.966Z",
+    "message": "[\"...set at exit data output : data.description = BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0\"]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "[\"...set at exit data output : data.starsCount = 248\"]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Node(Get the repository|GetRepo).end: finished",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "        cancelBoundaryEvent:NoSuchRepo",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "     cancellBoundaryEvents childToken:1 startnode:NoSuchRepo status:wait",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Token(1).terminate: terminating ....",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Token(1).end: currentNode=NoSuchRepo status=wait",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:BoundaryEvent',\"id\":'NoSuchRepo',\"action\":'Cancelled'}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Node(No such repository|NoSuchRepo|4).end: item=98a04c1a-c22a-4094-83c6-64a650480cc2 cancel:true attachments:0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Node(No such repository|NoSuchRepo).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Node(No such repository|NoSuchRepo).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Node(No such repository|NoSuchRepo).end: setting item status to end itemId=98a04c1a-c22a-4094-83c6-64a650480cc2 itemStatus=end cancel: true endedat null",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Node(No such repository|NoSuchRepo).end: finished",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Node(No such repository|NoSuchRepo).end: ended item=98a04c1a-c22a-4094-83c6-64a650480cc2",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Token(1).end(): finished!",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.967Z",
+    "message": "Token(1).terminate: terminating is done!NoSuchRepo status=cancelled",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Node(Get the repository|GetRepo).end: ended item=d298a04c-1ac2-4ad0-94c3-c664a650480c",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Node(Get the repository|GetRepo).execute: execute continue...",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Token(0).goNext(): currentNodeId=GetRepo type=bpmn:ServiceTask currentItem.status=end",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Token(0).goNext(): currentNodeId=GetRepo type=bpmn:ServiceTask currentItem.status=end",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Node(Get the repository|GetRepo).getOutbounds: itemId=d298a04c-1ac2-4ad0-94c3-c664a650480c",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Flow(undefined|toDone).run: from=Get the repository to= find action... ",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "{\"seq\":5,\"type\":'bpmn:SequenceFlow',\"id\":'toDone',\"action\":'Taken'}",
+    "type": "info",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "(Flow:toDone)Flow(undefined|toDone).run: going to Done action : take",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Node(Get the repository|GetRepo).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=a04c1ac2-2ad0-44c3-8664-a650480cc218",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=toDone currentNode=[object Object]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|toDone) processing  Flow(toDone) to Done",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.968Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Done currentNode=[object Object]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Token(0).execute: new Item created itemId=4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Token(0).execute: executing currentNodeId=Done",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).execute: item=4c1ac22a-d094-43c6-a4a6-50480cc218ac token:0",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).execute: execute enter ...",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).enter: item=4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "{\"seq\":6,\"type\":'bpmn:EndEvent',\"id\":'Done',\"action\":'Started'}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).execute: execute start ...",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).start: item=4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "Node(|Done).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "..Saving instance test-72360d48-9bb6-4b2c-98e4-3d3ab65cc5f3{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\",\"description\":\"BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0\",\"starsCount\":248}",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.969Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"d298a04c-1ac2-4ad0-94c3-c664a650480c\",\"seq\":3,\"elementId\":\"GetRepo\",\"name\":\"Get the repository\",\"type\":\"bpmn:ServiceTask\",\"status\":\"end\"},{\"id\":\"98a04c1a-c22a-4094-83c6-64a650480cc2\",\"seq\":4,\"elementId\":\"NoSuchRepo\",\"name\":\"No such repository\",\"type\":\"bpmn:BoundaryEvent\",\"status\":\"cancelled\"},{\"id\":\"a04c1ac2-2ad0-44c3-8664-a650480cc218\",\"seq\":5,\"elementId\":\"toDone\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"4c1ac22a-d094-43c6-a4a6-50480cc218ac\",\"seq\":6,\"elementId\":\"Done\",\"name\":\"\",\"type\":\"bpmn:EndEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.976Z",
+    "message": "Node(|Done).execute: execute run ...token:0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done).run: item=4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done).continue: item=4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "{\"seq\":6,\"type\":'bpmn:EndEvent',\"id\":'Done',\"action\":'Ended'}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done|6).end: item=4c1ac22a-d094-43c6-a4a6-50480cc218ac cancel:false attachments:0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done).end: setting item status to end itemId=4c1ac22a-d094-43c6-a4a6-50480cc218ac itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done).end: finished",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done).end: ended item=4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.977Z",
+    "message": "Node(|Done).execute: execute continue...",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).goNext(): currentNodeId=Done type=bpmn:EndEvent currentItem.status=end",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).goNext(): currentNodeId=Done type=bpmn:EndEvent currentItem.status=end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Node(|Done).getOutbounds: itemId=4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Node(|Done).getOutbounds: return outbounds0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).end: currentNode=Done status=running",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).end(): finished!",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).goNext(): no more outbounds - ending this token 0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).execute:end executing currentNodeId=Done item.seq=6 is done!",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Done",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).execute:end executing currentNodeId=Done item.seq=3 is done!",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Done",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Token(0).execute:end executing currentNodeId=Done item.seq=1 is done!",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": ".execution ended.",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.978Z",
+    "message": "Process(GitHub repository|GitHubRepo).doEvent: executing script for event:end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.982Z",
+    "message": ".execute returned",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.982Z",
+    "message": ".Execution Report ----",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.982Z",
+    "message": "..Status:end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.982Z",
+    "message": "..token: 0 - Primary - end  current: Done from root child of - path: Asked->toGet->GetRepo->toDone->Done->  data:{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\",\"description\":\"BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0\",\"starsCount\":248}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.982Z",
+    "message": "....token: 1 - BoundaryEvent - terminated  current: NoSuchRepo from GetRepo child of 0 path: NoSuchRepo->  data:{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\",\"description\":\"BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0\",\"starsCount\":248}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.982Z",
+    "message": "..Item:0 -T# 0 Asked Type: bpmn:StartEvent status: end  from 2026-12-06T05:02:50.760Z to 2026-12-06T05:02:50.770Z id: 4288d298-a04c-4ac2-aad0-94c3c664a650 ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.982Z",
+    "message": "..Item:1 -T# 0 toGet Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.982Z",
+    "message": "..Item:2 -T# 0 GetRepo Type: bpmn:ServiceTask status: end  from 2026-12-06T05:02:50.772Z to 2026-12-06T05:02:50.968Z id: d298a04c-1ac2-4ad0-94c3-c664a650480c ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.983Z",
+    "message": "..Item:3 -T# 1 NoSuchRepo Type: bpmn:BoundaryEvent status: cancelled  from 2026-12-06T05:02:50.776Z to 2026-12-06T05:02:50.967Z id: 98a04c1a-c22a-4094-83c6-64a650480cc2 ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.983Z",
+    "message": "..Item:4 -T# 0 toDone Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.983Z",
+    "message": "..Item:5 -T# 0 Done Type: bpmn:EndEvent status: end  from 2026-12-06T05:02:50.969Z to 2026-12-06T05:02:50.977Z id: 4c1ac22a-d094-43c6-a4a6-50480cc218ac ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.983Z",
+    "message": ".data:",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.983Z",
+    "message": "{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\",\"description\":\"BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0\",\"starsCount\":248}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.983Z",
+    "message": "..Saving instance test-72360d48-9bb6-4b2c-98e4-3d3ab65cc5f3{\"owner\":\"bpmnServer\",\"repo\":\"bpmn-server\",\"description\":\"BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0\",\"starsCount\":248}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-06T05:02:50.983Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"end\",\"changed\":[{\"id\":\"4c1ac22a-d094-43c6-a4a6-50480cc218ac\",\"seq\":6,\"elementId\":\"Done\",\"name\":\"\",\"type\":\"bpmn:EndEvent\",\"status\":\"end\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 1
+   }
+  ],
+  "flags": {
+   "savePoints": true,
+   "saveLogs": true
+  },
+  "actors": {
+   "initiator": "admin",
+   "assignee": null,
+   "candidate": null
+  },
+  "savePoints": {
+   "4c1ac22a-d094-43c6-a4a6-50480cc218ac": {
+    "id": "4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+    "items": [
+     {
+      "id": "4288d298-a04c-4ac2-aad0-94c3c664a650",
+      "seq": 1,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Asked",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-06T05:02:50.760Z",
+      "endedAt": "2026-12-06T05:02:50.770Z",
+      "type": "bpmn:StartEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "88d298a0-4c1a-422a-9094-c3c664a65048",
+      "seq": 2,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "toGet",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "d298a04c-1ac2-4ad0-94c3-c664a650480c",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "GetRepo",
+      "name": "Get the repository",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-06T05:02:50.772Z",
+      "endedAt": "2026-12-06T05:02:50.968Z",
+      "type": "bpmn:ServiceTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {
+       "id": 266181578,
+       "node_id": "MDEwOlJlcG9zaXRvcnkyNjYxODE1Nzg=",
+       "name": "bpmn-server",
+       "full_name": "bpmnServer/bpmn-server",
+       "private": false,
+       "owner": {
+        "login": "bpmnServer",
+        "id": 149647864,
+        "node_id": "O_kgDOCOtx-A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/149647864?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/bpmnServer",
+        "html_url": "https://github.com/bpmnServer",
+        "followers_url": "https://api.github.com/users/bpmnServer/followers",
+        "following_url": "https://api.github.com/users/bpmnServer/following{/other_user}",
+        "gists_url": "https://api.github.com/users/bpmnServer/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/bpmnServer/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/bpmnServer/subscriptions",
+        "organizations_url": "https://api.github.com/users/bpmnServer/orgs",
+        "repos_url": "https://api.github.com/users/bpmnServer/repos",
+        "events_url": "https://api.github.com/users/bpmnServer/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/bpmnServer/received_events",
+        "type": "Organization",
+        "user_view_type": "public",
+        "site_admin": false
+       },
+       "html_url": "https://github.com/bpmnServer/bpmn-server",
+       "description": "BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0",
+       "fork": false,
+       "url": "https://api.github.com/repos/bpmnServer/bpmn-server",
+       "forks_url": "https://api.github.com/repos/bpmnServer/bpmn-server/forks",
+       "keys_url": "https://api.github.com/repos/bpmnServer/bpmn-server/keys{/key_id}",
+       "collaborators_url": "https://api.github.com/repos/bpmnServer/bpmn-server/collaborators{/collaborator}",
+       "teams_url": "https://api.github.com/repos/bpmnServer/bpmn-server/teams",
+       "hooks_url": "https://api.github.com/repos/bpmnServer/bpmn-server/hooks",
+       "issue_events_url": "https://api.github.com/repos/bpmnServer/bpmn-server/issues/events{/number}",
+       "events_url": "https://api.github.com/repos/bpmnServer/bpmn-server/events",
+       "assignees_url": "https://api.github.com/repos/bpmnServer/bpmn-server/assignees{/user}",
+       "branches_url": "https://api.github.com/repos/bpmnServer/bpmn-server/branches{/branch}",
+       "tags_url": "https://api.github.com/repos/bpmnServer/bpmn-server/tags",
+       "blobs_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/blobs{/sha}",
+       "git_tags_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/tags{/sha}",
+       "git_refs_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/refs{/sha}",
+       "trees_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/trees{/sha}",
+       "statuses_url": "https://api.github.com/repos/bpmnServer/bpmn-server/statuses/{sha}",
+       "languages_url": "https://api.github.com/repos/bpmnServer/bpmn-server/languages",
+       "stargazers_url": "https://api.github.com/repos/bpmnServer/bpmn-server/stargazers",
+       "contributors_url": "https://api.github.com/repos/bpmnServer/bpmn-server/contributors",
+       "subscribers_url": "https://api.github.com/repos/bpmnServer/bpmn-server/subscribers",
+       "subscription_url": "https://api.github.com/repos/bpmnServer/bpmn-server/subscription",
+       "commits_url": "https://api.github.com/repos/bpmnServer/bpmn-server/commits{/sha}",
+       "git_commits_url": "https://api.github.com/repos/bpmnServer/bpmn-server/git/commits{/sha}",
+       "comments_url": "https://api.github.com/repos/bpmnServer/bpmn-server/comments{/number}",
+       "issue_comment_url": "https://api.github.com/repos/bpmnServer/bpmn-server/issues/comments{/number}",
+       "contents_url": "https://api.github.com/repos/bpmnServer/bpmn-server/contents/{+path}",
+       "compare_url": "https://api.github.com/repos/bpmnServer/bpmn-server/compare/{base}...{head}",
+       "merges_url": "https://api.github.com/repos/bpmnServer/bpmn-server/merges",
+       "archive_url": "https://api.github.com/repos/bpmnServer/bpmn-server/{archive_format}{/ref}",
+       "downloads_url": "https://api.github.com/repos/bpmnServer/bpmn-server/downloads",
+       "issues_url": "https://api.github.com/repos/bpmnServer/bpmn-server/issues{/number}",
+       "pulls_url": "https://api.github.com/repos/bpmnServer/bpmn-server/pulls{/number}",
+       "milestones_url": "https://api.github.com/repos/bpmnServer/bpmn-server/milestones{/number}",
+       "notifications_url": "https://api.github.com/repos/bpmnServer/bpmn-server/notifications{?since,all,participating}",
+       "labels_url": "https://api.github.com/repos/bpmnServer/bpmn-server/labels{/name}",
+       "releases_url": "https://api.github.com/repos/bpmnServer/bpmn-server/releases{/id}",
+       "deployments_url": "https://api.github.com/repos/bpmnServer/bpmn-server/deployments",
+       "created_at": "2020-05-22T18:33:26Z",
+       "updated_at": "2026-11-27T08:39:19Z",
+       "pushed_at": "2026-12-05T20:49:07Z",
+       "git_url": "git://github.com/bpmnServer/bpmn-server.git",
+       "ssh_url": "git@github.com:bpmnServer/bpmn-server.git",
+       "clone_url": "https://github.com/bpmnServer/bpmn-server.git",
+       "svn_url": "https://github.com/bpmnServer/bpmn-server",
+       "homepage": null,
+       "size": 40454,
+       "stargazers_count": 248,
+       "watchers_count": 248,
+       "language": "JavaScript",
+       "has_issues": true,
+       "has_projects": true,
+       "has_downloads": false,
+       "has_wiki": true,
+       "has_pages": true,
+       "has_discussions": true,
+       "forks_count": 60,
+       "mirror_url": null,
+       "archived": false,
+       "disabled": false,
+       "open_issues_count": 11,
+       "license": null,
+       "allow_forking": true,
+       "is_template": false,
+       "web_commit_signoff_required": false,
+       "has_pull_requests": true,
+       "pull_request_creation_policy": "all",
+       "topics": [
+        "bpmn",
+        "bpmn-engine",
+        "bpmn-js",
+        "nodejs",
+        "typescript",
+        "workflow"
+       ],
+       "visibility": "public",
+       "forks": 60,
+       "open_issues": 11,
+       "watchers": 248,
+       "default_branch": "main",
+       "temp_clone_token": null,
+       "custom_properties": {},
+       "organization": {
+        "login": "bpmnServer",
+        "id": 149647864,
+        "node_id": "O_kgDOCOtx-A",
+        "avatar_url": "https://avatars.githubusercontent.com/u/149647864?v=4",
+        "gravatar_id": "",
+        "url": "https://api.github.com/users/bpmnServer",
+        "html_url": "https://github.com/bpmnServer",
+        "followers_url": "https://api.github.com/users/bpmnServer/followers",
+        "following_url": "https://api.github.com/users/bpmnServer/following{/other_user}",
+        "gists_url": "https://api.github.com/users/bpmnServer/gists{/gist_id}",
+        "starred_url": "https://api.github.com/users/bpmnServer/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/bpmnServer/subscriptions",
+        "organizations_url": "https://api.github.com/users/bpmnServer/orgs",
+        "repos_url": "https://api.github.com/users/bpmnServer/repos",
+        "events_url": "https://api.github.com/users/bpmnServer/events{/privacy}",
+        "received_events_url": "https://api.github.com/users/bpmnServer/received_events",
+        "type": "Organization",
+        "user_view_type": "public",
+        "site_admin": false
+       },
+       "network_count": 60,
+       "subscribers_count": 14
+      },
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "98a04c1a-c22a-4094-83c6-64a650480cc2",
+      "seq": 4,
+      "itemKey": null,
+      "tokenId": 1,
+      "elementId": "NoSuchRepo",
+      "name": "No such repository",
+      "status": "cancelled",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-06T05:02:50.776Z",
+      "endedAt": "2026-12-06T05:02:50.967Z",
+      "type": "bpmn:BoundaryEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "a04c1ac2-2ad0-44c3-8664-a650480cc218",
+      "seq": 5,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "toDone",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "4c1ac22a-d094-43c6-a4a6-50480cc218ac",
+      "seq": 6,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Done",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-06T05:02:50.969Z",
+      "endedAt": "2026-12-06T05:02:50.977Z",
+      "type": "bpmn:EndEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     }
+    ],
+    "loop": [],
+    "tokens": [
+     {
+      "id": 0,
+      "type": "Primary",
+      "status": "end",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": null,
+      "originItem": null,
+      "startNodeId": "Asked",
+      "currentNode": "Done",
+      "itemsKey": null
+     },
+     {
+      "id": 1,
+      "type": "BoundaryEvent",
+      "status": "terminated",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": 0,
+      "originItem": "d298a04c-1ac2-4ad0-94c3-c664a650480c",
+      "startNodeId": "NoSuchRepo",
+      "currentNode": "NoSuchRepo",
+      "itemsKey": null
+     }
+    ],
+    "data": {
+     "owner": "bpmnServer",
+     "repo": "bpmn-server",
+     "description": "BPMN 2.0 server for Node.js , providing modeling, execution, persistence and monitoring for Workflow. along with sample UI. Intended to be developers workbench for BPMN 2.0",
+     "starsCount": 248
+    }
+   }
+  },
+  "id": "test-72360d48-9bb6-4b2c-98e4-3d3ab65cc5f3",
+  "tag": {
+   "process": "GitHub repository",
+   "scenario": "Path to Get the repository",
+   "run": {
+    "at": "2026-12-06T05:02:51.025Z",
+    "how": "run",
+    "ok": true,
+    "checks": [],
+    "steps": [],
+    "reached": [
+     "Asked",
+     "toGet",
+     "GetRepo",
+     "toDone",
+     "Done"
+    ]
+   }
+  }
+ },
+ "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" id=\"github-repo-definitions\" targetNamespace=\"http://bpmn.io/schema/bpmn\">\n  <bpmn:error id=\"NotFoundError\" name=\"Not found\" errorCode=\"HTTP_404\" />\n  <bpmn:collaboration id=\"Collaboration_1fkzo5m\">\n    <bpmn:participant id=\"Participant_1swu0k0\" processRef=\"GitHubRepo\" />\n  </bpmn:collaboration>\n  <bpmn:process id=\"GitHubRepo\" name=\"GitHub repository\" isExecutable=\"true\">\n    <bpmn:startEvent id=\"Asked\">\n      <bpmn:extensionElements>\n        <camunda:formData>\n          <camunda:formField id=\"owner\" label=\"Owner\" type=\"string\" defaultValue=\"bpmnServer\" />\n          <camunda:formField id=\"repo\" label=\"Repository\" type=\"string\" defaultValue=\"bpmn-server\" />\n        </camunda:formData>\n      </bpmn:extensionElements>\n      <bpmn:outgoing>toGet</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:serviceTask id=\"GetRepo\" name=\"Get the repository\">\n      <bpmn:extensionElements>\n        <camunda:connector>\n          <camunda:inputOutput>\n            <camunda:inputParameter name=\"owner\">${data.owner}</camunda:inputParameter>\n            <camunda:inputParameter name=\"repo\">${data.repo}</camunda:inputParameter>\n            <camunda:outputParameter name=\"description\">${output.description}</camunda:outputParameter>\n            <camunda:outputParameter name=\"starsCount\">${output.stargazers_count}</camunda:outputParameter>\n          </camunda:inputOutput>\n          <camunda:connectorId>github/repos/get</camunda:connectorId>\n        </camunda:connector>\n      </bpmn:extensionElements>\n      <bpmn:incoming>toGet</bpmn:incoming>\n      <bpmn:outgoing>toDone</bpmn:outgoing>\n    </bpmn:serviceTask>\n    <bpmn:endEvent id=\"Done\">\n      <bpmn:incoming>toDone</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:endEvent id=\"NotFound\" name=\"Not found\">\n      <bpmn:incoming>toNotFound</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:boundaryEvent id=\"NoSuchRepo\" name=\"No such repository\" attachedToRef=\"GetRepo\">\n      <bpmn:outgoing>toNotFound</bpmn:outgoing>\n      <bpmn:errorEventDefinition errorRef=\"NotFoundError\" />\n    </bpmn:boundaryEvent>\n    <bpmn:sequenceFlow id=\"toGet\" sourceRef=\"Asked\" targetRef=\"GetRepo\" />\n    <bpmn:sequenceFlow id=\"toDone\" sourceRef=\"GetRepo\" targetRef=\"Done\" />\n    <bpmn:sequenceFlow id=\"toNotFound\" sourceRef=\"NoSuchRepo\" targetRef=\"NotFound\" />\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_GitHubRepo\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_GitHubRepo\" bpmnElement=\"Collaboration_1fkzo5m\">\n      <bpmndi:BPMNShape id=\"Participant_1swu0k0_di\" bpmnElement=\"Participant_1swu0k0\" isHorizontal=\"true\">\n        <dc:Bounds x=\"7\" y=\"10\" width=\"600\" height=\"250\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Asked_di\" bpmnElement=\"Asked\">\n        <dc:Bounds x=\"57\" y=\"52\" width=\"36\" height=\"36\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"GetRepo_di\" bpmnElement=\"GetRepo\">\n        <dc:Bounds x=\"175\" y=\"30\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Done_di\" bpmnElement=\"Done\">\n        <dc:Bounds x=\"357\" y=\"52\" width=\"36\" height=\"36\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"NotFound_di\" bpmnElement=\"NotFound\">\n        <dc:Bounds x=\"357\" y=\"192\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"351\" y=\"228\" width=\"48\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"NoSuchRepo_di\" bpmnElement=\"NoSuchRepo\">\n        <dc:Bounds x=\"207\" y=\"92\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"201\" y=\"128\" width=\"49\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"toGet_di\" bpmnElement=\"toGet\">\n        <di:waypoint x=\"93\" y=\"70\" />\n        <di:waypoint x=\"175\" y=\"70\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toDone_di\" bpmnElement=\"toDone\">\n        <di:waypoint x=\"275\" y=\"70\" />\n        <di:waypoint x=\"357\" y=\"70\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toNotFound_di\" bpmnElement=\"toNotFound\">\n        <di:waypoint x=\"225\" y=\"128\" />\n        <di:waypoint x=\"225\" y=\"210\" />\n        <di:waypoint x=\"357\" y=\"210\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n"
+}

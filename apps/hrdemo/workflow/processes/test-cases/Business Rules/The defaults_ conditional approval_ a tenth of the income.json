@@ -1,0 +1,2042 @@
+{
+ "format": "owf-test-case",
+ "version": 1,
+ "model": "Business Rules",
+ "scenario": "The defaults: conditional approval, a tenth of the income",
+ "ranAt": "2026-12-05T14:58:30.876Z",
+ "ok": true,
+ "error": null,
+ "modelHash": "aff0cfa0cd44bb335495a77b30322d92ac25cac924f657b36ef568a2996bbd37",
+ "instance": {
+  "version": 5,
+  "tenantId": null,
+  "startedAt": "2026-12-05T14:58:30.667Z",
+  "endedAt": "2026-12-05T14:58:30.736Z",
+  "status": "end",
+  "saved": "2026-12-05T14:58:30.678Z",
+  "tokens": [
+   {
+    "id": 0,
+    "type": "Primary",
+    "status": "end",
+    "dataPath": "",
+    "loopId": null,
+    "parentToken": null,
+    "originItem": null,
+    "startNodeId": "StartEvent_1",
+    "currentNode": "Event_0r9kgbc",
+    "itemsKey": null
+   }
+  ],
+  "items": [
+   {
+    "id": "83215a25-4709-4b7b-b45c-85c956201b4c",
+    "seq": 1,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "StartEvent_1",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": "2026-12-05T14:58:30.674Z",
+    "endedAt": "2026-12-05T14:58:30.683Z",
+    "type": "bpmn:StartEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "215a2547-097b-4bb4-9c85-c956201b4cfc",
+    "seq": 2,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Flow_1jn0zxy",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "5a254709-7b7b-445c-85c9-56201b4cfcaa",
+    "seq": 3,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Activity_1jxktsd",
+    "name": "Prepare Values",
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": "2026-12-05T14:58:30.685Z",
+    "endedAt": "2026-12-05T14:58:30.692Z",
+    "type": "bpmn:ScriptTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "2547097b-7bb4-4c85-8956-201b4cfcaa0d",
+    "seq": 4,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Flow_1hdpbvm",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "47097b7b-b45c-45c9-9620-1b4cfcaa0d7e",
+    "seq": 5,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Activity_0px5w2d",
+    "name": "Business Rule",
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": "2026-12-05T14:58:30.693Z",
+    "endedAt": "2026-12-05T14:58:30.712Z",
+    "type": "bpmn:BusinessRuleTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {
+     "approvalStatus": "Conditional Approval",
+     "maxAmount": 4500
+    },
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "097b7bb4-5c85-4956-a01b-4cfcaa0d7eae",
+    "seq": 6,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Flow_1959fhr",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88",
+    "seq": 7,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Activity_061gfg2",
+    "name": "Process Results",
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": "2026-12-05T14:58:30.714Z",
+    "endedAt": "2026-12-05T14:58:30.722Z",
+    "type": "bpmn:ScriptTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "7bb45c85-c956-401b-8cfc-aa0d7eae8890",
+    "seq": 8,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Flow_1no7bl9",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "seq": 9,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Event_0r9kgbc",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": null,
+    "startedAt": "2026-12-05T14:58:30.725Z",
+    "endedAt": "2026-12-05T14:58:30.733Z",
+    "type": "bpmn:EndEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   }
+  ],
+  "loops": [],
+  "name": "Business Rules",
+  "data": {
+   "creditScore": 650,
+   "income": 45000,
+   "loan": {
+    "approvalStatus": "Conditional Approval",
+    "maxAmount": 4500
+   }
+  },
+  "parentItemId": null,
+  "logs": [
+   {
+    "date": "2026-12-05T14:58:30.664Z",
+    "message": "ACTION:execute:",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.665Z",
+    "message": "{\"type\":\"execution\",\"label\":\"Start Process\",\"userName\":null,\"action\":\"execute\",\"name\":\"Business Rules\",\"startNodeId\":null,\"options\":{\"instanceId\":\"test-558e7e81-8f74-46bf-bd98-f8b6f4cd129b\",\"flags\":{\"savePoints\":true,\"saveLogs\":true}},\"inputData\":{}}",
+    "type": "info",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.669Z",
+    "message": "..starting at :StartEvent_1",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.669Z",
+    "message": "Token(*).startNewToken:  starting new Token with id=0 start node=StartEvent_1",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.670Z",
+    "message": "Process(Business Rules|Process_1).doEvent: executing script for event:start",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.670Z",
+    "message": "Token(0).execute:start input{}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.670Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=StartEvent_1 currentNode=[object Object]",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.671Z",
+    "message": "Token(0).execute: new Item created itemId=83215a25-4709-4b7b-b45c-85c956201b4c",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.671Z",
+    "message": "Node(|StartEvent_1).setInput: input{}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.671Z",
+    "message": "Node(|StartEvent_1).getInput: input{}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.671Z",
+    "message": "Node(|StartEvent_1).doEvent: executing script for event:transformInput newStatus:null",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.671Z",
+    "message": "Node(|StartEvent_1).doEvent: executing script for event:transformInput ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.671Z",
+    "message": "Token(0).execute: executing currentNodeId=StartEvent_1",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.673Z",
+    "message": "Node(|StartEvent_1).execute: item=83215a25-4709-4b7b-b45c-85c956201b4c token:0",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.673Z",
+    "message": "Node(|StartEvent_1).execute: execute enter ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.674Z",
+    "message": "Node(|StartEvent_1).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.674Z",
+    "message": "Node(|StartEvent_1).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.674Z",
+    "message": "Node(|StartEvent_1).enter: item=83215a25-4709-4b7b-b45c-85c956201b4c",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.675Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'StartEvent_1',\"action\":'Started'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.675Z",
+    "message": "Node(|StartEvent_1).execute: execute start ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.675Z",
+    "message": "Node(|StartEvent_1).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.676Z",
+    "message": "Node(|StartEvent_1).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.676Z",
+    "message": "Node(|StartEvent_1).start: item=83215a25-4709-4b7b-b45c-85c956201b4c",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.677Z",
+    "message": "Node(|StartEvent_1).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.677Z",
+    "message": "..Saving instance test-558e7e81-8f74-46bf-bd98-f8b6f4cd129b{}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.677Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"83215a25-4709-4b7b-b45c-85c956201b4c\",\"seq\":1,\"elementId\":\"StartEvent_1\",\"name\":\"\",\"type\":\"bpmn:StartEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.682Z",
+    "message": "Node(|StartEvent_1).execute: execute run ...token:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.682Z",
+    "message": "Node(|StartEvent_1).run: item=83215a25-4709-4b7b-b45c-85c956201b4c",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.682Z",
+    "message": "Node(|StartEvent_1).continue: item=83215a25-4709-4b7b-b45c-85c956201b4c",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.683Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'StartEvent_1',\"action\":'Ended'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.683Z",
+    "message": "Node(|StartEvent_1|1).end: item=83215a25-4709-4b7b-b45c-85c956201b4c cancel:false attachments:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.683Z",
+    "message": "Node(|StartEvent_1).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.683Z",
+    "message": "Node(|StartEvent_1).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.683Z",
+    "message": "Node(|StartEvent_1).end: setting item status to end itemId=83215a25-4709-4b7b-b45c-85c956201b4c itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.683Z",
+    "message": "Node(|StartEvent_1).end: finished",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.683Z",
+    "message": "Node(|StartEvent_1).end: ended item=83215a25-4709-4b7b-b45c-85c956201b4c",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.683Z",
+    "message": "Node(|StartEvent_1).execute: execute continue...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.684Z",
+    "message": "Token(0).goNext(): currentNodeId=StartEvent_1 type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.684Z",
+    "message": "Token(0).goNext(): currentNodeId=StartEvent_1 type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.684Z",
+    "message": "Node(|StartEvent_1).getOutbounds: itemId=83215a25-4709-4b7b-b45c-85c956201b4c",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.684Z",
+    "message": "Flow(undefined|Flow_1jn0zxy).run: from= to=Prepare Values find action... ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "{\"seq\":2,\"type\":'bpmn:SequenceFlow',\"id\":'Flow_1jn0zxy',\"action\":'Taken'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "(Flow:Flow_1jn0zxy)Flow(undefined|Flow_1jn0zxy).run: going to Activity_1jxktsd action : take",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(|StartEvent_1).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=215a2547-097b-4bb4-9c85-c956201b4cfc",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Flow_1jn0zxy currentNode=[object Object]",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|Flow_1jn0zxy) processing  Flow(Flow_1jn0zxy) to Activity_1jxktsd",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Activity_1jxktsd currentNode=[object Object]",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).execute: new Item created itemId=5a254709-7b7b-445c-85c9-56201b4cfcaa",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Token(0).execute: executing currentNodeId=Activity_1jxktsd",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).execute: item=5a254709-7b7b-445c-85c9-56201b4cfcaa token:0",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).execute: execute enter ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).enter: item=5a254709-7b7b-445c-85c9-56201b4cfcaa",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:ScriptTask',\"id\":'Activity_1jxktsd',\"action\":'Started'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).execute: execute start ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).start: item=5a254709-7b7b-445c-85c9-56201b4cfcaa",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.685Z",
+    "message": "..Saving instance test-558e7e81-8f74-46bf-bd98-f8b6f4cd129b{}",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.686Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"83215a25-4709-4b7b-b45c-85c956201b4c\",\"seq\":1,\"elementId\":\"StartEvent_1\",\"name\":\"\",\"type\":\"bpmn:StartEvent\",\"status\":\"end\"},{\"id\":\"215a2547-097b-4bb4-9c85-c956201b4cfc\",\"seq\":2,\"elementId\":\"Flow_1jn0zxy\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"5a254709-7b7b-445c-85c9-56201b4cfcaa\",\"seq\":3,\"elementId\":\"Activity_1jxktsd\",\"name\":\"Prepare Values\",\"type\":\"bpmn:ScriptTask\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.690Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).execute: execute run ...token:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.690Z",
+    "message": "executing script task",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.690Z",
+    "message": "data.creditScore = data.creditScore ?? 650;\ndata.income = data.income ?? 45000;",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).continue: item=5a254709-7b7b-445c-85c9-56201b4cfcaa",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:ScriptTask',\"id\":'Activity_1jxktsd',\"action\":'Ended'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd|3).end: item=5a254709-7b7b-445c-85c9-56201b4cfcaa cancel:false attachments:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).end: setting item status to end itemId=5a254709-7b7b-445c-85c9-56201b4cfcaa itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).end: finished",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).end: ended item=5a254709-7b7b-445c-85c9-56201b4cfcaa",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).execute: execute continue...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Token(0).goNext(): currentNodeId=Activity_1jxktsd type=bpmn:ScriptTask currentItem.status=end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Token(0).goNext(): currentNodeId=Activity_1jxktsd type=bpmn:ScriptTask currentItem.status=end",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).getOutbounds: itemId=5a254709-7b7b-445c-85c9-56201b4cfcaa",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.692Z",
+    "message": "Flow(undefined|Flow_1hdpbvm).run: from=Prepare Values to=Business Rule find action... ",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:SequenceFlow',\"id\":'Flow_1hdpbvm',\"action\":'Taken'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "(Flow:Flow_1hdpbvm)Flow(undefined|Flow_1hdpbvm).run: going to Activity_0px5w2d action : take",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Node(Prepare Values|Activity_1jxktsd).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=2547097b-7bb4-4c85-8956-201b4cfcaa0d",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Flow_1hdpbvm currentNode=[object Object]",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|Flow_1hdpbvm) processing  Flow(Flow_1hdpbvm) to Activity_0px5w2d",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Activity_0px5w2d currentNode=[object Object]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).execute: new Item created itemId=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Token(0).execute: executing currentNodeId=Activity_0px5w2d",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).execute: item=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e token:0",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).execute: execute enter ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.693Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).enter: item=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.694Z",
+    "message": "[\"...set at enter data input : input.credit_score = 650\"]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.694Z",
+    "message": "[\"...set at enter data input : input.income = 45000\"]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.694Z",
+    "message": "{\"seq\":5,\"type\":'bpmn:BusinessRuleTask',\"id\":'Activity_0px5w2d',\"action\":'Started'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.694Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).execute: execute start ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.694Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.694Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.694Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).start: item=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.695Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.695Z",
+    "message": "..Saving instance test-558e7e81-8f74-46bf-bd98-f8b6f4cd129b{\"creditScore\":650,\"income\":45000}",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.695Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"5a254709-7b7b-445c-85c9-56201b4cfcaa\",\"seq\":3,\"elementId\":\"Activity_1jxktsd\",\"name\":\"Prepare Values\",\"type\":\"bpmn:ScriptTask\",\"status\":\"end\"},{\"id\":\"2547097b-7bb4-4c85-8956-201b4cfcaa0d\",\"seq\":4,\"elementId\":\"Flow_1hdpbvm\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"47097b7b-b45c-45c9-9620-1b4cfcaa0d7e\",\"seq\":5,\"elementId\":\"Activity_0px5w2d\",\"name\":\"Business Rule\",\"type\":\"bpmn:BusinessRuleTask\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.699Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).execute: execute run ...token:0",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.700Z",
+    "message": "..invoking business rule loanApproval: decision 'Loan Approval' in C:\\bp\\github\\bpmnServer4\\apps\\hrdemo\\workflow\\processes\\loanApproval.dmn.xml",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.701Z",
+    "message": "..decision Loan Approval loaded from loanApproval.dmn.xml",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.707Z",
+    "message": "..decision Loan Approval (PRIORITY): credit_score=650, income=45000; rules matched: 4, 5",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.711Z",
+    "message": "..business rule loanApproval evaluated: {\"approvalStatus\":\"Conditional Approval\",\"maxAmount\":4500}",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.711Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).continue: item=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.711Z",
+    "message": "{\"seq\":5,\"type\":'bpmn:BusinessRuleTask',\"id\":'Activity_0px5w2d',\"action\":'Ended'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.711Z",
+    "message": "Node(Business Rule|Activity_0px5w2d|5).end: item=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e cancel:false attachments:0",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.711Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.712Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.712Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).end: setting item status to end itemId=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.712Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).end: finished",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.712Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).end: ended item=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.712Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).execute: execute continue...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.712Z",
+    "message": "Token(0).goNext(): currentNodeId=Activity_0px5w2d type=bpmn:BusinessRuleTask currentItem.status=end",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Token(0).goNext(): currentNodeId=Activity_0px5w2d type=bpmn:BusinessRuleTask currentItem.status=end",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).getOutbounds: itemId=47097b7b-b45c-45c9-9620-1b4cfcaa0d7e",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Flow(undefined|Flow_1959fhr).run: from=Business Rule to=Process Results find action... ",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "{\"seq\":6,\"type\":'bpmn:SequenceFlow',\"id\":'Flow_1959fhr',\"action\":'Taken'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "(Flow:Flow_1959fhr)Flow(undefined|Flow_1959fhr).run: going to Activity_061gfg2 action : take",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Node(Business Rule|Activity_0px5w2d).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=097b7bb4-5c85-4956-a01b-4cfcaa0d7eae",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Flow_1959fhr currentNode=[object Object]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|Flow_1959fhr) processing  Flow(Flow_1959fhr) to Activity_061gfg2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.713Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Activity_061gfg2 currentNode=[object Object]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Token(0).execute: new Item created itemId=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Token(0).execute: executing currentNodeId=Activity_061gfg2",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).execute: item=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88 token:0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).execute: execute enter ...",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).enter: item=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "{\"seq\":7,\"type\":'bpmn:ScriptTask',\"id\":'Activity_061gfg2',\"action\":'Started'}",
+    "type": "info",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).execute: execute start ...",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).start: item=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.714Z",
+    "message": "Node(Process Results|Activity_061gfg2).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.715Z",
+    "message": "..Saving instance test-558e7e81-8f74-46bf-bd98-f8b6f4cd129b{\"creditScore\":650,\"income\":45000,\"loan\":{\"approvalStatus\":\"Conditional Approval\",\"maxAmount\":4500}}",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.715Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"47097b7b-b45c-45c9-9620-1b4cfcaa0d7e\",\"seq\":5,\"elementId\":\"Activity_0px5w2d\",\"name\":\"Business Rule\",\"type\":\"bpmn:BusinessRuleTask\",\"status\":\"end\"},{\"id\":\"097b7bb4-5c85-4956-a01b-4cfcaa0d7eae\",\"seq\":6,\"elementId\":\"Flow_1959fhr\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88\",\"seq\":7,\"elementId\":\"Activity_061gfg2\",\"name\":\"Process Results\",\"type\":\"bpmn:ScriptTask\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.721Z",
+    "message": "Node(Process Results|Activity_061gfg2).execute: execute run ...token:0",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.721Z",
+    "message": "Node(Process Results|Activity_061gfg2).continue: item=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "{\"seq\":7,\"type\":'bpmn:ScriptTask',\"id\":'Activity_061gfg2',\"action\":'Ended'}",
+    "type": "info",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "Node(Process Results|Activity_061gfg2|7).end: item=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88 cancel:false attachments:0",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "Node(Process Results|Activity_061gfg2).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "Node(Process Results|Activity_061gfg2).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "Node(Process Results|Activity_061gfg2).end: setting item status to end itemId=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88 itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "Node(Process Results|Activity_061gfg2).end: finished",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "Node(Process Results|Activity_061gfg2).end: ended item=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "Node(Process Results|Activity_061gfg2).execute: execute continue...",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.722Z",
+    "message": "Token(0).goNext(): currentNodeId=Activity_061gfg2 type=bpmn:ScriptTask currentItem.status=end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Token(0).goNext(): currentNodeId=Activity_061gfg2 type=bpmn:ScriptTask currentItem.status=end",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Node(Process Results|Activity_061gfg2).getOutbounds: itemId=7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Flow(undefined|Flow_1no7bl9).run: from=Process Results to= find action... ",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "{\"seq\":8,\"type\":'bpmn:SequenceFlow',\"id\":'Flow_1no7bl9',\"action\":'Taken'}",
+    "type": "info",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "(Flow:Flow_1no7bl9)Flow(undefined|Flow_1no7bl9).run: going to Event_0r9kgbc action : take",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Node(Process Results|Activity_061gfg2).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=7bb45c85-c956-401b-8cfc-aa0d7eae8890",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Flow_1no7bl9 currentNode=[object Object]",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|Flow_1no7bl9) processing  Flow(Flow_1no7bl9) to Event_0r9kgbc",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.723Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.724Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.724Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Event_0r9kgbc currentNode=[object Object]",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.724Z",
+    "message": "Token(0).execute: new Item created itemId=b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.724Z",
+    "message": "Token(0).execute: executing currentNodeId=Event_0r9kgbc",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.724Z",
+    "message": "Node(|Event_0r9kgbc).execute: item=b45c85c9-5620-4b4c-bcaa-0d7eae88905d token:0",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.724Z",
+    "message": "Node(|Event_0r9kgbc).execute: execute enter ...",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.724Z",
+    "message": "Node(|Event_0r9kgbc).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "Node(|Event_0r9kgbc).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "Node(|Event_0r9kgbc).enter: item=b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "{\"seq\":9,\"type\":'bpmn:EndEvent',\"id\":'Event_0r9kgbc',\"action\":'Started'}",
+    "type": "info",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "Node(|Event_0r9kgbc).execute: execute start ...",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "Node(|Event_0r9kgbc).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "Node(|Event_0r9kgbc).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "Node(|Event_0r9kgbc).start: item=b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "Node(|Event_0r9kgbc).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "..Saving instance test-558e7e81-8f74-46bf-bd98-f8b6f4cd129b{\"creditScore\":650,\"income\":45000,\"loan\":{\"approvalStatus\":\"Conditional Approval\",\"maxAmount\":4500}}",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.725Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88\",\"seq\":7,\"elementId\":\"Activity_061gfg2\",\"name\":\"Process Results\",\"type\":\"bpmn:ScriptTask\",\"status\":\"end\"},{\"id\":\"7bb45c85-c956-401b-8cfc-aa0d7eae8890\",\"seq\":8,\"elementId\":\"Flow_1no7bl9\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"b45c85c9-5620-4b4c-bcaa-0d7eae88905d\",\"seq\":9,\"elementId\":\"Event_0r9kgbc\",\"name\":\"\",\"type\":\"bpmn:EndEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.732Z",
+    "message": "Node(|Event_0r9kgbc).execute: execute run ...token:0",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.732Z",
+    "message": "Node(|Event_0r9kgbc).run: item=b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.732Z",
+    "message": "Node(|Event_0r9kgbc).continue: item=b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.732Z",
+    "message": "{\"seq\":9,\"type\":'bpmn:EndEvent',\"id\":'Event_0r9kgbc',\"action\":'Ended'}",
+    "type": "info",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.732Z",
+    "message": "Node(|Event_0r9kgbc|9).end: item=b45c85c9-5620-4b4c-bcaa-0d7eae88905d cancel:false attachments:0",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.732Z",
+    "message": "Node(|Event_0r9kgbc).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 11
+   },
+   {
+    "date": "2026-12-05T14:58:30.733Z",
+    "message": "Node(|Event_0r9kgbc).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 11
+   },
+   {
+    "date": "2026-12-05T14:58:30.733Z",
+    "message": "Node(|Event_0r9kgbc).end: setting item status to end itemId=b45c85c9-5620-4b4c-bcaa-0d7eae88905d itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 11
+   },
+   {
+    "date": "2026-12-05T14:58:30.733Z",
+    "message": "Node(|Event_0r9kgbc).end: finished",
+    "type": "log",
+    "level": 11
+   },
+   {
+    "date": "2026-12-05T14:58:30.733Z",
+    "message": "Node(|Event_0r9kgbc).end: ended item=b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "type": "log",
+    "level": 11
+   },
+   {
+    "date": "2026-12-05T14:58:30.733Z",
+    "message": "Node(|Event_0r9kgbc).execute: execute continue...",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.733Z",
+    "message": "Token(0).goNext(): currentNodeId=Event_0r9kgbc type=bpmn:EndEvent currentItem.status=end",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.733Z",
+    "message": "Token(0).goNext(): currentNodeId=Event_0r9kgbc type=bpmn:EndEvent currentItem.status=end",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.733Z",
+    "message": "Node(|Event_0r9kgbc).getOutbounds: itemId=b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.734Z",
+    "message": "Node(|Event_0r9kgbc).getOutbounds: return outbounds0",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.734Z",
+    "message": "Token(0).end: currentNode=Event_0r9kgbc status=running",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.734Z",
+    "message": "Token(0).end(): finished!",
+    "type": "log",
+    "level": 11
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).goNext(): no more outbounds - ending this token 0",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).execute:end executing currentNodeId=Event_0r9kgbc item.seq=9 is done!",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Event_0r9kgbc",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).execute:end executing currentNodeId=Event_0r9kgbc item.seq=7 is done!",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Event_0r9kgbc",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).execute:end executing currentNodeId=Event_0r9kgbc item.seq=5 is done!",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Event_0r9kgbc",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).execute:end executing currentNodeId=Event_0r9kgbc item.seq=3 is done!",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Event_0r9kgbc",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:58:30.735Z",
+    "message": "Token(0).execute:end executing currentNodeId=Event_0r9kgbc item.seq=1 is done!",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:58:30.736Z",
+    "message": ".execution ended.",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.736Z",
+    "message": "Process(Business Rules|Process_1).doEvent: executing script for event:end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.740Z",
+    "message": ".execute returned",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.741Z",
+    "message": ".Execution Report ----",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.741Z",
+    "message": "..Status:end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.741Z",
+    "message": "..token: 0 - Primary - end  current: Event_0r9kgbc from root child of - path: StartEvent_1->Flow_1jn0zxy->Activity_1jxktsd->Flow_1hdpbvm->Activity_0px5w2d->Flow_1959fhr->Activity_061gfg2->Flow_1no7bl9->Event_0r9kgbc->  data:{\"creditScore\":650,\"income\":45000,\"loan\":{\"approvalStatus\":\"Conditional Approval\",\"maxAmount\":4500}}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.741Z",
+    "message": "..Item:0 -T# 0 StartEvent_1 Type: bpmn:StartEvent status: end  from 2026-12-05T14:58:30.674Z to 2026-12-05T14:58:30.683Z id: 83215a25-4709-4b7b-b45c-85c956201b4c ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.741Z",
+    "message": "..Item:1 -T# 0 Flow_1jn0zxy Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.741Z",
+    "message": "..Item:2 -T# 0 Activity_1jxktsd Type: bpmn:ScriptTask status: end  from 2026-12-05T14:58:30.685Z to 2026-12-05T14:58:30.692Z id: 5a254709-7b7b-445c-85c9-56201b4cfcaa ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "..Item:3 -T# 0 Flow_1hdpbvm Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "..Item:4 -T# 0 Activity_0px5w2d Type: bpmn:BusinessRuleTask status: end  from 2026-12-05T14:58:30.693Z to 2026-12-05T14:58:30.712Z id: 47097b7b-b45c-45c9-9620-1b4cfcaa0d7e ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "..Item:5 -T# 0 Flow_1959fhr Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "..Item:6 -T# 0 Activity_061gfg2 Type: bpmn:ScriptTask status: end  from 2026-12-05T14:58:30.714Z to 2026-12-05T14:58:30.722Z id: 7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88 ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "..Item:7 -T# 0 Flow_1no7bl9 Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "..Item:8 -T# 0 Event_0r9kgbc Type: bpmn:EndEvent status: end  from 2026-12-05T14:58:30.725Z to 2026-12-05T14:58:30.733Z id: b45c85c9-5620-4b4c-bcaa-0d7eae88905d ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": ".data:",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "{\"creditScore\":650,\"income\":45000,\"loan\":{\"approvalStatus\":\"Conditional Approval\",\"maxAmount\":4500}}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "..Saving instance test-558e7e81-8f74-46bf-bd98-f8b6f4cd129b{\"creditScore\":650,\"income\":45000,\"loan\":{\"approvalStatus\":\"Conditional Approval\",\"maxAmount\":4500}}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:58:30.742Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"end\",\"changed\":[{\"id\":\"b45c85c9-5620-4b4c-bcaa-0d7eae88905d\",\"seq\":9,\"elementId\":\"Event_0r9kgbc\",\"name\":\"\",\"type\":\"bpmn:EndEvent\",\"status\":\"end\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 0
+   }
+  ],
+  "flags": {
+   "savePoints": true,
+   "saveLogs": true
+  },
+  "actors": {
+   "initiator": null,
+   "assignee": null,
+   "candidate": null
+  },
+  "savePoints": {
+   "b45c85c9-5620-4b4c-bcaa-0d7eae88905d": {
+    "id": "b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+    "items": [
+     {
+      "id": "83215a25-4709-4b7b-b45c-85c956201b4c",
+      "seq": 1,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "StartEvent_1",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": "2026-12-05T14:58:30.674Z",
+      "endedAt": "2026-12-05T14:58:30.683Z",
+      "type": "bpmn:StartEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "215a2547-097b-4bb4-9c85-c956201b4cfc",
+      "seq": 2,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Flow_1jn0zxy",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "5a254709-7b7b-445c-85c9-56201b4cfcaa",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Activity_1jxktsd",
+      "name": "Prepare Values",
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": "2026-12-05T14:58:30.685Z",
+      "endedAt": "2026-12-05T14:58:30.692Z",
+      "type": "bpmn:ScriptTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "2547097b-7bb4-4c85-8956-201b4cfcaa0d",
+      "seq": 4,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Flow_1hdpbvm",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "47097b7b-b45c-45c9-9620-1b4cfcaa0d7e",
+      "seq": 5,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Activity_0px5w2d",
+      "name": "Business Rule",
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": "2026-12-05T14:58:30.693Z",
+      "endedAt": "2026-12-05T14:58:30.712Z",
+      "type": "bpmn:BusinessRuleTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {
+       "approvalStatus": "Conditional Approval",
+       "maxAmount": 4500
+      },
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "097b7bb4-5c85-4956-a01b-4cfcaa0d7eae",
+      "seq": 6,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Flow_1959fhr",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "7b7bb45c-85c9-4620-9b4c-fcaa0d7eae88",
+      "seq": 7,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Activity_061gfg2",
+      "name": "Process Results",
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": "2026-12-05T14:58:30.714Z",
+      "endedAt": "2026-12-05T14:58:30.722Z",
+      "type": "bpmn:ScriptTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "7bb45c85-c956-401b-8cfc-aa0d7eae8890",
+      "seq": 8,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Flow_1no7bl9",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "b45c85c9-5620-4b4c-bcaa-0d7eae88905d",
+      "seq": 9,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Event_0r9kgbc",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": null,
+      "startedAt": "2026-12-05T14:58:30.725Z",
+      "endedAt": "2026-12-05T14:58:30.733Z",
+      "type": "bpmn:EndEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     }
+    ],
+    "loop": [],
+    "tokens": [
+     {
+      "id": 0,
+      "type": "Primary",
+      "status": "end",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": null,
+      "originItem": null,
+      "startNodeId": "StartEvent_1",
+      "currentNode": "Event_0r9kgbc",
+      "itemsKey": null
+     }
+    ],
+    "data": {
+     "creditScore": 650,
+     "income": 45000,
+     "loan": {
+      "approvalStatus": "Conditional Approval",
+      "maxAmount": 4500
+     }
+    }
+   }
+  },
+  "id": "test-558e7e81-8f74-46bf-bd98-f8b6f4cd129b",
+  "tag": {
+   "process": "Business Rules",
+   "scenario": "The defaults: conditional approval, a tenth of the income",
+   "run": {
+    "at": "2026-12-05T14:58:30.876Z",
+    "how": "all",
+    "ok": true,
+    "checks": [],
+    "steps": [],
+    "reached": [
+     "StartEvent_1",
+     "Flow_1jn0zxy",
+     "Activity_1jxktsd",
+     "Flow_1hdpbvm",
+     "Activity_0px5w2d",
+     "Flow_1959fhr",
+     "Activity_061gfg2",
+     "Flow_1no7bl9",
+     "Event_0r9kgbc"
+    ]
+   }
+  }
+ },
+ "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn2:definitions xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" id=\"sample-diagram\" targetNamespace=\"http://bpmn.io/schema/bpmn\" xsi:schemaLocation=\"http://www.omg.org/spec/BPMN/20100524/MODEL BPMN20.xsd\">\n  <bpmn2:collaboration id=\"Collaboration_1he2fjs\">\n    <bpmn2:participant id=\"Participant_0tivc40\" processRef=\"Process_1\" />\n  </bpmn2:collaboration>\n  <bpmn2:process id=\"Process_1\" isExecutable=\"false\">\n    <bpmn2:startEvent id=\"StartEvent_1\">\n      <bpmn2:outgoing>Flow_1jn0zxy</bpmn2:outgoing>\n    </bpmn2:startEvent>\n    <bpmn2:sequenceFlow id=\"Flow_1jn0zxy\" sourceRef=\"StartEvent_1\" targetRef=\"Activity_1jxktsd\" />\n    <bpmn2:scriptTask id=\"Activity_1jxktsd\" name=\"Prepare Values\" scriptFormat=\"JavaScript\">\n      <bpmn2:incoming>Flow_1jn0zxy</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_1hdpbvm</bpmn2:outgoing>\n      <bpmn2:script>data.creditScore = data.creditScore ?? 650;\ndata.income = data.income ?? 45000;</bpmn2:script>\n    </bpmn2:scriptTask>\n    <bpmn2:sequenceFlow id=\"Flow_1hdpbvm\" sourceRef=\"Activity_1jxktsd\" targetRef=\"Activity_0px5w2d\" />\n    <bpmn2:businessRuleTask id=\"Activity_0px5w2d\" name=\"Business Rule\" camunda:decisionRef=\"loanApproval\" camunda:resultVariable=\"loan\">\n      <bpmn2:extensionElements>\n        <camunda:inputOutput>\n          <camunda:inputParameter name=\"credit_score\">$data.creditScore</camunda:inputParameter>\n          <camunda:inputParameter name=\"income\">$data.income</camunda:inputParameter>\n        </camunda:inputOutput>\n      </bpmn2:extensionElements>\n      <bpmn2:incoming>Flow_1hdpbvm</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_1959fhr</bpmn2:outgoing>\n    </bpmn2:businessRuleTask>\n    <bpmn2:sequenceFlow id=\"Flow_1959fhr\" sourceRef=\"Activity_0px5w2d\" targetRef=\"Activity_061gfg2\" />\n    <bpmn2:scriptTask id=\"Activity_061gfg2\" name=\"Process Results\">\n      <bpmn2:incoming>Flow_1959fhr</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_1no7bl9</bpmn2:outgoing>\n    </bpmn2:scriptTask>\n    <bpmn2:endEvent id=\"Event_0r9kgbc\">\n      <bpmn2:incoming>Flow_1no7bl9</bpmn2:incoming>\n    </bpmn2:endEvent>\n    <bpmn2:sequenceFlow id=\"Flow_1no7bl9\" sourceRef=\"Activity_061gfg2\" targetRef=\"Event_0r9kgbc\" />\n  </bpmn2:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Collaboration_1he2fjs\">\n      <bpmndi:BPMNShape id=\"Participant_0tivc40_di\" bpmnElement=\"Participant_0tivc40\" isHorizontal=\"true\">\n        <dc:Bounds x=\"160\" y=\"80\" width=\"600\" height=\"250\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_1jn0zxy_di\" bpmnElement=\"Flow_1jn0zxy\">\n        <di:waypoint x=\"238\" y=\"190\" />\n        <di:waypoint x=\"270\" y=\"190\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_1hdpbvm_di\" bpmnElement=\"Flow_1hdpbvm\">\n        <di:waypoint x=\"370\" y=\"190\" />\n        <di:waypoint x=\"420\" y=\"190\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_1959fhr_di\" bpmnElement=\"Flow_1959fhr\">\n        <di:waypoint x=\"520\" y=\"190\" />\n        <di:waypoint x=\"550\" y=\"190\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_1no7bl9_di\" bpmnElement=\"Flow_1no7bl9\">\n        <di:waypoint x=\"650\" y=\"190\" />\n        <di:waypoint x=\"682\" y=\"190\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNShape id=\"_BPMNShape_StartEvent_2\" bpmnElement=\"StartEvent_1\">\n        <dc:Bounds x=\"202\" y=\"172\" width=\"36\" height=\"36\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_0j4lkpc_di\" bpmnElement=\"Activity_1jxktsd\">\n        <dc:Bounds x=\"270\" y=\"150\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_0xdwnkw_di\" bpmnElement=\"Activity_0px5w2d\">\n        <dc:Bounds x=\"420\" y=\"150\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_16cgaoi_di\" bpmnElement=\"Activity_061gfg2\">\n        <dc:Bounds x=\"550\" y=\"150\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Event_0r9kgbc_di\" bpmnElement=\"Event_0r9kgbc\">\n        <dc:Bounds x=\"682\" y=\"172\" width=\"36\" height=\"36\" />\n      </bpmndi:BPMNShape>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn2:definitions>\n"
+}
