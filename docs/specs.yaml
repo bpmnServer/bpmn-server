@@ -1924,6 +1924,7 @@ specs:
     status: holds
     question: "Decided 2026-12-21 (documentation review): call canInvoke, else anyone. canInvoke was not called: anyone who could see a task completed it. Refused with NOT_ASSIGNEE (403 in the API)."
     from: docs review B1
+    fixed: 16870d8c
     bpmn: "BPMN has no rule: who may complete a user task is the engine's (13.3.3 leaves it to the performer's role)."
   - id: timers-explicit
     area: timers
@@ -1933,6 +1934,7 @@ specs:
     status: holds
     question: "Decided 2026-12-21 (documentation review): make it explicit. A Configuration given no timers had forceTimersDelay 1000."
     from: docs review B (timers.md)
+    fixed: 16870d8c
     bpmn: "BPMN 10.5.4: a timer fires at its time, date or cycle; a forced delay is OWF's, for tests."
   - id: addons-named-add
     area: context
@@ -1942,4 +1944,5 @@ specs:
     status: holds
     question: "Decided 2026-12-21 (documentation review): a named add-on is added. addOns was the whole list: { addOns: ['endpoints'] } turned Policies, Labels and Model Options off."
     from: docs review C1
+    fixed: 16870d8c
     bpmn: "Not BPMN: add-ons are OWF's."
