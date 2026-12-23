@@ -285,7 +285,7 @@ export class Dashboards extends Common {
         }));
         const messagesBack = (res, said: string) => res.redirect('/dashboard/messages?message=' + encodeURIComponent(said));
         router.post('/messages/outbox/:id/retry', this.isAdmin, handler(async (req, res) => {
-            messagesBack(res, (await retryOutbox(server, req.params.id)) ? 'It will be delivered again on the next pass.' : 'Nothing to retry: it is not failed or dead.');
+            messagesBack(res, (await retryOutbox(server, req.params.id)) ? 'It will be delivered again on the next pass.' : 'Nothing to retry: it is not failed or dead, or no longer in its case (discarded).');
         }));
         router.post('/messages/outbox/:id/discard', this.isAdmin, handler(async (req, res) => {
             messagesBack(res, (await discardOutbox(server, req.params.id, `Discarded by ${req.user?.userName ?? 'an administrator'}`)) ? 'Discarded: it stays, as dead.' : 'Nothing to discard: it is not waiting or failed.');

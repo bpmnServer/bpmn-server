@@ -15,6 +15,9 @@ and here
   item or the instance it was asked about.
 - **API v3: `GET /instances/stuck-joins`** (`?name=<model>`): the running instances held at a join nothing can reach any more, each with its waiting joins and since when, as bpmn-server's `engine.stuckJoins` finds them (#313). Read across cases, so the service key and administrators only (`ADMIN_REQUIRED` otherwise); within the user's tenant; not paged.
 ### Fixed
+- **Messages page, Retry:** an entry given up stays in its case until Retry or Discard (the engine's outbox took it out
+  at its next pass, and Retry said it would be delivered when nothing was left to send); Retry of a discarded one says why
+  there is nothing to retry.
 Found by the documentation review of 2026-12-21:
 - **The guides shipped in `ai/` link the published docs**: `npm run build:guide` (scripts/copy-ai-guides.mjs) makes
   their relative links (`../handoffs.md`) the site's, since only three pages are beside them in the package.

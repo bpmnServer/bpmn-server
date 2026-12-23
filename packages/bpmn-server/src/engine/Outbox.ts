@@ -116,23 +116,29 @@ export class Outbox {
      * (tried again later), or dead. Answers how it went; `waiting` when nothing handles its kind (kept, for when something does).
      */
     async deliver(instanceId: string, entry: IOutboxEntry): Promise<OutboxStatus | 'waiting' | 'held'> {
+        return (await this.deliverOne(instanceId, entry)).status;
+    }
+    /** deliver's work; `now`: handed to its handler by this call (not one done before, whose status it found). */
+    private async deliverOne(instanceId: string, entry: IOutboxEntry): Promise<{ status: OutboxStatus | 'waiting' | 'held'; now?: boolean }> {
         const handler = this.handlerOf(entry.kind);
-        if (!handler) return 'waiting';
+        if (!handler) return { status: 'waiting' };
         await this.install();
         const { store, db } = this.where;
         const now = new Date();
         const [known]: IOutboxStatus[] = await store.find(db, OUTBOX_STATUS, { key: entry.key });
-        if (known && ['sent', 'dead', 'superseded'].includes(known.status)) { await this.takeOut(instanceId, entry.key); return known.status; }
-        if (known && Date.parse(known.nextAt) > now.getTime()) return 'held';
+        // done: out of its case (a save may have written it back). Given up (dead): kept in its case, for Retry
+        if (known && (known.status === 'sent' || known.status === 'superseded')) { await this.takeOut(instanceId, entry.key); return { status: known.status }; }
+        if (known?.status === 'dead') return { status: 'dead' };
+        if (known && Date.parse(known.nextAt) > now.getTime()) return { status: 'held' };
         // the claim: written when nothing is, or taken over from the status it was seen in (another delivery took it: held)
         const attempts = (known?.attempts ?? 0) + 1;
         const claim: IOutboxStatus = { key: entry.key, instanceId, kind: entry.kind, status: 'sending', attempts, nextAt: new Date(now.getTime() + LEASE_MS).toISOString(), updatedAt: now.toISOString(),
             ...(entry.correlation ? { correlationId: entry.correlation.id } : {}) };
         if (!known) {
             try { await store.insert(db, OUTBOX_STATUS, [claim]); }
-            catch { return 'held'; }
+            catch { return { status: 'held' }; }
         }
-        else if (!(await store.update(db, OUTBOX_STATUS, { key: entry.key, status: known.status, nextAt: known.nextAt }, { $set: claim }))) return 'held';
+        else if (!(await store.update(db, OUTBOX_STATUS, { key: entry.key, status: known.status, nextAt: known.nextAt }, { $set: claim }))) return { status: 'held' };
         const keep = (set: Partial<IOutboxStatus>) => store.update(db, OUTBOX_STATUS, { key: entry.key }, { $set: { ...set, updatedAt: new Date().toISOString() } });
         try {
             // under the request it was made in (a later pass has none of its own): what the handler sends on carries its trace
@@ -144,13 +150,13 @@ export class Outbox {
             await keep({ status, sentAt: new Date().toISOString(), lastError: null });
             this.counters[status === 'sent' ? 'delivered' : 'superseded']++;
             await this.takeOut(instanceId, entry.key);
-            return status;
+            return { status, now: true };
         }
         catch (error: any) {
             const dead = error instanceof OutboxGiveUp || error?.name === 'OutboxGiveUp' || attempts >= maxAttempts();
             await keep({ status: dead ? 'dead' : 'failed', lastError: String(error?.message ?? error).slice(0, 500), nextAt: new Date(Date.now() + backoffMs(attempts)).toISOString() });
             this.counters[dead ? 'dead' : 'failed']++;
-            return dead ? 'dead' : 'failed';
+            return { status: dead ? 'dead' : 'failed', now: true };
         }
     }
 
@@ -161,9 +167,14 @@ export class Outbox {
         catch (error: any) { this.server.logger?.log?.(`outbox: ${key} not taken out of ${instanceId}: ${error?.message ?? error}`); }
     }
 
+    /** The last instance the last pass read, when it read `limit` of them: the next pass goes on after it (by id), then from the start. */
+    private after: string | null = null;
+
     /**
      * What is pending, delivered: the instances with entries in their outbox (what a stop left before delivering it, what failed
-     * and is due again), then what add-ons do in the same pass (an inbox). Not overlapping itself. Answers how many were sent.
+     * and is due again), then what add-ons do in the same pass (an inbox). Not overlapping itself. Answers how many it sent.
+     * It reads at most `limit` instances, each pass the next ones (by id), so all of them are reached however many hold
+     * entries not yet due (a receiver down for hours).
      */
     async pass(limit = 100): Promise<number> {
         if (this.busy || this.server.shuttingDown) return 0;
@@ -172,11 +183,14 @@ export class Outbox {
         try {
             this.counters.passes++;
             const { store, db, instances } = this.where;
-            const found: any[] = await store.find(db, instances, { 'outbox.key': { $exists: true } }, { id: 1, outbox: 1 }, null, limit);
+            const query = { 'outbox.key': { $exists: true }, ...(this.after ? { id: { $gt: this.after } } : {}) };
+            const found: any[] = (await store.find(db, instances, query, { id: 1, outbox: 1 }, { id: 1 }, limit)).slice(0, limit);
+            this.after = found.length >= limit ? found[found.length - 1].id : null;
             for (const instance of found)
                 for (const entry of instance.outbox ?? []) {
                     if (this.server.shuttingDown) break;
-                    if ((await this.deliver(instance.id, entry)) === 'sent') sent++;
+                    const went = await this.deliverOne(instance.id, entry);
+                    if (went.now && went.status === 'sent') sent++;
                 }
             for (const more of this.server.registrations?.pendingPasses ?? []) {
                 try { await more(this.server); }
@@ -228,16 +242,25 @@ export class Outbox {
             counts[status] = await store.count?.(db, OUTBOX_STATUS, { status }) ?? (await store.find(db, OUTBOX_STATUS, { status })).length;
         return counts;
     }
-    /** A failed or dead entry tried again at the next pass, its attempts from the start. */
+    /**
+     * A failed or dead entry tried again at the next pass, its attempts from the start. False when it is not failed or dead, or
+     * no longer in its case (discarded; or given up before 3.9.3, when a pass took a dead entry out): nothing to send.
+     */
     async retry(key: string): Promise<boolean> {
-        const { store, db } = this.where;
+        const { store, db, instances } = this.where;
+        const [inCase] = await store.find(db, instances, { 'outbox.key': key }, { id: 1 });
+        if (!inCase) return false;
         return (await store.update(db, OUTBOX_STATUS, { key, status: { $in: ['failed', 'dead'] } }, { $set: { status: 'failed', attempts: 0, nextAt: new Date().toISOString(), updatedAt: new Date().toISOString() } })) > 0;
     }
-    /** An entry given up: not delivered, kept as dead with why. */
+    /** An entry given up for good: not delivered, out of its case (Retry has nothing to send), kept as dead with why. */
     async discard(key: string, why = 'discarded by an administrator'): Promise<boolean> {
         const { store, db } = this.where;
         const [known] = await store.find(db, OUTBOX_STATUS, { key });
-        if (known) return (await store.update(db, OUTBOX_STATUS, { key, status: { $in: ['failed', 'sending', 'dead'] } }, { $set: { status: 'dead', lastError: why, updatedAt: new Date().toISOString() } })) > 0;
+        if (known) {
+            if (!(await store.update(db, OUTBOX_STATUS, { key, status: { $in: ['failed', 'sending', 'dead'] } }, { $set: { status: 'dead', lastError: why, updatedAt: new Date().toISOString() } }))) return false;
+            await this.takeOut(known.instanceId, key);
+            return true;
+        }
         const [instance] = await store.find(this.where.db, this.where.instances, { 'outbox.key': key }, { id: 1, outbox: 1 });
         const entry = instance?.outbox?.find((e: IOutboxEntry) => e.key === key);
         if (!entry) return false;

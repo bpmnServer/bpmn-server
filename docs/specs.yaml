@@ -1740,10 +1740,11 @@ specs:
   - id: outbox-retry
     area: outbox
     feature: [messaging]
-    rule: "A delivery that fails is tried again later (1 minute, 5, 30, 2 hours, 12 hours), not before; given up after OUTBOX_MAX_ATTEMPTS, or at once on OutboxGiveUp; kept in the instance for Retry; Discard gives it up."
-    never: "It is tried again before its time, or taken out of the instance before it is sent."
+    rule: "A delivery that fails is tried again later (1 minute, 5, 30, 2 hours, 12 hours), not before; given up after OUTBOX_MAX_ATTEMPTS, or at once on OutboxGiveUp. One given up stays in its instance, through the passes after, until Retry (tried again from its first attempt) or Discard."
+    never: "It is tried again before its time, or taken out of the instance before it is sent: a pass takes out one given up, and Retry answers true with nothing left to send."
     status: holds
-    from: existing tests
+    from: existing tests; R23 O1 (a pass took a dead entry out)
+    fixed: round 23
     bpmn: "Not BPMN: delivery and its retries are the engine's."
   - id: outbox-lease
     area: outbox
@@ -1767,6 +1768,47 @@ specs:
     status: holds
     from: existing tests
     bpmn: "Not BPMN: tracing is the engine's."
+  - id: outbox-discard
+    area: outbox
+    feature: [messaging]
+    rule: "Discard gives up an entry for good (pending, failed, sending or given up): kept as dead with why, out of its instance; Retry of it answers false. Neither Retry nor Discard touches an entry sent, or a key no one has: both answer false; Retry of an entry still pending answers false too (the pass delivers it)."
+    never: "A discarded entry is delivered, or an entry sent is marked dead or sent again."
+    status: holds
+    from: R23 O2, O3
+    bpmn: "Not BPMN: delivery is the engine's."
+  - id: outbox-list
+    area: outbox
+    feature: [messaging]
+    rule: "The Messages page's list: the entries pending in instances (no status yet; 'waiting' when nothing handles their kind) and those with a status, by status and by kind, at most limit; counts gives how many of each, pending first."
+    status: holds
+    from: R23 O4
+    bpmn: "Not BPMN: the Messages page is the engine's."
+  - id: outbox-done-once
+    area: outbox
+    feature: [messaging]
+    rule: "An entry done (sent, or superseded) found in its instance again (a save wrote back its copy, or taking it out failed, which is logged) is taken out by the pass, not handled again, and not counted as sent by that pass."
+    never: "An entry done is handled again, or counted twice."
+    status: holds
+    from: R23 O5 (the pass counted it as sent), O12
+    fixed: round 23
+    bpmn: "Not BPMN: BPMN 10.4.5's rule kept is that a message is received once."
+  - id: outbox-pass
+    area: outbox
+    feature: [messaging]
+    rule: "The pass does not overlap itself and does not run on a server shutting down; an add-on's part that fails is logged and the others run, a store that fails is logged and the next pass runs. Each pass reads at most its limit of instances, the next ones each time (by id, then from the start): every instance with something due is reached, however many hold entries not yet due."
+    never: "A pass runs while one runs; one failure stops the passes; an instance is never reached because others ahead of it wait for their time."
+    status: holds
+    from: R23 O7, O8, O9 (the pass read the same first instances each time)
+    fixed: round 23
+    bpmn: "Not BPMN: delivery is the engine's."
+  - id: outbox-same-key
+    area: outbox
+    feature: [messaging, service-task]
+    rule: "An entry a step adds with the key of one already in its instance's outbox replaces it: the last is sent, once."
+    never: "Both are sent."
+    status: holds
+    from: R23 O11
+    bpmn: "Not BPMN: the outbox is the engine's."
 # ------------------------------------------------------------------------------------------------------- conditional
   - id: conditional-variable-scope
     area: conditional

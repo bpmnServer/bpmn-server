@@ -43,8 +43,10 @@ its state. Once that save is committed, it is delivered:
    ```
 
 A delivery that throws (the application's `issueMessage`, a receiver that is down) is tried again by the outbox's pass after 1
-minute, 5, 30, 2 hours, 12 hours, and given up after `OUTBOX_MAX_ATTEMPTS` (8): it is then `dead`, kept with its error, and can be
-retried on the Messages page. Delivery is **at least once**: each carries the entry's `key`, stable across retries, for the receiver
+minute, 5, 30, 2 hours, 12 hours, and given up after `OUTBOX_MAX_ATTEMPTS` (8): it is then `dead`, kept with its error, and stays in its case until the Messages page's
+**Retry** (tried again from its first attempt) or **Discard** (given up for good: out of the case, and Retry has nothing left to
+send). Each pass reads at most 100 cases with something in their outbox, the next ones each time, so a case is reached however
+many others wait for their time. Delivery is **at least once**: each carries the entry's `key`, stable across retries, for the receiver
 to deduplicate on. Item sync's adapters send it as `X-OWF-Key`, with the request's `traceparent` and `X-Correlation-Id`; a webhook is
 signed (`X-OWF-Signature: sha256=<hmac of the body>`) with `<NAME>_SECRET` or `OUTBOX_WEBHOOK_SECRET`. A **queue** is an adapter a
 package adds (`server.registrations.addAdapter({ name: 'queue', deliver(entry) })`), which throws to be retried.

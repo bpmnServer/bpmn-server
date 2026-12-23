@@ -27,6 +27,16 @@ Specs round 12, the two elements the model check reported unsupported (discussio
   now runs them.
 
 ### Fixed
+- **The outbox (round 23 of the specs review, `specs-23-outbox`):**
+  - An entry given up (`dead`) stays in its case for **Retry**. The outbox's next pass took it out, so Retry on the
+    Messages page answered "It will be delivered again" and nothing was sent. Retry now answers false when the entry is
+    no longer in its case: discarded, or given up before this release.
+  - **Discard** takes an entry with a status out of its case too, as it already did one with none: given up for good.
+  - The pass reads its 100 cases after the last one it read, by id, then from the start. It read the same first 100 each
+    time, so while those waited for their retry (a receiver down for hours), an entry in any other case left by a
+    stopped server was never delivered.
+  - The pass answers how many entries it sent itself: one already sent, written back into its case by a save, was
+    counted again.
 - **A form field shown by who the task is given to keeps its rules at completion** (found by the documentation review):
   `owf:showIf` reading `assignee` decided whether the field was shown, but completion checked the field as if the task
   were given to no one, so such a field's `required` was skipped.
