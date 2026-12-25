@@ -59,6 +59,8 @@ git diff --check
 git status --short
 ```
 
+Then an independent review of the diff against the [engineering policies](#3-specific-quality-rules) (another agent or session, never the one that wrote the change).
+
 Also run package-specific tests and model verification or end-to-end scenarios affected by the change. `npm run features` **writes** `docs/docs/features.md` and test annotations, so inspect those changes before commit.
 
 testSampleApp's web and UI tests run in one process, on one app and one database (`test/all.mjs`, `test/support/webApp.mjs`): each file is a suite, its environment put back after it. A new test file there should not assume a fresh app: use names of its own, and leave what it added. `startWebApp({ env })` sets settings for the file; a setting read only at start, or options about the start itself, get a second app on the same data; `startWebApp({ isolated: true })` gives an app and database of its own, for a file that cannot yet share (to be made to share). One file alone: `node --import tsx --test test/web/<file>` (its own app, as before); `TEST_ONLY=<part of a name>` with `test/all.mjs` runs a few files together (`TEST_ONLY=test-paths node --import tsx test/all.mjs test/ui`: `all.mjs` takes folders, never a file).
@@ -97,6 +99,7 @@ Documentation: <updated pages and examples>
 Feature catalog: <YAML updates and generated page status>
 Changelog: <package/version section or explicit internal-only rationale>
 Compatibility / migration: <impact or none>
+Engineering policies: <violations found, introduced or existing, and how settled; or none>
 Open risks: <unverified areas>
 Commit/PR: <link or SHA, only after actual creation>
 ```
@@ -114,6 +117,22 @@ Commit/PR: <link or SHA, only after actual creation>
 **Compatibility.** Preserve delegates as an escape hatch. For breaking changes, document migration, tests and release notes before merge.
 
 **Truthfulness.** Never fabricate test results, checked-in files, commit SHA, or runtime capability. Document limits explicitly.
+
+**Engineering policies.** How the code is built, judged by a reviewer reading the diff and the code it touches (an independent review, such as `/code-review`, before the PR), not by a script. For each policy the change touches: conforms, partly, violates or not checked, with the file and lines; a violation says its severity, its fix, and whether the change introduced it. A violation the change introduces is fixed or explicitly accepted by the maintainer in the PR; an existing one is reported, never fixed in passing unless the change needs it.
+
+| ID | Policy | The reviewer asks |
+|---|---|---|
+| EP-01 | Engine stays generic | bpmn-server depends on no application, add-on or host: add-ons live in the host and the engine calls back (`appDelegate`, services) |
+| EP-02 | Package boundaries | Dependencies go server ← client, web, mcp; no cycles; no package reaches another's internals |
+| EP-03 | Contracts | The API, the model (XML, `owf:`/`camunda:`) and the stored data stay compatible; an incompatible change is explicit, with its migration and release note |
+| EP-04 | One implementation | No second path for the same behavior; a change that supersedes code removes it (callers and stored data handled), unless compatibility needs it |
+| EP-05 | Unfinished is not dead | An unused engine method may be an unfinished feature: propose finishing it, never delete it unasked |
+| EP-06 | Nothing speculative | No option, flag or abstraction nobody asked for; BPMN semantics without opt-out flags |
+| EP-07 | Refactor rather than patch | Another special case considers the cleaner change, in proportion to the fix and its risk |
+| EP-08 | Failures surface | Errors are raised or recorded with their context (item, instance, element), never swallowed |
+| EP-09 | No access rule of its own | Security is enforced where the application's design sets it; framework features add no access rule |
+| EP-10 | Multi-server safe | Shared state goes through the data store with its locks; nothing kept in one process's memory that another server needs |
+| EP-11 | Types at boundaries | Public interfaces typed (`interfaces/`); no needless `any` across them; input from outside validated |
 
 **Scope discipline.** Do not commit generated noise, unrelated files or secrets. Prefer maintainable interfaces/adapters to plugin-specific dependencies in the engine.
 
