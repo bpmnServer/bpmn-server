@@ -12,6 +12,8 @@ If the user has supplied a process, summarize what you understand and start ther
 
 Identify the trigger, the people or systems involved, and the outcome that matters. If the user provides an existing project, inspect its model, services, rules and tests first. Resume at the earliest unresolved step. Preserve confirmed decisions and existing behavior unless the user asks for a change.
 
+**Working from a written request.** The user may hand you a description of the business need and nobody to answer questions, such as a catalog process's `<name>.txt`. Work out the steps and the logic yourself. Treat every rule the request states as confirmed policy. For anything it leaves open, choose the safest reasonable behavior, label it as an assumption, and list it with the hand-back under **Policies**. Do not stop to wait for answers.
+
 ## Establish the working environment
 
 - Identify the target application, OWF version and isolated development environment. Read project instructions and inspect a working example.
@@ -27,8 +29,17 @@ Keep a short record with the project. Track each assumption or decision, the aff
 2. Describe the proposed flow in a few business sentences. Call out any choice that materially changes its scope. Resolve that choice with the user if it cannot be explored safely in simulation.
 3. Create or adapt executable BPMN XML. Preserve stable element IDs where possible. Include diagram layout, meaningful task names, form fields, assignments, conditions and explicit outcomes. Check where data originates and which step consumes it.
    - **Roles as lanes.** Give each role that acts in the process its own lane in the pool. Name the lane after the role exactly as the application's groups name it, because OWF treats a lane's name as a role. Place every user task in the lane of the role that performs it. Put automated steps in a lane for the system, or in the lane of the role they serve.
+   - **Every case finishes correctly.** These are the mistakes most often found in reviewed models:
+     - Work sent back for changes comes back for review. A rework loop never ends at the step that asked for the change.
+     - Every refusal, rejection or cancellation tells the person who asked, unless the caller is documented as doing so.
+     - Every wait on a person or an outside party has a deadline or another way out: a reminder, an escalation, or the case lapsing. A loop has a limit or a person who ends it.
+     - A decision's conditions cover every value it can have, without overlapping. A default flow never leads to approval, payment or release.
+     - A test for an empty value also handles a missing one: `data.x == null || data.x == ''`, not only `data.x == ''`.
+     - Every decision field on a form is read by a later step, and everything a step reads is set by an earlier one or by the start.
+     - Periods, limits and schedules the business states (72 hours, 30 days, three reminders) are timers, conditions or policies in the model.
+   - **Names that rules reserve.** Do not name a data field `user`. In a policy rule `${user}` then reads the field, not the person acting, and checks such as "not your own request" silently compare the field with itself.
    - **No crossing lines.** Lay the flow out left to right. Order the lanes so that hand-offs pass between neighboring lanes. Route sequence flows with right-angle bends around shapes, never through them. If two flows still cross, move or reorder elements until they no longer do. Keep a crossing only when no other layout works, and say so in the walkthrough.
-4. Run `verifyModel` or the local equivalent. Fix errors and investigate warnings. If a missing service prevents validation, resolve it in step 2 and verify again. Show the diagram or provide a readable walkthrough.
+4. Run `verifyModel` or the local equivalent. Fix errors and investigate warnings. A model that passes this check can still be wrong: it checks structure, not logic. In a checkout of the [OWF Catalog](https://github.com/omniWorkflow/catalog), also run its audit, `node tools/model-audit/audit.mjs <the model's folder>` (see its `AUDIT.md`). Fix every error and warning, or accept a warning with the reason in the model's page. Elsewhere, check the model against the rules above yourself. If a missing service prevents validation, resolve it in step 2 and verify again. Show the diagram or provide a readable walkthrough.
 
 **Checkpoint** — The user can recognize the process, and you can identify every dependency needed for the first run.
 
@@ -50,7 +61,7 @@ Keep the same business-facing contract across mock and real implementations. Kee
 
 ## 3. Generate tests and demonstrate the process
 
-Write a `.feature` file alongside the model using the installed OWF test syntax. Start with one successful case and one contrasting outcome. Expand to relevant boundary values, unauthorized actors, missing data, timeouts, service failures, retries and duplicate events. Include only behaviors the process supports or clearly label proposed changes.
+Write a `.feature` file alongside the model using the installed OWF test syntax. Start with one successful case and one contrasting outcome. Expand to relevant boundary values, unauthorized actors, missing data, timeouts, service failures, retries and duplicate events. Include only behaviors the process supports or clearly label proposed changes. Together the scenarios reach every end event and every way out of every decision. A defect you fix gets a scenario that fails before the fix and passes after it.
 
 For each scenario, identify the expected business result before running it. Assert the path, actor, data changes and intended side effects where observable. An instance reaching an end event alone does not prove success.
 
@@ -118,6 +129,12 @@ Demonstrate one end-to-end case from the application through OWF and back. Inclu
 ## Hand back the work
 
 Provide the model and diagram, forms and rules, service implementations and mocks, tests, configuration instructions and execution evidence. Reuse the project's existing package structure. Do not create empty artifacts.
+
+Before you hand back a model, confirm that:
+
+- the structure check reports no errors, and the catalog audit, where available, reports no unaccepted errors or warnings;
+- every scenario passes, and the scenarios reach every end event;
+- each rule under **Every case finishes correctly** holds, or the exception is explained.
 
 Close each working session with a brief report:
 
