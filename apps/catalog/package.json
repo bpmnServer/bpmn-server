@@ -1,0 +1,22 @@
+{
+  "name": "catalog-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serves the process catalog (a checkout of github.com/omniWorkflow/catalog) as a catalog site on bpmn-web. The catalog holds the content only; this app serves it.",
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"console.log('nothing to build')\"",
+    "start": "tsx --conditions=bpmn-source index.ts",
+    "dev": "tsx watch --ignore ./.served --conditions=bpmn-source index.ts",
+    "sync": "tsx sync.ts"
+  },
+  "dependencies": {
+    "bpmn-server": "*",
+    "dotenv": "*",
+    "bpmn-web": "*",
+    "tsx": "^4.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0"
+  }
+}

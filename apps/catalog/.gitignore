@@ -1,0 +1,5 @@
+node_modules/
+.env
+*.log
+# the catalog's models as the engine reads them, copied from CATALOG_PATH at each start
+.served/

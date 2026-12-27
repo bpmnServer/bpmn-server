@@ -7,7 +7,8 @@
     "packages/bpmn-mcp",
     "packages/bpmn-web",
     "apps/testSampleApp",
-    "apps/sampleApp"
+    "apps/sampleApp",
+    "apps/catalog"
   ],
   "scripts": {
     "build": "npm run build -w bpmn-server -w bpmn-client -w bpmn-web",
