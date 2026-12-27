@@ -39,6 +39,7 @@ import { Common } from './common.js';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
 import { listSuite, runSuite, type SuiteTest, type Which } from '../testing/suite.js';
+import { listTestCases, readTestCase, caseFileName } from '../testing/testCases.js';
 import { policySummaries } from './policyView.js';
 import { adminDisabled, canDesign, isAdminGroups } from '../userAccess/roles.js';
 import { ownUsers } from '../userAccess/UserManager.js';
@@ -255,7 +256,8 @@ export class Ui extends Common {
             const mtime = (f: string) => { try { return FS.statSync(path.join(dir, f)).mtimeMs; } catch { return 0; } };
             const models = files.filter(f => f.endsWith('.bpmn')).map(file => {
                 const name = file.slice(0, -'.bpmn'.length), feature = `${name}.feature`;
-                const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0) + policiesAt;
+                const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0) + policiesAt + mtime(path.join('test-cases', name))
+                    + (() => { try { return FS.readdirSync(path.join(dir, 'test-cases', name)).reduce((t, f) => t + mtime(path.join('test-cases', name, f)), 0); } catch { return 0; } })();
                 const known = summaries.get(name);
                 if (known?.at === at) return known.entry;
                 const source = FS.readFileSync(path.join(dir, file), 'utf8');
@@ -267,8 +269,11 @@ export class Ui extends Common {
                 const policies = [...new Set([...source.matchAll(/owf:policy="([^"]+)"/g)].flatMap(m => m[1].split(',').map(p => p.trim()).filter(Boolean)))]
                     .filter(p => FS.existsSync(path.join(dir, 'policies', `${p}.rules`))).sort();
                 const policyFiles = policies.flatMap(p => [`policies/${p}.rules`, ...(FS.existsSync(path.join(dir, 'policies', `${p}.rules.feature`)) ? [`policies/${p}.rules.feature`] : [])]);
+                // how each scenario last ran, as the catalog shipped it (test-cases/<model>/: a release bundle's runs), and
+                // whether its model is still the one it ran
+                const tested = Object.fromEntries(listTestCases(dir, name).map(c => [c.scenario, { ok: c.ok, ranAt: c.ranAt, current: c.current }]));
                 const entry = { name, title: summary.processName || name, description: summary.description, category: summary.category,
-                    keywords: summary.keywords, features, scenarios, policies,
+                    keywords: summary.keywords, features, scenarios, policies, tested,
                     files: [file, ...(has.has(feature) ? [feature] : []), ...(has.has(`${name}.svg`) ? [`${name}.svg`] : []), ...policyFiles] };
                 summaries.set(name, { at, entry });
                 return entry;
@@ -321,6 +326,10 @@ export class Ui extends Common {
             const name = String(req.body?.name ?? ''), scenario = String(req.body?.scenario ?? '');
             const feature = path.join(folder(), `${path.basename(name)}.feature`);
             if (!modelFile(name) || !FS.existsSync(feature)) return res.status(404).json({ error: 'No such model, or it has no tests' });
+            // a shipped run of this scenario (test-cases/), of the model as it is: shown as it ran, with its logs, not run
+            // again; `live` asks for a new run
+            const shipped = req.body?.live ? null : readTestCase(folder(), path.basename(name), caseFileName(scenario).slice(0, -'.json'.length));
+            if (shipped?.current && shipped.scenario === scenario) return res.json(recordedRun(name, shipped));
             const run = simulating.then(() => simulate(name, scenario, FS.readFileSync(feature, 'utf8')));
             simulating = run.catch(() => null);
             res.json(await run);
@@ -332,6 +341,13 @@ export class Ui extends Common {
          */
         const RUNS_KEPT = 30, RUN_TTL = 60 * 60 * 1000;
         const runs = new Map<string, { at: number; instance: any; testCase: any }>();
+        const stepsOf = (instance: any) => (instance?.items ?? []).filter((i: any) => i.seq != null).sort((a: any, b: any) => a.seq - b.seq)
+            .map((i: any) => ({ elementId: i.elementId, name: i.name ?? null, type: i.type, status: i.status }));
+        const recordedRun = (name: string, c: any) => {
+            const instance = { ...c.instance, source: c.source };
+            const runId = keepRun(instance, { model: name, scenario: c.scenario, ranAt: c.ranAt, ok: c.ok, error: c.error ?? null, current: true, catalog: true, recorded: true });
+            return { scenario: c.scenario, ok: c.ok, error: c.error ?? null, status: instance.status ?? null, steps: stepsOf(instance), runId, recorded: { ranAt: c.ranAt } };
+        };
         const keepRun = (instance: any, testCase: any) => {
             const id = crypto.randomUUID();
             const now = Date.now();
@@ -437,8 +453,7 @@ export class Ui extends Common {
                 if (!run) return { scenario, ok: false, error: 'No such scenario', steps: [] };
                 const failed = run.steps.find((s: any) => s.result.status === 'failed');
                 const instance = run.instances?.[0] ? await sim.dataStore.findInstance({ id: run.instances[0] }, 'full') : null;
-                const steps = (instance?.items ?? []).filter((i: any) => i.seq != null).sort((a: any, b: any) => a.seq - b.seq)
-                    .map((i: any) => ({ elementId: i.elementId, name: i.name ?? null, type: i.type, status: i.status }));
+                const steps = stepsOf(instance);
                 const ok = !failed && run.steps.every((s: any) => s.result.status === 'passed');
                 const error = failed ? String(failed.result.error_message ?? '').split('\n')[0] : null;
                 // the run, for the case page to show (GET /data/catalog/run/:id)

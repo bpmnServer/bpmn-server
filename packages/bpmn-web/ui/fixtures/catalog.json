@@ -32,7 +32,8 @@
         "Expense Claim.feature",
         "policies/Line manager approval.rules",
         "policies/Line manager approval.rules.feature"
-      ]
+      ],
+      "tested": {}
     },
     {
       "name": "New Starter Onboarding",
@@ -60,7 +61,8 @@
       "files": [
         "New Starter Onboarding.bpmn",
         "New Starter Onboarding.feature"
-      ]
+      ],
+      "tested": {}
     },
     {
       "name": "invoicing",
@@ -77,7 +79,8 @@
       "files": [
         "invoicing.bpmn",
         "invoicing.svg"
-      ]
+      ],
+      "tested": {}
     }
   ],
   "tryUrl": null

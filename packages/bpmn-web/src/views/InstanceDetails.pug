@@ -147,7 +147,9 @@ block content
           |  · ran #{prettyDate(testCase.ranAt)}
         if !testCase.ok && testCase.error
           p.instance-hint #{testCase.error}
-        if testCase.catalog
+        if testCase.catalog && testCase.recorded
+          p.instance-hint The run the catalog was shipped with, of this model as it is: its steps, data and logs as its test ran them. Simulate plays it on the diagram; a click on a step says what it is and what this run did there.
+        else if testCase.catalog
           p.instance-hint Run in an engine of its own, its services stubbed by the scenario, as its tests run; nothing kept. Simulate plays it on the diagram; a click on a step says what it is and what this run did there.
         else
           p.instance-hint

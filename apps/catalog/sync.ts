@@ -23,7 +23,7 @@ const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: tru
     .flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
 
 /** Copies the catalog into servedPath, replacing what was there. Two processes' files of the same name are refused. */
-export function sync(catalog = catalogPath()): { models: number; policies: number } {
+export function sync(catalog = catalogPath()): { models: number; policies: number; testCases: number } {
     const processes = path.join(catalog, 'processes');
     if (!fs.existsSync(processes))
         throw new Error(`No catalog at ${catalog} (no processes/ in it): set CATALOG_PATH to a checkout of the catalog repository`);
@@ -42,6 +42,17 @@ export function sync(catalog = catalogPath()): { models: number; policies: numbe
     fs.mkdirSync(next, { recursive: true });
     for (const [name, f] of from) fs.copyFileSync(f, path.join(next, name));
 
+    // a release bundle's test cases (processes/<industry>/<name>/test-cases/*.json, made by the try app's
+    // catalog-bundle): each scenario's run, where bpmn-web reads them, test-cases/<model>/, to show and simulate
+    let testCases = 0;
+    for (const f of files.filter(f => f.endsWith('.bpmn'))) {
+        const cases = path.join(path.dirname(f), 'test-cases');
+        if (!fs.existsSync(cases)) continue;
+        const to = path.join(next, 'test-cases', path.basename(f, '.bpmn'));
+        fs.mkdirSync(to, { recursive: true });
+        for (const c of fs.readdirSync(cases).filter(c => c.endsWith('.json'))) { fs.copyFileSync(path.join(cases, c), path.join(to, c)); testCases++; }
+    }
+
     let policies = 0;
     const policiesDir = path.join(catalog, 'policies');
     if (fs.existsSync(policiesDir))
@@ -54,11 +65,11 @@ export function sync(catalog = catalogPath()): { models: number; policies: numbe
 
     fs.rmSync(servedPath, { recursive: true, force: true });
     fs.renameSync(next, servedPath);
-    return { models: [...from.keys()].filter(n => n.endsWith('.bpmn')).length, policies };
+    return { models: [...from.keys()].filter(n => n.endsWith('.bpmn')).length, policies, testCases };
 }
 
 /** Copies again when the catalog changes (a pull, an edit), a second after the last change. */
-export function watch(catalog = catalogPath(), onCopied: (r: { models: number; policies: number }) => void = () => {}) {
+export function watch(catalog = catalogPath(), onCopied: (r: { models: number; policies: number; testCases: number }) => void = () => {}) {
     let timer: NodeJS.Timeout | undefined;
     const again = () => {
         clearTimeout(timer);
@@ -73,5 +84,5 @@ export function watch(catalog = catalogPath(), onCopied: (r: { models: number; p
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(ROOT, 'sync.ts')) {
     const r = sync();
-    console.log(`catalog: ${r.models} models and ${r.policies} policies from ${catalogPath()} into ${servedPath}`);
+    console.log(`catalog: ${r.models} models and ${r.policies} policies, ${r.testCases} test cases from ${catalogPath()} into ${servedPath}`);
 }

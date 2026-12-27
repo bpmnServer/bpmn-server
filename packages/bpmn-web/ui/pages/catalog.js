@@ -147,8 +147,10 @@ function catalogView(m, f, running, tab) {
   const selectedId = running?.result?.runId;
   const runs = m.scenarios.map(s => {
     const selected = running?.scenario === s && selectedId;
+    const shipped = m.tested?.[s]?.current ? m.tested[s] : null;
+    const passed = selected ? !!running.result.ok : shipped ? shipped.ok : undefined;
     return { id: selected ? selectedId : `scenario:${s}`, label: s, kind: selected ? 'simulation' : 'scenario',
-      status: selected ? (running.result.ok ? 'passed' : 'failed') : 'not-run', ...(selected ? { passed: !!running.result.ok } : {}) };
+      status: passed == null ? 'not-run' : passed ? 'passed' : 'failed', ...(passed == null ? {} : { passed }) };
   });
   const view = normalizeModelView({ model: { name: m.name, xml: '', frontMatter: { title: m.title, description: m.description, tags: m.keywords } }, runs,
     selectedRun: running?.selectedRun ? { id: selectedId, ...running.selectedRun } : undefined });
@@ -241,7 +243,7 @@ function runView(r) {
   if (r.running) return `<div class="panel catalog-run"><div class="pad muted">Simulating ${esc(r.scenario)}...</div></div>`;
   if (!r.result?.runId) return `<div class="panel catalog-run"><div class="pad"><div class="row"><b>${esc(r.scenario)}</b> <span class="chip bad">failed</span> ${close}</div><p class="note">${esc(r.result?.error ?? 'It did not run.')}</p></div></div>`;
   if (!r.selectedRun) return `<div class="catalog-run"><div class="row"><b>${esc(r.result.scenario)}</b> <span class="chip ${r.result.ok ? 'ok' : 'bad'}">${r.result.ok ? 'passed' : 'failed'}</span>
-      <span class="muted small">nothing kept</span>${close}</div><p class="pad muted">Reading the selected run...</p>
+      <span class="muted small">${r.result.recorded ? `as shipped, run ${esc(String(r.result.recorded.ranAt).slice(0, 10))}` : 'nothing kept'}</span>${close}</div><p class="pad muted">Reading the selected run...</p>
       <p class="pad small"><a href="data/catalog/run/${encodeURIComponent(r.result.runId)}?simulate" target="_blank" rel="noopener">Open full run details</a></p></div>`;
   const items = r.selectedRun.items ?? [];
   const cursor = Math.max(0, Math.min(r.cursor ?? items.length, items.length));
@@ -258,7 +260,7 @@ function runView(r) {
     <label class="model-view-toggle"><input type="checkbox" data-act="run-option" data-id="details" ${r.details ? 'checked' : ''}> Show details</label>
     <label class="model-view-toggle"><input type="checkbox" data-act="run-option" data-id="close-up" ${r.closeUp ? 'checked' : ''}> Close-up</label>
     ${close}</div>`;
-  return `<div class="catalog-run model-view-run-detail"><div class="row"><span class="muted small">nothing kept</span></div>${controls}
+  return `<div class="catalog-run model-view-run-detail"><div class="row"><span class="muted small">${r.result.recorded ? `as shipped, run ${esc(String(r.result.recorded.ranAt).slice(0, 10))}` : 'nothing kept'}</span></div>${controls}
     <p class="model-view-status" role="status">${cursor ? `${cursor} of ${items.length}: ${esc(current?.name || current?.elementId || 'Step')}` : 'Paused before the first step.'}</p>
     <ol class="model-view-items" aria-label="Items">${shown || '<li class="muted">No items.</li>'}</ol>
     ${instanceSummary(r)}
@@ -272,7 +274,7 @@ function legacyRunView(r) {
   if (r.running) return `<div class="panel catalog-run"><div class="pad muted">Simulating “${esc(r.scenario)}”…</div></div>`;
   if (!r.result?.runId) return `<div class="panel catalog-run"><div class="pad"><div class="row"><b>${esc(r.scenario)}</b> <span class="chip bad">failed</span> ${close}</div><p class="note">${esc(r.result?.error ?? 'It did not run.')}</p></div></div>`;
   return `<div class="catalog-run"><div class="row"><b>${esc(r.result.scenario)}</b> <span class="chip ${r.result.ok ? 'ok' : 'bad'}">${r.result.ok ? 'passed' : 'failed'}</span>
-      <span class="muted small">nothing kept</span>${close}</div>
+      <span class="muted small">${r.result.recorded ? `as shipped, run ${esc(String(r.result.recorded.ranAt).slice(0, 10))}` : 'nothing kept'}</span>${close}</div>
     <iframe class="catalog-frame run" title="The scenario's run" src="data/catalog/run/${encodeURIComponent(r.result.runId)}?simulate"></iframe></div>`;
 }
 

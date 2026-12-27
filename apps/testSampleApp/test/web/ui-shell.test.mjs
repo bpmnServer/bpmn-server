@@ -177,7 +177,7 @@ test("the catalog: designers only; each model's name, category, keywords, descri
   const m = models.find(x => x.name === 'Catalogued');
   const { features, ...rest } = m;
   assert.deepEqual(rest, { name: 'Catalogued', title: 'A catalogued model', description: 'What it does.', category: 'Finance',
-    keywords: ['invoices', 'approval'], scenarios: ['It ends'], policies: [], files: ['Catalogued.bpmn', 'Catalogued.feature'] });
+    keywords: ['invoices', 'approval'], scenarios: ['It ends'], policies: [], tested: {}, files: ['Catalogued.bpmn', 'Catalogued.feature'] });
   // a model that attaches a policy (owf:policy): it, and its files with its tests
   fs.mkdirSync(path.join(web.definitionsPath, 'policies'), { recursive: true });
   fs.writeFileSync(path.join(web.definitionsPath, 'policies', 'Catalog check.rules'), 'Policy: Catalog check\n\nRule: Who\n  on <task created>\n  then <assign> to role \"HR\"\n');
@@ -288,6 +288,38 @@ test("the catalog's files, a model as an OWF package, and Simulate: one scenario
   assert.equal(history.status, 200);
   assert.ok(Array.isArray(JSON.parse(history.text).commits));
   assert.equal((await designer.get('/ui/data/catalog/history/Nothing')).status, 404);
+});
+
+test("a shipped catalog's test cases: Simulate shows the recorded run while its model is unchanged, and runs it again when it is not", async () => {
+  // a release bundle's run of Catalogued's scenario (test-cases/<model>/<scenario>.json, bpmn-web's own test-case file)
+  const crypto = await import('node:crypto');
+  const source = fs.readFileSync(path.join(web.definitionsPath, 'Catalogued.bpmn'), 'utf8');
+  const folder = path.join(web.definitionsPath, 'test-cases', 'Catalogued');
+  fs.mkdirSync(folder, { recursive: true });
+  const recorded = (modelHash) => fs.writeFileSync(path.join(folder, 'It ends.json'), JSON.stringify({
+    format: 'owf-test-case', version: 1, model: 'Catalogued', scenario: 'It ends', ranAt: '2026-12-01T10:00:00.000Z', ok: true, error: null,
+    modelHash, source, instance: { id: 'recorded-1', name: 'Catalogued', status: 'end', data: {}, logs: [{ message: 'as shipped' }],
+      items: [{ id: 'a', seq: 0, elementId: 'S', type: 'bpmn:StartEvent', status: 'end' }, { id: 'b', seq: 1, elementId: 'Shipped', name: 'As shipped', type: 'bpmn:Task', status: 'end' }] } }));
+  try {
+    recorded(crypto.createHash('sha256').update(source).digest('hex'));
+    const m = JSON.parse((await designer.get('/ui/data/catalog')).text).models.find(x => x.name === 'Catalogued');
+    assert.deepEqual(m.tested, { 'It ends': { ok: true, ranAt: '2026-12-01T10:00:00.000Z', current: true } }, 'the list says how each scenario last ran');
+    const sim = await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Catalogued', scenario: 'It ends' } });
+    assert.equal(sim.status, 200, why(sim));
+    assert.deepEqual(sim.body.recorded, { ranAt: '2026-12-01T10:00:00.000Z' });
+    assert.deepEqual(sim.body.steps.map(s => s.elementId), ['S', 'Shipped'], 'the shipped run, not a new one');
+    const run = JSON.parse((await designer.get(`/ui/data/catalog/run/${sim.body.runId}?format=json`)).text);
+    assert.deepEqual(run.selectedRun.logs.map(l => l.message), ['as shipped'], 'with its logs');
+    // asked for a live run, or the model changed since: it runs again
+    const live = await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Catalogued', scenario: 'It ends', live: true } });
+    assert.equal(live.body.recorded, undefined);
+    assert.deepEqual(live.body.steps.filter(s => !/Flow/.test(s.type)).map(s => s.elementId), ['S', 'E']);
+    recorded('an older model');
+    const stale = await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Catalogued', scenario: 'It ends' } });
+    assert.equal(stale.body.recorded, undefined, 'a run of an older model is not shown as this one');
+    assert.equal(JSON.parse((await designer.get('/ui/data/catalog')).text).models.find(x => x.name === 'Catalogued').tested['It ends'].current, false);
+  }
+  finally { fs.rmSync(path.join(web.definitionsPath, 'test-cases', 'Catalogued'), { recursive: true, force: true }); }
 });
 
 test('oneScenario: the lines before the first scenario, and the one named', async () => {
