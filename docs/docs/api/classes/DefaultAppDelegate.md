@@ -22,7 +22,6 @@ Application Delegate Object to respond to various events and services:
 ### Properties
 
 - [server](DefaultAppDelegate.md#server)
-- [appVarsClass](DefaultAppDelegate.md#appvarsclass)
 - [appServicesClass](DefaultAppDelegate.md#appservicesclass)
 
 ### Accessors
@@ -31,7 +30,6 @@ Application Delegate Object to respond to various events and services:
 
 ### Methods
 
-- [getAppVars](DefaultAppDelegate.md#getappvars)
 - [describe](DefaultAppDelegate.md#describe)
 - [getServicesProvider](DefaultAppDelegate.md#getservicesprovider)
 - [startUp](DefaultAppDelegate.md#startup)
@@ -62,7 +60,7 @@ Application Delegate Object to respond to various events and services:
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L20)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:16](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L16)
 
 ## Properties
 
@@ -72,34 +70,7 @@ Application Delegate Object to respond to various events and services:
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:10](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L10)
-
-___
-
-### appVarsClass
-
-• `Optional` **appVarsClass**: (`context`: `any`) => `any`
-
-The application's variables (docs/design/app-contract.md §2.1): a class whose methods are the names an expression
-reads as appVars.<name>, made for each evaluation from its context. None: appVars is empty.
-
-#### Type declaration
-
-• **new appVarsClass**(`context`): `any`
-
-##### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `context` | `any` |
-
-##### Returns
-
-`any`
-
-#### Defined in
-
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:15](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L15)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:11](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L11)
 
 ___
 
@@ -125,7 +96,7 @@ The application's functions, as a class (appServices.<method>): its method names
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:17](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L17)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:13](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L13)
 
 ## Accessors
 
@@ -143,31 +114,9 @@ The application's functions, as a class (appServices.<method>): its method names
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:55](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L55)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:46](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L46)
 
 ## Methods
-
-### getAppVars
-
-▸ **getAppVars**(`context`): `any`
-
-The variables for one evaluation (appVars.<name>): the variables class, made from its context.
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `context` | `any` |
-
-#### Returns
-
-`any`
-
-#### Defined in
-
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:29](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L29)
-
-___
 
 ### describe
 
@@ -183,7 +132,7 @@ in code instead.
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L38)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:29](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L29)
 
 ___
 
@@ -209,7 +158,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:43](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L43)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:34](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L34)
 
 ___
 
@@ -233,7 +182,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:47](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L47)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:38](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L38)
 
 ___
 
@@ -259,7 +208,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:51](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L51)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:42](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L42)
 
 ___
 
@@ -285,7 +234,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:59](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L59)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:50](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L50)
 
 ___
 
@@ -306,7 +255,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L63)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:54](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L54)
 
 ___
 
@@ -335,13 +284,13 @@ is called when a event throws a message
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:75](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L75)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:66](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L66)
 
 ___
 
 ### issueMessage
 
-▸ **issueMessage**(`messageId`, `data`): `Promise`\<`void`\>
+▸ **issueMessage**(`messageId`, `data`, `context?`): `Promise`\<`void`\>
 
 is called when an event throws a message that can not be answered by another process
 
@@ -351,6 +300,10 @@ is called when an event throws a message that can not be answered by another pro
 | :------ | :------ |
 | `messageId` | `any` |
 | `data` | `any` |
+| `context?` | `Object` |
+| `context.key?` | `string` |
+| `context.matchingKey?` | `any` |
+| `context.thrower?` | `any` |
 
 #### Returns
 
@@ -362,13 +315,15 @@ is called when an event throws a message that can not be answered by another pro
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:93](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L93)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:95](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L95)
 
 ___
 
 ### issueSignal
 
-▸ **issueSignal**(`signalId`, `data`): `Promise`\<`void`\>
+▸ **issueSignal**(`signalId`, `data`, `context?`): `Promise`\<`void`\>
+
+A signal no model receives, as issueMessage.
 
 #### Parameters
 
@@ -376,6 +331,10 @@ ___
 | :------ | :------ |
 | `signalId` | `any` |
 | `data` | `any` |
+| `context?` | `Object` |
+| `context.key?` | `string` |
+| `context.matchingKey?` | `any` |
+| `context.thrower?` | `any` |
 
 #### Returns
 
@@ -387,7 +346,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:96](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L96)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:98](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L98)
 
 ___
 
@@ -414,7 +373,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:99](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L99)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:101](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L101)
 
 ___
 
@@ -442,4 +401,4 @@ is called only if the serviceTask has no implementation; otherwise the specified
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:113](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L113)
+[packages/bpmn-server/src/engine/DefaultAppDelegate.ts:126](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/DefaultAppDelegate.ts#L126)

@@ -1,37 +1,36 @@
-// The model catalog: every model of the site, read only, to find one, read it, simulate it and take it. The filters
-// across the top (a search of the name, the description, the keywords and the category; the categories as chips; a
-// keyword; a BPMN feature the model uses), the models as a list by category, the one chosen beside it: its diagram, what
-// it does, its keywords and features (each a filter); under it, as the model editor's dock has them, Scenarios (its tests'
-// scenarios, each to Simulate: run in an engine of its own on the server, nothing kept, then shown as a case's page shows
-// a run, its Simulate and a step's details the same), Report (the editor's) and History (the commits that changed it);
-// Download (an OWF package any site imports; or a file), and Try (on the try site, when this one names it). Kept in the
-// address (#catalog?q=&category=&keyword=&feature=&model=&tab=). Its data: GET /ui/data/catalog (fixtures/catalog.json
-// with ?fixture).
-import { esc, load, post, fixtureMode } from '../lib.js';
+// The model catalog: every model of the site, read only, to find one, read it, simulate it and take it. Its data is the
+// models folder's index (GET /ui/data/catalog/index, catalog/catalogIndex.ts; fixtures/catalog/index.json with ?fixture).
+// On the left, the list panel (catalog-list.js, a piece of its own: the index in, the model chosen out) with its filters:
+// a search, the categories, a keyword, a BPMN feature, a part (tests, logs, policies, mocks). On the right, the model,
+// read only: its diagram, what it does, its keywords and features; under it, as the model editor's dock has them,
+// Scenarios (each played from its log: its last run, saved by its tests in test-cases/; nothing runs; a scenario without
+// a current log is shown so and not played), its tests' text and its policies with their tests, Report (the editor's) and
+// History (the commits that changed it); Download (an OWF package any site imports; or a file), and Try (on the try site,
+// when this one names it). Kept in the address (#catalog?q=&category=&keyword=&feature=&part=&model=&tab=).
+import { esc, load, fixtureMode } from '../lib.js';
+import { filtersOf, modelsOf, shownOf as shownIn, chosenOf, renderFilters, renderList, listAct } from '../catalog-list.js';
 import { go, route } from '../route.js';
 import { normalizeModelView, renderModelView } from '../model-view.js';
 
 export const title = 'Model catalog';
-let main = null, data = null, sim = null;
+let main = null, data = null, models = [], sim = null;
+/** Files read for the page (the tests' text, a policy and its tests), by path. */
+const texts = new Map();
 let reportFrame = null, reportFrameName = '', reportFrameReady = null;
 let elementDialog = null, elementDialogKeydown = null, elementDetailRequest = 0;
 
-const filtersOf = p => ({ q: p.q ?? '', category: p.category ?? '', keyword: p.keyword ?? '', feature: p.feature ?? '', model: p.model ?? '' });
-const words = m => `${m.title} ${m.name} ${m.description} ${m.category ?? ''} ${m.keywords.join(' ')} ${(m.features ?? []).join(' ')} ${(m.policies ?? []).join(' ')}`.toLowerCase();
-/** The models the filters keep: every word of the search somewhere in the model; the category; the keyword; the feature. */
-const shownOf = f => {
-  const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
-  return data.models.filter(m => (!f.category || (m.category ?? 'Other') === f.category) && (!f.keyword || m.keywords.includes(f.keyword))
-    && (!f.feature || (m.features ?? []).includes(f.feature)) && terms.every(t => words(m).includes(t)));
-};
-const categoryOf = m => m.category ?? 'Other';
+const shownOf = f => shownIn(models, f);
 const set = changes => go('catalog', { ...route().params, ...changes });
 const file = name => `data/catalog/file/${encodeURIComponent(name)}`;
 
 export async function render(el, params) {
   main = el;
-  if (!data) data = (await load('catalog')) ?? { models: [] };
-  data.models.forEach(m => { m.features ??= []; m.keywords ??= []; m.scenarios ??= []; m.policies ??= []; });
+  if (!data) {
+    data = (await load('catalog/index')) ?? { models: {} };
+    // the index's models, as the model's view reads them: its scenarios' names (their logs apart), its policies, its files
+    models = modelsOf(data).map(m => ({ ...m, logs: m.scenarios, scenarios: Object.keys(m.scenarios), policies: m.parts.policies,
+      files: Object.keys(m.files ?? {}).filter(x => !x.startsWith('test-cases/') && !x.endsWith('.mocks.js')) }));
+  }
   draw(params);
 }
 
@@ -39,42 +38,14 @@ function draw(params = route().params) {
   closeElementDetails();
   const f = filtersOf(params);
   const shown = shownOf(f);
-  const chosen = shown.find(m => m.name === f.model) ?? shown[0] ?? null;
+  const chosen = chosenOf(shown, f);
   if (sim && sim.model !== chosen?.name) sim = null;
-  const models = data.models;
-  const categories = [...new Set(models.map(categoryOf))].sort((a, b) => a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b));
-  const count = c => models.filter(m => categoryOf(m) === c).length;
-  // the keywords of what is shown, the most used first: the ones to narrow by
-  const used = new Map();
-  for (const m of shown) for (const k of m.keywords) used.set(k, (used.get(k) ?? 0) + 1);
-  const top = [...used].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 24);
-  const features = [...new Set(models.flatMap(m => m.features))].sort().map(x => [x, models.filter(m => m.features.includes(x)).length]);
-  const any = f.q || f.category || f.keyword || f.feature;
-  const byCategory = categories.map(c => [c, shown.filter(m => categoryOf(m) === c)]).filter(([, ms]) => ms.length);
-
-  main.innerHTML = `<div class="head"><h1>Model catalog</h1><span class="q">${models.length} models, each with its tests: find one, read it, simulate it, take it.</span></div>
+  const withLogs = models.filter(m => m.parts.logs > 0).length;
+  main.innerHTML = `<div class="head"><h1>Model catalog</h1><span class="q">${models.length} models, ${withLogs} with runs to simulate: find one, read it, simulate it, take it.</span></div>
     <div class="body catalog">
-      <div class="panel catalog-filters">
-        <div class="row">
-          <label class="grow">Search<input type="search" data-filter="q" placeholder="Name, purpose or keyword: invoice approval, onboarding…" value="${esc(f.q)}" aria-label="Search the models"></label>
-          <label class="feature">BPMN feature<select data-filter="feature" aria-label="A BPMN feature the model uses"><option value="">Any feature</option>
-            ${features.map(([x, n]) => `<option value="${esc(x)}" ${f.feature === x ? 'selected' : ''}>${esc(x)} (${n})</option>`).join('')}</select></label>
-          ${any ? '<button class="btn" data-act="clear">Clear</button>' : ''}</div>
-        <div class="row chips-row" role="group" aria-label="Category">
-          <button class="chip ${!f.category ? 'on' : ''}" data-act="category" data-id="">All <span class="n">${models.length}</span></button>
-          ${categories.map(c => `<button class="chip ${f.category === c ? 'on' : ''}" data-act="category" data-id="${esc(c)}">${esc(c)} <span class="n">${count(c)}</span></button>`).join('')}</div>
-        ${top.length || f.keyword ? `<div class="row chips-row keywords" role="group" aria-label="Keywords"><span class="muted small">Keywords</span>
-          ${f.keyword && !used.has(f.keyword) ? `<button class="chip kw on" data-act="keyword" data-id="${esc(f.keyword)}">${esc(f.keyword)} ✕</button>` : ''}
-          ${top.map(([k, n]) => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}" title="${n} model${n === 1 ? '' : 's'}">${esc(k)}${f.keyword === k ? ' ✕' : ''}</button>`).join('')}</div>` : ''}
-      </div>
+      ${renderFilters(models, shown, f)}
       <div class="catalog-split">
-        <div class="panel catalog-list" aria-label="The models">
-          <div class="list-head"><b>${shown.length} model${shown.length === 1 ? '' : 's'}</b>${any ? '<span class="muted small"> · filtered</span>' : ''}</div>
-          ${byCategory.map(([c, ms]) => `<div class="catalog-group"><h4>${esc(c)} <span class="muted">${ms.length}</span></h4>
-            ${ms.map(m => `<button class="catalog-item ${m === chosen ? 'on' : ''}" data-act="model" data-id="${esc(m.name)}">
-              <b>${esc(m.title)}</b><span class="muted small">${esc(m.keywords.slice(0, 4).join(' · '))}</span></button>`).join('')}</div>`).join('')
-            || `<p class="pad muted">No model ${any ? 'matches these filters' : 'here'}.</p>`}
-        </div>
+        ${renderList(shown, chosen, f)}
         <div class="panel catalog-detail">${chosen ? detail(chosen, f) : '<div class="pad muted">Choose a model.</div>'}</div>
       </div>
     </div>`;
@@ -91,7 +62,7 @@ function draw(params = route().params) {
     diagram(chosen);
     if (tabOf(params) === 'history') history(chosen);
     main.querySelectorAll('iframe.catalog-frame').forEach(fit);
-    loadSelectedRun(sim);
+    readTexts();
   }
 }
 
@@ -119,61 +90,56 @@ function detail(m, f) {
     </div>`;
 }
 
-function legacyDetail(m, f) {
-  const tab = tabOf(route().params);
-  const running = sim?.model === m.name ? sim : null;
-  const take = ['download', 'install', 'contribute'].includes(route().params.take) ? route().params.take : '';
-  return `<div class="pad">
-      <div class="catalog-title"><h2>${esc(m.title)}</h2>${m.category ? `<button class="chip" data-act="category" data-id="${esc(m.category)}">${esc(m.category)}</button>` : ''}
-        <span class="catalog-actions">
-          ${fixtureMode ? '' : `<button class="btn primary ${take === 'download' ? 'on' : ''}" data-act="take" data-id="download" title="For an OWF install you have (its package), or a new one">Download</button>`}
-          ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener" title="Open it on the try site, to run and change it">Try it ↗</a>` : ''}
-          ${fixtureMode ? '' : `<button class="btn ${take === 'install' ? 'on' : ''}" data-act="take" data-id="install" title="Install OWF on your machine and run this model">Install</button>
-          <button class="btn ${take === 'contribute' ? 'on' : ''}" data-act="take" data-id="contribute" title="Add a new model to the catalog, or change this one: a pull request on its repository">Contribute</button>`}</span></div>
-      ${take && !fixtureMode ? `<div class="catalog-take"><div class="row"><span class="muted small">${take === 'download' ? 'Download' : take === 'install' ? 'Install' : 'Contribute'}</span><button class="btn small" data-act="take" data-id="" title="Close">✕ Close</button></div>
-        <iframe class="catalog-frame" title="${esc(take)}" src="data/catalog/take/${encodeURIComponent(m.name)}?part=${take}${take === 'contribute' ? '&yours' : ''}"></iframe></div>` : ''}
-      ${m.description ? `<p class="catalog-text">${esc(m.description)}</p>` : '<p class="muted">No description.</p>'}
-      ${m.policies.length ? `<div class="row chips-row catalog-policies"><span class="muted small" title="Who works on its tasks, by when, who is told, who may see and complete: its rules (policies/), with their tests">Policies</span>${m.policies.map(x => `<button class="chip policy" data-act="policy" data-id="${esc(x)}" title="The models that use ${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
-      ${m.keywords.length ? `<div class="row chips-row">${m.keywords.map(k => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
-      ${running ? runView(running) : `<div class="catalog-figure" id="catalog-figure">${fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : '<p class="muted">Drawing…</p>'}</div>`}
-      <div class="catalog-tabs" role="tablist">${TABS.map(([t, label]) => `<button role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}" data-act="tab" data-id="${t}">${label}${t === 'scenarios' ? ` <span class="muted">${m.scenarios.length}</span>` : ''}</button>`).join('')}</div>
-      <div class="catalog-tab" role="tabpanel">${tab === 'report' ? report(m) : tab === 'history' ? '<div id="catalog-history"><p class="muted">Reading its history…</p></div>' : scenarios(m)}</div>
-      ${m.features.length ? `<div class="row chips-row catalog-features"><span class="muted small">Uses</span>${m.features.map(x => `<button class="chip ${f.feature === x ? 'on' : ''}" data-act="feature" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
-    </div>`;
-}
-
 /** Catalog's host view: the shared shell owns the diagram/tabs/run layout; Catalog owns scenario actions. */
 function catalogView(m, f, running, tab) {
   const selectedId = running?.result?.runId;
   const runs = m.scenarios.map(s => {
     const selected = running?.scenario === s && selectedId;
-    return { id: selected ? selectedId : `scenario:${s}`, label: s, kind: selected ? 'simulation' : 'scenario',
-      status: selected ? (running.result.ok ? 'passed' : 'failed') : 'not-run', ...(selected ? { passed: !!running.result.ok } : {}) };
+    const log = m.logs[s] ?? { log: 'none' };
+    return { id: selected ? selectedId : `scenario:${s}`, label: s, kind: selected ? 'log' : 'scenario', log,
+      status: log.log !== 'current' ? 'not-run' : log.ok ? 'passed' : 'failed', ...(log.log === 'current' ? { passed: !!log.ok } : {}) };
   });
   const view = normalizeModelView({ model: { name: m.name, xml: '', frontMatter: { title: m.title, description: m.description, tags: m.keywords } }, runs,
     selectedRun: running?.selectedRun ? { id: selectedId, ...running.selectedRun } : undefined });
+  const chip = run => run.log.log === 'none' ? '<span class="chip" title="Its tests have not saved a run: run them to make its log">no log</span>'
+    : run.log.log === 'out of date' ? '<span class="chip warn" title="The model changed since its tests ran: run them again">out of date</span>'
+    : `<span class="chip ${run.passed ? 'ok' : 'bad'}">${run.passed ? 'passed' : 'failed'}</span>`;
   const runList = runs.length ? `<ol class="model-view-scenarios">${runs.map(run => {
-    const selected = running?.scenario === run.label;
-    return `<li><button class="model-view-run ${selected ? 'on' : ''}" data-act="simulate" data-id="${esc(run.label)}"><span>${esc(run.label)}</span><span class="chip ${run.passed == null ? '' : run.passed ? 'ok' : 'bad'}">${run.passed == null ? 'not run' : run.passed ? 'passed' : 'failed'}</span></button></li>`;
+    const selected = running?.scenario === run.label, playable = run.log.log === 'current' && !fixtureMode;
+    return `<li><button class="model-view-run ${selected ? 'on' : ''}" data-act="simulate" data-id="${esc(run.label)}" ${playable ? '' : 'disabled'}
+      title="${playable ? `Play its last run, from its log (${esc(run.log.ranAt ?? '')}): nothing runs` : 'No current log of it: it can be read, not simulated'}"><span>${esc(run.label)}</span>${chip(run)}</button></li>`;
   }).join('')}</ol>` : '<p class="pad muted">No scenarios.</p>';
-  const selected = running ? runView(running) : `<div class="pad model-view-empty"><p>Select a scenario to simulate it. Catalog simulations are read-only and kept temporarily.</p>
-    <h3>Files</h3><ul class="catalog-files">${m.files.map(x => `<li><a href="${file(x)}" download>${esc(x.replace(/^policies\//, ''))}</a> <span class="muted small">${x.endsWith('.bpmn') ? 'the model' : x.endsWith('.rules') ? 'a policy it attaches' : x.endsWith('.rules.feature') ? "the policy's tests" : x.endsWith('.feature') ? 'its tests (Gherkin)' : 'its diagram'}</span></li>`).join('')}</ul></div>`;
+  const selected = running ? runView(running) : `<div class="pad model-view-empty"><p>Choose a scenario to play its last run, from its log. Nothing runs here.</p>
+    ${readOnly(m)}</div>`;
   const diagramText = fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : '<p class="muted">Drawing...</p>';
   return renderModelView({ view, tab: tab === 'scenarios' ? 'runs' : tab, runLabel: 'Scenarios', showSummary: false,
     diagram: `<div class="catalog-figure" id="catalog-figure">${diagramText}</div>`, runList, selected,
     report: report(m), history: '<div id="catalog-history"><p class="muted">Reading its history...</p></div>' });
 }
 
-/** The Scenarios tab: its tests' scenarios, each to Simulate; its files. */
-function scenarios(m) {
-  return `<div class="cols catalog-cols">
-      <section>
-        ${m.scenarios.length ? `<ol class="catalog-scenarios">${m.scenarios.map(s => `<li><span>${esc(s)}</span>
-          ${fixtureMode ? '' : `<button class="btn small ${sim?.model === m.name && sim?.scenario === s ? 'on' : ''}" data-act="simulate" data-id="${esc(s)}" title="Run it in an engine of its own, nothing kept, and show the run as a case's page shows one: Simulate, each step's details">▶ Simulate</button>`}</li>`).join('')}</ol>`
-          : '<p class="muted">No tests.</p>'}</section>
-      <section><h3>Files</h3>
-        <ul class="catalog-files">${m.files.map(x => `<li><a href="${file(x)}" download>${esc(x.replace(/^policies\//, ''))}</a> <span class="muted small">${x.endsWith('.bpmn') ? 'the model' : x.endsWith('.rules') ? 'a policy it attaches' : x.endsWith('.rules.feature') ? "the policy's tests" : x.endsWith('.feature') ? 'its tests (Gherkin)' : 'its diagram'}</span></li>`).join('')}</ul></section>
-    </div>`;
+const fileNote = x => x.endsWith('.bpmn') ? 'the model' : x.endsWith('.rules') ? 'a policy it attaches' : x.endsWith('.rules.feature') ? "the policy's tests" : x.endsWith('.feature') ? 'its tests (Gherkin)' : 'its diagram';
+/** The model's tests and its policies with their tests, as text (read when shown), then its files to download. */
+function readOnly(m) {
+  const source = (x, label) => `<details class="catalog-source" open><summary>${esc(label)} <span class="muted small">${esc(x.replace(/^policies\//, ''))}</span></summary>
+    <pre data-src="${esc(x)}">${fixtureMode ? 'Sample data: read here from the server.' : 'Reading…'}</pre></details>`;
+  const tests = m.files.find(x => x === `${m.name}.feature`);
+  const policies = m.policies.map(p => `<section class="catalog-policy"><h3>Policy ${esc(p)}</h3>
+      ${m.files.includes(`policies/${p}.rules`) ? source(`policies/${p}.rules`, 'Its rules') : ''}
+      ${m.files.includes(`policies/${p}.rules.feature`) ? source(`policies/${p}.rules.feature`, 'Its tests') : '<p class="muted small">No tests of this policy.</p>'}</section>`).join('');
+  return `${tests ? `<h3>Tests</h3>${source(tests, 'Its scenarios')}` : '<p class="muted">No tests.</p>'}
+    ${policies}
+    <h3>Files</h3><ul class="catalog-files">${m.files.map(x => `<li><a href="${file(x)}" download>${esc(x.replace(/^policies\//, ''))}</a> <span class="muted small">${fileNote(x)}</span></li>`).join('')}</ul>`;
+}
+
+/** The texts shown (the tests, a policy and its tests): each file read once. */
+async function readTexts() {
+  if (fixtureMode) return;
+  for (const pre of main.querySelectorAll('pre[data-src]')) {
+    const x = pre.dataset.src;
+    if (!texts.has(x)) texts.set(x, fetch(file(x), { credentials: 'same-origin' }).then(r => r.ok ? r.text() : 'Not readable.').catch(() => 'Not readable.'));
+    const text = await texts.get(x);
+    if (pre.isConnected) pre.textContent = text;
+  }
 }
 
 /** The Report tab: the model's report, as the editor's Report tab and a case's page show it (its own page, framed). */
@@ -238,11 +204,8 @@ function instanceSummary(r) {
 /** The normalized selected run. The compatibility case page remains linked below for comparison during the migration. */
 function runView(r) {
   const close = '<button class="btn small" data-act="close-run">Close</button>';
-  if (r.running) return `<div class="panel catalog-run"><div class="pad muted">Simulating ${esc(r.scenario)}...</div></div>`;
-  if (!r.result?.runId) return `<div class="panel catalog-run"><div class="pad"><div class="row"><b>${esc(r.scenario)}</b> <span class="chip bad">failed</span> ${close}</div><p class="note">${esc(r.result?.error ?? 'It did not run.')}</p></div></div>`;
-  if (!r.selectedRun) return `<div class="catalog-run"><div class="row"><b>${esc(r.result.scenario)}</b> <span class="chip ${r.result.ok ? 'ok' : 'bad'}">${r.result.ok ? 'passed' : 'failed'}</span>
-      <span class="muted small">nothing kept</span>${close}</div><p class="pad muted">Reading the selected run...</p>
-      <p class="pad small"><a href="data/catalog/run/${encodeURIComponent(r.result.runId)}?simulate" target="_blank" rel="noopener">Open full run details</a></p></div>`;
+  if (r.running) return `<div class="panel catalog-run"><div class="pad muted">Reading the log of ${esc(r.scenario)}...</div></div>`;
+  if (!r.selectedRun) return `<div class="panel catalog-run"><div class="pad"><div class="row"><b>${esc(r.scenario)}</b> ${close}</div><p class="note">${esc(r.result?.error ?? 'No log of it.')}</p></div></div>`;
   const items = r.selectedRun.items ?? [];
   const cursor = Math.max(0, Math.min(r.cursor ?? items.length, items.length));
   const shown = items.map((item, index) => {
@@ -258,22 +221,14 @@ function runView(r) {
     <label class="model-view-toggle"><input type="checkbox" data-act="run-option" data-id="details" ${r.details ? 'checked' : ''}> Show details</label>
     <label class="model-view-toggle"><input type="checkbox" data-act="run-option" data-id="close-up" ${r.closeUp ? 'checked' : ''}> Close-up</label>
     ${close}</div>`;
-  return `<div class="catalog-run model-view-run-detail"><div class="row"><span class="muted small">nothing kept</span></div>${controls}
+  const page = `data/catalog/log/${encodeURIComponent(r.model)}/${encodeURIComponent(r.scenario)}?simulate`;
+  return `<div class="catalog-run model-view-run-detail"><div class="row"><span class="muted small">its last run, from its log${r.result?.ranAt ? ` (${esc(instanceDate(r.result.ranAt))})` : ''}: nothing runs</span>
+    <a class="small" href="${page}" target="_blank" rel="noopener">Open as a case's page</a></div>${controls}
     <p class="model-view-status" role="status">${cursor ? `${cursor} of ${items.length}: ${esc(current?.name || current?.elementId || 'Step')}` : 'Paused before the first step.'}</p>
     <ol class="model-view-items" aria-label="Items">${shown || '<li class="muted">No items.</li>'}</ol>
     ${instanceSummary(r)}
     ${r.details ? `<details open><summary>Rationale and timeline</summary><pre class="model-view-data">${esc(JSON.stringify({ rationale: r.selectedRun.rationale, timeline: r.selectedRun.timeline }, null, 2))}</pre></details>` : ''}
     ${r.selectedRun.logs?.length ? `<details><summary>Logs (${r.selectedRun.logs.length})</summary><pre class="model-view-data">${esc(JSON.stringify(r.selectedRun.logs, null, 2))}</pre></details>` : ''}</div>`;
-}
-
-/** Compatibility rendering retained while callers migrate from the old embedded case page. */
-function legacyRunView(r) {
-  const close = '<button class="btn small" data-act="close-run" title="Back to the model\'s diagram">✕ Close</button>';
-  if (r.running) return `<div class="panel catalog-run"><div class="pad muted">Simulating “${esc(r.scenario)}”…</div></div>`;
-  if (!r.result?.runId) return `<div class="panel catalog-run"><div class="pad"><div class="row"><b>${esc(r.scenario)}</b> <span class="chip bad">failed</span> ${close}</div><p class="note">${esc(r.result?.error ?? 'It did not run.')}</p></div></div>`;
-  return `<div class="catalog-run"><div class="row"><b>${esc(r.result.scenario)}</b> <span class="chip ${r.result.ok ? 'ok' : 'bad'}">${r.result.ok ? 'passed' : 'failed'}</span>
-      <span class="muted small">nothing kept</span>${close}</div>
-    <iframe class="catalog-frame run" title="The scenario's run" src="data/catalog/run/${encodeURIComponent(r.result.runId)}?simulate"></iframe></div>`;
 }
 
 /** The diagram, inline. */
@@ -394,23 +349,6 @@ function fit(frame) {
   });
 }
 
-async function loadSelectedRun(r) {
-  if (fixtureMode || !r?.result?.runId || r.selectedRun || r.loading) return;
-  r.loading = true;
-  try {
-    const res = await fetch(`data/catalog/run/${encodeURIComponent(r.result.runId)}?format=json`, { credentials: 'same-origin', headers: { accept: 'application/json' } });
-    if (res.ok) {
-      const data = await res.json();
-      r.selectedRun = data.selectedRun;
-    }
-  }
-  catch { /* the compatibility link remains available */ }
-  finally {
-    r.loading = false;
-    if (sim === r) draw();
-  }
-}
-
 function runControl(action) {
   if (!sim?.selectedRun) return;
   const total = sim.selectedRun.items?.length ?? 0;
@@ -431,11 +369,16 @@ function runControl(action) {
   if (sim.closeUp) requestAnimationFrame(() => main.querySelector('.model-view-item.current')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 }
 
+/** Simulate reads the log: the scenario's last run, saved by its tests (test-cases/); nothing runs. */
 async function simulate(name, scenario) {
   sim = { model: name, scenario, running: true };
   set({ model: name, tab: 'scenarios' });
-  try { sim.result = await post('catalog/simulate', { name, scenario }); }
-  catch (error) { sim.result = { scenario, ok: false, error: error.message, steps: [] }; }
+  try {
+    const run = await load(`catalog/log/${encodeURIComponent(name)}/${encodeURIComponent(scenario)}?format=json`);
+    sim.result = { scenario: run.label, ok: run.passed, runId: run.id, ranAt: run.ranAt, current: run.current };
+    sim.selectedRun = run.selectedRun;
+  }
+  catch (error) { sim.result = { scenario, ok: false, error: error.message }; }
   sim.running = false;
   draw();
   main.querySelector('.catalog-run')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -444,14 +387,13 @@ async function simulate(name, scenario) {
 export function act(name, el) {
   const id = el.dataset.id ?? '';
   const f = filtersOf(route().params);
+  const changes = listAct(name, id, f);
   if (name === 'model') {
-    set({ model: id, tab: '', take: '' });
+    set(changes);
     // a phone: the list is above the model; the model chosen, into view
     if (window.matchMedia?.('(max-width: 900px)').matches) requestAnimationFrame(() => main.querySelector('.catalog-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
-  else if (name === 'category') set({ category: f.category === id ? '' : id, model: '' });
-  else if (name === 'keyword') set({ keyword: f.keyword === id ? '' : id, model: '' });
-  else if (name === 'feature') set({ feature: f.feature === id ? '' : id, model: '' });
+  else if (changes) set(changes);
   else if (name === 'simulate') simulate(shownOf(f).find(m => m.name === f.model)?.name ?? shownOf(f)[0]?.name, id);
   else if (name === 'tab') set({ tab: id });
   else if (name === 'model-view-tab') set({ tab: id === 'runs' ? 'scenarios' : id });

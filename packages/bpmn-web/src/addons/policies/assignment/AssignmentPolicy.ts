@@ -13,7 +13,7 @@ import * as path from 'path';
 import { DMNEngine } from 'bpmn-server';
 import { expressionScript, isExpression } from 'bpmn-server';
 import { label } from 'bpmn-server';
-import { runningDecisionContext } from 'bpmn-server';
+import { runningDecisionContext, itemContext } from 'bpmn-server';
 import { ASSIGNMENT_FIELDS } from 'bpmn-server';
 import { movePolicyFolder } from '../basics/folders.js';
 
@@ -50,10 +50,11 @@ const asList = (value): string[] => (Array.isArray(value) ? value : String(value
 
 /**
  * A policy evaluated with this data: the first matching rule's number and its outputs (a `$(...)` cell as its text,
- * for the caller to evaluate), or no rule. Throws when the file can't be read or a cell isn't FEEL.
+ * for the caller to evaluate), or no rule. Throws when the file can't be read or a cell isn't FEEL. `from`: what it
+ * is called from (the task's item's context), which a service a cell calls reads by currentContext().
  */
-export async function evaluatePolicy(file: string, context: Record<string, any>, log?: (message: string) => void): Promise<{ rule?: number; outputs: Record<string, any> | null }> {
-    const dmn = await new DMNEngine({ log, keepOutput: isExpression, listInputs: true }).load(file);
+export async function evaluatePolicy(file: string, context: Record<string, any>, log?: (message: string) => void, from?: Record<string, any>): Promise<{ rule?: number; outputs: Record<string, any> | null }> {
+    const dmn = await new DMNEngine({ log, keepOutput: isExpression, listInputs: true, from, policy: 'assignment' }).load(file);
     const result = await dmn.evaluateAsync({ ...(context || {}) });
     const outputs = (Array.isArray(result) ? result[0] : result) ?? null;
     return { rule: outputs ? dmn.matched[0] : undefined, outputs };
@@ -76,7 +77,7 @@ export async function applyPolicy(node, item, policy: string): Promise<{ set: Re
         // the names every expression reads (engine/DecisionContext.ts): the data in its scope, the task's prepared
         // inputs (camunda:inputOutput), who acts, the actors, the application's services and facts
         const context = await runningDecisionContext(item, { kind: 'assignment', name: policy, task: node.id });
-        const { rule, outputs } = await evaluatePolicy(file, context, message => token.log(message));
+        const { rule, outputs } = await evaluatePolicy(file, context, message => token.log(message), itemContext(item));
         if (!outputs)
             return unassigned(['no rule matched']);
 

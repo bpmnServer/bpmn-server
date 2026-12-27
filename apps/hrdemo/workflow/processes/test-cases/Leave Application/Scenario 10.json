@@ -1,0 +1,1185 @@
+{
+ "format": "owf-test-case",
+ "version": 1,
+ "model": "Leave Application",
+ "scenario": "Scenario 10",
+ "ranAt": "2026-11-25T03:58:44.746Z",
+ "ok": true,
+ "error": null,
+ "modelHash": "e8194c3e7fb30e7ad3e3a002eac7dbbaa681ad8f7e574afda36af25943381b7c",
+ "instance": {
+  "version": 2,
+  "tenantId": null,
+  "startedAt": "2026-11-25T03:58:44.662Z",
+  "endedAt": null,
+  "status": "running",
+  "saved": "2026-11-25T03:58:44.663Z",
+  "tokens": [
+   {
+    "id": 0,
+    "type": "Primary",
+    "status": "wait",
+    "dataPath": "",
+    "loopId": null,
+    "parentToken": null,
+    "originItem": null,
+    "startNodeId": "StartEvent_1",
+    "currentNode": "Request",
+    "itemsKey": null
+   }
+  ],
+  "items": [
+   {
+    "id": "4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+    "seq": 1,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "StartEvent_1",
+    "name": "Leave wanted",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-11-25T03:58:44.662Z",
+    "endedAt": "2026-11-25T03:58:44.665Z",
+    "type": "bpmn:StartEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "75913a1a-d721-47e7-8ec4-3eab7abb0eb7",
+    "seq": 2,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "toRequest",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "913a1ad7-2127-478e-843e-ab7abb0eb7db",
+    "seq": 3,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "MergeRequest",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-11-25T03:58:44.666Z",
+    "endedAt": "2026-11-25T03:58:44.669Z",
+    "type": "bpmn:ExclusiveGateway",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "3a1ad721-27e7-4ec4-beab-7abb0eb7db2c",
+    "seq": 4,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "toRequestTask",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "1ad72127-e78e-443e-ab7a-bb0eb7db2c3a",
+    "seq": 5,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Request",
+    "name": "Request",
+    "status": "wait",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-11-25T03:58:44.670Z",
+    "endedAt": null,
+    "type": "bpmn:UserTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": "admin",
+    "candidateGroups": [
+     "Employee"
+    ],
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   }
+  ],
+  "loops": [],
+  "name": "Leave Application",
+  "data": {
+   "requester": "admin"
+  },
+  "parentItemId": null,
+  "logs": [
+   {
+    "date": "2026-11-25T03:58:44.656Z",
+    "message": "ACTION:execute:",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-11-25T03:58:44.656Z",
+    "message": "{\"type\":\"execution\",\"label\":\"Start Process\",\"userName\":null,\"action\":\"execute\",\"name\":\"Leave Application\",\"startNodeId\":null,\"options\":{\"instanceId\":\"test-dabdc3b1-2f53-4ae0-9fbf-57687841333e\",\"flags\":{\"savePoints\":true,\"saveLogs\":true}},\"inputData\":{}}",
+    "type": "info",
+    "level": 0
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "..starting at :StartEvent_1",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Token(*).startNewToken:  starting new Token with id=0 start node=StartEvent_1",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Process(Leave Application|LeaveProcess).doEvent: executing script for event:start",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Token(0).execute:start input{}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=StartEvent_1 currentNode=[object Object]",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Token(0).execute: new Item created itemId=4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).setInput: input{}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).getInput: input{}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).doEvent: executing script for event:transformInput newStatus:null",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).doEvent: executing script for event:transformInput ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Token(0).execute: executing currentNodeId=StartEvent_1",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).execute: item=4c75913a-1ad7-4127-a78e-c43eab7abb0e token:0",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).execute: execute enter ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).enter: item=4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'StartEvent_1',\"action\":'Started'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).execute: execute start ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.662Z",
+    "message": "Node(Leave wanted|StartEvent_1).start: item=4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.663Z",
+    "message": "Node(Leave wanted|StartEvent_1).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.663Z",
+    "message": "..Saving instance test-dabdc3b1-2f53-4ae0-9fbf-57687841333e{\"requester\":\"admin\"}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.663Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"4c75913a-1ad7-4127-a78e-c43eab7abb0e\",\"seq\":1,\"elementId\":\"StartEvent_1\",\"name\":\"Leave wanted\",\"type\":\"bpmn:StartEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).execute: execute run ...token:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).run: item=4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).continue: item=4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'StartEvent_1',\"action\":'Ended'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1|1).end: item=4c75913a-1ad7-4127-a78e-c43eab7abb0e cancel:false attachments:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).end: setting item status to end itemId=4c75913a-1ad7-4127-a78e-c43eab7abb0e itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).end: finished",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).end: ended item=4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).execute: execute continue...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).goNext(): currentNodeId=StartEvent_1 type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).goNext(): currentNodeId=StartEvent_1 type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).getOutbounds: itemId=4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Flow(undefined|toRequest).run: from=Leave wanted to= find action... ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "{\"seq\":2,\"type\":'bpmn:SequenceFlow',\"id\":'toRequest',\"action\":'Taken'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "(Flow:toRequest)Flow(undefined|toRequest).run: going to MergeRequest action : take",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(Leave wanted|StartEvent_1).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=75913a1a-d721-47e7-8ec4-3eab7abb0eb7",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=toRequest currentNode=[object Object]",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|toRequest) processing  Flow(toRequest) to MergeRequest",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=MergeRequest currentNode=[object Object]",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).execute: new Item created itemId=913a1ad7-2127-478e-843e-ab7abb0eb7db",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Token(0).execute: executing currentNodeId=MergeRequest",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(|MergeRequest).execute: item=913a1ad7-2127-478e-843e-ab7abb0eb7db token:0",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(|MergeRequest).execute: execute enter ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.665Z",
+    "message": "Node(|MergeRequest).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Node(|MergeRequest).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Node(|MergeRequest).enter: item=913a1ad7-2127-478e-843e-ab7abb0eb7db",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:ExclusiveGateway',\"id\":'MergeRequest',\"action\":'Started'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Node(|MergeRequest).execute: execute start ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Node(|MergeRequest).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Node(|MergeRequest).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Gateway(|MergeRequest).start: node.type=bpmn:ExclusiveGateway",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Gateway(|MergeRequest).start: Starting a converging gateway this.inbounds.length=2",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Gateway.getRelatedTokens: for 0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "        ..token: 0 - running - Primary current: MergeRequest from root child of - path: StartEvent_1->toRequest->MergeRequest-> ",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Gateway(|MergeRequest).convergeFlows:   pendingTokens:0  waitingTokens:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "Node(|MergeRequest).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "..Saving instance test-dabdc3b1-2f53-4ae0-9fbf-57687841333e{\"requester\":\"admin\"}",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.666Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"4c75913a-1ad7-4127-a78e-c43eab7abb0e\",\"seq\":1,\"elementId\":\"StartEvent_1\",\"name\":\"Leave wanted\",\"type\":\"bpmn:StartEvent\",\"status\":\"end\"},{\"id\":\"75913a1a-d721-47e7-8ec4-3eab7abb0eb7\",\"seq\":2,\"elementId\":\"toRequest\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"913a1ad7-2127-478e-843e-ab7abb0eb7db\",\"seq\":3,\"elementId\":\"MergeRequest\",\"name\":\"\",\"type\":\"bpmn:ExclusiveGateway\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).execute: execute run ...token:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).run: item=913a1ad7-2127-478e-843e-ab7abb0eb7db",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).continue: item=913a1ad7-2127-478e-843e-ab7abb0eb7db",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:ExclusiveGateway',\"id\":'MergeRequest',\"action\":'Ended'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest|3).end: item=913a1ad7-2127-478e-843e-ab7abb0eb7db cancel:false attachments:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).end: setting item status to end itemId=913a1ad7-2127-478e-843e-ab7abb0eb7db itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).end: finished",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).end: ended item=913a1ad7-2127-478e-843e-ab7abb0eb7db",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).execute: execute continue...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).goNext(): currentNodeId=MergeRequest type=bpmn:ExclusiveGateway currentItem.status=end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).goNext(): currentNodeId=MergeRequest type=bpmn:ExclusiveGateway currentItem.status=end",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).getOutbounds: itemId=913a1ad7-2127-478e-843e-ab7abb0eb7db",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Flow(undefined|toRequestTask).run: from= to=Request find action... ",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:SequenceFlow',\"id\":'toRequestTask',\"action\":'Taken'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "(Flow:toRequestTask)Flow(undefined|toRequestTask).run: going to Request action : take",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(|MergeRequest).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=3a1ad721-27e7-4ec4-beab-7abb0eb7db2c",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=toRequestTask currentNode=[object Object]",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|toRequestTask) processing  Flow(toRequestTask) to Request",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Request currentNode=[object Object]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).execute: new Item created itemId=1ad72127-e78e-443e-ab7a-bb0eb7db2c3a",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Token(0).execute: executing currentNodeId=Request",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(Request|Request).execute: item=1ad72127-e78e-443e-ab7a-bb0eb7db2c3a token:0",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(Request|Request).execute: execute enter ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(Request|Request).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.669Z",
+    "message": "Node(Request|Request).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.670Z",
+    "message": "Node(Request|Request).enter: item=1ad72127-e78e-443e-ab7a-bb0eb7db2c3a",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.670Z",
+    "message": "{\"seq\":5,\"type\":'bpmn:UserTask',\"id\":'Request',\"action\":'Started'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.670Z",
+    "message": "Node(Request|Request).execute: execute start ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.670Z",
+    "message": "Node(Request|Request).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.670Z",
+    "message": "..setting attribute assignee exp: $(this.data.requester)=admin",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.670Z",
+    "message": "Node(Request|Request).doEvent: executing script for event:assign newStatus:null",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.672Z",
+    "message": "Node(Request|Request).doEvent: executing script for event:assign ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.672Z",
+    "message": "Node(Request|Request).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.672Z",
+    "message": "Node(Request|Request).start: item=1ad72127-e78e-443e-ab7a-bb0eb7db2c3a",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.672Z",
+    "message": "Node(Request|Request).execute: start complete ...token:0 ret:2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.672Z",
+    "message": "Node(Request|Request).doEvent: executing script for event:wait newStatus:wait",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "Node(Request|Request).doEvent: executing script for event:wait ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "{\"seq\":5,\"type\":'bpmn:UserTask',\"id\":'Request',\"action\":'Waiting'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "Node(Request|Request).execute: start complete ...token:0 ret:2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "Token(0).execute:end executing currentNodeId=Request item.seq=5 is done!",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Request",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "Token(0).execute:end executing currentNodeId=Request item.seq=3 is done!",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Request",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "Token(0).execute:end executing currentNodeId=Request item.seq=1 is done!",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": ".execute returned",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": ".Execution Report ----",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "..Status:running",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "..token: 0 - Primary - wait  current: Request from root child of - path: StartEvent_1->toRequest->MergeRequest->toRequestTask->Request->  data:{\"requester\":\"admin\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "..Item:0 -T# 0 StartEvent_1 Type: bpmn:StartEvent status: end  from 2026-11-25T03:58:44.662Z to 2026-11-25T03:58:44.665Z id: 4c75913a-1ad7-4127-a78e-c43eab7abb0e ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "..Item:1 -T# 0 toRequest Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "..Item:2 -T# 0 MergeRequest Type: bpmn:ExclusiveGateway status: end  from 2026-11-25T03:58:44.666Z to 2026-11-25T03:58:44.669Z id: 913a1ad7-2127-478e-843e-ab7abb0eb7db ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "..Item:3 -T# 0 toRequestTask Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "..Item:4 -T# 0 Request Type: bpmn:UserTask status: wait  from 2026-11-25T03:58:44.670Z to  id: 1ad72127-e78e-443e-ab7a-bb0eb7db2c3a ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": ".data:",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "{\"requester\":\"admin\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "..Saving instance test-dabdc3b1-2f53-4ae0-9fbf-57687841333e{\"requester\":\"admin\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-11-25T03:58:44.673Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"913a1ad7-2127-478e-843e-ab7abb0eb7db\",\"seq\":3,\"elementId\":\"MergeRequest\",\"name\":\"\",\"type\":\"bpmn:ExclusiveGateway\",\"status\":\"end\"},{\"id\":\"3a1ad721-27e7-4ec4-beab-7abb0eb7db2c\",\"seq\":4,\"elementId\":\"toRequestTask\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"1ad72127-e78e-443e-ab7a-bb0eb7db2c3a\",\"seq\":5,\"elementId\":\"Request\",\"name\":\"Request\",\"type\":\"bpmn:UserTask\",\"status\":\"wait\"}],\"waiting\":[{\"id\":\"1ad72127-e78e-443e-ab7a-bb0eb7db2c3a\",\"seq\":5,\"elementId\":\"Request\",\"name\":\"Request\",\"type\":\"bpmn:UserTask\",\"status\":\"wait\"}]}",
+    "type": "info",
+    "level": 1
+   }
+  ],
+  "flags": {
+   "savePoints": true,
+   "saveLogs": true
+  },
+  "actors": {
+   "initiator": "admin",
+   "approver": null,
+   "assignee": "admin",
+   "candidate": null
+  },
+  "savePoints": {
+   "1ad72127-e78e-443e-ab7a-bb0eb7db2c3a": {
+    "id": "1ad72127-e78e-443e-ab7a-bb0eb7db2c3a",
+    "items": [
+     {
+      "id": "4c75913a-1ad7-4127-a78e-c43eab7abb0e",
+      "seq": 1,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "StartEvent_1",
+      "name": "Leave wanted",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-11-25T03:58:44.662Z",
+      "endedAt": "2026-11-25T03:58:44.665Z",
+      "type": "bpmn:StartEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "75913a1a-d721-47e7-8ec4-3eab7abb0eb7",
+      "seq": 2,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "toRequest",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "913a1ad7-2127-478e-843e-ab7abb0eb7db",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "MergeRequest",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-11-25T03:58:44.666Z",
+      "endedAt": "2026-11-25T03:58:44.669Z",
+      "type": "bpmn:ExclusiveGateway",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "3a1ad721-27e7-4ec4-beab-7abb0eb7db2c",
+      "seq": 4,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "toRequestTask",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "1ad72127-e78e-443e-ab7a-bb0eb7db2c3a",
+      "seq": 5,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Request",
+      "name": "Request",
+      "status": "wait",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-11-25T03:58:44.670Z",
+      "endedAt": null,
+      "type": "bpmn:UserTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": "admin",
+      "candidateGroups": [
+       "Employee"
+      ],
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     }
+    ],
+    "loop": [],
+    "tokens": [
+     {
+      "id": 0,
+      "type": "Primary",
+      "status": "wait",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": null,
+      "originItem": null,
+      "startNodeId": "StartEvent_1",
+      "currentNode": "Request",
+      "itemsKey": null
+     }
+    ],
+    "data": {
+     "requester": "admin"
+    }
+   }
+  },
+  "id": "test-dabdc3b1-2f53-4ae0-9fbf-57687841333e",
+  "tag": {
+   "process": "Leave Application",
+   "scenario": "Scenario 10",
+   "run": {
+    "at": "2026-11-25T03:58:44.746Z",
+    "how": "all",
+    "ok": true,
+    "checks": [],
+    "steps": [
+     {
+      "index": 0,
+      "element": "Request",
+      "ok": true
+     }
+    ],
+    "reached": [
+     "StartEvent_1",
+     "toRequest",
+     "MergeRequest",
+     "toRequestTask",
+     "Request"
+    ]
+   }
+  }
+ },
+ "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn2:definitions xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" xmlns:owf=\"http://omniworkflow.com/schema/owf/1.0\" id=\"LeaveApplication_Definitions\" targetNamespace=\"http://bpmn.io/schema/bpmn\">\n  <bpmn2:collaboration id=\"LeaveCollaboration\">\n    <bpmn2:participant id=\"LeaveParticipant\" name=\"Leave Application\" processRef=\"LeaveProcess\" />\n  </bpmn2:collaboration>\n  <bpmn2:error id=\"RecordFailedError\" name=\"Not recorded\" errorCode=\"RecordFailed\" />\n  <bpmn2:process id=\"LeaveProcess\" name=\"Leave Application\" isExecutable=\"true\" owf:label=\"Leave by ${data.requester}\" owf:securityPolicy=\"LeaveCases\" owf:notificationPolicy=\"LeaveNotices\">\n    <bpmn2:documentation>An employee asks for leave; a manager decides; HR's system records it; the employee is told.</bpmn2:documentation>\n    <bpmn2:laneSet id=\"LeaveLanes\">\n      <bpmn2:lane id=\"EmployeeLane\" name=\"Employee\">\n        <bpmn2:flowNodeRef>StartEvent_1</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>MergeRequest</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>MergeTell</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>Tell</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>Done</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>Request</bpmn2:flowNodeRef>\n      </bpmn2:lane>\n      <bpmn2:lane id=\"ManagerLane\" name=\"Manager\">\n        <bpmn2:flowNodeRef>Approve</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>ReminderTimer</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>Remind</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>Reminded</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>Decision</bpmn2:flowNodeRef>\n      </bpmn2:lane>\n      <bpmn2:lane id=\"HRLane\" name=\"HR\">\n        <bpmn2:flowNodeRef>MergeRecord</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>Record</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>RecordFailed</bpmn2:flowNodeRef>\n        <bpmn2:flowNodeRef>FixRecord</bpmn2:flowNodeRef>\n      </bpmn2:lane>\n    </bpmn2:laneSet>\n    <bpmn2:startEvent id=\"StartEvent_1\" name=\"Leave wanted\" camunda:initiator=\"requester\">\n      <bpmn2:documentation>Whoever starts it is kept as data.requester: the Request task is theirs.</bpmn2:documentation>\n      <bpmn2:outgoing>toRequest</bpmn2:outgoing>\n    </bpmn2:startEvent>\n    <bpmn2:exclusiveGateway id=\"MergeRequest\">\n      <bpmn2:documentation>Joins the two ways to Request: the start, and information required.</bpmn2:documentation>\n      <bpmn2:incoming>toRequest</bpmn2:incoming>\n      <bpmn2:incoming>needInformation</bpmn2:incoming>\n      <bpmn2:outgoing>toRequestTask</bpmn2:outgoing>\n    </bpmn2:exclusiveGateway>\n    <bpmn2:userTask id=\"Approve\" name=\"Approve\" owf:assignmentPolicy=\"LeaveApproval\" owf:actor=\"approver\">\n      <bpmn2:documentation>Assigned by the policy LeaveApproval (policies/LeaveApproval.dmn.xml): over 10 days to HR, else to the Manager group. The outcome decides the path; the comment goes to the employee.</bpmn2:documentation>\n      <bpmn2:extensionElements>\n        <camunda:formData>\n          <camunda:formField id=\"approval\" label=\"Approval Outcome\" type=\"enum\">\n            <camunda:value id=\"A\" name=\"Approve\" />\n            <camunda:value id=\"Reject\" name=\"Reject\" />\n            <camunda:value id=\"InformationRequired\" name=\"Information Required\" />\n          </camunda:formField>\n          <camunda:formField id=\"comment\" label=\"Comment\" type=\"string\" />\n        </camunda:formData>\n      </bpmn2:extensionElements>\n      <bpmn2:incoming>toApprove</bpmn2:incoming>\n      <bpmn2:outgoing>toDecision</bpmn2:outgoing>\n    </bpmn2:userTask>\n    <bpmn2:boundaryEvent id=\"ReminderTimer\" name=\"Every 2 days\" cancelActivity=\"false\" attachedToRef=\"Approve\">\n      <bpmn2:documentation>While Approve waits: every 2 days, 3 times at most. It does not stop the task.</bpmn2:documentation>\n      <bpmn2:outgoing>toRemind</bpmn2:outgoing>\n      <bpmn2:timerEventDefinition id=\"ReminderTimerDefinition\">\n        <bpmn2:timeCycle xsi:type=\"bpmn2:tFormalExpression\">R3/P2D</bpmn2:timeCycle>\n      </bpmn2:timerEventDefinition>\n    </bpmn2:boundaryEvent>\n    <bpmn2:serviceTask id=\"Remind\" name=\"Remind the managers\" camunda:delegateExpression=\"notifyUsers\">\n      <bpmn2:documentation>Calls the application's notifyUsers service: the Manager group.</bpmn2:documentation>\n      <bpmn2:extensionElements>\n        <camunda:inputOutput>\n          <camunda:inputParameter name=\"groups\">Manager</camunda:inputParameter>\n          <camunda:inputParameter name=\"subject\">A leave request waits for approval</camunda:inputParameter>\n        </camunda:inputOutput>\n      </bpmn2:extensionElements>\n      <bpmn2:incoming>toRemind</bpmn2:incoming>\n      <bpmn2:outgoing>toReminded</bpmn2:outgoing>\n    </bpmn2:serviceTask>\n    <bpmn2:endEvent id=\"Reminded\" name=\"Reminder sent\">\n      <bpmn2:incoming>toReminded</bpmn2:incoming>\n    </bpmn2:endEvent>\n    <bpmn2:exclusiveGateway id=\"Decision\" name=\"Outcome?\" default=\"approved\">\n      <bpmn2:incoming>toDecision</bpmn2:incoming>\n      <bpmn2:outgoing>approved</bpmn2:outgoing>\n      <bpmn2:outgoing>rejected</bpmn2:outgoing>\n      <bpmn2:outgoing>needInformation</bpmn2:outgoing>\n    </bpmn2:exclusiveGateway>\n    <bpmn2:exclusiveGateway id=\"MergeRecord\">\n      <bpmn2:incoming>approved</bpmn2:incoming>\n      <bpmn2:incoming>retryRecord</bpmn2:incoming>\n      <bpmn2:outgoing>toRecordTask</bpmn2:outgoing>\n    </bpmn2:exclusiveGateway>\n    <bpmn2:serviceTask id=\"Record\" name=\"Record the leave\" camunda:delegateExpression=\"recordLeave\">\n      <bpmn2:documentation>Calls the application's recordLeave service: HR's system keeps the approved leave, and answers its id. A refusal is the BPMN error RecordFailed.</bpmn2:documentation>\n      <bpmn2:extensionElements>\n        <camunda:inputOutput>\n          <camunda:inputParameter name=\"requester\">${data.requester}</camunda:inputParameter>\n          <camunda:inputParameter name=\"LeaveType\">${data.LeaveType}</camunda:inputParameter>\n          <camunda:inputParameter name=\"StartDate\">${data.StartDate}</camunda:inputParameter>\n          <camunda:inputParameter name=\"EndDate\">${data.EndDate}</camunda:inputParameter>\n          <camunda:inputParameter name=\"days\">$data.days</camunda:inputParameter>\n          <camunda:outputParameter name=\"recordId\">${output.recordId}</camunda:outputParameter>\n        </camunda:inputOutput>\n      </bpmn2:extensionElements>\n      <bpmn2:incoming>toRecordTask</bpmn2:incoming>\n      <bpmn2:outgoing>toTell</bpmn2:outgoing>\n    </bpmn2:serviceTask>\n    <bpmn2:boundaryEvent id=\"RecordFailed\" name=\"Not recorded\" attachedToRef=\"Record\">\n      <bpmn2:outgoing>toFix</bpmn2:outgoing>\n      <bpmn2:errorEventDefinition id=\"RecordFailedDefinition\" errorRef=\"RecordFailedError\" />\n    </bpmn2:boundaryEvent>\n    <bpmn2:userTask id=\"FixRecord\" name=\"Fix the record\">\n      <bpmn2:documentation>In the HR lane: someone in HR looks at why the record failed, then the process tries again.</bpmn2:documentation>\n      <bpmn2:incoming>toFix</bpmn2:incoming>\n      <bpmn2:outgoing>retryRecord</bpmn2:outgoing>\n    </bpmn2:userTask>\n    <bpmn2:exclusiveGateway id=\"MergeTell\">\n      <bpmn2:incoming>toTell</bpmn2:incoming>\n      <bpmn2:incoming>rejected</bpmn2:incoming>\n      <bpmn2:outgoing>toTellTask</bpmn2:outgoing>\n    </bpmn2:exclusiveGateway>\n    <bpmn2:serviceTask id=\"Tell\" name=\"Tell the employee\" camunda:delegateExpression=\"notifyUsers\">\n      <bpmn2:documentation>Calls the application's notifyUsers service: the requester, with the outcome and the manager's comment.</bpmn2:documentation>\n      <bpmn2:extensionElements>\n        <camunda:inputOutput>\n          <camunda:inputParameter name=\"users\">${data.requester}</camunda:inputParameter>\n          <camunda:inputParameter name=\"subject\">Your leave request: ${data.approval == 'A' ? 'approved' : 'rejected'}</camunda:inputParameter>\n          <camunda:inputParameter name=\"message\">${data.comment ?? ''}</camunda:inputParameter>\n        </camunda:inputOutput>\n      </bpmn2:extensionElements>\n      <bpmn2:incoming>toTellTask</bpmn2:incoming>\n      <bpmn2:outgoing>toDone</bpmn2:outgoing>\n    </bpmn2:serviceTask>\n    <bpmn2:endEvent id=\"Done\" name=\"Done\">\n      <bpmn2:incoming>toDone</bpmn2:incoming>\n    </bpmn2:endEvent>\n    <bpmn2:sequenceFlow id=\"toRequest\" sourceRef=\"StartEvent_1\" targetRef=\"MergeRequest\" />\n    <bpmn2:sequenceFlow id=\"toRequestTask\" sourceRef=\"MergeRequest\" targetRef=\"Request\" />\n    <bpmn2:sequenceFlow id=\"toApprove\" sourceRef=\"Request\" targetRef=\"Approve\" />\n    <bpmn2:sequenceFlow id=\"toDecision\" sourceRef=\"Approve\" targetRef=\"Decision\" />\n    <bpmn2:sequenceFlow id=\"toRemind\" sourceRef=\"ReminderTimer\" targetRef=\"Remind\" />\n    <bpmn2:sequenceFlow id=\"toReminded\" sourceRef=\"Remind\" targetRef=\"Reminded\" />\n    <bpmn2:sequenceFlow id=\"approved\" name=\"Approved\" sourceRef=\"Decision\" targetRef=\"MergeRecord\" />\n    <bpmn2:sequenceFlow id=\"toRecordTask\" sourceRef=\"MergeRecord\" targetRef=\"Record\" />\n    <bpmn2:sequenceFlow id=\"rejected\" name=\"Rejected\" sourceRef=\"Decision\" targetRef=\"MergeTell\">\n      <bpmn2:conditionExpression xsi:type=\"bpmn2:tFormalExpression\" language=\"JavaScript\">data.approval == 'Reject'</bpmn2:conditionExpression>\n    </bpmn2:sequenceFlow>\n    <bpmn2:sequenceFlow id=\"needInformation\" name=\"Information required\" sourceRef=\"Decision\" targetRef=\"MergeRequest\">\n      <bpmn2:conditionExpression xsi:type=\"bpmn2:tFormalExpression\" language=\"JavaScript\">data.approval == 'InformationRequired'</bpmn2:conditionExpression>\n    </bpmn2:sequenceFlow>\n    <bpmn2:sequenceFlow id=\"toTell\" sourceRef=\"Record\" targetRef=\"MergeTell\" />\n    <bpmn2:sequenceFlow id=\"toTellTask\" sourceRef=\"MergeTell\" targetRef=\"Tell\" />\n    <bpmn2:sequenceFlow id=\"toFix\" sourceRef=\"RecordFailed\" targetRef=\"FixRecord\" />\n    <bpmn2:sequenceFlow id=\"retryRecord\" sourceRef=\"FixRecord\" targetRef=\"MergeRecord\" />\n    <bpmn2:sequenceFlow id=\"toDone\" sourceRef=\"Tell\" targetRef=\"Done\" />\n    <bpmn2:userTask id=\"Request\" name=\"Request\" camunda:assignee=\"$(this.data.requester)\">\n      <bpmn2:documentation>The employee's request: what kind of leave, when, and why. Its form checks the dates when it is completed (the validate listener): the end not before the start; it counts the days asked for (data.days). It comes back here when the manager needs more information.</bpmn2:documentation>\n      <bpmn2:extensionElements>\n        <camunda:formData>\n          <camunda:formField id=\"LeaveType\" label=\"Leave Type\" type=\"enum\">\n            <camunda:validation>\n              <camunda:constraint name=\"required\" />\n            </camunda:validation>\n            <camunda:value id=\"Vacation\" name=\"Vacation\" />\n            <camunda:value id=\"Sick\" name=\"Sick Leave\" />\n            <camunda:value id=\"Study\" name=\"Study\" />\n            <camunda:value id=\"Parental\" name=\"Parental\" />\n          </camunda:formField>\n          <camunda:formField id=\"StartDate\" label=\"Start Date\" type=\"date\">\n            <camunda:validation>\n              <camunda:constraint name=\"required\" />\n            </camunda:validation>\n          </camunda:formField>\n          <camunda:formField id=\"EndDate\" label=\"End Date\" type=\"date\">\n            <camunda:validation>\n              <camunda:constraint name=\"required\" />\n            </camunda:validation>\n          </camunda:formField>\n          <camunda:formField id=\"RequestReason\" label=\"Reason\" type=\"string\" />\n          <camunda:formField id=\"Department\" label=\"Department\" type=\"string\">\n            <owf:list source=\"service:departments\" key=\"departmentId\" display=\"name\" />\n          </camunda:formField>\n          <camunda:formField id=\"CoveredBy\" label=\"Covered by\" type=\"string\">\n            <owf:lookup source=\"service:employees\" key=\"userName\" display=\"name\" filter=\"${data.Department}\" />\n          </camunda:formField>\n        </camunda:formData>\n        <camunda:taskListener event=\"validate\">\n          <camunda:script scriptFormat=\"JavaScript\">if (!data.StartDate || !data.EndDate) return;\nconst day = 24 * 60 * 60 * 1000;\nconst days = Math.round((new Date(data.EndDate) - new Date(data.StartDate)) / day) + 1;\nif (!(days &gt;= 1)) return { error: 'The end date is before the start date', field: 'EndDate' };\ndata.days = days;</camunda:script>\n        </camunda:taskListener>\n      </bpmn2:extensionElements>\n      <bpmn2:incoming>toRequestTask</bpmn2:incoming>\n      <bpmn2:outgoing>toApprove</bpmn2:outgoing>\n    </bpmn2:userTask>\n  </bpmn2:process>\n  <bpmndi:BPMNDiagram id=\"LeaveDiagram\">\n    <bpmndi:BPMNPlane id=\"LeavePlane\" bpmnElement=\"LeaveCollaboration\">\n      <bpmndi:BPMNShape id=\"LeaveParticipant_di\" bpmnElement=\"LeaveParticipant\" isHorizontal=\"true\">\n        <dc:Bounds x=\"100\" y=\"40\" width=\"1220\" height=\"620\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"HRLane_di\" bpmnElement=\"HRLane\" isHorizontal=\"true\">\n        <dc:Bounds x=\"130\" y=\"420\" width=\"1190\" height=\"240\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"ManagerLane_di\" bpmnElement=\"ManagerLane\" isHorizontal=\"true\">\n        <dc:Bounds x=\"130\" y=\"220\" width=\"1190\" height=\"200\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"EmployeeLane_di\" bpmnElement=\"EmployeeLane\" isHorizontal=\"true\">\n        <dc:Bounds x=\"130\" y=\"40\" width=\"1190\" height=\"180\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"StartEvent_1_di\" bpmnElement=\"StartEvent_1\">\n        <dc:Bounds x=\"162\" y=\"122\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"147\" y=\"165\" width=\"66\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"MergeRequest_di\" bpmnElement=\"MergeRequest\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"220\" y=\"115\" width=\"50\" height=\"50\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Approve_di\" bpmnElement=\"Approve\">\n        <dc:Bounds x=\"560\" y=\"270\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Remind_di\" bpmnElement=\"Remind\">\n        <dc:Bounds x=\"370\" y=\"270\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Reminded_di\" bpmnElement=\"Reminded\">\n        <dc:Bounds x=\"262\" y=\"292\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"245\" y=\"335\" width=\"70\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Decision_di\" bpmnElement=\"Decision\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"725\" y=\"285\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"785\" y=\"273\" width=\"54\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"MergeRecord_di\" bpmnElement=\"MergeRecord\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"805\" y=\"475\" width=\"50\" height=\"50\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Record_di\" bpmnElement=\"Record\">\n        <dc:Bounds x=\"890\" y=\"460\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"FixRecord_di\" bpmnElement=\"FixRecord\">\n        <dc:Bounds x=\"560\" y=\"540\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"MergeTell_di\" bpmnElement=\"MergeTell\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"1000\" y=\"115\" width=\"50\" height=\"50\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Tell_di\" bpmnElement=\"Tell\">\n        <dc:Bounds x=\"1090\" y=\"100\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Done_di\" bpmnElement=\"Done\">\n        <dc:Bounds x=\"1240\" y=\"122\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1240\" y=\"165\" width=\"36\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Request_di\" bpmnElement=\"Request\">\n        <dc:Bounds x=\"370\" y=\"100\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"RecordFailed_di\" bpmnElement=\"RecordFailed\">\n        <dc:Bounds x=\"922\" y=\"522\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"960\" y=\"560\" width=\"64\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"ReminderTimer_di\" bpmnElement=\"ReminderTimer\">\n        <dc:Bounds x=\"592\" y=\"332\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"634\" y=\"365\" width=\"62\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"toRequest_di\" bpmnElement=\"toRequest\">\n        <di:waypoint x=\"198\" y=\"140\" />\n        <di:waypoint x=\"220\" y=\"140\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toRequestTask_di\" bpmnElement=\"toRequestTask\">\n        <di:waypoint x=\"270\" y=\"140\" />\n        <di:waypoint x=\"370\" y=\"140\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toApprove_di\" bpmnElement=\"toApprove\">\n        <di:waypoint x=\"470\" y=\"140\" />\n        <di:waypoint x=\"610\" y=\"140\" />\n        <di:waypoint x=\"610\" y=\"270\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toDecision_di\" bpmnElement=\"toDecision\">\n        <di:waypoint x=\"660\" y=\"310\" />\n        <di:waypoint x=\"725\" y=\"310\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toRemind_di\" bpmnElement=\"toRemind\">\n        <di:waypoint x=\"610\" y=\"368\" />\n        <di:waypoint x=\"610\" y=\"390\" />\n        <di:waypoint x=\"420\" y=\"390\" />\n        <di:waypoint x=\"420\" y=\"350\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toReminded_di\" bpmnElement=\"toReminded\">\n        <di:waypoint x=\"370\" y=\"310\" />\n        <di:waypoint x=\"298\" y=\"310\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"approved_di\" bpmnElement=\"approved\">\n        <di:waypoint x=\"775\" y=\"310\" />\n        <di:waypoint x=\"830\" y=\"310\" />\n        <di:waypoint x=\"830\" y=\"475\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"790\" y=\"292\" width=\"50\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toRecordTask_di\" bpmnElement=\"toRecordTask\">\n        <di:waypoint x=\"855\" y=\"500\" />\n        <di:waypoint x=\"890\" y=\"500\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"rejected_di\" bpmnElement=\"rejected\">\n        <di:waypoint x=\"750\" y=\"285\" />\n        <di:waypoint x=\"750\" y=\"240\" />\n        <di:waypoint x=\"985\" y=\"240\" />\n        <di:waypoint x=\"985\" y=\"140\" />\n        <di:waypoint x=\"1000\" y=\"140\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"760\" y=\"243\" width=\"46\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"needInformation_di\" bpmnElement=\"needInformation\">\n        <di:waypoint x=\"750\" y=\"335\" />\n        <di:waypoint x=\"750\" y=\"405\" />\n        <di:waypoint x=\"245\" y=\"405\" />\n        <di:waypoint x=\"245\" y=\"165\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"260\" y=\"388\" width=\"104\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toTell_di\" bpmnElement=\"toTell\">\n        <di:waypoint x=\"990\" y=\"500\" />\n        <di:waypoint x=\"1025\" y=\"500\" />\n        <di:waypoint x=\"1025\" y=\"165\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toTellTask_di\" bpmnElement=\"toTellTask\">\n        <di:waypoint x=\"1050\" y=\"140\" />\n        <di:waypoint x=\"1090\" y=\"140\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toFix_di\" bpmnElement=\"toFix\">\n        <di:waypoint x=\"940\" y=\"558\" />\n        <di:waypoint x=\"940\" y=\"580\" />\n        <di:waypoint x=\"660\" y=\"580\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"retryRecord_di\" bpmnElement=\"retryRecord\">\n        <di:waypoint x=\"610\" y=\"540\" />\n        <di:waypoint x=\"610\" y=\"500\" />\n        <di:waypoint x=\"805\" y=\"500\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toDone_di\" bpmnElement=\"toDone\">\n        <di:waypoint x=\"1190\" y=\"140\" />\n        <di:waypoint x=\"1240\" y=\"140\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn2:definitions>\n"
+}

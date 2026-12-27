@@ -371,10 +371,15 @@ class Token implements IToken {
         this.log('Token(' + this.id + ').retry: item=' + item.id + ' ' + item.elementId);
         this.status = TOKEN_STATUS.running;
         item.status = ITEM_STATUS.start;
-        const { error, code, bpmnError, callingEvent, ...kept } = (item.statusDetails ?? {}) as any;
+        const { error, code, bpmnError, callingEvent, failedAt, ...kept } = (item.statusDetails ?? {}) as any;
         item.statusDetails = Object.keys(kept).length ? kept : undefined;
         let ret;
-        if (item.node.type === 'bpmn:CallActivity') {
+        if (failedAt === 'start') {
+            // it failed as it started (spec step-start-failure): all of it again, its boundary events with it
+            await item.node.cancelBoundaryEvents(item);
+            ret = await item.node.execute(item);
+        }
+        else if (item.node.type === 'bpmn:CallActivity') {
             // its work is its start (the called case): started again, its boundary events with it (the first try's cancelled)
             await item.node.cancelBoundaryEvents(item);
             ret = await item.node.start(item);
@@ -833,6 +838,15 @@ class Token implements IToken {
                 why: ['this instance runs this element only (flags.only)'] });
             await this.end();
             this.logE('Token('+this.id +').goNext(): flags.only: ending at '+this.currentNode.id);
+            return;
+        }
+
+        // an activity of an ad hoc sub-process whose completion condition held, left to finish: no new one after it
+        const adHoc = this.type == TOKEN_TYPE.AdHoc ? this.parentToken?.currentNode as any : null;
+        if (adHoc && typeof adHoc.startsNoMore === 'function' && adHoc.startsNoMore(this.parentToken.currentItem)) {
+            this.decision({ seq: this.currentItem.seq, element: this.currentNode.id, action: 'takes no further flow',
+                why: [`ad hoc sub-process ${adHoc.id}: its completion condition held`, 'cancelRemainingInstances: false, no new activity starts'] });
+            await this.end();
             return;
         }
 

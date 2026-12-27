@@ -1,131 +1,100 @@
-# Multi-instance Tasks (loops):
-
+# Multi-instance tasks (loops)
 
 ![Using Modeler](../images/bb-multi-instance.PNG){align=left}
 
-
 ```xml
-    <bpmn:scriptTask id="scriptTask" name="Script Task">
-      <bpmn:incoming>Flow_159xzcz</bpmn:incoming>
-      <bpmn:outgoing>Flow_0t7z2os</bpmn:outgoing>
-      <bpmn:multiInstanceLoopCharacteristics isSequential="true" 
-        camunda:collection="$(data.records)" />
-      <bpmn:script><![CDATA[this.log('testing from the inside: '+data.loopKey);]]></bpmn:script>
-    </bpmn:scriptTask>
+<bpmn:scriptTask id="scriptTask" name="Script Task">
+  <bpmn:multiInstanceLoopCharacteristics isSequential="true"
+    camunda:collection="$(data.records)" />
+  <bpmn:script><![CDATA[this.log('testing from the inside: ' + this.itemKey);]]></bpmn:script>
+</bpmn:scriptTask>
 ```
 
 <div style="clear:both"></div>
 
-Any Task can have multi-instance either Sequential or Parrallel
+Any task, or a sub-process, can be **multi-instance**: it runs once for each value of a collection, one after the
+other (`isSequential="true"`) or all at once (parallel, the default). Each run is an item of its own, with its own
+data.
 
-Loops have a unique data structure to support multiple items for same node with each of unique data
+The example, `multi-inst.bpmn`, holds a vote in each department:
 
-We will use an example to illustrate the use of loops:
-- We would like to conduct a poll on various departments about new projects coming up
-- We will retrieve department list from a DB using `Get Department List` service task
-- For each department will initiate a subProcess `department` with a multi-instance
-
-## Defining loop collection
-
-- Input Collection is defined as an Array, defines the multipicity of the node.
-- Each value in the collection becomes a key to item
+- **Get Departments List**, a script task, sets the list: `item.data.departments = ["IT", "HR", "Billing"]`.
+- **Department**, a sub-process, is multi-instance over that list, and parallel, so every department can vote at any
+  time. Inside it, **Prepare for a vote** (a script task), then **Vote**, a user task with a form (`vote`, a boolean,
+  and `additionalInformation`).
+- Once every department has voted, **Summerize Votes**, outside the sub-process, reads the results.
 
 ![Design](loop-design.png)
 
-- Since we like to have various departments vote at any time, we make the multi-instance `parallel`
-- Inside the subprocess instance will assign users and designate more information about the vote in `Prepare for a vote`
-- A User Task `vote` to allow desigated users/user groups to vote with some input fields
-- After all department complete their vote, another task `Summarize Votes` will process the results
+## The loop's collection
+
+- `camunda:collection` is an array: it says how many runs there are.
+- Each value of the collection is its run's **key**, `itemKey` on each item of that run: `IT`, `HR`, `Billing`.
 
 ![Design](loop-inst.png)
 
-## Data structure
+## Its data
 
-- Each loop instance stores its own unique data elements, for subProcess loops data is shared among all node items inside the subprocess
+Each run keeps its own data, under the loop's id and its key. For a sub-process, every element inside it shares that
+run's data. After the three votes, the case's data is:
 
-So the data structure looks like:
->Loop name
->>Key
->>>data
 ```js
-department: {
-    IT: {
-      scriptLog: 'added by script event,key:IT',
-      votedBy: 'IT-User',
-      vote: 85
-    },
-    HR: {
-      scriptLog: 'added by script event,key:HR',
-      votedBy: 'HR-User',
-      vote: 100
-    },
-    Billing: {
-      scriptLog: 'added by script event,key:Billing',
-      votedBy: 'Billing-User',
-      vote: 80
-    }
+{
+  departments: ['IT', 'HR', 'Billing'],
+  department: {
+    IT: { scriptLog: 'added by script event,key:IT', vote: true },
+    HR: { scriptLog: 'added by script event,key:HR', vote: false },
+    Billing: { scriptLog: 'added by script event,key:Billing', vote: true }
   }
+}
 ```
-Any node inside the loop will share same data, so inside 'HR' 
+
+(`scriptLog` is set by Vote's start listener: `item.data.scriptLog = 'added by script event,key:' + item.itemKey`.)
+
+Inside a run, `item.data` is that run's data: in the HR run, `item.data.vote` is HR's vote.
+
+**Summerize Votes** is outside the sub-process, so its `item.data` is the case's:
+
 ```js
-  console.log(item.data.vote,'for ',item.itemKey);
+Object.keys(item.data.department).forEach(key => {
+    console.log('Vote for:', key, item.data.department[key].vote);
+});
 ```
-Will produce: `100 for HR`.
 
-However, `Summarize Votes` task is outside the subprocess and at the root, so it has the instance data structure
-So once you have access to instance data:
+prints:
+
+```
+Vote for: IT true
+Vote for: HR false
+Vote for: Billing true
+```
+
+## Finding the runs
+
+**While the case runs**, in a script or a listener, the case's items:
+
+```js
+item.token.execution.getItems().filter(itm => itm.elementId == 'Activity_vote').forEach(voteItem => {
+    console.log('vote item', voteItem.seq, 'dept:', voteItem.itemKey, 'vote:', voteItem.data.vote);
+});
+```
+
+**From outside**, such as a batch job, with the API. Every call says who it acts for:
+
 ```ts
-  Object.keys(item.data.department).forEach(key=>{
-    console.log('Vote for:',key,item.data.department[key]['vote']);
+const items = await api.data.findItems({ id: instanceId, 'items.elementId': 'Activity_vote' }, user);
+items.forEach(voteItem => console.log('dept:', voteItem.itemKey, 'vote:', voteItem.data.vote));
 
-  });
-```
-will produce:
-```
-Vote for: IT 100
-Vote for: HR 85
-Vote for: Billing 80
-```
-## Data Search
-
-- During the execution, either through an event or a script/service task
-```ts
-    item.token.execution.getItems().filter(itm=>(itm.elementId=='Activity_vote')).forEach(voteItem=>{
-        
-        let vote =voteItem['data']['vote'];
-        let dept=voteItem.itemKey;
-
-        console.log("vote Item",voteItem.seq,'dept:',dept,'vote',vote);
-
-    });
-```
-
-- In a detached fashion, like a batch job or remote access 
-```ts
-    let items=await api.data.findItems({"items.elementId":'Activity_vote',"data.caseId":1050});
-    items.forEach(voteItem=>{
-        
-        let vote =voteItem['data']['vote'];
-        let dept=voteItem.itemKey;
-
-        console.log("vote Item",voteItem.seq,'dept:',dept,'vote',vote);
-
-    });
-```
-In Addition, `item.itemKey` is populated with the key value to facilitate data search:
-
-- Search for a particular item by key:
-```json
-    let items=await api.data.findItems({"items.elementId":'Activity_vote',"items.itemKey":"HR"});
+// one run, by its key
+const [hr] = await api.data.findItems({ id: instanceId, 'items.elementId': 'Activity_vote', 'items.itemKey': 'HR' }, user);
 ```
 
 ## Standard loop
 
-Parallel or sequential have the loop collection defined at start of the task.
-
-A standard loop repeats its step while its loop condition holds (`bpmn:loopCondition`, tested after each round), at
-most `loopMaximum` times, or until a script calls `end()`. Its rounds work on the case's data, so the condition reads
-what a round set (3.9; before, the condition was not read and each round had data of its own):
+A multi-instance task has its collection when it starts. A **standard loop** repeats its step instead: while its loop
+condition holds (`bpmn:loopCondition`, tested after each round), at most `loopMaximum` times, or until a script calls
+`end()`. Its rounds work on the case's data, so the condition reads what a round set (since 3.8; before, the condition was
+not read and each round had data of its own):
 
 ```xml
 <bpmn:scriptTask id="Retry" scriptFormat="JavaScript">
@@ -136,16 +105,27 @@ what a round set (3.9; before, the condition was not read and each round had dat
 </bpmn:scriptTask>
 ```
 
-A loop with no condition is executed multiple times until an explicit call to end the loop
+This one runs three times, and the case goes on with `data.tries` 3.
+
+A loop with no condition and no maximum repeats until a script ends it:
 
 ![alt text](standard%20loop%201.png)
 
-To end the loop:
 ```ts
 this.token.loop.end();
 ```
-is done in either insided the task or as trigger end-event 
 
-`end()` works on a parallel or sequential multi-instance task too, called by a round's script or listener: when that round ends, the rounds still waiting are cancelled and the process goes on, as when a completion condition holds.
+called inside the task: its script, or a listener such as its end listener.
+
+`end()` works on a parallel or sequential multi-instance task too, called by a round's script or listener: when that
+round ends, the rounds still waiting are cancelled and the process goes on, as when a completion condition holds.
+`Standard Loop.bpmn` does so: a user task for each of A, B and C, whose end listener calls `this.token.loop.end()` once
+two rounds are done.
 
 ![alt text](standard%20loop%202.png)
+
+## Models to look at
+
+`apps/testSampleApp/processes/multi-inst.bpmn` (the vote), `loop.bpmn` (sequential and parallel tasks, and a
+multi-instance sub-process), `loop1.bpmn` (a loop inside a loop: keys `1.1`, `1.2`, ...) and `Standard Loop.bpmn`, each
+with its `.feature`.

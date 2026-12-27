@@ -1,6 +1,6 @@
 // @features: labels
 // Labels in the pages (docs/design/labels.md): each case's and task's label, filled in from its model when the page
-// is shown: the Instances and Pending Tasks lists, My work, and the instance page; and the lists' filter by label.
+// is shown: My work's Tasks and Cases lists, and the instance page; and the lists' filter by label.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,59 +34,60 @@ test.before(async () => {
 test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test("the lists: each case's label, and each task's with its case's", async () => {
-    const home = (await admin.get('/')).text;
-    assert.match(home, /<td>Claim<\/td>\s*<td>Client: abc · Order: 1234<\/td>\s*<td>[^<]*<\/td>/, 'Name, Case, Case Id');
-    assert.match(home, /<th>Case<\/th>/);
-    // Pending Tasks as My work: the task with its own label under its name, then its case's
-    assert.match(home, /Approve\s*<div class="task-label">Amount: 240<\/div><\/td>\s*<td>Client: abc · Order: 1234<\/td>\s*<td>Claim<\/td>/, "the task's own label, then its case's");
+    const mine = (await manager.get('/dashboard')).text;
+    const tasksOf = html => html.slice(html.indexOf('id="tasks"'), html.indexOf('id="cases"'));
+    const casesOf = html => html.slice(html.indexOf('id="cases"'), html.indexOf('id="start-events"'));
+    // Cases: the process, then the case's label
+    assert.match(casesOf(mine), /<th data-key="@case">Case<\/th>/);
+    assert.match(casesOf(mine), /Claim<\/a><\/td>\s*<td>Client: abc · Order: 1234<\/td>/, 'Process, Case');
+    // Tasks: the task with its own label under its name, then its case's
+    assert.match(tasksOf(mine), /Approve<\/a>\s*<div class="task-label">Amount: 240<\/div><\/td>\s*<td>Client: abc · Order: 1234<\/td>\s*<td>Claim<\/td>/, "the task's own label, then its case's");
 });
 
 test("My work: a task's own label under its name, its case's in the Case column", async () => {
     const mine = (await manager.get('/dashboard')).text;
     // the headings sort the list (routes/listView.ts)
-    assert.match(mine, /<th><a class="sort-heading" href="[^"]*">Task<\/a><\/th>\s*<th>Case<\/th>\s*<th><a class="sort-heading" href="[^"]*">Process<\/a><\/th>/);
+    assert.match(mine, /<th data-key="@task"><a class="sort-heading" href="[^"]*">Task<\/a><\/th>\s*<th data-key="@case">Case<\/th>\s*<th data-key="@process"><a class="sort-heading" href="[^"]*">Process<\/a><\/th>/);
     assert.match(mine, /Approve<\/a>\s*<div class="task-label">Amount: 240<\/div><\/td>\s*<td>Client: abc · Order: 1234<\/td>\s*<td>Claim<\/td>/);
 });
 
-test('the filter by label: the bar offers the named values; Instances and My work show what it finds', async () => {
-    const home = (await admin.get('/')).text;
-    assert.match(home, /<form class="label-filter"/);
-    assert.match(home, /<option value="Client" title="Claim: data.clientId">Client<\/option>/);
-    // on the Workbench the bar is in the Instances section, and filters that section only
-    const instancesOf = html => html.slice(html.indexOf('id="instances"'));
-    const tasksOf = html => html.slice(html.indexOf('id="tasks"'), html.indexOf('id="instances"'));
-    assert.match(tasksOf(home), /<form class="label-filter"/);
-    assert.match(instancesOf(home), /<form class="label-filter"/);
-    assert.equal((home.match(/<form class="label-filter"/g) ?? []).length, 2, "a bar for each list");
-    const filtered = (await admin.get('/?field=Client&op=contains&value=ZET')).text;
-    assert.match(instancesOf(filtered), /Client: zeta · Order: 77/);
-    assert.doesNotMatch(instancesOf(filtered), /Client: abc · Order: 1234/, 'the other case left out');
-    assert.match(tasksOf(filtered), /Client: abc · Order: 1234/, 'Pending Tasks not filtered');
-    assert.match(filtered, /× Clear/);
-    assert.match(instancesOf((await admin.get('/?search=1234')).text), /Client: abc · Order: 1234/, 'search everything, a number');
-    assert.match(instancesOf((await admin.get('/?search=no-such-value')).text), /No instances match this filter/);
+test('the filter by label: the bar offers the named values; Tasks and Cases each filter their own list', async () => {
+    const tasksOf = html => html.slice(html.indexOf('id="tasks"'), html.indexOf('id="cases"'));
+    const casesOf = html => html.slice(html.indexOf('id="cases"'), html.indexOf('id="start-events"'));
+    const mine = (await manager.get('/dashboard')).text;
+    assert.match(tasksOf(mine), /<form class="label-filter"/);
+    assert.match(casesOf(mine), /<form class="label-filter"/);
+    assert.equal((mine.match(/<form class="label-filter"/g) ?? []).length, 2, 'a bar for each list');
+    assert.match(mine, /<option value="Client" title="Claim: data.clientId">Client<\/option>/);
 
-    // Pending Tasks' own filter: only that list
-    const tasksFiltered = (await admin.get('/?task_field=Client&task_op=contains&task_value=ZET')).text;
-    assert.match(tasksOf(tasksFiltered), /Amount: 10<\/div><\/td>\s*<td>Client: zeta · Order: 77/);
-    assert.doesNotMatch(tasksOf(tasksFiltered), /Client: abc · Order: 1234/, 'the other task left out');
-    assert.match(instancesOf(tasksFiltered), /Client: abc · Order: 1234/, 'Instances not filtered');
-    assert.match(tasksOf((await admin.get('/?task_search=no-such-value')).text), /No pending tasks match this filter/);
+    // the tasks' filter: only that list
+    const tasks = (await manager.get('/dashboard?field=Client&op=contains&value=ZET')).text;
+    assert.match(tasksOf(tasks), /Amount: 10<\/div><\/td>\s*<td>Client: zeta · Order: 77/);
+    assert.doesNotMatch(tasksOf(tasks), /Client: abc · Order: 1234/, 'the other task left out');
+    assert.match(casesOf(tasks), /Client: abc · Order: 1234/, 'Cases not filtered');
+    assert.match(tasks, /× Clear/);
+    assert.match(tasksOf((await manager.get('/dashboard?search=1234')).text), /Client: abc · Order: 1234/, 'search everything, a number');
+    assert.match(tasksOf((await manager.get('/dashboard?search=no-such-value')).text), /No tasks to show/);
 
-    // both at once; each bar keeps the other's filter, and clearing one keeps the other
-    const both = (await admin.get('/?field=Client&value=abc&task_field=Client&task_value=zeta')).text;
+    // the cases' filter: only that list
+    const cases = (await manager.get('/dashboard?case_field=Client&case_op=contains&case_value=ZET')).text;
+    assert.match(casesOf(cases), /Client: zeta · Order: 77/);
+    assert.doesNotMatch(casesOf(cases), /Client: abc · Order: 1234/, 'the other case left out');
+    assert.match(tasksOf(cases), /Client: abc · Order: 1234/, 'Tasks not filtered');
+    assert.match(casesOf((await manager.get('/dashboard?case_search=no-such-value')).text), /No cases to show/);
+
+    // both at once
+    const both = (await manager.get('/dashboard?field=Client&value=zeta&case_field=Client&case_value=abc')).text;
     assert.doesNotMatch(tasksOf(both), /Client: abc · Order: 1234/);
-    assert.doesNotMatch(instancesOf(both), /Client: zeta · Order: 77/);
-    assert.match(tasksOf(both), /<input type="hidden" name="value" value="abc"/, "the tasks' bar keeps the instances' filter");
-    assert.match(instancesOf(both), /<input type="hidden" name="task_value" value="zeta"/, "the instances' bar keeps the tasks' filter");
-    assert.match(tasksOf(both), /href="\/\?[^"#]*field=Client[^"#]*#tasks"[^>]*>× Clear/);
-    const mine = (await manager.get('/dashboard?field=Order&op=is&value=77')).text;
-    assert.match(mine, /Client: zeta · Order: 77/);
-    assert.doesNotMatch(mine, /Client: abc · Order: 1234/);
-    // Field Any: the value is looked for in every field
+    assert.doesNotMatch(casesOf(both), /Client: zeta · Order: 77/);
+
+    // an exact match, and Field Any: the value is looked for in every field
+    const exact = (await manager.get('/dashboard?field=Order&op=is&value=77')).text;
+    assert.match(tasksOf(exact), /Client: zeta · Order: 77/);
+    assert.doesNotMatch(tasksOf(exact), /Client: abc · Order: 1234/);
     const any = (await manager.get('/dashboard?field=&op=contains&value=77')).text;
-    assert.match(any, /Client: zeta · Order: 77/);
-    assert.doesNotMatch(any, /Client: abc · Order: 1234/, 'Any with a value filters too');
+    assert.match(tasksOf(any), /Client: zeta · Order: 77/);
+    assert.doesNotMatch(tasksOf(any), /Client: abc · Order: 1234/, 'Any with a value filters too');
 });
 
 test("the instance page: the case's label, and an ended task's end label under its name", async () => {

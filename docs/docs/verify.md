@@ -5,8 +5,6 @@ a model, in a build, or in a test, to find what would otherwise fail only when a
 with no way out, a script that does not compile, a timer that is not a valid duration, a service the
 application does not provide.
 
-Available since bpmn-server 3.2.
-
 ## From the command line
 
 No server and no database are needed:
@@ -26,7 +24,8 @@ processes/invoice.bpmn: 2 errors, 3 warnings
   warning no-diagram: The model has no diagram information (BPMN DI); the modeler can not display it.
 ```
 
-Each line is the severity, the check's code, the element's id, and the message.
+Each line is the severity, the check's code, the element's id, and the message. The exit code is 1 when a model has
+errors, so a build or CI step fails on a broken model.
 
 ## Through API v3: the editor's Problems
 
@@ -39,8 +38,6 @@ the editor. The command line and `verifyModel` run bpmn-server's checks alone; `
 
 A model saved through the API without a diagram is laid out; a process in lanes is drawn in them, in a pool (a
 `collaboration` is added for it), so the editor shows its lanes.
-
-The exit code is 1 when a model has errors, so a build or CI step fails on a broken model.
 
 ## From code
 
@@ -90,14 +87,29 @@ The result:
 | Timers | `timer-not-defined` (error), `timer-invalid` (error): ISO 8601 durations and dates, cron expressions |
 | Conditional events | `condition-not-defined` (error): a conditional event without a condition; `condition-reads-time` (warning): a condition that reads the time, which is checked when the case's data changes, not as time passes |
 | Namespaces | `namespace-not-declared` (warning): a prefix used (`camunda:`, `owf:`) without its `xmlns:` declaration; the parser ignores what carries it |
-| Services | `service-not-named` (info), `service-not-found` (info), `unknown-app-service` |
+| Services | `service-not-named` (info), `service-not-found` (info), `unknown-app-service` (error when a script calls the missing service, warning when it only reads it) |
 | Connectors ([more](connectors.md#checking-models)) | `connector-not-named` (error), `connector-and-service` (error), `connector-unknown` (error), `connector-unreadable` (error), `connector-operation-unknown` (error), `connector-input-missing` (error), `connector-disabled`, `connector-operation-disabled`, `connector-input-unknown` |
-| Decisions ([more](decisions.md#when-something-is-wrong)) | `decision-not-named`, `decision-not-found`, `decision-invalid`, `decision-result-not-saved`, `decision-input-from-data` (info) |
+| Decisions ([more](decisions.md#when-something-is-wrong)) | `decision-not-named`, `decision-not-found` (error), `decision-invalid` (error), `decision-result-not-saved`, `decision-input-from-data` (info) |
 | Data objects | `data-object-not-loaded`, `no-data-object-loader` |
-| Parameters and expressions | `parameter-is-text`, `expression-juel`, `expression-unknown-name`, `template-not-closed` |
+| Parameters and expressions | `parameter-is-text`, `expression-juel` (error), `expression-unknown-name`, `template-not-closed` |
 | Called processes | `call-activity-no-target` (error), `called-model-missing` |
+| Link events | `link-unmatched` (error): a link throw with no catch of its name in its process or sub-process; `link-duplicate` (error): two link catches of one name |
+| Forms | `field-showif` (error): a field's `owf:showIf` that does not parse |
+| The application's contract ([more](app-contract.md)) | `contract-unreadable`, `function-unknown`, `function-arguments`, `page-unknown`, `function-write-in-decision` (error), `roles-invalid` (error) |
+| Add-ons and the application | `add-on-off`: the model uses an add-on that is off; `add-on-check-failed`, `application-check-failed`: an add-on's or the delegate's own check failed; `owf-attribute-legacy`: an OWF attribute written as `camunda:` |
 
 Codes not marked are warnings.
+
+With bpmn-web's add-ons on (a server with them, or the editor's Problems), they add their own checks:
+
+| Add-on | Codes |
+|---|---|
+| [Labels](labels.md) | `label-template` (error), `label-old-form` |
+| [Assignment policies](assignment-policies.md) | `assignment-policy-not-found` (error), `assignment-policy-invalid` (error), `assignment-policy-output` |
+| [Notification policies](notification-policies.md) | `notification-policy-not-found` (error), `notification-policy-invalid` (error), `notification-policy-output`, `notification-template-not-found` |
+| [Security policies](add-ons/security.md) | `security-policy-not-found` (error), `security-policy-invalid` (error), `security-policy-input`, `security-policy-output`, `security-policy-task` |
+| [Policies](add-ons/policies.md), shared by the three | `role-unknown`, `actor-unknown`, `actor-element`, `policy-unknown` (error) |
+| [Forms](add-ons/forms.md): lookups | `lookup-source`, `lookup-service-unknown`, `lookup-input-missing`, `lookup-input-unknown`, `lookup-filter`, `lookup-filter-unsent` (all errors), `lookup-and-list`, `lookup-no-text` (info) |
 
 ### The join checks are an estimate
 

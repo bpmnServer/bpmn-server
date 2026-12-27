@@ -362,3 +362,42 @@ whether it is set (`"API_KEY": { "set": true }`).
 This answers the open question of its keys: the application's settings by `owf-config.json`'s names, the
 environment's by their `.env` names, so each is found by the name it is set by. A database URL's password is cut out
 (`mongodb://user:***@…`).
+
+## 9. Settings by profile, set up by AI (decided 2026-12-26)
+
+Direction decided with the user on 2026-12-26, not built. It sits on top of sections 7 and 8, which come first.
+
+**The problem.** The code reads 85 environment variables. The schema has 92 settings, the engine 23 fields and `start()` 12 options, spread over five places. Application integration adds as many choices again: the delegate, app services, connectors, three API generations, webhooks, embedded UI and MCP. Each option is a parameter of its own, but people choose them in bundles.
+
+**1. A few profiles instead of many parameters.** Five decisions set the defaults for nearly everything else:
+
+| Decision | Choices |
+|---|---|
+| Where it runs | try · local development · production |
+| Where users come from | OWF's own · the application's (single sign-on) |
+| How the application calls OWF | it doesn't (OWF's own UI) · API v3 · embedded pages |
+| How OWF calls the application | mocks only · connectors (OpenAPI) · delegate code |
+| Where data lives | memory · SQLite · Mongo |
+
+Each answer sets a bundle of defaults. A single setting can still be changed, but only as an override, and it is listed as one. What must be set drops to about five values, all of them environment or secrets.
+
+**2. The AI does the setup.** `owf setup`, or an agent following the AI guide, asks the five questions in business language. It writes `.env`, `owf-config.json` and `app-contract.json`. For each service the models call, it makes a connector from the application's OpenAPI, or a mock ([model-mocks.md](model-mocks.md)) when there is none yet. The person answers questions and never picks parameters.
+
+**3. A doctor that explains.** `owf doctor`, built on `settingsProblems`, checks the configuration against the five answers and says what is missing or inconsistent, in those terms. Two examples:
+- "users come from the application, but there is no sign-in callback";
+- "service X has a mock and no real connector".
+
+The Settings page shows the five answers and what each implies. Tuning stays hidden.
+
+**4. One path each way for a new application:**
+- OWF calls the application through **connectors**, with mocks until the real service exists;
+- the application calls OWF through **API v3**;
+- the **delegate** stays as the escape hatch, not the usual way;
+- the older APIs keep working, but are no longer documented for new applications.
+
+**Order:**
+1. build sections 7 and 8, which are mostly renames and defaults;
+2. add the profiles;
+3. add `owf setup` and `owf doctor`.
+
+An agent copes better with five answers than with 85 variables, so the first two steps come before the AI part.

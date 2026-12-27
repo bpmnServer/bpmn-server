@@ -5,7 +5,7 @@
 // its HTML, any classes its styles need, its tab's label, and a count its title bar shows: `count`); a panel the page has no code for is said so. A page says
 // which tab of a block is open (`opts.tab(names)`) and what choosing one does (`opts.onTab(name)`).
 // the layout as data (blocks, places, splits, a person's sizes): layout.js; here it is drawn and its edges wired
-import { partName, flat, blockId, personal, swapPlaces, place, rightNeighbour, tracks, boundary, boundaryTracks, shareRoom, weights, groupSizes } from './layout.js';
+import { partName, flat, blockId, personal, swapPlaces, place, rightNeighbour, tracks, boundary, boundaryTracks, shareRoom, weights, groupSizes, withoutPanelsOff } from './layout.js';
 export { flat, partName };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // the panels' titles (panels.json), for a tab's label when its page gives none
@@ -24,6 +24,7 @@ const sized = (page, cols) => personal(page.blocks, window.owfDesign?.on ? null 
 
 /** The page's blocks drawn into `el`. */
 export function drawBlocks(el, page, draw, opts = {}) {
+    page = withoutPanelsOff(page);
     const cols = Number(page.columns) || 12;
     const blocks = sized(page, cols);
     // the page's header (its title, View ▾): the page's own, above its blocks, not a panel (B19)

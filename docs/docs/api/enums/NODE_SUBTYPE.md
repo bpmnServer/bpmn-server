@@ -13,6 +13,7 @@
 - [escalation](NODE_SUBTYPE.md#escalation)
 - [cancel](NODE_SUBTYPE.md#cancel)
 - [compensate](NODE_SUBTYPE.md#compensate)
+- [conditional](NODE_SUBTYPE.md#conditional)
 
 ## Enumeration Members
 
@@ -22,7 +23,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/Enums.ts:28](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/Enums.ts#L28)
+[packages/bpmn-server/src/interfaces/Enums.ts:29](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/Enums.ts#L29)
 
 ___
 
@@ -32,7 +33,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/Enums.ts:29](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/Enums.ts#L29)
+[packages/bpmn-server/src/interfaces/Enums.ts:30](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/Enums.ts#L30)
 
 ___
 
@@ -42,7 +43,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/Enums.ts:30](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/Enums.ts#L30)
+[packages/bpmn-server/src/interfaces/Enums.ts:31](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/Enums.ts#L31)
 
 ___
 
@@ -52,7 +53,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/Enums.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/Enums.ts#L31)
+[packages/bpmn-server/src/interfaces/Enums.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/Enums.ts#L32)
 
 ___
 
@@ -62,7 +63,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/Enums.ts:32](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/Enums.ts#L32)
+[packages/bpmn-server/src/interfaces/Enums.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/Enums.ts#L33)
 
 ___
 
@@ -72,7 +73,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/Enums.ts:33](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/Enums.ts#L33)
+[packages/bpmn-server/src/interfaces/Enums.ts:34](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/Enums.ts#L34)
 
 ___
 
@@ -82,4 +83,14 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/Enums.ts:35](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/Enums.ts#L35)
+[packages/bpmn-server/src/interfaces/Enums.ts:36](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/Enums.ts#L36)
+
+___
+
+### conditional
+
+• **conditional** = ``"conditional"``
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/Enums.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/Enums.ts#L37)

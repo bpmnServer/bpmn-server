@@ -9,7 +9,7 @@ Both are for designers; a few files are an administrator's (below).
 ## Export
 
 Tick what to export: **processes**, **decisions** (`.dmn`, `.dmn.xml`) and **policies** (the assignment, notification
-and security decision tables). Then **Review what will be exported**. Two options apply to the review:
+and security decision tables). Then **Review what will be exported**. Three options apply to the review:
 
 - **With what they need** (on): for each model it finds
     - the **models it calls** (a call activity's `calledElement`), and what those call in turn;
@@ -73,9 +73,9 @@ Choose a `.bpmn`, a `.dmn` / `.dmn.xml`, or a `.zip`.
 - a package of a newer version than this server reads (version 1);
 - a connector file that is not one (its id is its file's name), and a test case file that is not one;
 - **for a designer:** security policies and connectors (an administrator imports them). Importing a connector gives a server
-  the definition only: set its key on **Settings ▸ Connectors**.
+  the definition only: set its key on its page in **Administration ▸ Connectors**.
 
-## Not in 3.7.6
+## Not yet
 
 The application's contract (`app-contract.json`), which lives in the application's folder, not the models folder; export and
 import from the API or the command line; models kept in a database instead of the models folder (the export reads the folder).

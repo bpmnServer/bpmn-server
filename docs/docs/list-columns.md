@@ -1,7 +1,8 @@
 # List columns, filters and sorting
 
-Each person chooses what the lists show. The Workbench's **Instances** and **Pending Tasks**, and **My work**, each
-have a **Columns** picker above the list, headings that sort it, and the filter bar.
+Each person chooses what the lists show. **My work**'s two lists, **Tasks** and **Cases**, each have a **Columns** picker
+above the list, headings that sort it, headings to drag (to move a column, or by its edge to resize it), and the filter
+bar. (The Workbench's Instances and Pending Tasks, which had them too, were retired in 3.9.)
 
 ## Columns
 
@@ -9,9 +10,8 @@ Each list shows its own columns by default, with the same names in every list:
 
 | List | Its columns (default first; the rest offered) |
 |---|---|
-| Instances | Process, Case, Started, Ended; Status |
-| Pending Tasks | Task, Case, Process, Waiting, Assignee, Candidate users, Candidate groups, Due; Follow-up, Priority |
-| My work | Task, Case, Process, Waiting, Due; Assignee, Priority |
+| My work's Cases | Process, Case, Started, Ended; Status |
+| My work's Tasks | Task, Case, Process, Waiting, Due; Assignee, Priority |
 
 *Task* is the task's name with its own label under it; *Case* is its case's [label](labels.md).
 
@@ -29,6 +29,14 @@ Open **Columns**:
 **Show** shows the list so; columns added go after those shown. **Reset to the default** goes back to the list's own
 columns. A list has at most 12 columns of data. Values are shown as text: a date in ISO form, a list joined with
 commas, an object as JSON. A case without the field shows nothing.
+
+### Moving and resizing by the headings
+
+- **Move a column:** drag its heading onto another: it goes before or after that one, by the side it is dropped on. The
+  page opens again with the columns in that order, as **←** and **→** in the picker would leave them: in the address,
+  and kept for the session.
+- **Resize a column:** drag the right edge of its heading. The widths are the browser's (kept in its local storage, by
+  list), not part of the view: a link to the list doesn't carry them. Double-click an edge for the default widths.
 
 ## Sorting
 

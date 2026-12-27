@@ -25,14 +25,13 @@ test('the workflow pages hold no security rules: they ask the API\'s operations'
     assert.match(source, /pageApi\(/);
 });
 
-test('the Workbench: a page of instances at a time, newest first, with a link to the older ones', async () => {
+test('the cases list: a page of instances at a time, newest first, with the way to the older ones', async () => {
     for (let i = 0; i < 52; i++) await web.bpmnServer.engine.start(MODEL, { n: i }, null, 'admin');
-    const first = (await admin.get('/')).text;
-    const rows = text => [...text.matchAll(/href="\/instanceDetails\?id=([^"]+)"/g)].map(m => m[1]);
+    const first = JSON.parse((await admin.get('/ui/data/cases')).text);
+    const rows = page => page.cases.map(c => c.id);
     assert.equal(rows(first).length, 50);
-    const older = first.match(/href="\/\?after=([^"#]+)#instances"/);
-    assert.ok(older, 'a link to the older instances');
-    const second = (await admin.get(`/?after=${older[1]}`)).text;
+    assert.ok(first.next, 'the way to the older instances');
+    const second = JSON.parse((await admin.get(`/ui/data/cases?after=${encodeURIComponent(first.next)}`)).text);
     assert.ok(rows(second).length >= 2);
     assert.equal(rows(second).filter(id => rows(first).includes(id)).length, 0, 'no instance twice');
 });

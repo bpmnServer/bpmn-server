@@ -32,6 +32,7 @@ Errors are `{ "error": { "code", "message", "correlationId" } }`, with the statu
 | [POST /tasks/{id}/release](#post-tasksidrelease) | No one has the task: back to those it is offered to |
 | [POST /tasks/{id}/complete](#post-tasksidcomplete) | Complete the task, recording this user |
 | [GET /instances](#get-instances) | The instances this user may see, newest first |
+| [GET /instances/stuck-joins](#get-instancesstuck-joins) | The running instances held at a join nothing can reach any more (administrators) |
 | [GET /instances/{id}](#get-instancesid) | One instance: its data and items |
 | [DELETE /instances/{id}](#delete-instancesid) | Delete it (administrators) |
 | [GET /instances/{id}/access](#get-instancesidaccess) | Who was given its tasks, and who may do what with it (administrators) |
@@ -332,6 +333,21 @@ The instances this user may see, newest first.
 | 200 | A page | { items, next } |
 | 400 | The input is not right | [Error](#error) |
 | 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+
+### GET /instances/stuck-joins
+
+The running instances held at a join nothing can reach any more (administrators).
+
+| Parameter | In | Type | Required | Description |
+|---|---|---|---|---|
+| `name` | query | string |  | Only this model's instances |
+
+| Answer | Means | Body |
+|---|---|---|
+| 200 | The instances and their joins | { items } |
+| 400 | The input is not right | [Error](#error) |
+| 401 | No credential, or an unknown, expired or revoked token | [Error](#error) |
+| 403 | Not this user's to do | [Error](#error) |
 
 ### GET /instances/{id}
 

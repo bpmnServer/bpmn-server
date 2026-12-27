@@ -38,11 +38,12 @@
     "upgrade:running": "node --import tsx src/scripts/upgradeRunning.ts",
     "clean": "tsc --build --clean",
     "lint:models": "node modeler/lint-models.mjs",
-    "build:guide": "node -e \"const fs=require('fs');fs.mkdirSync('ai',{recursive:true});fs.copyFileSync('../../docs/docs/ai/building-workflows.md','ai/building-workflows.md');fs.copyFileSync('../../docs/docs/ai/integrating-an-application.md','ai/integrating-an-application.md');fs.copyFileSync('../../docs/docs/e2e.md','ai/e2e.md')\""
+    "build:guide": "node scripts/copy-ai-guides.mjs"
   },
   "dependencies": {
     "@cucumber/gherkin": "^42.0.1",
     "@cucumber/messages": "^34.2.1",
+    "@marcbachmann/cel-js": "8.0.0",
     "acorn": "^8.19.0",
     "axios": "^1.18.1",
     "bcrypt": "^6.0.0",
@@ -112,7 +113,7 @@
     "serialize-javascript": "^7.0.5"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.11.0"
   },
   "files": [
     "dist",
@@ -130,6 +131,7 @@
   ],
   "bin": {
     "bpmn-web-services": "dist/scanServices.js",
-    "bpmn-web-e2e": "dist/e2e/cli.js"
+    "bpmn-web-e2e": "dist/e2e/cli.js",
+    "bpmn-web-catalog": "dist/catalog/cli.js"
   }
 }

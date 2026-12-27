@@ -332,6 +332,18 @@ export class InstanceOperations {
         return executed(await this.api.engine.updateData({ id }, data, user));
     }
 
+    /**
+     * The running instances held at a join that nothing can reach any more (the engine's stuckJoins): every item still
+     * open in them is a join waiting. Read across cases, so the application's service key and administrators only; by
+     * model with name, within the user's tenant.
+     */
+    async stuckJoins(user: SecureUser, name?: string) {
+        if (!user.isSystem() && !user.isAdmin())
+            throw new InstanceError(403, "Only the application's service key and administrators list stuck joins", 'ADMIN_REQUIRED');
+        const query = { ...(name ? { name } : {}), ...(user?.tenantId ? { tenantId: user.tenantId } : {}) };
+        return { items: await this.server.engine.stuckJoins(query) };
+    }
+
     /** Deletes the instance: administrators only (qualifyDeleteInstances). */
     async remove(user: SecureUser, id: string) {
         await this.find(user, id);

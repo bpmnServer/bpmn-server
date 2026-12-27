@@ -95,7 +95,7 @@ test('added from its URL: the base URL from the document\'s server, the key stor
   await server.shutdown();
 });
 
-test('a service task calls the connector: the inputs in the request, the answer mapped to the data; a 404 is the BPMN error HTTP_404', async () => {
+test('a service task calls the connector: the inputs in the request, the answer mapped to the data; a 404 is the BPMN error HTTP_404 @spec:connector-http-error @never:connector-http-error', async () => {
   const { server } = await shopServer();
   const found = await server.engine.start('customer-lookup', { customerId: 'C-1' });
   assert.equal(found.instance.status, 'end');

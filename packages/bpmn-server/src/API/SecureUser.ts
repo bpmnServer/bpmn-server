@@ -14,12 +14,16 @@ enum USER_ROLE {
  *      a.  User is and Admin or System
  *      b.  .env REQUIRE_AUTHENTICATION === 'false' || process.env.ENFORCE_SECURITY
  *  
- *  User can View/Assign Item if:
- *  1.  Item has no restrictions if (Assignee==null and CandidateUsers == null and CandidateGroups==null)
- *  2.  If user is has a group indicated in item.CandidateGroups 
- * 
- *  User can Execute Item -- If user is the Assignee
- *  
+ *  User can View/Assign Item if (qualifyItems):
+ *  1.  Item has no restrictions (no assignee, no candidateUsers, no candidateGroups)
+ *  2.  User is its assignee
+ *  3.  User is named in its candidateUsers
+ *  4.  User has a group in its candidateGroups
+ *
+ *  User can Complete Item (canInvoke, called by api.engine.invoke): its assignee, or an administrator; an item
+ *  with no assignee, anyone who can view it. Otherwise NotAssigneeError (NOT_ASSIGNEE). Security policies (bpmn-web's
+ *  Policies add-on) decide further, on the API's pre-action event.
+ *
  *  Scenarios:
  *  1.  User is Assignee
  *      Can Invoke/Complete Task
@@ -238,14 +242,17 @@ class SecureUser implements ISecureUser {
     async qualifyViewItems(query) {
 
     }
+    /**
+     * Whether this user may complete the item (BPMNAPI.invoke asks it of each waiting item): an administrator may; an item
+     * given to someone (its assignee) only they may; one given to no one, anyone who may see it (the query is narrowed
+     * to those first: its candidates). Security not enforced: anyone (isAdmin).
+     */
     canInvoke(item) : boolean {
-
         if (this.isAdmin())
             return true;
-        else if (item.assignee == this.userName)
+        if (item?.assignee === undefined || item?.assignee === null || item?.assignee === '')
             return true;
-        else
-            return false;
+        return item.assignee == this.userName;
     }
     canAssign(item) : boolean {
 
@@ -279,3 +286,13 @@ class SecureUser implements ISecureUser {
 const SystemUser = new SecureUser({ userName: 'system', userGroups: [USER_ROLE.SYSTEM], tenantId: null, modelsOwner: null });
 
 export {SecureUser,USER_ROLE , IUserInfo, SystemUser }
+
+/** A task given to someone else is completed only by them, or an administrator (SecureUser.canInvoke). */
+export class NotAssigneeError extends Error {
+    readonly code = 'NOT_ASSIGNEE';
+    readonly status = 403;
+    constructor(readonly itemId: string, readonly assignee: string) {
+        super(`The task ${itemId} is assigned to ${assignee}: only they, or an administrator, may complete it`);
+        this.name = 'NotAssigneeError';
+    }
+}

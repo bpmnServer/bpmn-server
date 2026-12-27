@@ -2,7 +2,7 @@
 
 A process often needs another system: check a balance, create a ticket, wait for a payment. In this tutorial a service task calls GitHub's REST API with no code, a missing repository takes another path, and then the process hears back from outside.
 
-The sample application has the model: **GitHub repository**. It needs the internet: the server calls `api.github.com`.
+The sample application has the model: **GitHub repository** (an application made with `npx bpmn-server init owf-app --sample`, as in [Tutorial 1](start.md#set-up-the-developer-environment)). It needs the internet: the server calls `api.github.com`.
 
 ## Add the connector
 
@@ -26,7 +26,7 @@ The **connector wizard** (**Calls → Connector**) builds this: it finds the ope
 
 ## Run it
 
-Choose **Run**. The start form has `owner` **bpmnServer** and `repo` **bpmn-server**: choose **Start**.
+Choose **Run process**. The start form has `owner` **bpmnServer** and `repo` **bpmn-server**: choose **Start**.
 
 **You should see** the instance end at its end event, with GitHub's answer in its data: `description` (*BPMN 2.0 server for Node.js…*) and `starsCount`, the repository's stars.
 
@@ -72,6 +72,6 @@ What delivery does:
 - **Where it went** is recorded in the case's Rationale, on both sides: what the message reached, and where the
   receiving case got it from. See [Messages](../examples/msg-throw-catch.md).
 
-OmniWorkflow has no inbound webhook routes: the other system's webhook calls this API, directly or through a small handler in your application. Named webhook routes, with retries that never start a second process, are a proposal: see [the integration design](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/application-integration-design.md#5-inbound-webhooks-and-api).
+A webhook from another system calls this API, directly or through a small handler in your application. Or give it an [Action link](../add-ons/endpoints.md) (`/e/<token>`, an add-on): a secret address bound to delivering one message or signal, which needs no key. With the [Messaging](../add-ons/messaging.md) add-on on, a link marked `deferred` keeps what comes in first in the inbox, and its `Idempotency-Key` header stops a retried delivery being applied twice. Without that, a retry is a second delivery, and the warning above holds.
 
 Previous: [Tutorial 10, integrate an existing application](tutorial-integrate.md). Next: [Tutorial 12, release](release.md).

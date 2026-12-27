@@ -17,6 +17,8 @@
 - [throwSignal](IAPIEngine.md#throwsignal)
 - [startEvent](IAPIEngine.md#startevent)
 - [restart](IAPIEngine.md#restart)
+- [updateData](IAPIEngine.md#updatedata)
+- [evaluateConditions](IAPIEngine.md#evaluateconditions)
 - [upgrade](IAPIEngine.md#upgrade)
 
 ## Methods
@@ -42,7 +44,7 @@ start a new Instance of specified model
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:159](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L159)
+[packages/bpmn-server/src/API/API.ts:162](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L162)
 
 ___
 
@@ -67,7 +69,7 @@ continue with the execution of a particular item that is in a wait state, typica
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:166](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L166)
+[packages/bpmn-server/src/API/API.ts:169](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L169)
 
 ___
 
@@ -94,7 +96,7 @@ Also, updates item data
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:171](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L171)
+[packages/bpmn-server/src/API/API.ts:174](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L174)
 
 ___
 
@@ -120,7 +122,7 @@ throw a message with an id, system will identify receiving item
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:175](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L175)
+[packages/bpmn-server/src/API/API.ts:178](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L178)
 
 ___
 
@@ -146,7 +148,7 @@ throw a signal with an id, system will identify receiving item(s)
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:179](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L179)
+[packages/bpmn-server/src/API/API.ts:182](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L182)
 
 ___
 
@@ -172,7 +174,7 @@ start a second event node (in a subprocess) for a running instance
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:183](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L183)
+[packages/bpmn-server/src/API/API.ts:186](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L186)
 
 ___
 
@@ -199,7 +201,59 @@ this add a savePoint for each item, allowing you to select that item to restore 
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:197](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L197)
+[packages/bpmn-server/src/API/API.ts:200](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L200)
+
+___
+
+### updateData
+
+▸ **updateData**(`instanceQuery`, `data`, `user`, `options?`): `Promise`\<[`IExecution`](IExecution.md)\>
+
+Changes a running case's data without completing a task (a data-only change): the case's conditional events are
+checked, as after any step. For the system (the application's service key) and administrators.
+
+#### Parameters
+
+| Name | Type | Description |
+| :------ | :------ | :------ |
+| `instanceQuery` | `any` | Query to find a single instance, as `{ id }` |
+| `data` | `Object` | the fields to change, merged into the case's data |
+| `user` | [`ISecureUser`](ISecureUser.md) | - |
+| `options?` | `any` | - |
+
+#### Returns
+
+`Promise`\<[`IExecution`](IExecution.md)\>
+
+#### Defined in
+
+[packages/bpmn-server/src/API/API.ts:208](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L208)
+
+___
+
+### evaluateConditions
+
+▸ **evaluateConditions**(`data`, `user`, `options?`): `Promise`\<[`IExecution`](IExecution.md)[]\>
+
+Starts each model whose own conditional start event holds for the data given (Camunda's createConditionEvaluation).
+For the system (the application's service key) and administrators.
+
+#### Parameters
+
+| Name | Type | Description |
+| :------ | :------ | :------ |
+| `data` | `Object` | what the condition reads, and the new cases' data |
+| `user` | [`ISecureUser`](ISecureUser.md) | - |
+| `options?` | `Object` | `models`: only these models |
+| `options.models?` | `string`[] | - |
+
+#### Returns
+
+`Promise`\<[`IExecution`](IExecution.md)[]\>
+
+#### Defined in
+
+[packages/bpmn-server/src/API/API.ts:216](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L216)
 
 ___
 
@@ -209,7 +263,8 @@ ___
 
 upgrade running instances with the latest revised bpmn model
 default behaviour is that running instances will retain the model at start
-However, this routine will upgrade already started instances with the revised model
+However, this routine will upgrade already started instances with the revised model;
+an ended instance keeps the model it ran, the record of what ran
 
 #### Parameters
 
@@ -225,4 +280,4 @@ However, this routine will upgrade already started instances with the revised mo
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:208](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L208)
+[packages/bpmn-server/src/API/API.ts:228](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L228)

@@ -20,6 +20,7 @@ __SIGNIN__
 | `src/index.ts` | Starts bpmn-web: the APIs, the web pages, or both. |
 | `test/services/*.feature` | Your services one at a time, with no model and no case, as Gherkin scenarios: `@call service:<name>`, then `@check` what came back. Run by `test/services.features.ts`. |
 | `test/services.test.ts` | The same in TypeScript: a list of scenarios (a service, its input, who it is for, what must come back). |
+| `test/features.ts` | `npm test`: every model's tests (`processes/*.feature`, as `Hello.feature`) in memory, as the model editor's Run all runs them; `npm test -- Hello` for one model's. |
 | `.env` | The database, the port and the generated keys. Not committed. |
 
 To try a service without running a case, add a scenario to `test/services/services.feature` and run `node --import tsx --test test/services.features.ts` (add `--test-name-pattern <words>` for some). Or, in TypeScript, add one to `test/services.test.ts` and run that. A service is a method of `src/appDelegate.ts`, or a connector's operation as `connector/operationId`.

@@ -1,0 +1,196 @@
+{
+  "format": "owf-catalog-index",
+  "version": 1,
+  "built": "2026-12-26T10:15:00.000Z",
+  "models": {
+    "Expense Claim": {
+      "title": "Expense Claim",
+      "description": "An employee claims expenses; each claim is checked against the category limit; a claim over 25 without a receipt goes back to the employee; the manager approves; one over 1,000 or over the limit is audited by finance; it is repaid with the next payroll.",
+      "category": "Finance",
+      "keywords": [
+        "expenses",
+        "reimbursement",
+        "receipts",
+        "approval",
+        "audit",
+        "payroll"
+      ],
+      "features": [
+        "Exclusive gateway, conditions, default flow",
+        "Script task",
+        "Service task",
+        "User task"
+      ],
+      "parts": {
+        "tests": 3,
+        "logs": 2,
+        "policies": [
+          "Line manager approval"
+        ],
+        "mocks": false,
+        "diagram": true
+      },
+      "scenarios": {
+        "A lunch with a receipt": {
+          "log": "current",
+          "ok": true,
+          "ranAt": "2026-12-20T09:12:00.000Z"
+        },
+        "A hotel over the limit, receipt added, audited down": {
+          "log": "current",
+          "ok": false,
+          "ranAt": "2026-12-20T09:12:00.000Z"
+        },
+        "The manager refuses": {
+          "log": "out of date",
+          "ok": true,
+          "ranAt": "2026-12-20T09:12:00.000Z"
+        }
+      },
+      "files": {
+        "Expense Claim.bpmn": "0000000000000000000000000000000000000000",
+        "Expense Claim.feature": "0000000000000000000000000000000000000000",
+        "policies/Line manager approval.rules": "0000000000000000000000000000000000000000",
+        "policies/Line manager approval.rules.feature": "0000000000000000000000000000000000000000"
+      }
+    },
+    "invoicing": {
+      "title": "Invoicing",
+      "description": "",
+      "category": null,
+      "keywords": [],
+      "features": [
+        "Timer events",
+        "User task"
+      ],
+      "parts": {
+        "tests": 0,
+        "logs": 0,
+        "policies": [],
+        "mocks": false,
+        "diagram": true
+      },
+      "scenarios": {},
+      "files": {
+        "invoicing.bpmn": "0000000000000000000000000000000000000000",
+        "invoicing.svg": "0000000000000000000000000000000000000000"
+      }
+    },
+    "New Starter Onboarding": {
+      "title": "New Starter Onboarding",
+      "description": "When an offer is accepted the starter's accounts, equipment and payroll record are set up side by side; on day one the manager runs the induction and names a buddy; a check-in at 30 days closes it.",
+      "category": "HR",
+      "keywords": [
+        "onboarding",
+        "new hire",
+        "equipment",
+        "accounts",
+        "payroll",
+        "induction"
+      ],
+      "features": [
+        "Parallel gateway",
+        "Service task",
+        "User task"
+      ],
+      "parts": {
+        "tests": 2,
+        "logs": 1,
+        "policies": [],
+        "mocks": false,
+        "diagram": true
+      },
+      "scenarios": {
+        "Office starter, settles in": {
+          "log": "current",
+          "ok": false,
+          "ranAt": "2026-12-20T09:12:00.000Z"
+        },
+        "Remote starter, HR follows up": {
+          "log": "out of date",
+          "ok": true,
+          "ranAt": "2026-12-20T09:12:00.000Z"
+        }
+      },
+      "files": {
+        "New Starter Onboarding.bpmn": "0000000000000000000000000000000000000000",
+        "New Starter Onboarding.feature": "0000000000000000000000000000000000000000"
+      }
+    }
+  },
+  "by": {
+    "keyword": {
+      "accounts": [
+        "New Starter Onboarding"
+      ],
+      "approval": [
+        "Expense Claim"
+      ],
+      "audit": [
+        "Expense Claim"
+      ],
+      "equipment": [
+        "New Starter Onboarding"
+      ],
+      "expenses": [
+        "Expense Claim"
+      ],
+      "induction": [
+        "New Starter Onboarding"
+      ],
+      "new hire": [
+        "New Starter Onboarding"
+      ],
+      "onboarding": [
+        "New Starter Onboarding"
+      ],
+      "payroll": [
+        "Expense Claim",
+        "New Starter Onboarding"
+      ],
+      "receipts": [
+        "Expense Claim"
+      ],
+      "reimbursement": [
+        "Expense Claim"
+      ]
+    },
+    "category": {
+      "Finance": [
+        "Expense Claim"
+      ],
+      "HR": [
+        "New Starter Onboarding"
+      ]
+    },
+    "policy": {
+      "Line manager approval": [
+        "Expense Claim"
+      ]
+    },
+    "feature": {
+      "Exclusive gateway, conditions, default flow": [
+        "Expense Claim"
+      ],
+      "Parallel gateway": [
+        "New Starter Onboarding"
+      ],
+      "Script task": [
+        "Expense Claim"
+      ],
+      "Service task": [
+        "Expense Claim",
+        "New Starter Onboarding"
+      ],
+      "Timer events": [
+        "invoicing"
+      ],
+      "User task": [
+        "Expense Claim",
+        "New Starter Onboarding",
+        "invoicing"
+      ]
+    }
+  },
+  "tryUrl": null
+}

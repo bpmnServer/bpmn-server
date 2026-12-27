@@ -1,0 +1,3577 @@
+{
+ "format": "owf-test-case",
+ "version": 1,
+ "model": "Buy Used Car",
+ "scenario": "Path to Bye",
+ "ranAt": "2026-12-05T14:59:47.045Z",
+ "ok": true,
+ "error": null,
+ "modelHash": "cce97daf19814462805f87ffd477cf3d2b14c8bf3a3702f89f4d23bbec659339",
+ "instance": {
+  "version": 5,
+  "tenantId": null,
+  "startedAt": "2026-12-05T14:59:45.882Z",
+  "endedAt": "2026-12-05T14:59:46.035Z",
+  "status": "end",
+  "saved": "2026-12-05T14:59:45.885Z",
+  "tokens": [
+   {
+    "id": 0,
+    "type": "Primary",
+    "status": "end",
+    "dataPath": "",
+    "loopId": null,
+    "parentToken": null,
+    "originItem": null,
+    "startNodeId": "StartEvent_158yep3",
+    "currentNode": "Event_19ebav7",
+    "itemsKey": null
+   },
+   {
+    "id": 1,
+    "type": "Diverge",
+    "status": "end",
+    "dataPath": "",
+    "loopId": null,
+    "parentToken": 0,
+    "originItem": "e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+    "startNodeId": "gateway_2",
+    "currentNode": "gateway_2",
+    "itemsKey": null
+   }
+  ],
+  "items": [
+   {
+    "id": "ae88905d-42cc-41e0-9c95-748bcf21c4be",
+    "seq": 1,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "StartEvent_158yep3",
+    "name": "Start Event",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T14:59:45.884Z",
+    "endedAt": "2026-12-05T14:59:45.893Z",
+    "type": "bpmn:StartEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "88905d42-ccd1-409c-9574-8bcf21c4be4f",
+    "seq": 2,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "flow_start_buy",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "seq": 3,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "task_Buy",
+    "name": "Buy",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T14:59:45.895Z",
+    "endedAt": "2026-12-05T14:59:45.952Z",
+    "type": "bpmn:UserTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": [
+     "Driver"
+    ],
+    "candidateUsers": null,
+    "dueDate": "2026-12-10T14:59:45.895Z",
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "d1e09c95-748b-4f21-84be-4fbdb09dc338",
+    "seq": 4,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "flow_buy_gw",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+    "seq": 5,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "gateway_1",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T14:59:45.953Z",
+    "endedAt": "2026-12-05T14:59:45.963Z",
+    "type": "bpmn:InclusiveGateway",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "748bcf21-c4be-4fbd-b09d-c3381ba3421d",
+    "seq": 8,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "flow_gw1_gw2",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "8bcf21c4-be4f-4db0-9dc3-381ba3421d7a",
+    "seq": 9,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "gateway_2",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T14:59:45.973Z",
+    "endedAt": "2026-12-05T14:59:45.975Z",
+    "type": "bpmn:ParallelGateway",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "cf21c4be-4fbd-409d-8338-1ba3421d7a8a",
+    "seq": 10,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "flow_gw2_drive",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "seq": 11,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "task_Drive",
+    "name": "Drive",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T14:59:45.977Z",
+    "endedAt": "2026-12-05T14:59:46.025Z",
+    "type": "bpmn:UserTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": [
+     "Driver"
+    ],
+    "candidateUsers": "admin",
+    "dueDate": "2026-12-15T14:59:45.981Z",
+    "followUpDate": "2026-12-10T14:59:45.981Z",
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "a3421d7a-8aa6-4ec5-99dd-63830f9eee3a",
+    "seq": 12,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "flow_drive_end",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "seq": 13,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Event_19ebav7",
+    "name": "Bye",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T14:59:46.026Z",
+    "endedAt": "2026-12-05T14:59:46.033Z",
+    "type": "bpmn:EndEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   }
+  ],
+  "loops": [],
+  "name": "Buy Used Car",
+  "data": {
+   "starterUserId": "admin",
+   "startDate": null,
+   "needsRepairs": "No",
+   "needsCleaning": "No"
+  },
+  "parentItemId": null,
+  "logs": [
+   {
+    "date": "2026-12-05T14:59:45.875Z",
+    "message": "ACTION:execute:",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.875Z",
+    "message": "{\"type\":\"execution\",\"label\":\"Start Process\",\"userName\":null,\"action\":\"execute\",\"name\":\"Buy Used Car\",\"startNodeId\":null,\"options\":{\"instanceId\":\"test-0bf94263-604a-4820-bbef-d49cf5e8cc97\",\"flags\":{\"savePoints\":true,\"saveLogs\":true}},\"inputData\":{}}",
+    "type": "info",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "..starting at :StartEvent_158yep3",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Token(*).startNewToken:  starting new Token with id=0 start node=StartEvent_158yep3",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Process(Buy Used Car|Process_1hf9394).doEvent: executing script for event:start",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Token(0).execute:start input{}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=StartEvent_158yep3 currentNode=[object Object]",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Token(0).execute: new Item created itemId=ae88905d-42cc-41e0-9c95-748bcf21c4be",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Node(Start Event|StartEvent_158yep3).setInput: input{}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Node(Start Event|StartEvent_158yep3).getInput: input{}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Node(Start Event|StartEvent_158yep3).doEvent: executing script for event:transformInput newStatus:null",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Node(Start Event|StartEvent_158yep3).doEvent: executing script for event:transformInput ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Token(0).execute: executing currentNodeId=StartEvent_158yep3",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Node(Start Event|StartEvent_158yep3).execute: item=ae88905d-42cc-41e0-9c95-748bcf21c4be token:0",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Node(Start Event|StartEvent_158yep3).execute: execute enter ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.883Z",
+    "message": "Node(Start Event|StartEvent_158yep3).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "Node(Start Event|StartEvent_158yep3).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "Node(Start Event|StartEvent_158yep3).enter: item=ae88905d-42cc-41e0-9c95-748bcf21c4be",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'StartEvent_158yep3',\"action\":'Started'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "Node(Start Event|StartEvent_158yep3).execute: execute start ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "Node(Start Event|StartEvent_158yep3).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "Node(Start Event|StartEvent_158yep3).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "Node(Start Event|StartEvent_158yep3).start: item=ae88905d-42cc-41e0-9c95-748bcf21c4be",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "Node(Start Event|StartEvent_158yep3).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "..Saving instance test-0bf94263-604a-4820-bbef-d49cf5e8cc97{\"starterUserId\":\"admin\"}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.884Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"ae88905d-42cc-41e0-9c95-748bcf21c4be\",\"seq\":1,\"elementId\":\"StartEvent_158yep3\",\"name\":\"Start Event\",\"type\":\"bpmn:StartEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.890Z",
+    "message": "Node(Start Event|StartEvent_158yep3).execute: execute run ...token:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.890Z",
+    "message": "Node(Start Event|StartEvent_158yep3).run: item=ae88905d-42cc-41e0-9c95-748bcf21c4be",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.890Z",
+    "message": "Node(Start Event|StartEvent_158yep3).continue: item=ae88905d-42cc-41e0-9c95-748bcf21c4be",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.891Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'StartEvent_158yep3',\"action\":'Ended'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.891Z",
+    "message": "Node(Start Event|StartEvent_158yep3|1).end: item=ae88905d-42cc-41e0-9c95-748bcf21c4be cancel:false attachments:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.891Z",
+    "message": "Node(Start Event|StartEvent_158yep3).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.891Z",
+    "message": "--executing script for event:end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.892Z",
+    "message": "Node(Start Event|StartEvent_158yep3).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.892Z",
+    "message": "Node(Start Event|StartEvent_158yep3).end: setting item status to end itemId=ae88905d-42cc-41e0-9c95-748bcf21c4be itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.893Z",
+    "message": "Node(Start Event|StartEvent_158yep3).end: finished",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.893Z",
+    "message": "Node(Start Event|StartEvent_158yep3).end: ended item=ae88905d-42cc-41e0-9c95-748bcf21c4be",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.893Z",
+    "message": "Node(Start Event|StartEvent_158yep3).execute: execute continue...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.893Z",
+    "message": "Token(0).goNext(): currentNodeId=StartEvent_158yep3 type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.893Z",
+    "message": "Token(0).goNext(): currentNodeId=StartEvent_158yep3 type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.893Z",
+    "message": "Node(Start Event|StartEvent_158yep3).getOutbounds: itemId=ae88905d-42cc-41e0-9c95-748bcf21c4be",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "Flow(undefined|flow_start_buy).run: from=Start Event to=Buy find action... ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "{\"seq\":2,\"type\":'bpmn:SequenceFlow',\"id\":'flow_start_buy',\"action\":'Taken'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "(Flow:flow_start_buy)Flow(undefined|flow_start_buy).run: going to task_Buy action : take",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "Node(Start Event|StartEvent_158yep3).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=88905d42-ccd1-409c-9574-8bcf21c4be4f",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=flow_start_buy currentNode=[object Object]",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|flow_start_buy) processing  Flow(flow_start_buy) to task_Buy",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.894Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=task_Buy currentNode=[object Object]",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Token(0).execute: new Item created itemId=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Token(0).execute: executing currentNodeId=task_Buy",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Node(Buy|task_Buy).execute: item=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd token:0",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Node(Buy|task_Buy).execute: execute enter ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Node(Buy|task_Buy).enter: item=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:UserTask',\"id\":'task_Buy',\"action\":'Started'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Node(Buy|task_Buy).execute: execute start ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.895Z",
+    "message": "--executing script for event:start",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.898Z",
+    "message": "..setting attribute assignee exp: $(this.userId)=undefined",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.899Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:assign newStatus:null",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.899Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:assign ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.900Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.901Z",
+    "message": "..setting attribute dueDate exp: $this.dueDate=Thu Dec 10 2026 09:59:45 GMT-0500 (Eastern Standard Time)",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "Node(Buy|task_Buy).start: item=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "Node(Buy|task_Buy).execute: start complete ...token:0 ret:2",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:wait newStatus:wait",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:wait ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:UserTask',\"id\":'task_Buy',\"action\":'Waiting'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "Node(Buy|task_Buy).execute: start complete ...token:0 ret:2",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "Token(0).execute:end executing currentNodeId=task_Buy item.seq=3 is done!",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "Token(0).goNext(): is done currentNodeId=task_Buy",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "Token(0).execute:end executing currentNodeId=task_Buy item.seq=1 is done!",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": ".execute returned",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": ".Execution Report ----",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "..Status:running",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "..token: 0 - Primary - wait  current: task_Buy from root child of - path: StartEvent_158yep3->flow_start_buy->task_Buy->  data:{\"starterUserId\":\"admin\",\"startDate\":null}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "..Item:0 -T# 0 StartEvent_158yep3 Type: bpmn:StartEvent status: end  from 2026-12-05T14:59:45.884Z to 2026-12-05T14:59:45.893Z id: ae88905d-42cc-41e0-9c95-748bcf21c4be ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "..Item:1 -T# 0 flow_start_buy Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "..Item:2 -T# 0 task_Buy Type: bpmn:UserTask status: wait  from 2026-12-05T14:59:45.895Z to  id: 905d42cc-d1e0-4c95-b48b-cf21c4be4fbd ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": ".data:",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "{\"starterUserId\":\"admin\",\"startDate\":null}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "..Saving instance test-0bf94263-604a-4820-bbef-d49cf5e8cc97{\"starterUserId\":\"admin\",\"startDate\":null}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.902Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"ae88905d-42cc-41e0-9c95-748bcf21c4be\",\"seq\":1,\"elementId\":\"StartEvent_158yep3\",\"name\":\"Start Event\",\"type\":\"bpmn:StartEvent\",\"status\":\"end\"},{\"id\":\"88905d42-ccd1-409c-9574-8bcf21c4be4f\",\"seq\":2,\"elementId\":\"flow_start_buy\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"905d42cc-d1e0-4c95-b48b-cf21c4be4fbd\",\"seq\":3,\"elementId\":\"task_Buy\",\"name\":\"Buy\",\"type\":\"bpmn:UserTask\",\"status\":\"wait\"}],\"waiting\":[{\"id\":\"905d42cc-d1e0-4c95-b48b-cf21c4be4fbd\",\"seq\":3,\"elementId\":\"task_Buy\",\"name\":\"Buy\",\"type\":\"bpmn:UserTask\",\"status\":\"wait\"}]}",
+    "type": "info",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.938Z",
+    "message": ".restore completed",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.939Z",
+    "message": "Execution(Buy Used Car).signalItem: executionId=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd data {\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.939Z",
+    "message": "{\"type\":\"execution\",\"label\":\"Invoke Item\",\"action\":\"signalInput\",\"itemId\":\"905d42cc-d1e0-4c95-b48b-cf21c4be4fbd\",\"userName\":\"admin\",\"options\":{},\"inputData\":{\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}}",
+    "type": "info",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.939Z",
+    "message": "Execution(Buy Used Car).signal: .. launching a token signal",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.940Z",
+    "message": "Token(0).signal: invoking task_Buy bpmn:UserTask with data={\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:45.942Z",
+    "message": "Node(Buy|task_Buy).setInput: input{\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.942Z",
+    "message": "Node(Buy|task_Buy).getInput: input{\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.942Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:transformInput newStatus:null",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.943Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:transformInput ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.943Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:validate newStatus:wait",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.943Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:validate ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.946Z",
+    "message": "Node(Buy|task_Buy).run: item=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.946Z",
+    "message": "Node(Buy|task_Buy).continue: item=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.947Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:UserTask',\"id\":'task_Buy',\"action\":'Ended'}",
+    "type": "info",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.947Z",
+    "message": "Node(Buy|task_Buy|3).end: item=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd cancel:false attachments:0",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.947Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.951Z",
+    "message": "Node(Buy|task_Buy).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.951Z",
+    "message": "Node(Buy|task_Buy).end: setting item status to end itemId=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.952Z",
+    "message": "Node(Buy|task_Buy).end: finished",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.952Z",
+    "message": "Node(Buy|task_Buy).end: ended item=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.952Z",
+    "message": "Token(0).goNext(): currentNodeId=task_Buy type=bpmn:UserTask currentItem.status=end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:45.952Z",
+    "message": "Token(0).goNext(): currentNodeId=task_Buy type=bpmn:UserTask currentItem.status=end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.952Z",
+    "message": "Node(Buy|task_Buy).getOutbounds: itemId=905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.952Z",
+    "message": "Flow(undefined|flow_buy_gw).run: from=Buy to= find action... ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:SequenceFlow',\"id\":'flow_buy_gw',\"action\":'Taken'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "(Flow:flow_buy_gw)Flow(undefined|flow_buy_gw).run: going to gateway_1 action : take",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(Buy|task_Buy).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=d1e09c95-748b-4f21-84be-4fbdb09dc338",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=flow_buy_gw currentNode=[object Object]",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|flow_buy_gw) processing  Flow(flow_buy_gw) to gateway_1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=gateway_1 currentNode=[object Object]",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).execute: new Item created itemId=e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Token(0).execute: executing currentNodeId=gateway_1",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(|gateway_1).execute: item=e09c9574-8bcf-41c4-be4f-bdb09dc3381b token:0",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(|gateway_1).execute: execute enter ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(|gateway_1).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(|gateway_1).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(|gateway_1).enter: item=e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "{\"seq\":5,\"type\":'bpmn:InclusiveGateway',\"id\":'gateway_1',\"action\":'Started'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(|gateway_1).execute: execute start ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(|gateway_1).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.953Z",
+    "message": "Node(|gateway_1).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.955Z",
+    "message": "Gateway(|gateway_1).start: node.type=bpmn:InclusiveGateway",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.955Z",
+    "message": "Node(|gateway_1).execute: start complete ...token:0 ret:undefined",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.955Z",
+    "message": "..Saving instance test-0bf94263-604a-4820-bbef-d49cf5e8cc97{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.955Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"905d42cc-d1e0-4c95-b48b-cf21c4be4fbd\",\"seq\":3,\"elementId\":\"task_Buy\",\"name\":\"Buy\",\"type\":\"bpmn:UserTask\",\"status\":\"end\"},{\"id\":\"d1e09c95-748b-4f21-84be-4fbdb09dc338\",\"seq\":4,\"elementId\":\"flow_buy_gw\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"e09c9574-8bcf-41c4-be4f-bdb09dc3381b\",\"seq\":5,\"elementId\":\"gateway_1\",\"name\":\"\",\"type\":\"bpmn:InclusiveGateway\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.962Z",
+    "message": "Node(|gateway_1).execute: execute run ...token:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.962Z",
+    "message": "Node(|gateway_1).run: item=e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.962Z",
+    "message": "Node(|gateway_1).continue: item=e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.962Z",
+    "message": "{\"seq\":5,\"type\":'bpmn:InclusiveGateway',\"id\":'gateway_1',\"action\":'Ended'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.962Z",
+    "message": "Node(|gateway_1|5).end: item=e09c9574-8bcf-41c4-be4f-bdb09dc3381b cancel:false attachments:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.963Z",
+    "message": "Node(|gateway_1).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.963Z",
+    "message": "Node(|gateway_1).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.963Z",
+    "message": "Node(|gateway_1).end: setting item status to end itemId=e09c9574-8bcf-41c4-be4f-bdb09dc3381b itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.963Z",
+    "message": "Node(|gateway_1).end: finished",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.964Z",
+    "message": "Node(|gateway_1).end: ended item=e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.964Z",
+    "message": "Node(|gateway_1).execute: execute continue...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.964Z",
+    "message": "Token(0).goNext(): currentNodeId=gateway_1 type=bpmn:InclusiveGateway currentItem.status=end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.964Z",
+    "message": "Token(0).goNext(): currentNodeId=gateway_1 type=bpmn:InclusiveGateway currentItem.status=end",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.965Z",
+    "message": "Flow(undefined|flow_gw1_repair).run: from= to=Repair find action... ",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.965Z",
+    "message": "..conditionExpression:\"(item.data.needsRepairs==\\\"Yes\\\") || item.data.needsRepairs\"",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.965Z",
+    "message": "{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.966Z",
+    "message": "..conditionExpression:(item.data.needsRepairs==\"Yes\") || item.data.needsRepairs result: No",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.968Z",
+    "message": "seq: 6   flow flow_gw1_repair\naction: not taken\nwhy:\n    from gateway_1 to 'Repair' (task_repair)\n    condition\n        (item.data.needsRepairs==\"Yes\") || item.data.needsRepairs\n    result: false (needsRepairs=\"No\")",
+    "type": "decision",
+    "level": 4,
+    "seq": 6,
+    "element": "flow flow_gw1_repair",
+    "action": "not taken"
+   },
+   {
+    "date": "2026-12-05T14:59:45.968Z",
+    "message": "Flow(undefined|flow_gw1_clean).run: from= to=Clean find action... ",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.968Z",
+    "message": "..conditionExpression:\"(item.data.needsCleaning==\\\"Yes\\\") ||item.data.needsCleaning\"",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.968Z",
+    "message": "{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.969Z",
+    "message": "..conditionExpression:(item.data.needsCleaning==\"Yes\") ||item.data.needsCleaning result: No",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.970Z",
+    "message": "seq: 7   flow flow_gw1_clean\naction: not taken\nwhy:\n    from gateway_1 to 'Clean' (task_clean)\n    condition\n        (item.data.needsCleaning==\"Yes\") ||item.data.needsCleaning\n    result: false (needsCleaning=\"No\")",
+    "type": "decision",
+    "level": 4,
+    "seq": 7,
+    "element": "flow flow_gw1_clean",
+    "action": "not taken"
+   },
+   {
+    "date": "2026-12-05T14:59:45.970Z",
+    "message": "..return outbounds1",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.971Z",
+    "message": "seq: 5   gateway gateway_1\naction: takes its default flow flow_gw1_gw2\nwhy:\n    none of the conditions of its other flows held\n        flow_gw1_repair, flow_gw1_clean",
+    "type": "decision",
+    "level": 4,
+    "seq": 5,
+    "element": "gateway gateway_1",
+    "action": "takes its default flow flow_gw1_gw2"
+   },
+   {
+    "date": "2026-12-05T14:59:45.971Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.971Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=748bcf21-c4be-4fbd-b09d-c3381ba3421d",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.971Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=flow_gw1_gw2 currentNode=[object Object]",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.971Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|flow_gw1_gw2) processing  Flow(flow_gw1_gw2) to gateway_2",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Token(*).startNewToken:  starting new Token with id=1 start node=gateway_2",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Token(1).execute:start inputnull",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Token(0).end: currentNode=flow_gw1_gw2 status=running",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Token(0).end(): finished!",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Token(1).setCurrentNode():  newCurrentNode.id=gateway_2 currentNode=[object Object]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Token(1).execute: new Item created itemId=8bcf21c4-be4f-4db0-9dc3-381ba3421d7a",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Token(1).execute: executing currentNodeId=gateway_2",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Node(|gateway_2).execute: item=8bcf21c4-be4f-4db0-9dc3-381ba3421d7a token:1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Node(|gateway_2).execute: execute enter ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.972Z",
+    "message": "Node(|gateway_2).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "Node(|gateway_2).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "Node(|gateway_2).enter: item=8bcf21c4-be4f-4db0-9dc3-381ba3421d7a",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "{\"seq\":9,\"type\":'bpmn:ParallelGateway',\"id\":'gateway_2',\"action\":'Started'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "Node(|gateway_2).execute: execute start ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "Node(|gateway_2).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "Node(|gateway_2).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "Gateway(|gateway_2).start: node.type=bpmn:ParallelGateway",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "Gateway(|gateway_2).start: Starting a converging gateway this.inbounds.length=3",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.973Z",
+    "message": "Gateway.getRelatedTokens: for 1",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "        ..token: 0 - end - Primary current: flow_gw1_gw2 from root child of - path: StartEvent_158yep3->flow_start_buy->task_Buy->flow_buy_gw->gateway_1->flow_gw1_gw2-> ",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "        ..token: 1 - running - Diverge current: gateway_2 from gateway_1 child of 0 path: gateway_2-> ",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "Gateway(|gateway_2).convergeFlows:   pendingTokens:0  waitingTokens:0",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "Gateway(|gateway_2).start: let us converge now waitingTokens.length=0",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "..let us converge now ",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "Gateway(|gateway_2).start: converged! all waiting tokens ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "seq: 9   gateway gateway_2\naction: continues\nwhy:\n    joins its branches: all have arrived",
+    "type": "decision",
+    "level": 6,
+    "seq": 9,
+    "element": "gateway gateway_2",
+    "action": "continues"
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "Gateway(|gateway_2).start: converged! restart the parent token from this item! parentToken=0",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=gateway_2 currentNode=[object Object]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "Node(|gateway_2).run: item=8bcf21c4-be4f-4db0-9dc3-381ba3421d7a",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "Node(|gateway_2).continue: item=8bcf21c4-be4f-4db0-9dc3-381ba3421d7a",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.974Z",
+    "message": "{\"seq\":9,\"type\":'bpmn:ParallelGateway',\"id\":'gateway_2',\"action\":'Ended'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Node(|gateway_2|9).end: item=8bcf21c4-be4f-4db0-9dc3-381ba3421d7a cancel:false attachments:0",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Node(|gateway_2).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Node(|gateway_2).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Node(|gateway_2).end: setting item status to end itemId=8bcf21c4-be4f-4db0-9dc3-381ba3421d7a itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Node(|gateway_2).end: finished",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Node(|gateway_2).end: ended item=8bcf21c4-be4f-4db0-9dc3-381ba3421d7a",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Token(0).goNext(): currentNodeId=gateway_2 type=bpmn:ParallelGateway currentItem.status=end",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Token(0).goNext(): currentNodeId=gateway_2 type=bpmn:ParallelGateway currentItem.status=end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Node(|gateway_2).getOutbounds: itemId=748bcf21-c4be-4fbd-b09d-c3381ba3421d",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.975Z",
+    "message": "Flow(undefined|flow_gw2_drive).run: from= to=Drive find action... ",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "{\"seq\":10,\"type\":'bpmn:SequenceFlow',\"id\":'flow_gw2_drive',\"action\":'Taken'}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "(Flow:flow_gw2_drive)Flow(undefined|flow_gw2_drive).run: going to task_Drive action : take",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Node(|gateway_2).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=cf21c4be-4fbd-409d-8338-1ba3421d7a8a",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=flow_gw2_drive currentNode=[object Object]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|flow_gw2_drive) processing  Flow(flow_gw2_drive) to task_Drive",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=task_Drive currentNode=[object Object]",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).execute: new Item created itemId=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Token(0).execute: executing currentNodeId=task_Drive",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Node(Drive|task_Drive).execute: item=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6 token:0",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:59:45.976Z",
+    "message": "Node(Drive|task_Drive).execute: execute enter ...",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.977Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.977Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.977Z",
+    "message": "Node(Drive|task_Drive).enter: item=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.977Z",
+    "message": "{\"seq\":11,\"type\":'bpmn:UserTask',\"id\":'task_Drive',\"action\":'Started'}",
+    "type": "info",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.977Z",
+    "message": "Node(Drive|task_Drive).execute: execute start ...",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.977Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.978Z",
+    "message": "..setting attribute candidateUsers exp: $data.starterUserId=admin",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.978Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:assign newStatus:null",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.979Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:assign ended",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.980Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.981Z",
+    "message": "..setting attribute dueDate exp: $new Date().setDate(new Date(instance.startedAt).getDate()+10)=Tue Dec 15 2026 09:59:45 GMT-0500 (Eastern Standard Time)",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "..setting attribute followUpDate exp: $new Date().setDate(new Date(instance.startedAt).getDate()+5)=Thu Dec 10 2026 09:59:45 GMT-0500 (Eastern Standard Time)",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "Node(Drive|task_Drive).start: item=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "Node(Drive|task_Drive).execute: start complete ...token:0 ret:2",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:wait newStatus:wait",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:wait ended",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "{\"seq\":11,\"type\":'bpmn:UserTask',\"id\":'task_Drive',\"action\":'Waiting'}",
+    "type": "info",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "Node(Drive|task_Drive).execute: start complete ...token:0 ret:2",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "Token(0).execute:end executing currentNodeId=task_Drive item.seq=11 is done!",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "Token(0).goNext(): is done currentNodeId=task_Drive",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:59:45.982Z",
+    "message": "Gateway(|gateway_2).start: ending current child token 1",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.983Z",
+    "message": "Token(1).terminate: terminating ....",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.983Z",
+    "message": "Token(1).end: currentNode=gateway_2 status=running",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.983Z",
+    "message": "Token(1).end(): finished!",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T14:59:45.983Z",
+    "message": "Token(1).terminate: terminating is done!gateway_2 status=end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.983Z",
+    "message": "Gateway(|gateway_2).start: all token terminate return NODE_ACTION.end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Node(|gateway_2).execute: start complete ...token:0 ret:3",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Node(|gateway_2).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Node(|gateway_2).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Node(|gateway_2).execute: start complete ...token:0 ret:3",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Token(1).execute:end executing currentNodeId=gateway_2 item.seq=9 is done!",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Token(0).goNext(): is done currentNodeId=task_Drive",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Token(0).execute:end executing currentNodeId=task_Drive item.seq=5 is done!",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Token(0).goNext(): is done currentNodeId=task_Drive",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Token(0).signal: invoke task_Drive bpmn:UserTask finished!",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:45.984Z",
+    "message": "Execution(Buy Used Car).signalItem: .. signal token is done",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": "Execution(Buy Used Car).signalItem: returning .. waiting for promises status:running id: 905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": "Execution(Buy Used Car).signalItem: returned process  status:running id: 905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": ".Execution Report ----",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": "..Status:running",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": "..token: 0 - Primary - wait  current: task_Drive from root child of - path: StartEvent_158yep3->flow_start_buy->task_Buy->flow_buy_gw->gateway_1->flow_gw1_gw2->flow_gw2_drive->task_Drive->  data:{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": "....token: 1 - Diverge - end  current: gateway_2 from gateway_1 child of 0 path: gateway_2->  data:{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": "..Item:0 -T# 0 StartEvent_158yep3 Type: bpmn:StartEvent status: end  from 2026-12-05T14:59:45.884Z to 2026-12-05T14:59:45.893Z id: ae88905d-42cc-41e0-9c95-748bcf21c4be ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": "..Item:1 -T# 0 flow_start_buy Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.985Z",
+    "message": "..Item:2 -T# 0 task_Buy Type: bpmn:UserTask status: end  from 2026-12-05T14:59:45.895Z to 2026-12-05T14:59:45.952Z id: 905d42cc-d1e0-4c95-b48b-cf21c4be4fbd ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "..Item:3 -T# 0 flow_buy_gw Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "..Item:4 -T# 0 gateway_1 Type: bpmn:InclusiveGateway status: end  from 2026-12-05T14:59:45.953Z to 2026-12-05T14:59:45.963Z id: e09c9574-8bcf-41c4-be4f-bdb09dc3381b ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "..Item:5 -T# 0 flow_gw1_gw2 Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "..Item:6 -T# 0 gateway_2 Type: bpmn:ParallelGateway status: end  from 2026-12-05T14:59:45.973Z to 2026-12-05T14:59:45.975Z id: 8bcf21c4-be4f-4db0-9dc3-381ba3421d7a ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "..Item:7 -T# 0 flow_gw2_drive Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "..Item:8 -T# 0 task_Drive Type: bpmn:UserTask status: wait  from 2026-12-05T14:59:45.977Z to  id: 21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6 ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": ".data:",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "..Saving instance test-0bf94263-604a-4820-bbef-d49cf5e8cc97{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:45.986Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"e09c9574-8bcf-41c4-be4f-bdb09dc3381b\",\"seq\":5,\"elementId\":\"gateway_1\",\"name\":\"\",\"type\":\"bpmn:InclusiveGateway\",\"status\":\"end\"},{\"id\":\"748bcf21-c4be-4fbd-b09d-c3381ba3421d\",\"seq\":8,\"elementId\":\"flow_gw1_gw2\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"8bcf21c4-be4f-4db0-9dc3-381ba3421d7a\",\"seq\":9,\"elementId\":\"gateway_2\",\"name\":\"\",\"type\":\"bpmn:ParallelGateway\",\"status\":\"end\"},{\"id\":\"cf21c4be-4fbd-409d-8338-1ba3421d7a8a\",\"seq\":10,\"elementId\":\"flow_gw2_drive\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6\",\"seq\":11,\"elementId\":\"task_Drive\",\"name\":\"Drive\",\"type\":\"bpmn:UserTask\",\"status\":\"wait\"}],\"waiting\":[{\"id\":\"21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6\",\"seq\":11,\"elementId\":\"task_Drive\",\"name\":\"Drive\",\"type\":\"bpmn:UserTask\",\"status\":\"wait\"}]}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.021Z",
+    "message": ".restore completed",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.021Z",
+    "message": "Execution(Buy Used Car).signalItem: executionId=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6 data {}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.021Z",
+    "message": "{\"type\":\"execution\",\"label\":\"Invoke Item\",\"action\":\"signalInput\",\"itemId\":\"21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6\",\"userName\":\"admin\",\"options\":{},\"inputData\":{}}",
+    "type": "info",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Execution(Buy Used Car).signal: .. launching a token signal",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Token(0).signal: invoking task_Drive bpmn:UserTask with data={}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).setInput: input{}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).getInput: input{}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:transformInput newStatus:null",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:transformInput ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:validate newStatus:wait",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:validate ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).run: item=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).continue: item=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "{\"seq\":11,\"type\":'bpmn:UserTask',\"id\":'task_Drive',\"action\":'Ended'}",
+    "type": "info",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive|11).end: item=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6 cancel:false attachments:0",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.022Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.025Z",
+    "message": "Node(Drive|task_Drive).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.025Z",
+    "message": "Node(Drive|task_Drive).end: setting item status to end itemId=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6 itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.025Z",
+    "message": "Node(Drive|task_Drive).end: finished",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.025Z",
+    "message": "Node(Drive|task_Drive).end: ended item=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.025Z",
+    "message": "Token(0).goNext(): currentNodeId=task_Drive type=bpmn:UserTask currentItem.status=end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.025Z",
+    "message": "Token(0).goNext(): currentNodeId=task_Drive type=bpmn:UserTask currentItem.status=end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.025Z",
+    "message": "Node(Drive|task_Drive).getOutbounds: itemId=21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.025Z",
+    "message": "Flow(undefined|flow_drive_end).run: from=Drive to=Bye find action... ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "{\"seq\":12,\"type\":'bpmn:SequenceFlow',\"id\":'flow_drive_end',\"action\":'Taken'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "(Flow:flow_drive_end)Flow(undefined|flow_drive_end).run: going to Event_19ebav7 action : take",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Drive|task_Drive).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=a3421d7a-8aa6-4ec5-99dd-63830f9eee3a",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=flow_drive_end currentNode=[object Object]",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|flow_drive_end) processing  Flow(flow_drive_end) to Event_19ebav7",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Event_19ebav7 currentNode=[object Object]",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).execute: new Item created itemId=421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Token(0).execute: executing currentNodeId=Event_19ebav7",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).execute: item=421d7a8a-a65e-45d9-9d63-830f9eee3a33 token:0",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).execute: execute enter ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).enter: item=421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "{\"seq\":13,\"type\":'bpmn:EndEvent',\"id\":'Event_19ebav7',\"action\":'Started'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).execute: execute start ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).start: item=421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "Node(Bye|Event_19ebav7).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.026Z",
+    "message": "..Saving instance test-0bf94263-604a-4820-bbef-d49cf5e8cc97{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.027Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6\",\"seq\":11,\"elementId\":\"task_Drive\",\"name\":\"Drive\",\"type\":\"bpmn:UserTask\",\"status\":\"end\"},{\"id\":\"a3421d7a-8aa6-4ec5-99dd-63830f9eee3a\",\"seq\":12,\"elementId\":\"flow_drive_end\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"421d7a8a-a65e-45d9-9d63-830f9eee3a33\",\"seq\":13,\"elementId\":\"Event_19ebav7\",\"name\":\"Bye\",\"type\":\"bpmn:EndEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "Node(Bye|Event_19ebav7).execute: execute run ...token:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "Node(Bye|Event_19ebav7).run: item=421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "Node(Bye|Event_19ebav7).continue: item=421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "{\"seq\":13,\"type\":'bpmn:EndEvent',\"id\":'Event_19ebav7',\"action\":'Ended'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "Node(Bye|Event_19ebav7|13).end: item=421d7a8a-a65e-45d9-9d63-830f9eee3a33 cancel:false attachments:0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "Node(Bye|Event_19ebav7).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "Node(Bye|Event_19ebav7).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "Node(Bye|Event_19ebav7).end: setting item status to end itemId=421d7a8a-a65e-45d9-9d63-830f9eee3a33 itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:46.033Z",
+    "message": "Node(Bye|Event_19ebav7).end: finished",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Node(Bye|Event_19ebav7).end: ended item=421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Node(Bye|Event_19ebav7).execute: execute continue...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Token(0).goNext(): currentNodeId=Event_19ebav7 type=bpmn:EndEvent currentItem.status=end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Token(0).goNext(): currentNodeId=Event_19ebav7 type=bpmn:EndEvent currentItem.status=end",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Node(Bye|Event_19ebav7).getOutbounds: itemId=421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Node(Bye|Event_19ebav7).getOutbounds: return outbounds0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Token(0).end: currentNode=Event_19ebav7 status=running",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Token(0).end(): finished!",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Token(0).goNext(): no more outbounds - ending this token 0",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Token(0).execute:end executing currentNodeId=Event_19ebav7 item.seq=13 is done!",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Event_19ebav7",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Token(0).signal: invoke Event_19ebav7 bpmn:EndEvent finished!",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Execution(Buy Used Car).signalItem: .. signal token is done",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.034Z",
+    "message": "Execution(Buy Used Car).signalItem: returning .. waiting for promises status:running id: 21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.035Z",
+    "message": ".execution ended.",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.035Z",
+    "message": "Process(Buy Used Car|Process_1hf9394).doEvent: executing script for event:end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "Execution(Buy Used Car).signalItem: returned process  status:end id: 21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": ".Execution Report ----",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Status:end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..token: 0 - Primary - end  current: Event_19ebav7 from root child of - path: StartEvent_158yep3->flow_start_buy->task_Buy->flow_buy_gw->gateway_1->flow_gw1_gw2->gateway_2->flow_gw2_drive->task_Drive->flow_drive_end->Event_19ebav7->  data:{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "....token: 1 - Diverge - end  current: gateway_2 from gateway_1 child of 0 path:   data:{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:0 -T# 0 StartEvent_158yep3 Type: bpmn:StartEvent status: end  from 2026-12-05T14:59:45.884Z to 2026-12-05T14:59:45.893Z id: ae88905d-42cc-41e0-9c95-748bcf21c4be ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:1 -T# 0 flow_start_buy Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:2 -T# 0 task_Buy Type: bpmn:UserTask status: end  from 2026-12-05T14:59:45.895Z to 2026-12-05T14:59:45.952Z id: 905d42cc-d1e0-4c95-b48b-cf21c4be4fbd ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:3 -T# 0 flow_buy_gw Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:4 -T# 0 gateway_1 Type: bpmn:InclusiveGateway status: end  from 2026-12-05T14:59:45.953Z to 2026-12-05T14:59:45.963Z id: e09c9574-8bcf-41c4-be4f-bdb09dc3381b ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:5 -T# 0 flow_gw1_gw2 Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:6 -T# 0 gateway_2 Type: bpmn:ParallelGateway status: end  from 2026-12-05T14:59:45.973Z to 2026-12-05T14:59:45.975Z id: 8bcf21c4-be4f-4db0-9dc3-381ba3421d7a ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:7 -T# 0 flow_gw2_drive Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:8 -T# 0 task_Drive Type: bpmn:UserTask status: end  from 2026-12-05T14:59:45.977Z to 2026-12-05T14:59:46.025Z id: 21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6 ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:9 -T# 0 flow_drive_end Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Item:10 -T# 0 Event_19ebav7 Type: bpmn:EndEvent status: end  from 2026-12-05T14:59:46.026Z to 2026-12-05T14:59:46.033Z id: 421d7a8a-a65e-45d9-9d63-830f9eee3a33 ",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": ".data:",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "..Saving instance test-0bf94263-604a-4820-bbef-d49cf5e8cc97{\"starterUserId\":\"admin\",\"startDate\":null,\"needsRepairs\":\"No\",\"needsCleaning\":\"No\"}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T14:59:46.038Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"end\",\"changed\":[{\"id\":\"421d7a8a-a65e-45d9-9d63-830f9eee3a33\",\"seq\":13,\"elementId\":\"Event_19ebav7\",\"name\":\"Bye\",\"type\":\"bpmn:EndEvent\",\"status\":\"end\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 0
+   }
+  ],
+  "flags": {
+   "savePoints": true,
+   "saveLogs": true
+  },
+  "actors": {
+   "initiator": "admin",
+   "assignee": null,
+   "candidate": null
+  },
+  "savePoints": {
+   "905d42cc-d1e0-4c95-b48b-cf21c4be4fbd": {
+    "id": "905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+    "items": [
+     {
+      "id": "ae88905d-42cc-41e0-9c95-748bcf21c4be",
+      "seq": 1,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "StartEvent_158yep3",
+      "name": "Start Event",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.884Z",
+      "endedAt": "2026-12-05T14:59:45.893Z",
+      "type": "bpmn:StartEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "88905d42-ccd1-409c-9574-8bcf21c4be4f",
+      "seq": 2,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_start_buy",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "task_Buy",
+      "name": "Buy",
+      "status": "wait",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.895Z",
+      "endedAt": null,
+      "type": "bpmn:UserTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": [
+       "Driver"
+      ],
+      "candidateUsers": null,
+      "dueDate": "2026-12-10T14:59:45.895Z",
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     }
+    ],
+    "loop": [],
+    "tokens": [
+     {
+      "id": 0,
+      "type": "Primary",
+      "status": "wait",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": null,
+      "originItem": null,
+      "startNodeId": "StartEvent_158yep3",
+      "currentNode": "task_Buy",
+      "itemsKey": null
+     }
+    ],
+    "data": {
+     "starterUserId": "admin",
+     "startDate": null
+    }
+   },
+   "e09c9574-8bcf-41c4-be4f-bdb09dc3381b": {
+    "id": "e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+    "items": [
+     {
+      "id": "ae88905d-42cc-41e0-9c95-748bcf21c4be",
+      "seq": 1,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "StartEvent_158yep3",
+      "name": "Start Event",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.884Z",
+      "endedAt": "2026-12-05T14:59:45.893Z",
+      "type": "bpmn:StartEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "88905d42-ccd1-409c-9574-8bcf21c4be4f",
+      "seq": 2,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_start_buy",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "task_Buy",
+      "name": "Buy",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.895Z",
+      "endedAt": "2026-12-05T14:59:45.952Z",
+      "type": "bpmn:UserTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": [
+       "Driver"
+      ],
+      "candidateUsers": null,
+      "dueDate": "2026-12-10T14:59:45.895Z",
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "d1e09c95-748b-4f21-84be-4fbdb09dc338",
+      "seq": 4,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_buy_gw",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+      "seq": 5,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "gateway_1",
+      "name": "",
+      "status": "start",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.953Z",
+      "endedAt": null,
+      "type": "bpmn:InclusiveGateway",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     }
+    ],
+    "loop": [],
+    "tokens": [
+     {
+      "id": 0,
+      "type": "Primary",
+      "status": "running",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": null,
+      "originItem": null,
+      "startNodeId": "StartEvent_158yep3",
+      "currentNode": "gateway_1",
+      "itemsKey": null
+     }
+    ],
+    "data": {
+     "starterUserId": "admin",
+     "startDate": null,
+     "needsRepairs": "No",
+     "needsCleaning": "No"
+    }
+   },
+   "21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6": {
+    "id": "21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+    "items": [
+     {
+      "id": "ae88905d-42cc-41e0-9c95-748bcf21c4be",
+      "seq": 1,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "StartEvent_158yep3",
+      "name": "Start Event",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.884Z",
+      "endedAt": "2026-12-05T14:59:45.893Z",
+      "type": "bpmn:StartEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "88905d42-ccd1-409c-9574-8bcf21c4be4f",
+      "seq": 2,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_start_buy",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "task_Buy",
+      "name": "Buy",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.895Z",
+      "endedAt": "2026-12-05T14:59:45.952Z",
+      "type": "bpmn:UserTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": [
+       "Driver"
+      ],
+      "candidateUsers": null,
+      "dueDate": "2026-12-10T14:59:45.895Z",
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "d1e09c95-748b-4f21-84be-4fbdb09dc338",
+      "seq": 4,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_buy_gw",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+      "seq": 5,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "gateway_1",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.953Z",
+      "endedAt": "2026-12-05T14:59:45.963Z",
+      "type": "bpmn:InclusiveGateway",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "748bcf21-c4be-4fbd-b09d-c3381ba3421d",
+      "seq": 8,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_gw1_gw2",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "8bcf21c4-be4f-4db0-9dc3-381ba3421d7a",
+      "seq": 9,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "gateway_2",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.973Z",
+      "endedAt": "2026-12-05T14:59:45.975Z",
+      "type": "bpmn:ParallelGateway",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "cf21c4be-4fbd-409d-8338-1ba3421d7a8a",
+      "seq": 10,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_gw2_drive",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+      "seq": 11,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "task_Drive",
+      "name": "Drive",
+      "status": "wait",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.977Z",
+      "endedAt": null,
+      "type": "bpmn:UserTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": [
+       "Driver"
+      ],
+      "candidateUsers": "admin",
+      "dueDate": "2026-12-15T14:59:45.981Z",
+      "followUpDate": "2026-12-10T14:59:45.981Z",
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     }
+    ],
+    "loop": [],
+    "tokens": [
+     {
+      "id": 0,
+      "type": "Primary",
+      "status": "wait",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": null,
+      "originItem": null,
+      "startNodeId": "StartEvent_158yep3",
+      "currentNode": "task_Drive",
+      "itemsKey": null
+     },
+     {
+      "id": 1,
+      "type": "Diverge",
+      "status": "end",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": 0,
+      "originItem": "e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+      "startNodeId": "gateway_2",
+      "currentNode": "gateway_2",
+      "itemsKey": null
+     }
+    ],
+    "data": {
+     "starterUserId": "admin",
+     "startDate": null,
+     "needsRepairs": "No",
+     "needsCleaning": "No"
+    }
+   },
+   "421d7a8a-a65e-45d9-9d63-830f9eee3a33": {
+    "id": "421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+    "items": [
+     {
+      "id": "ae88905d-42cc-41e0-9c95-748bcf21c4be",
+      "seq": 1,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "StartEvent_158yep3",
+      "name": "Start Event",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.884Z",
+      "endedAt": "2026-12-05T14:59:45.893Z",
+      "type": "bpmn:StartEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "88905d42-ccd1-409c-9574-8bcf21c4be4f",
+      "seq": 2,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_start_buy",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "905d42cc-d1e0-4c95-b48b-cf21c4be4fbd",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "task_Buy",
+      "name": "Buy",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.895Z",
+      "endedAt": "2026-12-05T14:59:45.952Z",
+      "type": "bpmn:UserTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": [
+       "Driver"
+      ],
+      "candidateUsers": null,
+      "dueDate": "2026-12-10T14:59:45.895Z",
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "d1e09c95-748b-4f21-84be-4fbdb09dc338",
+      "seq": 4,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_buy_gw",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+      "seq": 5,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "gateway_1",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.953Z",
+      "endedAt": "2026-12-05T14:59:45.963Z",
+      "type": "bpmn:InclusiveGateway",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "748bcf21-c4be-4fbd-b09d-c3381ba3421d",
+      "seq": 8,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_gw1_gw2",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "8bcf21c4-be4f-4db0-9dc3-381ba3421d7a",
+      "seq": 9,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "gateway_2",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.973Z",
+      "endedAt": "2026-12-05T14:59:45.975Z",
+      "type": "bpmn:ParallelGateway",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "cf21c4be-4fbd-409d-8338-1ba3421d7a8a",
+      "seq": 10,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_gw2_drive",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "21c4be4f-bdb0-4dc3-b81b-a3421d7a8aa6",
+      "seq": 11,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "task_Drive",
+      "name": "Drive",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:45.977Z",
+      "endedAt": "2026-12-05T14:59:46.025Z",
+      "type": "bpmn:UserTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": [
+       "Driver"
+      ],
+      "candidateUsers": "admin",
+      "dueDate": "2026-12-15T14:59:45.981Z",
+      "followUpDate": "2026-12-10T14:59:45.981Z",
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "a3421d7a-8aa6-4ec5-99dd-63830f9eee3a",
+      "seq": 12,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "flow_drive_end",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "421d7a8a-a65e-45d9-9d63-830f9eee3a33",
+      "seq": 13,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Event_19ebav7",
+      "name": "Bye",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T14:59:46.026Z",
+      "endedAt": "2026-12-05T14:59:46.033Z",
+      "type": "bpmn:EndEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     }
+    ],
+    "loop": [],
+    "tokens": [
+     {
+      "id": 0,
+      "type": "Primary",
+      "status": "end",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": null,
+      "originItem": null,
+      "startNodeId": "StartEvent_158yep3",
+      "currentNode": "Event_19ebav7",
+      "itemsKey": null
+     },
+     {
+      "id": 1,
+      "type": "Diverge",
+      "status": "end",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": 0,
+      "originItem": "e09c9574-8bcf-41c4-be4f-bdb09dc3381b",
+      "startNodeId": "gateway_2",
+      "currentNode": "gateway_2",
+      "itemsKey": null
+     }
+    ],
+    "data": {
+     "starterUserId": "admin",
+     "startDate": null,
+     "needsRepairs": "No",
+     "needsCleaning": "No"
+    }
+   }
+  },
+  "id": "test-0bf94263-604a-4820-bbef-d49cf5e8cc97",
+  "tag": {
+   "process": "Buy Used Car",
+   "scenario": "Path to Bye",
+   "run": {
+    "at": "2026-12-05T14:59:47.045Z",
+    "how": "all",
+    "ok": true,
+    "checks": [],
+    "steps": [
+     {
+      "index": 0,
+      "element": "task_Buy",
+      "ok": true
+     },
+     {
+      "index": 1,
+      "element": "task_Drive",
+      "ok": true
+     }
+    ],
+    "reached": [
+     "StartEvent_158yep3",
+     "flow_start_buy",
+     "task_Buy",
+     "flow_buy_gw",
+     "gateway_1",
+     "flow_gw1_gw2",
+     "gateway_2",
+     "flow_gw2_drive",
+     "task_Drive",
+     "flow_drive_end",
+     "Event_19ebav7"
+    ]
+   }
+  }
+ },
+ "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:owf=\"http://omniworkflow.com/schema/owf/1.0\" xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" exporter=\"bpmn-js (https://demo.bpmn.io)\" exporterVersion=\"6.5.1\">\n  <bpmn:collaboration id=\"Collaboration_0memx95\">\n    <bpmn:participant id=\"Participant_1c0lpx5\" processRef=\"Process_1hf9394\" />\n  </bpmn:collaboration>\n  <bpmn:process id=\"Process_1hf9394\" owf:label=\"Car: ${data.carModel}; Buyer: ${data.starterUserId}\" isExecutable=\"true\">\n    <bpmn:documentation>Demo Model, to show: \\n User Tasks \\n Conditional Flow\nGateways</bpmn:documentation>\n    <bpmn:laneSet id=\"LaneSet_15ojlwy\">\n      <bpmn:lane id=\"Lane_0ehtkwq\" name=\"Mechanic\">\n        <bpmn:flowNodeRef>task_repair</bpmn:flowNodeRef>\n      </bpmn:lane>\n      <bpmn:lane id=\"Lane_0k86xca\" name=\"Driver\">\n        <bpmn:flowNodeRef>gateway_2</bpmn:flowNodeRef>\n        <bpmn:flowNodeRef>gateway_1</bpmn:flowNodeRef>\n        <bpmn:flowNodeRef>Event_19ebav7</bpmn:flowNodeRef>\n        <bpmn:flowNodeRef>StartEvent_158yep3</bpmn:flowNodeRef>\n        <bpmn:flowNodeRef>task_Buy</bpmn:flowNodeRef>\n        <bpmn:flowNodeRef>task_Drive</bpmn:flowNodeRef>\n      </bpmn:lane>\n      <bpmn:lane id=\"Lane_1eq1can\" name=\"Cleaner\">\n        <bpmn:flowNodeRef>task_clean</bpmn:flowNodeRef>\n      </bpmn:lane>\n    </bpmn:laneSet>\n    <bpmn:sequenceFlow id=\"flow_start_buy\" sourceRef=\"StartEvent_158yep3\" targetRef=\"task_Buy\" />\n    <bpmn:sequenceFlow id=\"flow_repair_gw2\" sourceRef=\"task_repair\" targetRef=\"gateway_2\" />\n    <bpmn:sequenceFlow id=\"flow_gw1_repair\" sourceRef=\"gateway_1\" targetRef=\"task_repair\">\n      <bpmn:conditionExpression xsi:type=\"bpmn:tFormalExpression\" language=\"JavaScript\">(item.data.needsRepairs==\"Yes\") || item.data.needsRepairs</bpmn:conditionExpression>\n    </bpmn:sequenceFlow>\n    <bpmn:userTask id=\"task_clean\" owf:label=\"Clean the ${data.carModel}\" owf:endLabel=\"Cleaned by ${completedBy}\" name=\"Clean\">\n      <bpmn:incoming>flow_gw1_clean</bpmn:incoming>\n      <bpmn:outgoing>flow_clean_gw2</bpmn:outgoing>\n    </bpmn:userTask>\n    <bpmn:parallelGateway id=\"gateway_2\">\n      <bpmn:incoming>flow_repair_gw2</bpmn:incoming>\n      <bpmn:incoming>flow_clean_gw2</bpmn:incoming>\n      <bpmn:incoming>flow_gw1_gw2</bpmn:incoming>\n      <bpmn:outgoing>flow_gw2_drive</bpmn:outgoing>\n    </bpmn:parallelGateway>\n    <bpmn:inclusiveGateway id=\"gateway_1\" default=\"flow_gw1_gw2\">\n      <bpmn:incoming>flow_buy_gw</bpmn:incoming>\n      <bpmn:outgoing>flow_gw1_repair</bpmn:outgoing>\n      <bpmn:outgoing>flow_gw1_clean</bpmn:outgoing>\n      <bpmn:outgoing>flow_gw1_gw2</bpmn:outgoing>\n    </bpmn:inclusiveGateway>\n    <bpmn:endEvent id=\"Event_19ebav7\" name=\"Bye\">\n      <bpmn:incoming>flow_drive_end</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:sequenceFlow id=\"flow_gw1_clean\" sourceRef=\"gateway_1\" targetRef=\"task_clean\">\n      <bpmn:conditionExpression xsi:type=\"bpmn:tFormalExpression\" language=\"JavaScript\">(item.data.needsCleaning==\"Yes\") ||item.data.needsCleaning</bpmn:conditionExpression>\n    </bpmn:sequenceFlow>\n    <bpmn:sequenceFlow id=\"flow_clean_gw2\" sourceRef=\"task_clean\" targetRef=\"gateway_2\" />\n    <bpmn:sequenceFlow id=\"flow_gw1_gw2\" sourceRef=\"gateway_1\" targetRef=\"gateway_2\" />\n    <bpmn:sequenceFlow id=\"flow_gw2_drive\" sourceRef=\"gateway_2\" targetRef=\"task_Drive\" />\n    <bpmn:sequenceFlow id=\"flow_drive_end\" sourceRef=\"task_Drive\" targetRef=\"Event_19ebav7\" />\n    <bpmn:sequenceFlow id=\"flow_buy_gw\" sourceRef=\"task_Buy\" targetRef=\"gateway_1\" />\n    <bpmn:startEvent id=\"StartEvent_158yep3\" name=\"Start Event\" camunda:initiator=\"starterUserId\" camunda:candidateUsers=\"Ralph\" camunda:candidateGroups=\"Driver\">\n      <bpmn:documentation>Buy a Used Car, Starting the process</bpmn:documentation>\n      <bpmn:extensionElements>\n        <camunda:executionListener event=\"end\">\n          <camunda:script scriptFormat=\"JavaScript\">data.startDate=this.endedAt;</camunda:script>\n        </camunda:executionListener>\n      </bpmn:extensionElements>\n      <bpmn:outgoing>flow_start_buy</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:userTask id=\"task_Buy\" owf:label=\"Buy the ${data.carModel}\" owf:endLabel=\"Bought by ${completedBy}\" name=\"Buy\" camunda:assignee=\"$(this.userId)\" camunda:dueDate=\"$this.dueDate\">\n      <bpmn:extensionElements>\n        <camunda:formData>\n          <camunda:formField id=\"needsRepairs\" label=\"Repairs Required?\" type=\"enum\" defaultValue=\"No\">\n            <camunda:properties>\n              <camunda:property id=\"Property_20jsiiu\" />\n            </camunda:properties>\n            <camunda:value id=\"Yes\" name=\"Yes\" />\n            <camunda:value id=\"No\" name=\"No\" />\n          </camunda:formField>\n          <camunda:formField id=\"needsCleaning\" label=\"Cleaning Required?\" type=\"enum\" defaultValue=\"No\">\n            <camunda:value id=\"Yes\" name=\"Yes\" />\n            <camunda:value id=\"No\" name=\"No\" />\n          </camunda:formField>\n          <camunda:formField id=\"carModel\" label=\"Model\" type=\"string\" defaultValue=\"Porche\" />\n        </camunda:formData>\n        <camunda:executionListener event=\"start\">\n          <camunda:script scriptFormat=\"JavaScript\">var date=new Date();\ndate.setDate(date.getDate()+5);\nthis.dueDate=date.toISOString();</camunda:script>\n        </camunda:executionListener>\n      </bpmn:extensionElements>\n      <bpmn:incoming>flow_start_buy</bpmn:incoming>\n      <bpmn:outgoing>flow_buy_gw</bpmn:outgoing>\n    </bpmn:userTask>\n    <bpmn:userTask id=\"task_repair\" owf:label=\"Repair the ${data.carModel}\" owf:endLabel=\"Repaired by ${completedBy}\" name=\"Repair\">\n      <bpmn:incoming>flow_gw1_repair</bpmn:incoming>\n      <bpmn:outgoing>flow_repair_gw2</bpmn:outgoing>\n    </bpmn:userTask>\n    <bpmn:userTask id=\"task_Drive\" owf:label=\"Test drive the ${data.carModel}\" owf:endLabel=\"Driven by ${completedBy}\" name=\"Drive\" camunda:candidateUsers=\"$data.starterUserId\" camunda:dueDate=\"$new Date().setDate(new Date(instance.startedAt).getDate()+10)\" camunda:followUpDate=\"$new Date().setDate(new Date(instance.startedAt).getDate()+5)\">\n      <bpmn:incoming>flow_gw2_drive</bpmn:incoming>\n      <bpmn:outgoing>flow_drive_end</bpmn:outgoing>\n    </bpmn:userTask>\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Collaboration_0memx95\">\n      <bpmndi:BPMNShape id=\"Participant_1c0lpx5_di\" bpmnElement=\"Participant_1c0lpx5\" isHorizontal=\"true\">\n        <dc:Bounds x=\"152\" y=\"53\" width=\"808\" height=\"403\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Lane_1eq1can_di\" bpmnElement=\"Lane_1eq1can\" isHorizontal=\"true\">\n        <dc:Bounds x=\"182\" y=\"346\" width=\"778\" height=\"110\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Lane_0k86xca_di\" bpmnElement=\"Lane_0k86xca\" isHorizontal=\"true\">\n        <dc:Bounds x=\"182\" y=\"186\" width=\"778\" height=\"160\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Lane_0ehtkwq_di\" bpmnElement=\"Lane_0ehtkwq\" isHorizontal=\"true\">\n        <dc:Bounds x=\"182\" y=\"53\" width=\"778\" height=\"133\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_1kzuj3t_di\" bpmnElement=\"task_clean\">\n        <dc:Bounds x=\"500\" y=\"356\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Gateway_0jp9aj3_di\" bpmnElement=\"gateway_2\">\n        <dc:Bounds x=\"661\" y=\"231\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"581\" y=\"191\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"InclusiveGateway_0ea77jj_di\" bpmnElement=\"gateway_1\">\n        <dc:Bounds x=\"431\" y=\"231\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"306\" y=\"191\" width=\"90\" height=\"12\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Event_19ebav7_di\" bpmnElement=\"Event_19ebav7\">\n        <dc:Bounds x=\"882\" y=\"238\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"891\" y=\"281\" width=\"19\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"_BPMNShape_StartEvent_2\" bpmnElement=\"StartEvent_158yep3\">\n        <dc:Bounds x=\"222\" y=\"238\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"213\" y=\"281\" width=\"56\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_1bp4iyj_di\" bpmnElement=\"task_Buy\">\n        <dc:Bounds x=\"290\" y=\"216\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_0pn5s0l_di\" bpmnElement=\"task_repair\">\n        <dc:Bounds x=\"406\" y=\"80\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_02ehn3y_di\" bpmnElement=\"task_Drive\">\n        <dc:Bounds x=\"740\" y=\"216\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"flow_start_buy_di\" bpmnElement=\"flow_start_buy\">\n        <di:waypoint x=\"258\" y=\"256\" />\n        <di:waypoint x=\"290\" y=\"256\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"190\" y=\"141\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"flow_repair_gw2_di\" bpmnElement=\"flow_repair_gw2\">\n        <di:waypoint x=\"506\" y=\"120\" />\n        <di:waypoint x=\"686\" y=\"120\" />\n        <di:waypoint x=\"686\" y=\"231\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"546\" y=\"71\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"flow_gw1_repair_di\" bpmnElement=\"flow_gw1_repair\">\n        <di:waypoint x=\"456\" y=\"231\" />\n        <di:waypoint x=\"456\" y=\"160\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"366\" y=\"109\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"flow_gw1_clean_di\" bpmnElement=\"flow_gw1_clean\">\n        <di:waypoint x=\"456\" y=\"281\" />\n        <di:waypoint x=\"456\" y=\"396\" />\n        <di:waypoint x=\"500\" y=\"396\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"366\" y=\"199\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"flow_clean_gw2_di\" bpmnElement=\"flow_clean_gw2\">\n        <di:waypoint x=\"600\" y=\"396\" />\n        <di:waypoint x=\"686\" y=\"396\" />\n        <di:waypoint x=\"686\" y=\"281\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"546\" y=\"201\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"flow_gw1_gw2_di\" bpmnElement=\"flow_gw1_gw2\">\n        <di:waypoint x=\"481\" y=\"256\" />\n        <di:waypoint x=\"661\" y=\"256\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"466\" y=\"141\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"flow_gw2_drive_di\" bpmnElement=\"flow_gw2_drive\">\n        <di:waypoint x=\"711\" y=\"256\" />\n        <di:waypoint x=\"740\" y=\"256\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"614\" y=\"141\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"flow_drive_end_di\" bpmnElement=\"flow_drive_end\">\n        <di:waypoint x=\"840\" y=\"256\" />\n        <di:waypoint x=\"882\" y=\"256\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"737\" y=\"141\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"flow_buy_gw_di\" bpmnElement=\"flow_buy_gw\">\n        <di:waypoint x=\"390\" y=\"256\" />\n        <di:waypoint x=\"431\" y=\"256\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"314\" y=\"141\" width=\"90\" height=\"20\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n"
+}

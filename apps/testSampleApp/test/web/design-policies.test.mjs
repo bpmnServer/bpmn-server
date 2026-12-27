@@ -30,7 +30,7 @@ test('the Design page lists each policy: what it decides, its rules, tests, the 
     const res = await designer.get('/dashboard/design');
     assert.equal(res.status, 200, why(res));
     const page = res.text;
-    assert.match(page, /<h2 id="policies"[^>]*>Policies<span class="count">6<\/span>/);
+    assert.match(page, /data-tab="policies" role="tab">Policies <span class="count">6<\/span>/);
     const approval = rowOf(page, 'Approval');
     assert.match(approval, /href="\/model\/rules-policy\/Approval"/, 'opens in its editor');
     assert.match(approval, /6 rules, 4 definitions/);

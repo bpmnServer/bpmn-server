@@ -9,6 +9,141 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Added
+- **Mocks: services answered by JavaScript beside the model** (docs/docs/mocks.md, design docs/design/model-mocks.md).
+  `<model>.mocks.js` beside a model, and `common.mocks.js` for every model of the folder, hold plain functions named as
+  the services the model calls: a dotted name through objects, any name (a connector's operation too) through an object
+  called `mocks`. A service call is answered by the first of: the scenario's `@stub`, the model's mock, the host's
+  service (the delegate's, or a connector), the common mock. A mock gets copies of the input and the case's data, and
+  keeps what it needs between calls in its own JSON data file, `mock-data/<model>.json` (`mock-data/common.json` for
+  the common mocks), given to it as `store` and written back when changed; it runs in the script sandbox; the run's decisions say which mock answered. Mocks answer only where
+  `APP_ENV` is development or test, and not with the new configuration field `mocks: false`; elsewhere the files are
+  ignored and the server says so once. Nothing changes for a server without mock files. Specs `mocks-answer`,
+  `mocks-order`, `mocks-copies`, `mocks-data-file`, `mocks-sandboxed`, `mocks-in-production`.
+- **A service a decision calls reads its context** (specs round 15, `context-dmn-kind`): `appServices.x(...)` in a DMN
+  table's cell, a business rule task's or an assignment, security or notification policy's, is called with the cell's
+  arguments as before, and reads the decision's context, kind `dmn` (the decision, the policy, its input, the item or
+  instance it was called from), with `currentContext()`, exported by bpmn-server. The dmn kind the docs listed was not
+  made before. `DMNEngine` takes `from` and `policy` options for it.
+Specs round 12, the two elements the model check reported unsupported (discussion #313):
+- **Link events run.** A link throw event goes on at the link catch event of its name (or its `target`), in its own
+  process or sub-process, as by a sequence flow; the catch does not wait. The model check reports a throw with no such
+  catch (`link-unmatched`) and two catches of one name (`link-duplicate`). See docs/docs/examples/link-events.md.
+- **The complex gateway runs** (BPMN 13.3.5): it joins when its `activationCondition` holds over the branches that
+  have arrived (`item.activationCount`, `item.activationCounts[flow id]`), then waits for the rest and resets; its
+  outgoing conditions see `item.waitingForStart`. Without an activation condition it joins as an inclusive join. Its
+  phase is saved with the case. See docs/docs/examples/gateways.md.
+- The model check no longer reports `unsupported-element`: a model that relied on that error to refuse these elements
+  now runs them.
+
+### Fixed
+- **`engine.upgrade` goes on past a case it cannot move** (round 24 of the specs review, `specs-24-engine-calls`). The
+  first case the store refused stopped the rest, and the answer `{ errors }` named neither it nor the cases already
+  moved; a case another call held past the lock's wait threw out of the call part-way. Now every other case moves, and
+  the answer is the ids as before when all moved, else `{ errors, upgraded, failed }` (`errors` an Error naming each).
+- **The outbox (round 23 of the specs review, `specs-23-outbox`):**
+  - An entry given up (`dead`) stays in its case for **Retry**. The outbox's next pass took it out, so Retry on the
+    Messages page answered "It will be delivered again" and nothing was sent. Retry now answers false when the entry is
+    no longer in its case: discarded, or given up before this release.
+  - **Discard** takes an entry with a status out of its case too, as it already did one with none: given up for good.
+  - The pass reads its 100 cases after the last one it read, by id, then from the start. It read the same first 100 each
+    time, so while those waited for their retry (a receiver down for hours), an entry in any other case left by a
+    stopped server was never delivered.
+  - The pass answers how many entries it sent itself: one already sent, written back into its case by a save, was
+    counted again.
+- **A form field shown by who the task is given to keeps its rules at completion** (found by the documentation review):
+  `owf:showIf` reading `assignee` decided whether the field was shown, but completion checked the field as if the task
+  were given to no one, so such a field's `required` was skipped.
+- **The Hello application has `npm test`** (`init`'s default): `test/features.ts` runs every model's `.feature` in
+  memory, as the sample's does; it had none, and `npm test` answered "Missing script".
+- **`engines` says Node.js 20.11**: the code uses `import.meta.dirname`, which 20.0 to 20.10 do not have.
+- **`IAppContract` declares `itemSync` and `vocabulary`**, which bpmn-web's add-ons read from `app-contract.json`.
+- **The sample application's and the HR demo's separate engine listen on this machine only** (`127.0.0.1`), as the
+  settings say; they listened on every address unless `ENGINE_LISTEN` was set. `ENGINE_LISTEN=0.0.0.0` in a container.
+- **deploy/install.sh writes `APP_ENV=production`** in production mode, unless `.env` has one; its header named the
+  sample models, and the application it makes is the Hello application.
+- Comments brought up to date: QueryTranslator's operators (`$exists` and `$in` work), IOBehaviour's parameter kinds,
+  SecureUser's rules, the contract's parts (no "variables").
+The two decisions of specs rounds 20 and 21 (`docs/specs.yaml`, `step-start-failure`, `broadcast-receiver-fails`):
+- **A step that fails as it starts fails as its work would.** An input parameter that cannot be evaluated, or an enter
+  or start listener that throws, made the call fail and could leave the case saved part-way: the step before shown
+  started, nothing waiting, no item failed, so neither invoke nor retry could move it (a new case whose first task's
+  input failed, the same). Now the item is `error` with why (`statusDetails.failedAt: 'start'`), the case saved there,
+  and `engine.retry` runs the whole step again once the data is fixed. A step inside a sub-process that fails is the one
+  marked, not the sub-process. The call still fails with the error. See docs/docs/execution.md.
+- **A signal, or `evaluateConditions`, reaches every receiver when one fails.** The first receiver that failed (a
+  process that fails as it starts, a waiting case whose next step throws) stopped the rest. Now each is reached, then
+  the call fails with one `BroadcastError` (exported) naming those that failed; its `failures` and `reached` say which.
+
+Specs round 21, a step's input and output parameters (`docs/specs.yaml`, `io-script-parameter`):
+- **A `camunda:script` input or output parameter of several statements works.** It was evaluated as one expression, so
+  `var y = data.a; y * 3` threw a SyntaxError. Its value is now the script's, as in Camunda: one expression's, else the
+  last statement's; a script with a `return` of its own gives what it returns. The same with `SandboxScriptHandler`.
+  See docs/docs/data.md.
+
+Specs round 20, a stopping server (`docs/specs.yaml`, `shutdown-refuses-calls`):
+- **engine.upgrade and engine.upgradeRunning are refused while the server stops**, as every other call that changes a
+  case is ("BPMN server is shutting down"). They moved saved cases onto a new version after `close()` or during
+  `shutdown()`. `upgradeRunning`'s dry run, which only reads, still answers.
+
+Specs round 19, the order of branches (`docs/specs.yaml`, `branches-no-order`):
+- **The scenarios Error 1 and Error 4 (Error events.engine.feature) no longer count on an order of branches.** They
+  checked that the escalation's handler, running beside the error's branch, never ended; it ends or not as the saves
+  take their time, and the scenario failed now and then under load. The engine is unchanged: branches that run at once
+  go on in no order (BPMN has none); what an interrupt cancels is what is still running. See docs/docs/examples/gateways.md.
+
+Specs round 18, the rest of the engine's operations (`docs/specs.yaml`, area `calls`):
+- **engine.stuckJoins lists each join once.** A join two branches had reached was listed twice, once for each
+  arrival's item; `joins` is each gateway, as its type says, `since` the first arrival (`stuck-joins`).
+- **engine.upgrade leaves the ended cases** (`engine-upgrade-ended`): it rewrote the source of every saved case of
+  the model, the ended ones too, so their history and rationale named a model they never ran. It now moves only the
+  cases that have not ended, as upgradeRunning does, and answers only their ids. The API's `upgrade`, bpmn-web's
+  upgrade and `scripts/upgradeInstances` go through it.
+
+Specs round 17, the engine's operations on a case (`docs/specs.yaml`, area `calls`):
+- **engine.startEvent naming an event the case waits at no longer fails when that ends the case**
+  (`engine-start-event-waiting`): the call did not know the case's process, so ending it threw a TypeError and the
+  case was not saved as ended.
+
+Specs round 14, conditional events (`docs/specs.yaml`, area `conditional`):
+- **`camunda:variableName` in a loop's run sees the process's field change.** It watched the run's own scope only:
+  an event in each run watching the process's `stock` was never checked again, and waited for ever. The field is now
+  read through the scope chain, as the condition reads it.
+- Pinned with specs, already so: an interrupting conditional boundary cancels the task's timers; a loop of conditions
+  stops after 10 rounds and the operation returns; a timer's or a message's operation fires a condition it makes true;
+  an event sub-process in a sub-process only while it runs; read back by another server, and two servers at once.
+
+Specs round 13, scripts and the outbox (`docs/specs.yaml`, areas `scripts` and `outbox`):
+- **A `#` in a script's text is kept.** Every script (a script task's, a listener's, the process's) lost the first `#`
+  anywhere in its text, a string's included: `data.tag = '#urgent'` saved `urgent`. Now only a `#` that starts the
+  script (an old mark) is left out; the same in the sandbox and in the model's syntax check.
+- Pinned with specs, already so: a script's escalation (interrupting and not), FEEL's names in a loop's run and a name
+  set in a run (the scope chain; docs/docs/data.md now says an object read through it is changed in place), a script
+  on the process's start; the outbox's rules, named on its existing tests.
+
+Specs round 11, the ad hoc sub-process (`docs/specs.yaml`, area `adhoc`):
+- **`ordering="Sequential"` runs one activity at a time**, in the model's order: the next starts when the one before is
+  done, and it completes when none is left (or earlier, by its completion condition). The attribute was never read:
+  Sequential ran as Parallel. To choose another order, connect the activities with flows.
+- **`cancelRemainingInstances="false"` leaves the running activities to finish** when the completion condition holds;
+  it completes when the last of them is done, and no new activity starts after the condition held (a flow inside from
+  one left to finish is not taken). The attribute was never read: they were always cancelled. An end event reached
+  inside still ends it at once. Both are kept with the case, so another server reads them the same way.
+
+### Changed
+Decided 2026-12-22:
+- **A conditional event whose condition is already true** (spec `conditional-already-true`, decided 2026-12-22: kept as
+  it is): an intermediate event passes at once and an interrupting boundary fires at once, cancelling its task as it
+  starts, as Camunda 7 does; a non-interrupting boundary waits for the condition to be false and become true. The
+  behaviour is unchanged; the interrupting boundary's case and the difference from a strict reading of BPMN 10.4.4 are
+  now in the user docs (conditional-events.md) and tested (specs-14-conditional C9 to C11).
+Decided after the documentation review of 2026-12-21:
+- **A task given to someone is completed only by them or an administrator** (spec `task-complete-assignee`):
+  `api.engine.invoke` calls `SecureUser.canInvoke` for each waiting item it would complete, and refuses one assigned
+  to another user with `NotAssigneeError` (code `NOT_ASSIGNEE`, status 403). A task given to no one is completed by
+  anyone who sees it, as before. `canInvoke` now answers true for an item with no assignee.
+- **Timers keep their time unless a configuration forces them** (spec `timers-explicit`): `new Configuration({...})`
+  with no `timers` is `{ precision: 3000 }`; it was `{ forceTimersDelay: 1000, precision: 3000 }`.
 
 ## Release 3.9.2 (2026-12-17)
 3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.

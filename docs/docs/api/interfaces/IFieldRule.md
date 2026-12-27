@@ -23,7 +23,7 @@ value one of its choices. `value`: the value sent; `data`: the case's data with 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:127](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L127)
+[packages/bpmn-server/src/engine/AddOns.ts:136](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L136)
 
 ## Methods
 
@@ -49,4 +49,4 @@ value one of its choices. `value`: the value sent; `data`: the case's data with 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:128](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L128)
+[packages/bpmn-server/src/engine/AddOns.ts:137](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L137)

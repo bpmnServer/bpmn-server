@@ -14,7 +14,10 @@
 - **`APP_ENV=test`** also makes the sample applications use their test services: the same names, nothing sent or
   recorded. That is the application's code (its delegate reads `APP_ENV`); yours decides what each environment uses.
 - **Unset**, the environment isn't declared: the server works as before 3.7.2 and shows no band. Set it on every
-  server. `bpmn-server setup` asks for it, and its production profile writes `production`.
+  server, in `.env`: `bpmn-server setup` asks whether a server is for production or development, but does not write
+  `APP_ENV`.
+- **`NODE_ENV=production` is another setting.** It makes the server refuse to start with settings that leave it open
+  ([Security](security.md)); `APP_ENV` says which environment the server is. A production server sets both.
 
 **Connectors outside production:** in development and test, a connector can answer from its OpenAPI document's
 examples, or call a sandbox, instead of the real API ([Connectors](connectors.md#outside-production)). Production

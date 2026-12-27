@@ -71,8 +71,9 @@ export const afterWork = (user, instanceId) => worksOnModels(user)
     ? '/instanceDetails?id=' + encodeURIComponent(instanceId)
     : '/dashboard';
 
-/** Where signing in lands, unless it was on its way to a page: the Workbench, or My work for everyone else. */
-export const home = (user) => worksOnModels(user) ? '/' : '/dashboard';
+/** Where signing in lands, unless it was on its way to a page: Design for a designer, Administration for an administrator
+ * who does not design, My work for everyone else (the Workbench that was `/` is retired, 3.9). */
+export const home = (user) => canDesign(user) ? '/dashboard/design' : isAdminGroups(user?.userGroups) ? '/dashboard/admin' : '/dashboard';
 
 /** SIGNUP_VERIFY_EMAIL=true: sign-up sends a verification email, and SIGNUP_GROUPS come only once it is verified. */
 export const signupVerifiesEmail = () => process.env.SIGNUP_VERIFY_EMAIL === 'true';

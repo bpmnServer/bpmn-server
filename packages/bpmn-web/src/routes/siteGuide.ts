@@ -20,8 +20,8 @@ const DOCS = 'https://bpmnserver.github.io/bpmn-server/';
 function standardGuide(): string {
     for (const file of [path.join(PACKAGE, 'ai', 'building-workflows.md'), path.join(PACKAGE, '..', '..', 'docs', 'docs', 'ai', 'building-workflows.md')])
         if (fs.existsSync(file))
-            // its links are the docs' own (../testing.md): here, the published pages
-            return fs.readFileSync(file, 'utf8').replace(/\]\((?:\.\.\/)?([\w./-]+?)\.md(#[\w-]*)?\)/g, (_, page, anchor = '') => `](${DOCS}${page}/${anchor})`);
+            // its links are the docs' own, from docs/ai/ (../testing.md, chat-assistants.md): here, the published pages
+            return fs.readFileSync(file, 'utf8').replace(/\]\(([\w./-]+?)\.md(#[\w-]*)?\)/g, (_, page, anchor = '') => `](${DOCS}${path.posix.normalize('ai/' + page)}/${anchor})`);
     return `See ${DOCS}ai/building-workflows/`;
 }
 

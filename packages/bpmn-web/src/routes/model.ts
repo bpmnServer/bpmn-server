@@ -274,14 +274,15 @@ export class Model extends Common {
                     const source = upload.toString('utf8');
                     try {
                         await saveImportedModel(name, source, null, req.user?.userName);
-                        req.session.processName = name;     // focus the imported model on the home page
                     }
                     catch(exc)
                     {
                         console.log('save error:',exc);
+                        // not saved: back to Design's models, where it is not listed
+                        return res.redirect('/dashboard/design#models');
                     }
-
-                    res.redirect('/');
+                    // the model imported, open in its editor (the Workbench that selected it is retired, 3.9)
+                    res.redirect('/model/edit/' + encodeURIComponent(name));
 
                 });
             });
@@ -331,7 +332,7 @@ export class Model extends Common {
             let process = request.body.processName;
             await models.remove(process);
             console.log('deleting ' + process);
-            response.redirect('/');
+            response.redirect('/dashboard/design#models');
 
         }));
         router.post('/rename', awaitHandlerFactory(async (request, response) => {
@@ -340,7 +341,7 @@ export class Model extends Common {
             let newName = request.body.newName;
             await models.rename(process, newName);
             console.log('renamed ' + process + " to " + newName);
-            response.redirect('/');
+            response.redirect('/dashboard/design#models');
 
         }));
         router.get('/rename/:process', awaitHandlerFactory(async (request, response) => {
@@ -405,7 +406,7 @@ export class Model extends Common {
 
             let view = new ModelerWProp(bpmnServer);
 
-            response.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${process.env.ITSM_HOST}`);
+            response.setHeader('Content-Security-Policy', `frame-ancestors 'self'${process.env.ITSM_HOST ? ' ' + process.env.ITSM_HOST : ''}`);
             view.display(processName,xml, request, response);
 
         }));

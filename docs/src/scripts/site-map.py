@@ -28,7 +28,7 @@ def summary(page):
     path = os.path.join(PAGES, page)
     if not os.path.exists(path):
         return None
-    lines, fence = [], False
+    lines, fence, skipping = [], False, False
     for line in open(path, encoding='utf8'):
         stripped = line.strip()
         if stripped.startswith('```'):
@@ -36,19 +36,31 @@ def summary(page):
             if lines:
                 break
             continue
-        if fence or stripped.startswith(('#', '<', '|', '!', '---', '>', '-', '*', '1.')) and not lines:
-            continue
-        if re.fullmatch(r'=+|-{3,}', stripped):     # the line above was a heading, underlined
-            lines = []
+        if fence:
             continue
         if not stripped:
             if lines:
                 break
+            skipping = False
+            continue
+        if re.fullmatch(r'=+|-{3,}', stripped):     # the line above was a heading, underlined
+            lines = []
+            continue
+        # not an introduction: a heading, HTML, a table, an admonition, a quote, a list (the whole of the block, its
+        # continued lines too). A paragraph that opens in bold (**The requirement:** ...) is one.
+        if not lines and (skipping or stripped.startswith(('#', '<', '|', '!', '>'))
+                          or re.match(r'([-*+]|\d+\.)\s', stripped)):
+            skipping = True
             continue
         lines.append(stripped)
-    text = plain(' '.join(lines))
+    # a paragraph's bold label (**Developer outcome:**) is not its sentence
+    raw = ' '.join(lines)
+    unlabelled = re.sub(r'^\*\*[^*]{1,40}:\*\*\s*', '', raw)
+    text = plain(unlabelled)
     sentence = re.match(r'(.+?[.!?])(\s|$)', text)
     text = sentence.group(1) if sentence else text
+    if unlabelled != raw:           # what followed the label starts the sentence now
+        text = text[:1].upper() + text[1:]
     return text if len(text) <= 180 else text[:177].rsplit(' ', 1)[0] + '…'
 
 

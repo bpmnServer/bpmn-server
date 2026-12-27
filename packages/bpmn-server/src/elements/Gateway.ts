@@ -283,6 +283,11 @@ class Gateway extends Node {
         return { pendingTokens, waitingTokens, occupied, empty, ready, consumed };
     }
 
+    /** Whether a join waiting at this gateway can go on now (Execution.checkJoins). */
+    async readyToJoin(item: Item): Promise<boolean> {
+        return this.analyzeConvergingTokens(item).ready;
+    }
+
     async start(item: Item): Promise<NODE_ACTION> {
 
         item.token.log('Gateway(' + item.element.name+'|'+item.element.id + ').start: node.type=' + item.node.type);
@@ -460,6 +465,145 @@ class XORGateway extends Gateway {
 
 }
 /**
+ * A complex gateway (BPMN 13.3.5, table 13.5; spec complex-gateway-*). It joins in two phases:
+ * - waiting for start: as tokens arrive, its activationCondition is evaluated over them (`item.activationCount`, the
+ *   tokens on its incoming flows in all; `item.activationCounts`, by flow id). When it holds, the gateway takes one
+ *   token from each incoming flow that has one, goes on by its outgoing flows' conditions (as an inclusive gateway:
+ *   every one that holds, the default when none does, an error when none does and there is no default), and waits for
+ *   reset. With no activationCondition it waits as an inclusive join does (OWF's: BPMN does not say).
+ * - waiting for reset: it waits for a token on each incoming flow it took none from, unless no token can reach it any
+ *   more (the inclusive join's rule). Then it takes them, goes on by the outgoing flows whose conditions hold, the
+ *   default when none does, and none otherwise (no error), and waits for start again.
+ * The outgoing flows' conditions see `item.waitingForStart`: true in the first phase, false at the reset. What the
+ * gateway remembers between the phases is kept on its first phase's item (`complex`), saved with the case.
+ */
+class ComplexGateway extends Gateway {
+
+    /** Its first phase's item still waiting for reset, in this token's loop pass; none when waiting for start. */
+    private waitingForReset(item: Item): Item | null {
+        const key = item.token.itemsKey ?? null;
+        const fired = (item.token.execution.getItems() as Item[])
+            .filter(i => i.node?.id === this.id && i !== item && (i as any).complex?.waitingForStart === false
+                && ((i.token?.itemsKey ?? null) === key));
+        return fired.sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))[0] ?? null;
+    }
+
+    /** Where the gateway stands as `item`'s token arrives or is looked at again: ready to go on, and what it takes. */
+    private async complexState(item: Item, tell = false) {
+        const state = this.analyzeConvergingTokens(item);
+        const { occupied, waitingTokens, empty } = state;
+        const token = item.token;
+        const resetOf = this.waitingForReset(item);
+        const head = (flows: string[]) => flows.map(f => occupied.get(f)[0]).filter(t => t !== token);
+        if (!resetOf) {
+            const counts: Record<string, number> = {};
+            for (const [f, list] of occupied) counts[f] = list.length;
+            const activationCount = Object.values(counts).reduce((a, b) => a + b, 0);
+            let ready: boolean;
+            const condition = this.def.activationCondition;
+            if (condition?.body != null && String(condition.body).trim()) {
+                Object.assign(item, { activationCount, activationCounts: counts, waitingForStart: true });
+                const handler = item.context.scriptHandler;
+                ready = (handler.evaluateCondition
+                    ? await handler.evaluateCondition(item, condition.body, condition.language, 'activationCondition')
+                    : await handler.evaluateExpression(item, condition.body, 'activationCondition')) === true;
+                if (tell) token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: ready ? 'activates' : 'waits',
+                    why: ['complex gateway, waiting for start: its activation condition', [String(condition.body)],
+                        `result: ${ready} (activationCount=${activationCount}, by flow: ${JSON.stringify(counts)})`] });
+            }
+            else ready = state.ready;
+            return { phase: 'start' as const, ready, consumed: head([...occupied.keys()]), flows: [...occupied.keys()], resetOf, waitingTokens, empty, pendingTokens: state.pendingTokens };
+        }
+        // waiting for reset: the flows it took a token from in the first phase are not waited for
+        const first = new Set<string>(resetOf['complex'].consumed ?? []);
+        const arrived = this.arrivedBy(token);
+        const reachable = (t: Token) => this.inboundsReachable(t.currentNode);
+        const others = this.getRelatedTokens(item).filter(t => t.status != TOKEN_STATUS.end && t.status != TOKEN_STATUS.terminated && t.currentNode.id != this.id);
+        const emptyLeft = this.joinFlows.map(f => f.id).filter(f => !first.has(f) && !occupied.has(f));
+        const covered = new Set<string>([...occupied.keys(), ...first]);
+        const pendingTokens = others.filter(t => { const r = reachable(t); return emptyLeft.some(f => r.has(f)) && ![...covered].some(f => r.has(f)); });
+        const flows = [...occupied.keys()].filter(f => !first.has(f));
+        // nothing left to wait for and no token to take (the first phase took from every flow, or the branches left
+        // ended elsewhere): the reset is due with nothing to carry on, so it goes on by no flow (OWF's: BPMN would
+        // evaluate the outgoing conditions again); the gateway waits for start, and this token is looked at so
+        if (!pendingTokens.length && !flows.length) {
+            resetOf['complex'] = { ...resetOf['complex'], waitingForStart: true };
+            if (tell) token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'resets',
+                why: ['complex gateway, waiting for reset', 'no branch is left to come and none waits to be taken: it waits for start again'] });
+            return this.complexState(item, tell);
+        }
+        const ready = !(arrived && first.has(arrived)) && pendingTokens.length == 0;
+        return { phase: 'reset' as const, ready, consumed: head(flows), flows, resetOf, waitingTokens, empty: emptyLeft, pendingTokens };
+    }
+
+    async readyToJoin(item: Item): Promise<boolean> {
+        return (await this.complexState(item)).ready;
+    }
+
+    async start(item: Item): Promise<NODE_ACTION> {
+        if (item.token.status == TOKEN_STATUS.end || item.token.status == TOKEN_STATUS.terminated) return NODE_ACTION.end;
+        if (!this.converges) { item['complexPhase'] = 'start'; return; }
+        const s = await this.complexState(item, true);
+        if (!s.ready) {
+            const why = s.phase == 'start'
+                ? ['complex gateway, waiting for start', this.def.activationCondition ? 'its activation condition does not hold yet'
+                    : `no activation condition: it waits as an inclusive join (${s.pendingTokens.length} on the way)`]
+                : ['complex gateway, waiting for reset', s.pendingTokens.length ? `waits for ${s.pendingTokens.length} still on the way (at ${[...new Set(s.pendingTokens.map(t => label(t.currentNode)))].join(', ')})`
+                    : 'this token arrived on a flow it took one from: it waits for the next activation'];
+            item.token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'waits', why });
+            return NODE_ACTION.wait;
+        }
+        item['complexPhase'] = s.phase;
+        if (s.phase == 'start') item['complex'] = { waitingForStart: false, consumed: s.flows };
+        else { s.resetOf['complex'] = { ...s.resetOf['complex'], waitingForStart: true }; }
+        return this.goOn(item, s.consumed, s.phase == 'start'
+            ? ['complex gateway: activated', `takes a token from ${s.flows.length} flow(s); waits for reset`]
+            : ['complex gateway: resets', `takes a token from ${s.flows.length} flow(s); waits for start again`]);
+    }
+
+    /** The outgoing flows whose conditions hold (they see item.waitingForStart), the default when none does. */
+    async flowsThatHold(item: Item): Promise<Item[]> {
+        const waitingForStart = item['complexPhase'] !== 'reset';
+        const flows = this.outbounds.filter(f => f.type !== BPMN_TYPE.MessageFlow);
+        const held: Item[] = [];
+        let defaultFlow = null;
+        for (const flow of flows) {
+            if (this.def.default && flow.id == this.def.default.id) { defaultFlow = flow; continue; }
+            const flowItem = new Item(flow, item.token);
+            Object.assign(flowItem, { waitingForStart, activationCount: item['activationCount'], activationCounts: item['activationCounts'] });
+            if (await flow.run(flowItem) == FLOW_ACTION.take) held.push(flowItem);
+        }
+        if (!held.length && defaultFlow) held.push(new Item(defaultFlow, item.token));
+        return held;
+    }
+
+    /** At activation (not at reset) no flow to take and no default is an error, as table 13.5 says. */
+    async run(item: Item): Promise<NODE_ACTION> {
+        const ret = await super.run(item);
+        const flows = this.outbounds.filter(f => f.type !== BPMN_TYPE.MessageFlow);
+        if (flows.length) {
+            const held = await this.flowsThatHold(item);
+            if (!held.length && item['complexPhase'] !== 'reset') {
+                const names = flows.map(f => label(f)).join(', ');
+                item.token.decision({ seq: item.seq, element: `gateway ${label(this)}`, action: 'has no way out',
+                    why: ['complex gateway, activated: none of its conditions held', [names], 'and it has no default flow'] });
+                const error: any = new Error(`Complex gateway ${label(this)}: no way out: none of the conditions of ${names} held, and it has no default flow`);
+                error.code = 'NO_WAY_OUT';
+                throw error;
+            }
+            item['held'] = held;
+        }
+        return ret;
+    }
+    async getOutbounds(item: Item): Promise<Item[]> {
+        const held = item['held'] ?? await this.flowsThatHold(item);
+        delete item['held'];
+        this.explain(item, held, held);
+        return held;
+    }
+}
+
+/**
  * trick here is once one event is met all others must be cancelled
  * 
  * How will I know?
@@ -501,4 +645,4 @@ class EventBasedGateway extends Gateway {
     }
 }
 
-export {Gateway,XORGateway , EventBasedGateway }
+export {Gateway, XORGateway, ComplexGateway, EventBasedGateway }

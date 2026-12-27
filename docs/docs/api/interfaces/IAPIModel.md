@@ -44,7 +44,7 @@ retrieve Model data
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:254](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L254)
+[packages/bpmn-server/src/API/API.ts:274](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L274)
 
 ___
 
@@ -69,7 +69,7 @@ save a model to the modelStore
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:261](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L261)
+[packages/bpmn-server/src/API/API.ts:281](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L281)
 
 ___
 
@@ -92,7 +92,7 @@ list all models authorized to the user
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:265](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L265)
+[packages/bpmn-server/src/API/API.ts:285](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L285)
 
 ___
 
@@ -115,7 +115,7 @@ returns Model Events (like timers) for authorized to the user and based on speci
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:270](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L270)
+[packages/bpmn-server/src/API/API.ts:290](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L290)
 
 ___
 
@@ -138,7 +138,7 @@ returns Model Start Events for authorized to the user and based on specifid quer
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:275](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L275)
+[packages/bpmn-server/src/API/API.ts:295](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L295)
 
 ___
 
@@ -161,7 +161,7 @@ delete the specified model
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:280](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L280)
+[packages/bpmn-server/src/API/API.ts:300](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L300)
 
 ___
 
@@ -185,7 +185,7 @@ delete the specified model
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:284](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L284)
+[packages/bpmn-server/src/API/API.ts:304](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L304)
 
 ___
 
@@ -208,7 +208,7 @@ returns the bpmn (xml) for the model
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:288](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L288)
+[packages/bpmn-server/src/API/API.ts:308](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L308)
 
 ___
 
@@ -231,7 +231,7 @@ load a model
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:292](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L292)
+[packages/bpmn-server/src/API/API.ts:312](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L312)
 
 ___
 
@@ -255,4 +255,4 @@ Exports the specified models based on a query to a folder
 
 #### Defined in
 
-[packages/bpmn-server/src/API/API.ts:296](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/API.ts#L296)
+[packages/bpmn-server/src/API/API.ts:316](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/API.ts#L316)

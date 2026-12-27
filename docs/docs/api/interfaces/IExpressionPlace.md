@@ -22,7 +22,7 @@ A place in an instance, where an expression or a decision is evaluated: for the 
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:102](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L102)
+[packages/bpmn-server/src/engine/AddOns.ts:111](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L111)
 
 ___
 
@@ -34,7 +34,7 @@ the instance's items (a running instance's); `instance.items` when not given
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:104](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L104)
+[packages/bpmn-server/src/engine/AddOns.ts:113](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L113)
 
 ___
 
@@ -46,7 +46,7 @@ its model: a loaded definition, or its XML
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:106](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L106)
+[packages/bpmn-server/src/engine/AddOns.ts:115](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L115)
 
 ___
 
@@ -58,7 +58,7 @@ the data path of the branch (a multi-instance's), '' at the top; null: all of th
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:108](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L108)
+[packages/bpmn-server/src/engine/AddOns.ts:117](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L117)
 
 ___
 
@@ -70,4 +70,4 @@ plain values (a decision's, the sandbox's), not worked out when read
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/AddOns.ts:110](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/AddOns.ts#L110)
+[packages/bpmn-server/src/engine/AddOns.ts:119](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/AddOns.ts#L119)

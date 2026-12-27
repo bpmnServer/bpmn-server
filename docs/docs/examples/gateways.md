@@ -30,8 +30,8 @@ something always happens:
 A condition is JavaScript over the case's data unless it says `language="FEEL"`: see
 [Conditional flow](conditionalFlow.md) and [Scripting](../scripting.md). When no condition is true and no path is
 unconditional, the gateway fails as a step does: its item's status is `error` (`NO_WAY_OUT`), the call that reached it
-fails with the reason, and once the data is fixed (`engine.updateData`) a retry looks again. The model's checks warn
-about such a gateway before it runs. (Before 3.9 the case ended there, as if it had finished.)
+fails with the reason, and once the data is fixed (`engine.updateData`) a retry looks again. The model's checks note such a
+gateway before it runs (`no-default-flow`, as information). (Before 3.9 the case ended there, as if it had finished.)
 
 ## A parallel gateway: every path, then wait for them all
 
@@ -47,6 +47,13 @@ A branch that waits at a user task holds the join until that task is done. A bra
 choice that leads elsewhere, a boundary event that interrupts it) leaves the join waiting for ever: use an inclusive
 join there. A loop back into a parallel gateway does the same, as the loop's flow has no token on the first pass:
 merge the loop with an exclusive gateway first.
+
+Branches that run at once go on in no set order, as BPMN has it, and the same holds for an activity with two
+outgoing flows. Each step saves the case before its work, and while one branch waits for that save another goes on, so
+which gets further first depends on how long the saves take. An interrupting event (an error caught by an event
+sub-process, a boundary event) cancels what is still running when it comes; a branch that had already ended stays
+ended. A model, or a test of it, that needs one branch done before another should say so with a join, not count on
+the order.
 
 ## An inclusive gateway: some paths
 
@@ -101,6 +108,38 @@ the first event to happen takes its path. The others are cancelled, so a timer m
 - nothing arrives before the timer: the timer's path is taken instead.
 
 [Event-based gateway](ebg.md) shows one, with the model that tests it.
+
+## A complex gateway: enough of the branches, then the rest (from 3.9.3)
+
+A complex gateway joins when its **activation condition** holds over the branches that have arrived, not when all of
+them have: two approvals of three, the first answer of several. It reads the tokens on its incoming flows:
+
+- `item.activationCount`: how many have arrived, in all;
+- `item.activationCounts`: how many by incoming flow, by the flow's id (`item.activationCounts['fromLegal']`).
+
+```xml
+<bpmn:complexGateway id="TwoOfThree">
+  <bpmn:activationCondition xsi:type="bpmn:tFormalExpression">${item.activationCount >= 2}</bpmn:activationCondition>
+</bpmn:complexGateway>
+```
+
+It works in two phases (BPMN 13.3.5, table 13.5):
+
+1. **Waiting for start.** When the condition holds, the gateway takes the branches that have arrived and goes on by
+   every outgoing flow whose condition holds, or the default flow when none does. With none and no default, the step
+   fails, as an exclusive gateway's does.
+2. **Waiting for reset.** The branches still on their way arrive at it and wait. When the last of them has arrived,
+   or none can arrive any more, the gateway takes them and goes on by the outgoing flows whose conditions hold then,
+   and by none if none does. Then it waits for start again.
+
+The outgoing flows' conditions can tell the phases apart by `item.waitingForStart`: `true` when the gateway activates,
+`false` at the reset. A flow with no condition is taken in both, so a gateway that should go on once gives its flow
+the condition `${item.waitingForStart}`.
+
+Without an activation condition, the gateway joins as an inclusive gateway does, once every branch that can arrive
+has. A reset with no branch left to take goes on by no flow. Both rules are OWF's own: BPMN leaves the first open,
+and in the second it would evaluate the outgoing flows again. The phase the gateway is in is saved with the case, so
+another server, or the same one after a restart, goes on from the right phase.
 
 ## What the Rationale says
 

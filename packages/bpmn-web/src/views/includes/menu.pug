@@ -1,6 +1,6 @@
 //- The one menu of every page (layouts include it; the editors have a compact copy in their header), error pages too;
 //- a page's own links go in the page, not in this bar:
-//- Workbench, the home; AI Agent, everyone's link for their AI agent (the AI Agents add-on); Dashboard: My work and Notifications for everyone, a drop-down with Design, Administration and Settings for designers
+//- The brand goes to the person's home (`/`: Design, Administration or My work); AI Agent, everyone's link for their AI agent (the AI Agents add-on); Dashboard: My work and Notifications for everyone, a drop-down with Design, Administration (Notifications and Messages under it) and Settings for designers
 //- and administrators (as their role and DISABLE_DESIGN / DISABLE_ADMIN allow). res.locals: user, canDesign,
 //- canAdminister, canSignup, currentPath, account (who is signed in), signInOff (UserManager). It goes by account, not
 //- `user`: a page may pass its own `user`. With sign-in off, everyone has the places, and there is nothing to sign in to.
@@ -8,7 +8,6 @@
 - const on = (path) => (path === '/' ? here === '/' : here === path || here.startsWith(path + '/')) ? 'active' : undefined;
 ul.nav.navbar-nav.app-menu
   if account || signInOff
-    li(class=on('/')): a(href='/') Workbench
     if canDesign || canAdminister
       li.dropdown(class=on('/dashboard'))
         a.dropdown-toggle(href='#' data-toggle='dropdown' role='button' aria-haspopup='true' aria-expanded='false')
@@ -16,16 +15,18 @@ ul.nav.navbar-nav.app-menu
           span.caret
         ul.dropdown-menu
           li(class=here === '/dashboard' ? 'active' : undefined): a(href='/dashboard') My work
-          if addOnOn('notification')
+          //- an administrator's Notifications (everyone's) and Messages (the outbox) are under Administration
+          if addOnOn('notification') && !canAdminister
             li(class=on('/dashboard/notifications')): a(href='/dashboard/notifications') Notifications
-          if canAdminister
-            li(class=on('/dashboard/messages')): a(href='/dashboard/messages') Messages
           if canDesign
             li(class=on('/dashboard/design')): a(href='/dashboard/design') Design
           if canMeasure
             li(class=on('/dashboard/performance')): a(href='/dashboard/performance') Analytics
           if canAdminister
             li(class=on('/dashboard/admin')): a(href='/dashboard/admin') Administration
+            if addOnOn('notification')
+              li(class=on('/dashboard/notifications')): a.menu-sub(href='/dashboard/notifications' style='padding-left:36px') Notifications
+            li(class=on('/dashboard/messages')): a.menu-sub(href='/dashboard/messages' style='padding-left:36px') Messages
           li(class=on('/dashboard/settings')): a(href='/dashboard/settings') Settings
     else
       li(class=here === '/dashboard' ? 'active' : undefined): a(href='/dashboard') My work

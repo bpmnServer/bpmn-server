@@ -128,7 +128,7 @@ export function notationLines(text: string, vocabulary: Vocabulary): PolicyLine[
                 return c ? { cls: 'construct', text: c.name, title: `${t.v}: ${c.kind}, ${c.owner}. ${c.help}` } : { cls: 'error', text: t.v, title: `${t.v} is not in the vocabulary` };
             }
             case 'var': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: a context variable` };
-            case 'expr': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: an expression, run in the sandbox` };
+            case 'expr': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: an expression (CEL)` };
             case 'prop': {
                 const name = termName(t), lookup = isLookup(t);
                 const prop = vocabulary.properties.get(name);

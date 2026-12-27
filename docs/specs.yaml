@@ -16,7 +16,9 @@
 #         open      a finding not yet settled, or a rule not yet verified
 # feature: the features (docs/features.yaml ids) the rule belongs to.
 # from: where the rule came from (a review round's probe id, P/Q/R/T, or a fault); fixed: the commit that made it hold.
-# bpmn: where OWF's rule and BPMN's differ, or BPMN leaves it to the engine.
+# bpmn: the BPMN section the rule rests on, numbered as in BPMN 2.0 (formal/11-01-03): "BPMN 13.2.4: ...", "BPMN table
+#       13.3 ..."; "BPMN has no rule ..." where it is the engine's own (and the BPMN rule it keeps); "Not BPMN: ..."
+#       where OWF does what BPMN does not. Then where OWF's rule and BPMN's differ, or BPMN leaves it to the engine.
 
 areas:
   scopes: Sub-processes and call activities — completing, ending once, terminate
@@ -33,6 +35,11 @@ areas:
   conditional: Conditional events
   model: The model check
   tasks: Tasks and their inputs and outputs
+  adhoc: Ad hoc sub-processes
+  links: Link events
+  scripts: Scripts and expressions — their text, their names, what they answer
+  outbox: The outbox — what a step sends, after its save
+  context: The context handed to the application's code
 
 specs:
 # ------------------------------------------------------------------------------------------------------------ scopes
@@ -43,6 +50,7 @@ specs:
     never: "The flow after it is taken twice."
     status: holds
     from: F01
+    bpmn: "BPMN 13.2.4: a sub-process completes when no token is left in it; 13.2.2: a completed activity puts one token on its outgoing flow, however fast its steps ran."
   - id: sub-nested-automatic
     area: scopes
     feature: [sub-process]
@@ -50,6 +58,7 @@ specs:
     never: "The step after it runs twice."
     status: holds
     from: Q9
+    bpmn: "BPMN 13.2.4 and 13.2.2: each sub-process completes once and puts one token on its outgoing flow."
   - id: sub-join-automatic
     area: scopes
     feature: [sub-process, parallel-gateway]
@@ -58,13 +67,14 @@ specs:
     status: holds
     from: Q8
     fixed: 2216c520
+    bpmn: "BPMN 13.3.1 (table 13.1) inside a sub-process, which behaves as a process (13.2.4)."
   - id: sub-separate-ends
     area: scopes
     feature: [sub-process, end-events]
     rule: "A sub-process whose branches end in separate end events completes when its last branch ends, as a process does."
     status: holds
     from: P3, F05
-    bpmn: "BPMN 10.3.5: a sub-process completes when no token is left in it. Before 3.9 the first end event reached ended it and cancelled the other branches."
+    bpmn: "BPMN 13.2.4 and 13.4.6: a sub-process completes when no token is left in it. Before 3.9 the first end event reached ended it and cancelled the other branches."
   - id: process-separate-ends
     area: scopes
     feature: [end-events]
@@ -72,6 +82,7 @@ specs:
     never: "The case ends while a branch still waits."
     status: holds
     from: P3b
+    bpmn: "BPMN 13.1 and 13.4.6: a process completes when no token is left and no activity is active."
   - id: terminate-process
     area: scopes
     feature: [end-events]
@@ -79,6 +90,7 @@ specs:
     never: "A step beside it goes on."
     status: holds
     from: P11
+    bpmn: "BPMN 13.4.6 (process level): a terminate end event abnormally terminates the process."
   - id: terminate-subprocess
     area: scopes
     feature: [end-events, sub-process]
@@ -87,6 +99,7 @@ specs:
     status: holds
     from: P25
     fixed: d33b6a7c
+    bpmn: "BPMN 13.4.6 (sub-process level): a terminate end event terminates that sub-process only; higher levels are not affected."
   - id: call-ends-at-once
     area: scopes
     feature: [call-activity]
@@ -94,6 +107,7 @@ specs:
     never: "The step after it runs twice, or the service is called twice."
     status: holds
     from: Q1, Q2
+    bpmn: "BPMN 13.2.4: a call activity has a sub-process's instantiation and completion semantics."
   - id: call-boundary-events
     area: scopes
     feature: [call-activity, boundary-events]
@@ -102,6 +116,7 @@ specs:
     status: holds
     from: P22
     fixed: 74914852
+    bpmn: "BPMN 13.4.3: boundary events on any activity, a call activity included; 13.2.4: the call has a sub-process's semantics, so its called case goes with it."
   - id: call-cancelled-with-caller
     area: scopes
     feature: [call-activity]
@@ -110,6 +125,7 @@ specs:
     status: holds
     from: P22
     fixed: 74914852
+    bpmn: "BPMN 13.2.2: an activity terminated terminates what runs inside it; 13.2.4 makes the called case the call activity's inside."
   - id: adhoc-services-once
     area: scopes
     feature: [ad-hoc-sub-process]
@@ -117,6 +133,7 @@ specs:
     never: "An activity runs twice, or the sub-process goes on twice."
     status: holds
     from: Q10
+    bpmn: "BPMN 13.2.5: each inner activity runs as selected; 13.2.2: the ad hoc sub-process completes once."
 # --------------------------------------------------------------------------------------------------------- interrupt
   - id: sub-interrupt-message
     area: interrupt
@@ -125,6 +142,7 @@ specs:
     never: "The flow goes out twice, or a branch inside goes on waiting."
     status: holds
     from: P1
+    bpmn: "BPMN 13.4.3: an interrupting boundary event cancels its activity, then follows its own flow; 13.2.2: what runs inside is terminated."
   - id: sub-interrupt-timer
     area: interrupt
     feature: [boundary-events, timers, sub-process]
@@ -132,6 +150,7 @@ specs:
     never: "The flow goes out twice."
     status: holds
     from: P13
+    bpmn: "BPMN 13.4.3: an interrupting boundary timer cancels the activity and follows its own flow."
   - id: sub-interrupt-nested
     area: interrupt
     feature: [boundary-events, sub-process]
@@ -140,6 +159,7 @@ specs:
     status: holds
     from: P19, F04
     fixed: 74914852
+    bpmn: "BPMN 13.2.2: an interrupted activity terminates every nested activity; that it is done before the case is saved is the engine's."
   - id: boundary-timer-cancelled-on-complete
     area: interrupt
     feature: [boundary-events, timers]
@@ -147,6 +167,7 @@ specs:
     never: "The timer is still due after the task completed."
     status: holds
     from: P7
+    bpmn: "BPMN 10.4.6: a boundary event is handled only while its activity runs."
   - id: boundary-timer-noninterrupting
     area: interrupt
     feature: [boundary-events, timers]
@@ -154,6 +175,7 @@ specs:
     never: "The task is cancelled."
     status: holds
     from: P8
+    bpmn: "BPMN 13.4.3 (cancelActivity false): the activity continues."
   - id: boundary-two-timers
     area: interrupt
     feature: [boundary-events, timers]
@@ -161,6 +183,7 @@ specs:
     never: "A timer is left due."
     status: holds
     from: P26
+    bpmn: "BPMN 13.4.3: the interrupting timer cancels the activity, and with it the other boundary events (10.4.6)."
   - id: boundary-timer-and-message
     area: interrupt
     feature: [boundary-events, timers]
@@ -168,6 +191,7 @@ specs:
     never: "The timer fires after the message."
     status: holds
     from: P27
+    bpmn: "BPMN 13.4.3: the interrupting message cancels the activity, and with it its other boundary events (10.4.6)."
   - id: event-subprocess-interrupting
     area: interrupt
     feature: [event-sub-process]
@@ -175,14 +199,22 @@ specs:
     never: "A non-interrupting event sub-process cancels anything; an interrupting one in a sub-process reaches outside it."
     status: holds
     from: P12
-    bpmn: "BPMN 10.3.5 (isInterrupting, default true). Before 3.9 the engine never read it: every event sub-process ran beside the main flow, and a message, timer or signal start inside one fired as soon as its scope started. A model wanting the old behaviour says isInterrupting=\"false\"."
+    bpmn: "BPMN 13.4.4 and table 10.87 (isInterrupting, default true). Before 3.9 the engine never read it: every event sub-process ran beside the main flow, and a message, timer or signal start inside one fired as soon as its scope started. A model wanting the old behaviour says isInterrupting=\"false\"."
   - id: event-subprocess-error-interrupts
     area: interrupt
     feature: [event-sub-process, errors-escalations]
     rule: "An error caught by an event sub-process cancels the scope's other branches (an error start always interrupts)."
     status: holds
     from: P15
-    bpmn: "BPMN 10.5.6: an error start event is always interrupting. Before 3.9 the parallel branch went on."
+    bpmn: "BPMN 13.4.4 and table 10.87: an error start event is always interrupting. Before 3.9 the parallel branch went on."
+  - id: branches-no-order
+    area: interrupt
+    feature: [event-sub-process, errors-escalations, parallel-gateway]
+    rule: "Branches that run at once go on in no order the engine promises: each step saves the case before its work, and while one branch waits for its save another goes on, so which gets further first depends on how long the saves take. An interrupting event cancels what is still running when it comes; a branch that had already ended stays ended."
+    never: "A step of a branch starts after an interrupting event cancelled it, or anything is left running."
+    status: holds
+    from: R19 B1; the scenario Error 4 (Error events.engine.feature), which assumed an order and failed under load
+    bpmn: "BPMN has no rule: its execution semantics (chapter 13) run parallel paths' tokens at once, in no order."
   - id: event-subprocess-noninterrupting-automatic
     area: interrupt
     feature: [event-sub-process]
@@ -190,6 +222,7 @@ specs:
     never: "It runs twice, or the main flow is cancelled."
     status: holds
     from: Q7
+    bpmn: "BPMN 13.4.4: a non-interrupting event sub-process runs beside its scope, which continues."
 # ---------------------------------------------------------------------------------------------------------- gateways
   - id: parallel-join
     area: gateways
@@ -198,6 +231,7 @@ specs:
     never: "It goes on before the last, or twice."
     status: holds
     from: P10
+    bpmn: "BPMN 13.3.1 (table 13.1): activated with a token on each incoming flow; one token out on each outgoing flow."
   - id: parallel-complete-at-once
     area: gateways
     feature: [parallel-gateway]
@@ -205,6 +239,7 @@ specs:
     never: "The join fires twice, or a value is lost."
     status: holds
     from: Q12
+    bpmn: "BPMN 13.3.1 (table 13.1). Two completions at the same moment are the engine's to serialize."
   - id: inclusive-join
     area: gateways
     feature: [inclusive-gateway]
@@ -212,6 +247,7 @@ specs:
     never: "It waits for a branch not taken, or goes on twice."
     status: holds
     from: P9
+    bpmn: "BPMN 13.3.3 (table 13.3): it waits only for flows a token can still reach."
   - id: join-nothing-left
     area: gateways
     feature: [inclusive-gateway]
@@ -219,6 +255,7 @@ specs:
     never: "The join stays waiting with nothing left to wait for, the case running for ever; or it goes on while a branch can still reach it."
     status: holds
     from: "issue #299"
+    bpmn: "BPMN table 13.3: the join is activated once no token can reach an empty incoming flow. BPMN does not say when that is checked; OWF checks as the operation that ended the branch finishes."
   - id: inclusive-join-waits
     area: gateways
     feature: [inclusive-gateway]
@@ -226,7 +263,7 @@ specs:
     never: "It goes on before that branch arrives."
     status: holds
     from: "discussion #298"
-    bpmn: "BPMN table 13.3."
+    bpmn: "BPMN 13.3.3, table 13.3."
   - id: inclusive-join-loop
     area: gateways
     feature: [inclusive-gateway]
@@ -234,7 +271,7 @@ specs:
     never: "It waits for a branch that can only come round on a later pass."
     status: holds
     from: "discussion #298"
-    bpmn: "BPMN table 13.3. Before 3.8 OWF waited for every live branch that could reach the join by any path (as Camunda 7 does)."
+    bpmn: "BPMN 13.3.3, table 13.3. Before 3.8 OWF waited for every live branch that could reach the join by any path (as Camunda 7 does)."
   - id: inclusive-join-one-per-flow
     area: gateways
     feature: [inclusive-gateway, parallel-gateway]
@@ -242,7 +279,7 @@ specs:
     never: "Two arrivals on one flow fire it once, or a token is lost."
     status: holds
     from: "discussion #298"
-    bpmn: "BPMN 13.3.2 and table 13.3. Before 3.8 a join ended every token waiting at it."
+    bpmn: "BPMN tables 13.1 and 13.3: a token is consumed from each incoming flow that has one; excess tokens remain. Before 3.8 a join ended every token waiting at it."
   - id: inclusive-join-sibling-alive
     area: gateways
     feature: [inclusive-gateway, parallel-gateway]
@@ -250,7 +287,7 @@ specs:
     never: "The parent token goes on twice, or the other branch's join never fires."
     status: holds
     from: "discussion #298"
-    bpmn: "As BPMN has it: tokens are not tied to the split that made them."
+    bpmn: "BPMN table 13.3, as BPMN has it: tokens are not tied to the split that made them."
   - id: join-one-item-per-firing
     area: gateways
     feature: [inclusive-gateway, parallel-gateway]
@@ -258,6 +295,7 @@ specs:
     never: "The same join shows once or several times in the items, the log or the Rationale depending on whether another branch of the split is still live."
     status: holds
     from: "discussion #298 (PR review)"
+    bpmn: "BPMN has no rule: items, the log and the Rationale are OWF's; one item stands for one activation of the gateway (tables 13.1, 13.3)."
   - id: inclusive-join-boundary-path
     area: gateways
     feature: [inclusive-gateway, boundary-events]
@@ -273,6 +311,7 @@ specs:
     never: "A token outside the sub-process holds the join inside it."
     status: holds
     from: "discussion #298"
+    bpmn: "BPMN 13.2.4: a sub-process's elements behave as in a process of their own, so table 13.3's paths stay inside it (table 13.5 says it for the complex gateway)."
   - id: parallel-join-every-flow
     area: gateways
     feature: [parallel-gateway]
@@ -280,7 +319,7 @@ specs:
     never: "It goes on with an incoming flow that has no token."
     status: holds
     from: "discussion #298"
-    bpmn: "BPMN 13.3.2. Before 3.8 OWF's parallel join waited for the live branches that could reach it, as its inclusive join did."
+    bpmn: "BPMN 13.3.1 (table 13.1). Before 3.8 OWF's parallel join waited for the live branches that could reach it, as its inclusive join did."
   - id: exclusive-merge-pass-through
     area: gateways
     feature: [exclusive-gateway]
@@ -288,7 +327,7 @@ specs:
     never: "A branch is cancelled, or waited for, at an exclusive merge."
     status: holds
     from: "discussion #298 (replaces exclusive-merge-racing, Q29)"
-    bpmn: "BPMN 13.3.2. Before 3.8 the first branch racing to the merge went on and the others were cancelled."
+    bpmn: "BPMN 13.3.2 (table 13.2): pass-through, each token routed by itself. Before 3.8 the first branch racing to the merge went on and the others were cancelled."
   - id: join-multi-instance
     area: gateways
     feature: [inclusive-gateway, parallel-gateway, multi-instance]
@@ -296,6 +335,7 @@ specs:
     never: "It goes on before the last round, or a round's join fires twice."
     status: holds
     from: "discussion #298"
+    bpmn: "BPMN 13.2.7: a multi-instance activity completes once, after its instances; table 13.1 inside each instance."
   - id: exclusive-merge-loop
     area: gateways
     feature: [exclusive-gateway]
@@ -303,6 +343,7 @@ specs:
     never: "A pass goes on twice."
     status: holds
     from: Q31
+    bpmn: "BPMN 13.3.2 (table 13.2): each token passes once."
   - id: parallel-in-loop
     area: gateways
     feature: [parallel-gateway]
@@ -310,13 +351,14 @@ specs:
     never: "A pass joins twice."
     status: holds
     from: Q30
+    bpmn: "BPMN 13.3.1 (table 13.1): one activation per token on each incoming flow."
   - id: exclusive-no-way-out
     area: gateways
     feature: [exclusive-gateway]
     rule: "An exclusive gateway with no flow that holds and no default fails as a step does (error, retriable after a fix)."
     status: holds
     from: P18
-    bpmn: "BPMN 13.3.2: an exclusive gateway with no flow to take raises an exception. Before 3.9 the case ended `end`, silently but for its log."
+    bpmn: "BPMN 13.3.2 (table 13.2): an exclusive gateway with no condition true and no default throws an exception. Before 3.9 the case ended `end`, silently but for its log."
   - id: condition-cannot-evaluate
     area: gateways
     feature: [exclusive-gateway, expressions]
@@ -324,6 +366,7 @@ specs:
     never: "A flow is taken by mistake."
     status: holds
     from: R8
+    bpmn: "BPMN has no rule for a condition that fails to evaluate; OWF fails the call, as table 13.2's exception does."
   - id: event-gateway-message-first
     area: gateways
     feature: [event-based-gateway]
@@ -331,6 +374,7 @@ specs:
     never: "Both ways are taken."
     status: holds
     from: P21
+    bpmn: "BPMN 13.3.4 (table 13.4): the first event to occur takes its branch; the others are withdrawn."
   - id: event-gateway-timer-first
     area: gateways
     feature: [event-based-gateway, timers]
@@ -338,6 +382,62 @@ specs:
     never: "A later message changes anything."
     status: holds
     from: T8
+    bpmn: "BPMN 13.3.4 (table 13.4): the first event to occur takes its branch; the others are withdrawn."
+  - id: complex-gateway-activation
+    area: gateways
+    feature: [complex-gateway]
+    rule: "A complex gateway goes on when its activation condition holds over the tokens on its incoming flows (item.activationCount, in all): it takes one from each flow that has one and goes on by every outgoing flow whose condition holds, once; until then it waits."
+    never: "It goes on before its condition holds, or a second token arriving after it went on makes it go on again."
+    status: holds
+    from: R12
+    bpmn: "BPMN 13.3.5 (table 13.5), waiting for start. Before 3.9.3 a complex gateway ran as a plain step, its condition not read."
+  - id: complex-gateway-reset
+    area: gateways
+    feature: [complex-gateway]
+    rule: "Having gone on, a complex gateway waits for reset: a token on each incoming flow it took none from, unless none can arrive any more. It then takes them and goes on by the outgoing flows whose conditions hold, which see item.waitingForStart false; by none when none does, without an error."
+    never: "A token arriving while it waits for reset makes it go on as if activated, or the reset goes on by a flow whose condition does not hold."
+    status: holds
+    from: R12
+    bpmn: "BPMN 13.3.5 (table 13.5), waiting for reset."
+  - id: complex-gateway-counts
+    area: gateways
+    feature: [complex-gateway]
+    rule: "The activation condition reads the tokens by incoming flow, item.activationCounts[flow id], as well as in all."
+    status: holds
+    from: R12
+    bpmn: "BPMN 13.3.5: each incoming gate's activationCount, a variable of the activation expression; OWF names them by the flow's id."
+  - id: complex-gateway-no-way-out
+    area: gateways
+    feature: [complex-gateway]
+    rule: "A complex gateway activated with no outgoing flow whose condition holds and no default fails as a step does (error NO_WAY_OUT, retriable after a fix)."
+    never: "It goes on by no flow, or by one whose condition does not hold."
+    status: holds
+    from: R12
+    bpmn: "BPMN table 13.5: an exception when activated in waiting for start with no condition true and no default."
+  - id: complex-gateway-no-condition
+    area: gateways
+    feature: [complex-gateway]
+    rule: "A complex gateway without an activation condition joins as an inclusive join: once no branch can reach an incoming flow with no token yet."
+    never: "It goes on while a branch can still reach it."
+    status: holds
+    from: R12
+    bpmn: "BPMN has no rule for a complex gateway without an activationCondition; OWF's: table 13.3's inclusive join."
+  - id: complex-gateway-read-back
+    area: durability
+    feature: [complex-gateway]
+    rule: "A complex gateway waiting for reset, read back by another server, knows it (the phase and the flows it took from are saved on its item): a later token resets it."
+    never: "Read back, a token arriving while it waits for reset activates it again."
+    status: holds
+    from: R12
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is table 13.5's."
+  - id: complex-gateway-loop
+    area: gateways
+    feature: [complex-gateway]
+    rule: "A complex gateway that took a token from every incoming flow has none left to reset with: it waits for start again (its reset goes on by no flow), so the next pass of a loop activates it again."
+    never: "A loop's next pass waits at it for ever."
+    status: holds
+    from: R12
+    bpmn: "BPMN table 13.5 would evaluate the outgoing conditions at that reset with no token taken; OWF's: a reset that takes no token goes on by no flow."
 # ------------------------------------------------------------------------------------------------------------- loops
   - id: loop-condition
     area: loops
@@ -347,6 +447,7 @@ specs:
     status: holds
     from: Q6, P6
     fixed: 2216c520
+    bpmn: "BPMN 13.2.6: loopCondition, testBefore (default false: checked after each round), loopMaximum."
   - id: mi-sequential-subprocess
     area: loops
     feature: [multi-instance, sub-process]
@@ -354,6 +455,7 @@ specs:
     never: "A round, or the step after it, runs twice."
     status: holds
     from: P4, Q3
+    bpmn: "BPMN 13.2.7 (isSequential): a new instance only after the previous completed; the activity completes once."
   - id: mi-parallel-subprocess
     area: loops
     feature: [multi-instance, sub-process]
@@ -361,6 +463,7 @@ specs:
     never: "It goes on before the last round, or twice."
     status: holds
     from: P4b, Q4
+    bpmn: "BPMN 13.2.7: the instances run in parallel; the activity completes once, after them."
   - id: mi-parallel-service
     area: loops
     feature: [multi-instance, service-task]
@@ -368,6 +471,7 @@ specs:
     never: "A round calls it twice, or the step after runs twice."
     status: holds
     from: Q5
+    bpmn: "BPMN 13.2.7 and 13.2.3: each instance invokes its service once."
   - id: mi-parallel-interrupted
     area: loops
     feature: [multi-instance, boundary-events]
@@ -375,6 +479,7 @@ specs:
     never: "A round goes on waiting."
     status: holds
     from: P24
+    bpmn: "BPMN 13.4.3: an interrupting boundary event on a multi-instance cancels all its instances."
 # ------------------------------------------------------------------------------------------------------------ errors
   - id: service-fails-stops
     area: errors
@@ -383,6 +488,8 @@ specs:
     never: "A step after it runs."
     status: holds
     from: R1
+    question: "Decided 2026-12-22: intentional, kept. A fault fails the step so it can be fixed and retried; owf:exceptionsAsErrors raises it as a BPMN error."
+    bpmn: "BPMN 13.2.3 treats a service's fault as an interrupting error (OWF does with owf:exceptionsAsErrors); without it the step is Failed (13.2.2) and waits for a fix, as Camunda's incident."
   - id: retry-once
     area: errors
     feature: [failed-retry]
@@ -390,6 +497,7 @@ specs:
     never: "It goes on twice."
     status: holds
     from: R2
+    bpmn: "BPMN has no rule for retrying a failed step (Camunda's incidents do); the step then completes once (13.2.2)."
   - id: exceptions-as-errors
     area: errors
     feature: [errors-escalations]
@@ -397,6 +505,7 @@ specs:
     never: "The normal path is taken."
     status: holds
     from: R3
+    bpmn: "BPMN 13.2.3: a service's fault is treated as an interrupting error. OWF does so when owf:exceptionsAsErrors says; otherwise service-fails-stops."
   - id: error-end-uncaught
     area: errors
     feature: [errors-escalations, end-events]
@@ -404,6 +513,7 @@ specs:
     never: "The case ends as if it were done."
     status: holds
     from: "R5; discussion #313"
+    bpmn: "BPMN 10.4.1: an error is critical and suspends execution where it was thrown; one no event catches is unresolved. OWF: the step `error`, retriable (3.9.2; before, the case ended)."
   - id: error-caught-outside
     area: errors
     feature: [errors-escalations, sub-process]
@@ -411,6 +521,7 @@ specs:
     never: "The normal way is taken."
     status: holds
     from: P2
+    bpmn: "BPMN 10.4.1: an error goes to the innermost enclosing scope that catches it; 13.4.3: its boundary event cancels the sub-process and follows its flow."
   - id: error-subprocess-immediate
     area: errors
     feature: [errors-escalations, sub-process]
@@ -419,6 +530,7 @@ specs:
     status: holds
     from: P2
     fixed: f9ff73f2
+    bpmn: "BPMN 13.2.2: an error interrupts the activity (Failing) and terminates what runs inside it."
   - id: error-nested-caught
     area: errors
     feature: [errors-escalations, sub-process]
@@ -426,6 +538,7 @@ specs:
     never: "The handler runs twice."
     status: holds
     from: R6
+    bpmn: "BPMN 10.4.1: an error goes to the innermost enclosing scope that catches it; the scopes between are terminated (13.2.2)."
   - id: call-error-to-caller
     area: errors
     feature: [call-activity, errors-escalations]
@@ -434,6 +547,7 @@ specs:
     status: holds
     from: R7
     fixed: 0d2d90b6
+    bpmn: "BPMN 10.4.1: an error goes to the innermost enclosing scope that catches it; 13.2.4 makes the call activity the called case's scope."
   - id: mi-error-once
     area: errors
     feature: [multi-instance, errors-escalations]
@@ -441,6 +555,7 @@ specs:
     never: "The normal path is taken, or the handler runs twice."
     status: holds
     from: R9
+    bpmn: "BPMN 13.4.3: the error boundary cancels all the instances; its handler runs once."
   - id: uncaught-bpmn-error
     area: errors
     feature: [errors-escalations, failed-retry]
@@ -448,7 +563,7 @@ specs:
     never: "The case goes on, or ends as if done."
     status: holds
     from: R4
-    bpmn: "Camunda 8 raises an incident, as OWF does now: the step `error`, retriable. Before 3.9 the case ended `end`. Since 3.9.2 an error end event nothing catches fails the same way (error-end-uncaught); a called case still passes it to its caller (call-error-to-caller), where its call activity fails so if nothing catches it there."
+    bpmn: "BPMN 10.4.1: an error is critical and suspends execution where it was thrown; one no event catches is unresolved. Camunda 8 raises an incident, as OWF does now: the step `error`, retriable. Before 3.9 the case ended `end`. Since 3.9.2 an error end event nothing catches fails the same way (error-end-uncaught); a called case still passes it to its caller (call-error-to-caller), where its call activity fails so if nothing catches it there."
   - id: failed-step-data
     area: errors
     feature: [failed-retry]
@@ -456,7 +571,7 @@ specs:
     never: "A retry finds the failed try's changes and makes them twice."
     status: holds
     from: R11
-    bpmn: "BPMN leaves it to the engine; Camunda rolls back to the last wait state. Before 3.9 a script that changed data and then threw kept its change. A script that writes its error into the data before throwing returns it instead, or raises a BPMN error (that keeps its changes: the step ended)."
+    bpmn: "BPMN has no rule: BPMN leaves it to the engine; Camunda rolls back to the last wait state. Before 3.9 a script that changed data and then threw kept its change. A script that writes its error into the data before throwing returns it instead, or raises a BPMN error (that keeps its changes: the step ended)."
   - id: node-end-failure
     area: errors
     feature: [failed-retry]
@@ -464,7 +579,7 @@ specs:
     never: "The case ends as if the step had ended well."
     status: holds
     from: F06
-    bpmn: "Before 3.9 Token.end logged such a failure and went on. Reached when a waiting step is cancelled (a terminate end event, a sub-process cut short) and its end listener or output mapping throws: the step is `error`, the call fails."
+    bpmn: "BPMN has no rule: a failure while an activity ends is the engine's; OWF makes it Failed (13.2.2). Before 3.9 Token.end logged such a failure and went on. Reached when a waiting step is cancelled (a terminate end event, a sub-process cut short) and its end listener or output mapping throws: the step is `error`, the call fails."
   - id: error-code-first
     area: errors
     feature: [errors-escalations, boundary-events]
@@ -472,12 +587,14 @@ specs:
     never: "The catch-all takes it when a boundary names its code."
     status: holds
     from: C1
+    bpmn: "BPMN 10.4.4: an error boundary event catches its named error, or any error when it names none. BPMN does not say which of the two takes a named error; OWF: the one naming it."
   - id: error-catch-all
     area: errors
     feature: [errors-escalations, boundary-events]
     rule: "An error whose code no boundary names is taken by the boundary for any error (no errorRef)."
     status: holds
     from: C2
+    bpmn: "BPMN 10.4.4: an error boundary event that names no error catches any error."
   - id: catch-by-kind
     area: errors
     feature: [errors-escalations, boundary-events]
@@ -485,6 +602,7 @@ specs:
     never: "An error boundary takes an escalation."
     status: holds
     from: C3
+    bpmn: "BPMN 10.4.1: a trigger goes to an event able to catch it; an error event catches errors, an escalation event escalations (10.4.5)."
   - id: error-up-to-scope
     area: errors
     feature: [errors-escalations, sub-process]
@@ -492,13 +610,14 @@ specs:
     never: "A step's boundary for another code takes it, or the normal way is taken."
     status: holds
     from: C4
+    bpmn: "BPMN 10.4.1: an error goes to the innermost enclosing scope that catches it."
   - id: escalation-uncaught
     area: errors
     feature: [errors-escalations]
     rule: "An escalation nothing catches: the case goes on."
     never: "The case stops."
     status: holds
-    bpmn: "As BPMN has it."
+    bpmn: "BPMN 10.4.1: an escalation is non-critical and execution continues where it was thrown; one no event catches is unresolved."
     from: R10
   - id: escalation-noninterrupting
     area: errors
@@ -507,6 +626,7 @@ specs:
     never: "The sub-process is cancelled."
     status: holds
     from: P16
+    bpmn: "BPMN 13.4.3 and 10.4.4: an escalation boundary event can be non-interrupting; the activity continues."
   - id: escalation-interrupting
     area: errors
     feature: [errors-escalations, boundary-events]
@@ -514,6 +634,7 @@ specs:
     never: "The sub-process goes on."
     status: holds
     from: P17
+    bpmn: "BPMN 13.4.3: an interrupting escalation boundary event cancels the sub-process."
   - id: escalation-race-error
     area: errors
     feature: [errors-escalations]
@@ -521,7 +642,7 @@ specs:
     never: "The case's end, or the throw event's status, depends on which branch comes first."
     status: holds
     from: round 5
-    bpmn: "Settled by event-subprocess-interrupting: the race came from a case ending under a handler still running, and from handlers that never interrupted. Seen in Error events (about 1 run in 13 before)."
+    bpmn: "BPMN 13.4.4: an error interrupts its scope (Failing) and ends the handlers in it. Settled by event-subprocess-interrupting: the race came from a case ending under a handler still running, and from handlers that never interrupted. Seen in Error events (about 1 run in 13 before)."
 # ------------------------------------------------------------------------------------------------------ compensation
   - id: compensate-activity
     area: compensation
@@ -531,6 +652,7 @@ specs:
     status: holds
     from: round 5
     fixed: d33b6a7c
+    bpmn: "BPMN 13.4.5 (Compensation Triggering): the throw event names the activity to compensate; only completed activities are."
   - id: compensate-scope
     area: compensation
     feature: [transaction]
@@ -539,12 +661,14 @@ specs:
     status: holds
     from: round 5
     fixed: d33b6a7c
+    bpmn: "BPMN 13.4.5: with no activity named, the completed activities of the scope are compensated, in reverse order."
   - id: compensate-nothing
     area: compensation
     feature: [transaction]
     rule: "A compensate throw with nothing to compensate says so, and goes on."
     status: holds
     from: round 5
+    bpmn: "BPMN 10.4.1: compensation for an activity not completed does nothing, and no error is raised."
   - id: transaction-end-before-next
     area: compensation
     feature: [transaction, input-output]
@@ -552,6 +676,7 @@ specs:
     never: "The gateway after it reads the data without them."
     status: holds
     from: X1
+    bpmn: "BPMN 13.2.2: an activity's outputs are pushed to its context as it completes."
   - id: transaction-cancel-waiting
     area: compensation
     feature: [transaction]
@@ -559,12 +684,13 @@ specs:
     never: "A step inside goes on waiting, or the normal way is taken."
     status: holds
     from: X2
+    bpmn: "BPMN 13.4.6 and 10.4.1: a cancel end event terminates what runs in the transaction; control leaves by the cancel boundary event."
   - id: transaction-cancel-order
     area: compensation
     feature: [transaction]
     rule: "A cancelled transaction compensates what it completed, the latest done first."
     status: holds
-    bpmn: "BPMN 10.6.4: compensation in the reverse order of completion."
+    bpmn: "BPMN 13.4.5: default compensation in the reverse order of completion."
     from: X3
     fixed: round 6
   - id: transaction-cancel-completed-only
@@ -574,12 +700,14 @@ specs:
     never: "A step not reached is undone."
     status: holds
     from: X4
+    bpmn: "BPMN 13.4.5 (presumed abort): only completed activities are compensated."
   - id: transaction-cancel-readback
     area: compensation
     feature: [transaction]
     rule: "A transaction read back by a new server, then cancelled, compensates what it completed before the read back."
     status: holds
     from: X5
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.4.5's (completed activities compensated)."
   - id: transaction-complete-no-compensation
     area: compensation
     feature: [transaction]
@@ -587,6 +715,7 @@ specs:
     never: "A compensation handler runs, or the cancel boundary is taken."
     status: holds
     from: X6
+    bpmn: "BPMN 13.4.5: compensation runs only when it is triggered."
   - id: transaction-compensated-after
     area: compensation
     feature: [transaction]
@@ -594,6 +723,7 @@ specs:
     status: holds
     from: X7
     fixed: round 6
+    bpmn: "BPMN 13.4.5 and 10.4.1: compensating a completed sub-process compensates its completed activities, in reverse order."
 # ------------------------------------------------------------------------------------------------------------ timers
   - id: timer-interrupting
     area: timers
@@ -602,12 +732,14 @@ specs:
     never: "Out twice."
     status: holds
     from: T1
+    bpmn: "BPMN 13.4.3: an interrupting boundary timer cancels the activity and follows its flow."
   - id: timer-after-done
     area: timers
     feature: [timers]
     rule: "A task done before its timer: the timer never fires."
     status: holds
     from: T2
+    bpmn: "BPMN 10.4.6: a boundary event is handled only while its activity runs."
   - id: timer-while-down
     area: timers
     feature: [timers]
@@ -615,6 +747,7 @@ specs:
     never: "It fires twice."
     status: holds
     from: T3
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is that a timer due fires (10.4.5), once."
   - id: timer-two-servers
     area: timers
     feature: [timers, locking]
@@ -622,6 +755,7 @@ specs:
     never: "It fires on both."
     status: holds
     from: T4
+    bpmn: "BPMN has no rule for several servers; the rule kept is that a timer fires once (10.4.5)."
   - id: timer-repeating
     area: timers
     feature: [timers]
@@ -629,18 +763,21 @@ specs:
     never: "It fires a third time, or the task is cancelled."
     status: holds
     from: T5
+    bpmn: "BPMN 10.4.5 (timeCycle) and 13.4.3: a non-interrupting timer fires on each cycle; the activity continues."
   - id: timer-intermediate
     area: timers
     feature: [timers]
     rule: "An intermediate timer in sequence comes due, then the next step runs once."
     status: holds
     from: T6
+    bpmn: "BPMN 13.4.2: an intermediate event waits from when it is reached; then its flow is followed."
   - id: timer-subprocess
     area: timers
     feature: [timers, sub-process]
     rule: "A timer on a sub-process comes due: its waiting task and the sub-process are cancelled, out by the timer once."
     status: holds
     from: T7
+    bpmn: "BPMN 13.4.3 and 13.2.2: the timer cancels the sub-process and what runs inside it."
 # ---------------------------------------------------------------------------------------------------------- messages
   - id: message-by-id
     area: messages
@@ -649,6 +786,7 @@ specs:
     never: "The other case moves."
     status: holds
     from: Q20
+    bpmn: "BPMN 13.2.3 and 8.3.2: correlation routes a message to one process instance."
   - id: message-uncorrelated-one
     area: messages
     feature: [messages-signals]
@@ -656,19 +794,21 @@ specs:
     never: "It moves both (a signal is for all)."
     status: holds
     from: Q20b
+    bpmn: "BPMN 13.2.3: a message reaches the instance its correlation names. With none, BPMN has no rule; OWF moves one waiting case."
   - id: message-start
     area: messages
     feature: [messages-signals, start-events]
     rule: "A message start event starts a case with the message's data."
     status: holds
     from: Q21
+    bpmn: "BPMN 13.4.1: a message start event creates a process instance."
   - id: message-not-buffered
     area: messages
     feature: [messages-signals]
     rule: "A message for a case not yet waiting for it changes nothing; it is not kept."
     never: "A catch is started early."
     status: holds
-    bpmn: "BPMN keeps no message either."
+    bpmn: "BPMN 13.4.2: waiting starts when the event is reached; BPMN keeps no message either."
     from: Q22
   - id: signal-all
     area: messages
@@ -676,6 +816,7 @@ specs:
     rule: "A signal reaches every case waiting for it."
     status: holds
     from: Q23
+    bpmn: "BPMN 10.4.1: a signal is broadcast, to every process able to catch it."
   - id: message-twice-at-once
     area: messages
     feature: [messages-signals]
@@ -683,6 +824,7 @@ specs:
     never: "The step after it runs twice."
     status: holds
     from: Q13, Q24
+    bpmn: "BPMN 13.4.2: once the event occurs, it is consumed. Two at the same moment are the engine's to serialize."
 # -------------------------------------------------------------------------------------------------------------- data
   - id: output-before-gateway
     area: data
@@ -692,6 +834,7 @@ specs:
     status: holds
     from: P20
     fixed: 74914852
+    bpmn: "BPMN 13.2.2: an activity's outputs are pushed to its context as it completes, before the next element."
   - id: mi-element-own
     area: data
     feature: [multi-instance, input-output]
@@ -699,24 +842,28 @@ specs:
     never: "A round sees another's element."
     status: holds
     from: Q25, Q27, Q28
+    bpmn: "BPMN 13.2.7: each instance has its own inputDataItem."
   - id: call-io
     area: data
     feature: [call-activity, input-output]
     rule: "A call activity's input parameter reaches the called case; only its output parameters come back."
     status: holds
     from: Q26
+    bpmn: "BPMN 10.2.6: a call activity passes data by its inputs and outputs; camunda:in and camunda:out are Camunda's."
   - id: subprocess-data-readback
     area: data
     feature: [sub-process]
     rule: "Data set inside a sub-process survives a read back; the gateway after it sees it."
     status: holds
     from: Q19
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is that a sub-process's data stays (10.3.1)."
   - id: script-on-task
     area: data
     feature: [listeners, script-task]
     rule: "A script on a task runs once, its change in the data the next step sees."
     status: holds
     from: P5
+    bpmn: "BPMN has no rule: a script on a task (an execution listener) is Camunda's extension; a script task is BPMN 13.2.3."
 # -------------------------------------------------------------------------------------------------------- durability
   - id: complete-twice-at-once
     area: durability
@@ -725,12 +872,14 @@ specs:
     never: "The next step runs twice."
     status: holds
     from: Q11
+    bpmn: "BPMN has no rule: two calls at the same moment are the engine's to serialize; the rule kept is that an activity completes once (13.2.2)."
   - id: readback-inside-subprocess
     area: durability
     feature: [sub-process]
     rule: "A case saved inside a sub-process, read back by a new server, completes; the step after runs once."
     status: holds
     from: P14, Q17
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.2.4's."
   - id: inclusive-join-readback
     area: durability
     feature: [inclusive-gateway, parallel-gateway]
@@ -738,36 +887,42 @@ specs:
     never: "It fires early, or waits for ever, after a read back."
     status: holds
     from: "discussion #298"
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is table 13.3's."
   - id: readback-join-half
     area: durability
     feature: [parallel-gateway]
     rule: "A parallel join half done, read back by a new server, goes on once after the second."
     status: holds
     from: P23
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is table 13.1's."
   - id: readback-mi
     area: durability
     feature: [multi-instance]
     rule: "A multi-instance task half done, read back by a new server, runs the rest and goes on once."
     status: holds
     from: Q14, Q15
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.2.7's."
   - id: readback-loop
     area: durability
     feature: [standard-loop]
     rule: "A standard loop read back between rounds ends by its condition and goes on once."
     status: holds
     from: Q16
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.2.6's."
   - id: readback-boundary-timer
     area: durability
     feature: [timers, boundary-events]
     rule: "A boundary timer fired after the case was read back cancels the task, out once."
     status: holds
     from: Q18
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.4.3's."
   - id: readback-retry
     area: durability
     feature: [failed-retry]
     rule: "A failed step read back by a new server and retried runs once more; the case goes on once."
     status: holds
     from: R12
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is that a step completes once (13.2.2)."
 # ------------------------------------------------------------------------------------------------------------- calls
   - id: invoke-nowait
     area: calls
@@ -776,6 +931,7 @@ specs:
     never: "The step after it runs twice, or the lock is kept."
     status: holds
     from: N1
+    bpmn: "BPMN has no rule: how a case is started or invoked, and whether the caller waits, is OWF's API."
   - id: invoke-nowait-then-call
     area: calls
     feature: [engine-api, locking]
@@ -783,12 +939,213 @@ specs:
     never: "A change is lost, or the join fires twice."
     status: holds
     from: N2
+    bpmn: "BPMN has no rule: how a case is started or invoked, and whether the caller waits, is OWF's API."
   - id: start-nowait
     area: calls
     feature: [engine-api]
     rule: "A case started without waiting runs to its first wait in the background and is saved."
     status: holds
     from: N3
+    bpmn: "BPMN has no rule: how a case is started or invoked, and whether the caller waits, is OWF's API."
+  - id: raise-error-caught
+    area: calls
+    feature: [engine-api, errors-escalations]
+    rule: "An error raised at a waiting item (engine.raiseError, as a called case's error reaches its caller) is caught by the item's boundary error event of its code: the item cancelled, the boundary's way taken."
+    never: "The item's own way is taken."
+    status: holds
+    from: R17 O1
+    bpmn: "BPMN 10.5.4: an error is caught by the boundary error event of its code on the activity, which is interrupting."
+  - id: raise-error-uncaught
+    area: calls
+    feature: [engine-api, errors-escalations]
+    rule: "An error raised at a waiting item that nothing catches leaves the item `error` with the error's code (statusDetails.bpmnError), the call rejected with it, as uncaught-bpmn-error."
+    never: "The case goes on, or ends as if done."
+    status: holds
+    from: R17 O2
+    bpmn: "BPMN 10.5.4 leaves an uncaught error to the engine; OWF keeps the step failed, retriable (uncaught-bpmn-error)."
+  - id: raise-error-waiting
+    area: calls
+    feature: [engine-api, errors-escalations]
+    rule: "An error is raised only at a waiting item: at one that is done the call is refused (not waiting)."
+    never: "A done item's boundary is taken, or the case is changed."
+    status: holds
+    from: R17 O3
+    bpmn: "BPMN has no rule: raising an error at an item from outside is OWF's API."
+  - id: engine-restart
+    area: calls
+    feature: [engine-api, restart-rewind]
+    rule: "engine.restart at an item of an ended case puts the case back as it was at that item's save point (the item waiting again, what came after it gone), with the case's data and the data given; it goes on from there. Without save points (dataStore.enableSavePoints, or the case's flags.savePoints) it is refused, saying so."
+    never: "A case that has not ended is restarted (without rewind): refused, unchanged."
+    status: holds
+    from: R17 O4, O4b, O5, O6
+    bpmn: "BPMN has no rule: reopening an ended case is OWF's API."
+  - id: engine-start-event
+    area: calls
+    feature: [engine-api, start-events]
+    rule: "engine.startEvent starts another start event of a running case: its way runs beside the first, with the data given; the case ends when every way has."
+    never: "It starts the start event the case started at, an element that is no start event, or a start on an ended case (without restart): each refused, nothing started."
+    status: holds
+    from: R17 O7, O8
+    bpmn: "BPMN 10.5.2: a process with several start events is started by one; starting another on the running case is OWF's API."
+  - id: engine-start-event-waiting
+    area: calls
+    feature: [engine-api, start-events]
+    rule: "engine.startEvent naming an event a token of the case waits at signals that token: it goes on, and when it ends the case's last token the case ends."
+    never: "The call fails, or the case is left running with no token left."
+    status: holds
+    from: R17 O9
+    fixed: round 17
+    bpmn: "BPMN has no rule: signalling a waiting event from outside is OWF's API."
+  - id: engine-delete
+    area: calls
+    feature: [engine-api]
+    rule: "engine.deleteInstances removes the cases its query matches, each under its lock, answering how many; their timers go with them, so nothing fires for a deleted case."
+    never: "A case the query does not match is removed, or a deleted case's timer fires."
+    status: holds
+    from: R18 D1, D2
+    bpmn: "BPMN has no rule: removing cases is OWF's API."
+  - id: engine-upgrade
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "engine.upgrade moves the model's saved cases onto its saved source, each under its lock, answering their ids; a running one runs the saved version from where it is. With node ids, a case that has reached any of them is left as it was."
+    never: "A case that reached a node named is moved."
+    status: holds
+    from: R18 U1, U2
+    bpmn: "BPMN has no rule: moving a running case onto a model's new version is OWF's."
+  - id: engine-upgrade-ended
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "engine.upgrade leaves an ended case's source, the record of what ran, as upgradeRunning does: it moves only the cases that have not ended."
+    never: "An ended case's source is rewritten by engine.upgrade."
+    status: holds
+    fixed: round 18
+    question: "Decided 2026-12-20, option 1 of three: upgrade skips the ended cases, as upgradeRunning (the others: keep rewriting them and say so; make upgrade upgradeRunning's older name)."
+    from: R18 U3
+    bpmn: "BPMN has no rule: a case's record and model versions are OWF's."
+  - id: upgrade-running-dry
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "upgradeRunning with dryRun answers what it would do (would-upgrade, and the rest as without it) and changes nothing."
+    never: "A case is moved by a dry run."
+    status: holds
+    from: R18 U4
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: upgrade-running-moves
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "upgradeRunning moves the cases that have not ended onto their model's saved source, and they run it from where they are; with no model named, every model with cases running. An ended case keeps the source it ran."
+    never: "An ended case's source is rewritten."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: upgrade-running-stranded
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "A case on a step the saved model does not have is left as it is, and reported stranded, with the step."
+    never: "A case is moved onto a model that lacks the step it is on."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: upgrade-running-busy
+    area: calls
+    feature: [engine-api, upgrade-running, locking]
+    rule: "A case another call holds past the lock's wait is not touched, and reported busy; the next run moves it."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: upgrade-running-refused
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "A saved model with errors (verifyModel), or no saved model, is refused, said, and none of its cases changes."
+    never: "A case is moved onto a model with errors."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: stuck-joins
+    area: calls
+    feature: [engine-api, parallel-gateway]
+    rule: "engine.stuckJoins lists the running cases where every open item is a join waiting (nothing left to bring a token), each with its joins once, since the first branch came. A case with anything else open is not listed. Read only."
+    never: "A case with a step still open is listed, or a join is listed once for each branch that reached it."
+    status: holds
+    from: existing tests; R18 J1
+    fixed: round 18
+    bpmn: "BPMN 13.3.2: a parallel join waits for a token on each incoming flow; one a bypassed branch never brings waits for ever."
+  - id: call-fails-free
+    area: calls
+    feature: [engine-api]
+    rule: "A call that fails (an item not waiting, a step's error) leaves its case free: its lock released, the case dropped from the cache, process.exception emitted; the next call on it goes at once. Its caller gets the call's own error, even when a process.exception listener throws (that one is reported)."
+    never: "A failed call leaves its case locked, or the caller gets a listener's error in place of its own."
+    status: holds
+    from: R24 E1, E2
+    bpmn: "BPMN has no rule: how a call fails is OWF's API."
+  - id: call-no-case
+    area: calls
+    feature: [engine-api]
+    rule: "A call naming no case (get, cancel, updateData, startEvent) or no item (invoke, assign, restart) fails saying what it did not find, and holds no lock."
+    never: "It fails as a TypeError (reading a property of nothing), or answers as if it went."
+    status: holds
+    from: R24 E3
+    bpmn: "BPMN has no rule: how a call fails is OWF's API."
+  - id: engine-upgrade-fails
+    area: calls
+    feature: [engine-api, upgrade-running]
+    rule: "engine.upgrade goes on past a case it cannot move (its lock not had in time, the store refusing): the rest move. It answers their ids when all moved; else { errors, upgraded, failed }: errors an Error naming each case not moved and why (as before), upgraded the ids moved, failed each case and why, as data."
+    never: "The first case that fails stops the rest, and the answer names neither it nor those already moved."
+    status: holds
+    from: R24 E4 (it answered { errors } at the first, an Error that reads {} as JSON); E5 (a busy case threw part-way)
+    fixed: round 24
+    bpmn: "BPMN has no rule: moving cases onto a model's new version is OWF's."
+  - id: engine-cache
+    area: calls
+    feature: [engine-api]
+    rule: "With the engine's cache on (configuration cacheManager: CacheManager; the default is none), a case runs as without it: started, invoked, cancelled, ended, saved as it goes; a call that fails drops it from the cache, so the next reads what was saved."
+    never: "A call on a cached case sees a state other than the one saved, or one that failed."
+    status: holds
+    from: R24 E8 (every server and test ran without it)
+    bpmn: "BPMN has no rule: caching is the engine's."
+  - id: signal-receiver-gone
+    area: calls
+    feature: [messages-signals]
+    rule: "A signal two items wait for, where the first's way ends the case of the second (a terminate end event): the second is passed over, no longer waiting; the call answers the one reached and does not fail."
+    never: "The signal fails because a receiver ended before its turn, or the ended item is signalled."
+    status: holds
+    from: R24 E6
+    bpmn: "BPMN 10.5.6: a terminate end event ends the instance's activities; a signal reaches the catching events still waiting (10.4.5)."
+  - id: signal-query
+    area: messages
+    feature: [engine-api, messages-signals]
+    rule: "A signal thrown with a query (engine.throwSignal's matchingQuery: the case's data, its id) reaches only the waiting cases it matches, with the signal's data."
+    never: "A waiting case the query does not match is moved."
+    status: holds
+    from: R18 S1
+    bpmn: "BPMN 10.5.6: a signal reaches every catcher; narrowing it by the case is OWF's."
+  - id: shutdown-refuses-calls
+    area: durability
+    feature: [health-operations, upgrade-running]
+    rule: "While the server stops (engine.close, shutdown), each call that changes a case is refused, saying the server is shutting down: a start or invoke and the calls made of them (a message, a signal from outside, evaluateConditions, invokeItem), appendOutbox, upgrade and upgradeRunning. A read still answers (stuckJoins, upgradeRunning's dry run)."
+    never: "A case is changed by a call made while the server stops: upgrade and upgradeRunning moved cases onto a new version until round 20."
+    status: holds
+    fixed: round 20
+    from: R20 C1
+    bpmn: "BPMN has no rule: stopping a server is the engine's."
+  - id: engine-append-outbox
+    area: calls
+    feature: [engine-api, messaging]
+    rule: "engine.appendOutbox adds entries to a saved case's outbox under its lock, an ended case's too (an add-on's reminder), delivers them, and answers true; with no such case, or nothing to add, it answers false and delivers nothing."
+    never: "An entry for a case that is not there is delivered."
+    status: holds
+    from: R20 A1
+    bpmn: "Not BPMN: the outbox is OWF's way to send what a case's step decided after its save."
+  - id: broadcast-receiver-fails
+    area: messages
+    feature: [engine-api, messages-signals, conditional-event]
+    rule: "A signal (engine.throwSignal) or evaluateConditions one of whose receivers fails (a start or a waiting case whose step throws) still reaches the others; the call fails after, saying which failed."
+    never: "The first receiver that fails keeps the signal from the rest."
+    status: holds
+    fixed: round 21
+    question: "Decided 2026-12-21, option 1 of three: every receiver is reached, then the call throws one error (BroadcastError) naming those that failed, with what it reached (the others: keep stopping at the first, and say so; answer the failures instead of throwing)."
+    from: R20 E1
+    bpmn: "BPMN 10.5.6: a signal is broadcast to every catcher; what a failing catcher does to the rest is not said."
 # ---------------------------------------------------------------------------------------- adopted: tests that were there
   - id: restart-each-step
     area: durability
@@ -797,6 +1154,7 @@ specs:
     never: "A step runs twice."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is that each activity runs once."
   - id: restart-parallel
     area: durability
     feature: [restart-rewind, parallel-gateway]
@@ -804,18 +1162,21 @@ specs:
     never: "The join fires twice."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is table 13.1's."
   - id: restart-subprocess
     area: durability
     feature: [restart-rewind, sub-process]
     rule: "A case stopped inside a sub-process goes on inside after a restart, then out of it."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.2.4's."
   - id: restart-called
     area: durability
     feature: [restart-rewind, call-activity]
     rule: "A called case stopped halfway finishes after a restart, and its caller goes on with what it gave back."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.2.4's."
   - id: restart-mi-loop
     area: durability
     feature: [restart-rewind, multi-instance, standard-loop]
@@ -823,6 +1184,7 @@ specs:
     never: "A round runs twice."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.2.6's and 13.2.7's."
   - id: restart-waits
     area: durability
     feature: [restart-rewind, messages-signals, timers]
@@ -830,12 +1192,14 @@ specs:
     never: "A deadline fires on a task already done."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.4.2's, 13.3.4's and 13.4.3's."
   - id: restart-many
     area: durability
     feature: [restart-rewind]
     rule: "Many cases at different points all go on after a restart."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is that each case goes on."
   - id: shutdown-finishes
     area: durability
     feature: [health-operations]
@@ -843,12 +1207,14 @@ specs:
     never: "New work starts while it stops."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule: stopping a server is the engine's."
   - id: conditional-intermediate
     area: conditional
     feature: [conditional-event]
     rule: "An intermediate conditional event passes at once when its condition is already true; otherwise it waits, and the invoke that makes it true fires it in the same operation."
     status: holds
     from: existing tests
+    bpmn: "BPMN 10.4.4: a conditional event is triggered when its condition becomes true; 13.4.2: waiting starts when it is reached. One already true passes: OWF's, as Camunda."
   - id: conditional-boundary
     area: conditional
     feature: [conditional-event, boundary-events]
@@ -856,12 +1222,23 @@ specs:
     never: "It fires again while the condition stays true."
     status: holds
     from: existing tests
+    bpmn: "BPMN 10.4.4 and 13.4.3: a conditional boundary event is triggered when its condition becomes true; interrupting or not."
+  - id: conditional-already-true
+    area: conditional
+    feature: [conditional-event, boundary-events]
+    rule: "A condition already true when its event starts waiting: an intermediate event passes at once, and an interrupting boundary fires at once, cancelling its task as it starts. A non-interrupting boundary does not fire until the condition has been false and becomes true."
+    never: "An intermediate event, or an interrupting boundary, whose condition is already true waits for the condition to change."
+    status: holds
+    question: "Decided 2026-12-22: kept as it is (as Camunda 7), and said in the user docs. The other readings: wait for a change from false to true, as a strict reading of BPMN 10.4.4 has it (models that count on passing at once would wait for good); or a per-model option (no opt-out flags, as with the gateways)."
+    from: R22 review of the BPMN differences
+    bpmn: "BPMN 10.4.4: a conditional event is triggered when its condition becomes true; 13.4.2 and 13.4.3: an intermediate event waits once reached, a boundary event while its activity runs. Already true at the start passes or fires at once: OWF's, as Camunda 7; the non-interrupting boundary keeps BPMN's 'becomes true'."
   - id: conditional-event-subprocess
     area: conditional
     feature: [conditional-event, event-sub-process]
     rule: "A conditional event sub-process starts when its condition becomes true, in any step of the case."
     status: holds
     from: existing tests
+    bpmn: "BPMN 10.4.2 and 13.4.4: a conditional start event of an event sub-process is triggered when its condition becomes true."
   - id: conditional-after-gateway
     area: conditional
     feature: [conditional-event, event-based-gateway]
@@ -869,12 +1246,14 @@ specs:
     never: "The timer fires after it."
     status: holds
     from: existing tests
+    bpmn: "BPMN 13.3.4: the first event after an event-based gateway takes its branch; the others are withdrawn."
   - id: conditional-cascade
     area: conditional
     feature: [conditional-event]
     rule: "Conditions that one event's data makes true settle in the same operation (up to 10 rounds)."
     status: holds
     from: existing tests
+    bpmn: "BPMN 10.4.4: each condition is triggered when it becomes true. BPMN has no limit; the 10 rounds are OWF's."
   - id: conditional-cannot-evaluate
     area: conditional
     feature: [conditional-event, expressions]
@@ -882,6 +1261,7 @@ specs:
     never: "It fires, or the case stops."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for a condition that fails to evaluate; OWF treats it as not true."
   - id: update-data
     area: conditional
     feature: [conditional-event, engine-api]
@@ -889,6 +1269,7 @@ specs:
     never: "An ended case is changed."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule: changing a case's data from outside is OWF's API."
   - id: boundary-rearm-under-task
     area: conditional
     feature: [boundary-events, conditional-event]
@@ -896,12 +1277,14 @@ specs:
     never: "A repeating boundary fires after its task has ended."
     status: holds
     from: found by the Order on Hold sample, 2026-12-12
+    bpmn: "BPMN 10.4.6: a boundary event is handled only while its activity runs; 13.4.3: a non-interrupting one leaves it running."
   - id: conditional-variable-name
     area: conditional
     feature: [conditional-event]
     rule: "A conditional event with camunda:variableName is checked again only when that field of the data changed since its last check; the first check always runs."
     status: holds
     from: phase 1 remainder, 2026-12-12
+    bpmn: "BPMN has no rule: camunda:variableName is Camunda's; BPMN 10.4.4 triggers when the condition becomes true."
   - id: conditional-process-start
     area: conditional
     feature: [conditional-event, engine-api]
@@ -909,6 +1292,7 @@ specs:
     never: "A model starts whose condition does not hold, or from an event sub-process's conditional start."
     status: holds
     from: phase 2, 2026-12-12
+    bpmn: "BPMN 10.4.2 (table 10.84) and 13.4.1: a conditional start event creates an instance when its condition becomes true; its condition refers to no instance data, as none exists yet. OWF evaluates it on the data the caller gives to evaluateConditions, its own call."
   - id: signal-interrupts-branch
     area: messages
     feature: [messages-signals, boundary-events]
@@ -916,24 +1300,28 @@ specs:
     never: "The case stays running with every branch ended."
     status: holds
     from: existing tests
+    bpmn: "BPMN 13.4.3: the boundary catches the signal and cancels its activity; 13.1: the process completes when no token is left."
   - id: message-starts-process
     area: messages
     feature: [messages-signals, start-events]
     rule: "A message thrown starts the process whose start event catches it."
     status: holds
     from: existing tests
+    bpmn: "BPMN 13.4.1: a message start event creates a process instance."
   - id: message-uncaught-delegate
     area: messages
     feature: [messages-signals, app-delegate]
     rule: "A message nobody catches goes to the application's delegate."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for a message nothing catches; handing it to the application is OWF's."
   - id: signal-thrown-all
     area: messages
     feature: [messages-signals]
     rule: "A signal thrown reaches every case waiting for it and starts the processes whose start event catches it; one nobody waits for is issued all the same."
     status: holds
     from: existing tests
+    bpmn: "BPMN 10.4.1 and 13.4.1: a signal is broadcast; a signal start event creates an instance."
   - id: throw-nothing-named
     area: messages
     feature: [messages-signals]
@@ -941,18 +1329,21 @@ specs:
     never: "It reaches a waiting case."
     status: holds
     from: existing tests
+    bpmn: "BPMN has no rule for a throw event naming no message or signal; OWF throws nothing."
   - id: transaction-cancel-ends-instance
     area: compensation
     feature: [transaction]
     rule: "A cancelled transaction at the top, its cancel boundary's path done, ends the case."
     status: holds
     from: existing tests
+    bpmn: "BPMN 13.4.6 and 13.1: the cancel boundary's flow ends, no token is left, the process completes."
   - id: transaction-in-subprocess
     area: compensation
     feature: [transaction, sub-process]
     rule: "A cancelled transaction inside a sub-process: the sub-process finishes, and what comes after it runs."
     status: holds
     from: existing tests
+    bpmn: "BPMN 13.4.6: cancel acts on the transaction; the sub-process holding it goes on (13.2.4)."
 # ------------------------------------------------------------------------------------------------------------- model
   - id: namespace-not-declared
     area: model
@@ -962,6 +1353,7 @@ specs:
     status: holds
     from: round 5
     fixed: d33b6a7c
+    bpmn: "BPMN 8.2.3: extensions are elements and attributes of their own XML namespace, declared in the model."
   - id: model-join-rules
     area: model
     feature: [verify-model, parallel-gateway, exclusive-gateway, inclusive-gateway]
@@ -969,6 +1361,7 @@ specs:
     never: "It warns of a parallel split and join, a rework loop inside a branch, an exclusive merge after a choice, or a loop merged before its split."
     status: holds
     from: "discussion #298"
+    bpmn: "BPMN tables 13.1, 13.2 and 13.3: the join rules the check warns of."
   - id: diagram-all-pages
     area: model
     feature: [verify-model]
@@ -976,13 +1369,15 @@ specs:
     never: "An element drawn on another page than the first is reported not-in-diagram."
     status: holds
     from: "issue #311"
-  - id: unsupported-element
+    bpmn: "BPMN 12.1 (BPMN DI): a model can hold several diagrams; a collapsed sub-process's content is drawn on its own (12.4.1)."
+  - id: link-event-check
     area: model
-    feature: [verify-model, complex-gateway, link-event]
-    rule: "The model check reports a complex gateway and a link event as unsupported-element errors: they would run as plain steps."
-    never: "A model with an element the engine does not run as drawn passes the check."
+    feature: [verify-model, link-event]
+    rule: "The model check reports a link throw event with no catch of its name in its own process or sub-process (link-unmatched), and two link catch events of one name in one scope (link-duplicate), as errors. A complex gateway and a paired link are not reported: the engine runs them (3.9.3; before, both were unsupported-element errors)."
+    never: "A link throw whose path would end there passes the check."
     status: holds
-    from: "discussion #313"
+    from: "discussion #313, R12"
+    bpmn: "BPMN 10.4.5: a link throw and its catch are paired by name within one process level."
   - id: upgrade-takes-diagram
     area: model
     feature: [upgrade-running]
@@ -990,12 +1385,14 @@ specs:
     never: "An upgraded instance runs the new version while keeping the previous version's diagram."
     status: holds
     from: "issue #312"
+    bpmn: "BPMN has no rule: moving an instance to another version of its model is OWF's."
   - id: duplicate-id-said
     area: model
     feature: [verify-model]
     rule: "Two elements sharing an id (the definitions and a process) are reported as such."
     status: holds
     from: T6
+    bpmn: "BPMN 8.2.1: an element's id identifies it uniquely."
 # -------------------------------------------------------------------------------------------------------------- tasks
   - id: io-input-own
     area: tasks
@@ -1004,6 +1401,7 @@ specs:
     never: "An input parameter is written into the case's data."
     status: holds
     from: R8 IO1
+    bpmn: "BPMN 13.2.2: an activity's data inputs are filled as it starts; camunda:inputOutput is Camunda's way to say them."
   - id: io-input-at-start
     area: tasks
     feature: [input-output]
@@ -1011,6 +1409,7 @@ specs:
     never: "A waiting task's input follows the data as it changes."
     status: holds
     from: R8 IO2
+    bpmn: "BPMN 13.2.2: an activity's data inputs are filled as it becomes Active."
   - id: io-input-list-map
     area: tasks
     feature: [input-output]
@@ -1019,12 +1418,40 @@ specs:
     status: holds
     from: R8 IO3
     fixed: 82c4ab8e
+    bpmn: "BPMN 13.2.2: an activity's data inputs are filled as it starts; lists and maps are camunda:inputOutput's. Kept across a read back: the engine's."
   - id: io-output-to-data
     area: tasks
     feature: [input-output, service-task]
     rule: "An output parameter sets the case's data from the task's result; one with no value takes the whole result."
     status: holds
     from: R8 IO4
+    bpmn: "BPMN 13.2.2: an activity's data outputs are pushed to its context as it completes; camunda:outputParameter is Camunda's way to say them."
+  - id: io-script-parameter
+    area: tasks
+    feature: [input-output, script-task]
+    rule: "A camunda:script input or output parameter is its script's value: one expression's, else the last statement's, as Camunda's script engines give it; a script with a return of its own, what it returns. The same with the sandbox's scripts."
+    never: "A script parameter of several statements fails (a SyntaxError), or gives nothing: until round 21 only one expression worked."
+    status: holds
+    fixed: round 21
+    from: R21 IO6
+    bpmn: "BPMN 13.2.2 fills an activity's data inputs and outputs as it starts and completes; camunda:script is Camunda's way to say one as a script."
+  - id: io-input-text
+    area: tasks
+    feature: [input-output]
+    rule: "A text input parameter is its text, each ${...} in it filled in; one ${...} alone is its value, of its own type (a number stays a number)."
+    status: holds
+    from: R21 IO7
+    bpmn: "BPMN 13.2.2: an activity's data inputs are filled as it starts; text and ${...} are Camunda's way to write one."
+  - id: step-start-failure
+    area: errors
+    feature: [input-output, failed-retry]
+    rule: "A step that fails as it starts (an input parameter, a start listener) fails as its work would: the item error, with why, saved; once the data is fixed, a retry runs it again from its start."
+    never: "The case is left saved part-way: a step started, nothing waiting, no item failed, nothing to retry."
+    status: holds
+    fixed: round 21
+    question: "Decided 2026-12-21, option 1 of three: the step fails as its work would, the item error (statusDetails.failedAt 'start'), retried from its start (the others: roll back to the last wait; keep it and say so). A failure of a step it started (a sub-process's) is that step's, not its own."
+    from: R21 F1
+    bpmn: "BPMN has no rule: a failure as an activity starts is the engine's. Camunda 7 rolls back to the last wait state; Camunda 8 raises an incident at the step, as OWF does for failed work."
   - id: io-output-scope
     area: tasks
     feature: [input-output, sub-process, multi-instance]
@@ -1032,6 +1459,7 @@ specs:
     never: "One round's output overwrites another's, or the case's."
     status: holds
     from: R8 IO5
+    bpmn: "BPMN 13.2.2: outputs go to the activity's context; 13.2.7: a multi-instance round's to its own outputDataItem."
   - id: script-bpmn-error
     area: tasks
     feature: [script-task, errors-escalations]
@@ -1039,6 +1467,7 @@ specs:
     never: "The task goes on its normal way."
     status: holds
     from: R8 T1
+    bpmn: "BPMN has no rule: a script answering { bpmnError } is OWF's way to throw an error (10.4.1) from a script task."
   - id: service-bpmn-error
     area: tasks
     feature: [service-task, errors-escalations]
@@ -1046,12 +1475,14 @@ specs:
     never: "The task goes on its normal way."
     status: holds
     from: R8 T2
+    bpmn: "BPMN 13.2.3: a service's fault is treated as an interrupting error; { bpmnError } is OWF's way to name it."
   - id: service-escalation
     area: tasks
     feature: [service-task, errors-escalations]
     rule: "A service that answers { escalation } raises it: a non-interrupting boundary takes it, and the task goes on its way too."
     status: holds
     from: R8 T3
+    bpmn: "BPMN has no rule: a service answering { escalation } is OWF's way to throw an escalation (10.4.1)."
   - id: service-wait
     area: tasks
     feature: [service-task]
@@ -1060,18 +1491,65 @@ specs:
     status: holds
     from: R8 T4
     fixed: 82c4ab8e
+    bpmn: "BPMN 13.2.3: a service task completes when its service does; a service that answers later is OWF's way to say so."
+  - id: mocks-answer
+    area: tasks
+    feature: [model-mocks]
+    rule: "Outside production, a model's mock (<model>.mocks.js) answers the service of its name: a function of that name, a dotted name through objects, or any name (a connector's operation too) through an object called mocks; the run's decisions say which mock answered."
+    status: holds
+    from: model-mocks design (2026-12-26)
+    bpmn: "Not BPMN: BPMN 13.2.3 leaves a service task's implementation to the engine; a mock is OWF's stand-in for it."
+  - id: mocks-order
+    area: tasks
+    feature: [model-mocks]
+    rule: "A service call is answered by the first of: the scenario's @stub, the model's mock, the host's service (the delegate's, or a connector), the common mock (common.mocks.js)."
+    status: holds
+    from: model-mocks design (2026-12-26)
+    bpmn: "BPMN has no rule: which implementation answers a service task is the engine's."
+  - id: mocks-copies
+    area: tasks
+    feature: [model-mocks]
+    rule: "A mock gets copies of the call's input and the case's data; what it changes of them is not kept; its answer is the task's output, as a service's is."
+    status: holds
+    from: model-mocks design (2026-12-26)
+    bpmn: "BPMN has no rule: OWF's."
+  - id: mocks-data-file
+    area: tasks
+    feature: [model-mocks]
+    rule: "A mock keeps what it needs between calls in its own data file, a JSON object in the models folder's mock-data/ (<model>.json for the model's mocks, common.json for the common ones): given to it at each call as store, written back when the mock changed it; a file that is not a JSON object stops the call and is left as it is."
+    never: "Two calls to one data file at the same time lose one's change."
+    status: holds
+    from: model-mocks design (2026-12-26, data file added the same day)
+    bpmn: "BPMN has no rule: OWF's."
+  - id: mocks-sandboxed
+    area: tasks
+    feature: [model-mocks]
+    rule: "A mock runs in the script sandbox: no Node.js, no files, no network, no timers, a time and a memory limit."
+    status: holds
+    from: model-mocks design (2026-12-26)
+    bpmn: "BPMN has no rule: OWF's."
+  - id: mocks-in-production
+    area: tasks
+    feature: [model-mocks]
+    rule: "Mocks answer only where APP_ENV is development or test, and not when the configuration says mocks: false."
+    never: "A mock answers in production, or on a server that does not say what it is; there the mock files are ignored, and the server says so once."
+    status: holds
+    from: model-mocks design (2026-12-26)
+    bpmn: "BPMN has no rule: OWF's."
   - id: service-dotted-name
     area: tasks
     feature: [service-task]
     rule: "A service named with dots (hr.record) reaches the service inside the provider, called as its owner's method."
     status: holds
     from: R8 T5
+    bpmn: "BPMN has no rule: how a service is named and found is OWF's."
   - id: decision-result-mapping
     area: tasks
     feature: [business-rule-task, dmn]
     rule: "A business rule task's result goes to its result variable, shaped as camunda:mapDecisionResult asks: singleEntry, collectEntries, resultList."
     status: holds
     from: R8 B1
+    bpmn: "BPMN 13.2.3: a business rule task completes with its rule's result; camunda:mapDecisionResult is Camunda's."
   - id: decision-single-result-many
     area: tasks
     feature: [business-rule-task, dmn]
@@ -1079,6 +1557,7 @@ specs:
     never: "The case goes on as if decided."
     status: holds
     from: R8 B2
+    bpmn: "BPMN has no rule: DMN's (its hit policy and the result asked for); the step is Failed (13.2.2)."
   - id: receive-task-message
     area: tasks
     feature: [send-receive-task, messages-signals]
@@ -1087,7 +1566,7 @@ specs:
     status: holds
     from: R8 M1
     fixed: 82c4ab8e
-    bpmn: "BPMN 10.3.3: a receive task waits for its message."
+    bpmn: "BPMN 13.2.3: a receive task waits for its message, which completes it."
   - id: send-task-message
     area: tasks
     feature: [send-receive-task, messages-signals]
@@ -1096,12 +1575,14 @@ specs:
     status: holds
     from: R8 M2
     fixed: 82c4ab8e
+    bpmn: "BPMN 13.2.3: a send task sends its message and completes."
   - id: user-task-attributes
     area: tasks
     feature: [user-task]
     rule: "A user task's due date and priority are worked out as it starts, from the case's data."
     status: holds
     from: R8 U1
+    bpmn: "BPMN 10.2.4 (human interactions); due date and priority are Camunda's attributes."
   - id: boundary-end-listener
     area: interrupt
     feature: [boundary-events, listeners]
@@ -1109,6 +1590,7 @@ specs:
     never: "A boundary event cancelled before it fired (its activity ended first) runs its end listeners."
     status: holds
     from: "discussion #313"
+    bpmn: "BPMN has no rule: end listeners are Camunda's extension."
   - id: flow-take-listener
     area: model
     feature: [listeners]
@@ -1116,3 +1598,497 @@ specs:
     never: "A flow's take listener is read and never run."
     status: holds
     from: "discussion #313"
+    bpmn: "BPMN has no rule: a take listener is Camunda's extension (camunda:executionListener event=take)."
+# ------------------------------------------------------------------------------------------------------------- adhoc
+  - id: adhoc-offers-unconnected
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "An ad hoc sub-process offers every activity with no incoming flow as it starts; one with an incoming flow starts only when its flow is taken."
+    never: "An activity with an incoming flow starts before its flow is taken."
+    status: holds
+    from: AH1
+    bpmn: "BPMN 13.2.5: initially every inner activity without an incoming flow is enabled; flows inside order the activities they join."
+  - id: adhoc-all-done
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "Without a completion condition, an ad hoc sub-process completes when its last activity is done, whatever the order, and goes on once."
+    never: "It completes, or the flow after it is taken, while an activity is still waiting, or more than once."
+    status: holds
+    from: AH2
+    bpmn: "BPMN 13.2.5 leaves completion without a completionCondition to the engine; OWF's: when nothing in it is left."
+  - id: adhoc-condition-cancels
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "An ad hoc sub-process's completion condition is checked as each of its activities is done, on the data it left; when it holds, the activities still waiting are cancelled and it goes on once."
+    never: "An activity still waits after the condition held, or the flow after it is taken twice."
+    status: holds
+    from: AH3
+    bpmn: "BPMN 13.2.5 and table 10.22: completionCondition, and cancelRemainingInstances (default true) cancels the activities still running."
+  - id: adhoc-condition-after-activity
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "The completion condition is first checked when an activity is done: one that holds from the start does not complete the ad hoc sub-process before any activity runs."
+    never: "The ad hoc sub-process completes with none of its activities done."
+    status: holds
+    from: AH4
+    bpmn: "BPMN 13.2.5: the completionCondition is evaluated after each completion of an inner activity."
+  - id: adhoc-keep-remaining
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "With cancelRemainingInstances=\"false\", when the completion condition holds the activities still running are left to finish; the ad hoc sub-process completes when the last of them is done, once."
+    never: "An activity still running is cancelled when the condition holds."
+    status: holds
+    from: AH5
+    fixed: round 11
+    bpmn: "BPMN 13.2.5 and table 10.22 (cancelRemainingInstances, used with Parallel ordering). Before 3.9.3 the engine never read it: the activities still running were always cancelled. It is the completion condition's: an end event reached inside still ends the ad hoc sub-process at once (adhoc-end-event)."
+  - id: adhoc-none-after-condition
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "With cancelRemainingInstances=\"false\", once the completion condition held no new activity starts: one still running finishes, and its flow to another activity inside is not taken, on this server or another; the ad hoc sub-process completes when the last is done."
+    never: "An activity starts after the completion condition held."
+    status: holds
+    from: "AH5c (round 11's review)"
+    fixed: round 11
+    bpmn: "BPMN 13.2.5: once the completionCondition is true, the ad hoc sub-process completes without executing further inner activities. Before 3.9.3 a flow inside still started its next activity. The ad hoc sub-process's item keeps conditionHeld, so a second server knows it."
+  - id: adhoc-end-event
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "An end event reached inside an ad hoc sub-process completes it: the activities still waiting are cancelled and it goes on once."
+    never: "An activity still waits after the end event, or the flow after it is taken twice."
+    status: holds
+    from: "AH6, AH5b"
+    question: "Decided 2026-12-22: intentional, kept. An end event inside is the model's way to say the ad hoc sub-process is done."
+    bpmn: "Not BPMN: 13.2.5 has an ad hoc sub-process hold no end event, and complete by its completionCondition. OWF runs one, as its way to say done."
+  - id: adhoc-interrupted
+    area: adhoc
+    feature: [ad-hoc-sub-process, boundary-events]
+    rule: "An interrupting boundary event on an ad hoc sub-process cancels every activity inside it, and the flow leaves by the event."
+    never: "An activity inside still waits, or the ad hoc sub-process's normal flow is taken."
+    status: holds
+    from: AH7
+    bpmn: "BPMN 13.4.3: an interrupting boundary event cancels the activity and what runs inside it."
+  - id: adhoc-read-back
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "An ad hoc sub-process waiting, read back by another server: its activities done there are checked against its completion condition, and it completes once."
+    never: "Read back, it completes twice, or an activity it should have cancelled still waits."
+    status: holds
+    from: AH8
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.2.5's."
+  - id: adhoc-sequential
+    area: adhoc
+    feature: [ad-hoc-sub-process]
+    rule: "With ordering=\"Sequential\", an ad hoc sub-process runs one activity at a time, in the model's order: the next starts when the one before (and the flow from it) is done, also on another server; it completes when none is left, or earlier by its completion condition."
+    never: "Two of its activities run at once, or one runs twice."
+    status: holds
+    from: "AH10, decided 2026-12-19"
+    fixed: round 11
+    bpmn: "BPMN 13.2.5 and table 10.22 (ordering: Parallel, the default, or Sequential: one activity at a time). In BPMN the performer picks the next of the enabled activities; OWF has no Ready state apart from started (a user task in wait), so the engine starts them in the model's order. A model that needs another order says it with flows. Before 3.9.3 ordering was never read: Sequential ran as Parallel."
+  - id: decision-missing-fails
+    area: tasks
+    feature: [business-rule-task, dmn]
+    rule: "A business rule task whose decision is not there fails its step, saying which decision; the case runs on, and the step retried once the decision is there goes on once."
+    never: "The case ends, or the flow after the task is taken, without the decision evaluated."
+    status: holds
+    from: AH11
+    bpmn: "BPMN has no rule: a decision not there is the engine's; the step is Failed (13.2.2) and retriable."
+  - id: service-wait-read-back
+    area: durability
+    feature: [service-task]
+    rule: "A service task its service made wait, read back by another server: the invoke there answers it, the service is not called again, and the flow goes on once."
+    never: "Read back and invoked, the service is called again, or the flow after it is taken twice."
+    status: holds
+    from: AH12
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 13.2.3's (the service called once, its task completed by its answer)."
+  - id: connector-http-error
+    area: tasks
+    feature: [connectors, boundary-events]
+    rule: "A connector's answer other than 2xx is the BPMN error HTTP_<status>, caught by the task's boundary error event; a 2xx maps its answer to the data and goes on."
+    never: "A connector's 404 takes the task's normal flow."
+    status: holds
+    from: "round 8 (not covered)"
+    bpmn: "BPMN has no rule: connectors are OWF's; an answer other than 2xx is a fault, treated as an error as BPMN 13.2.3 treats a service's."
+  - id: zeebe-io-mapping
+    area: tasks
+    feature: [camunda-compatibility]
+    rule: "Camunda 8's zeebe:input gives the task a value worked out from the data (FEEL); zeebe:output sets the data from the job's answer."
+    status: holds
+    from: "round 8 (not covered)"
+    bpmn: "BPMN has no rule: zeebe:input and zeebe:output are Camunda 8's; BPMN 13.2.2 fills inputs as a task starts and pushes outputs as it completes."
+# ------------------------------------------------------------------------------------------------------------- links
+  - id: link-event
+    area: links
+    feature: [link-event]
+    rule: "A link throw event goes on at the link catch event of its name (or its target), once, as by a sequence flow; the catch does not wait."
+    never: "The path ends at the throw, or the catch waits to be invoked."
+    status: holds
+    from: R12
+    bpmn: "BPMN 10.4.5 (link events): a link throw and its catch act as a sequence flow. Before 3.9.3 the throw ended its path."
+  - id: link-event-scope
+    area: links
+    feature: [link-event]
+    rule: "A link throw goes on at the catch of its name in its own process or sub-process, not at one of the same name in another."
+    never: "A link crosses a sub-process's boundary."
+    status: holds
+    from: R12
+    bpmn: "BPMN 10.4.5: a link pairs events within one process level."
+  - id: link-event-read-back
+    area: durability
+    feature: [link-event]
+    rule: "A case that went along a link, read back by another server, goes on (the link's flow is found again by its id)."
+    status: holds
+    from: R12
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 10.4.5's."
+# ----------------------------------------------------------------------------------------------------------- scripts
+  - id: script-text-kept
+    area: scripts
+    feature: [script-task, sandbox, listeners]
+    rule: "A script runs as written: a # in its text (a string's, a comment's) is kept; only a # that starts the script, an old mark, is left out. The same in the sandbox and in the model check."
+    never: "A # inside the script is taken out (data.tag = '#urgent' saved urgent)."
+    status: holds
+    from: R13 SC1
+    fixed: round 13
+    bpmn: "BPMN 13.2.3: a script task runs its script in its script language, as written; the leading # mark is OWF's."
+  - id: script-escalation
+    area: scripts
+    feature: [script-task, errors-escalations, boundary-events]
+    rule: "A script task that answers { escalation } raises it: a non-interrupting escalation boundary takes it, and the task goes on its own way too."
+    never: "The task stops, or the boundary's path is not taken."
+    status: holds
+    from: R13 SC2
+    bpmn: "BPMN 13.4.3: a non-interrupting boundary event leaves its activity running; a script answering { escalation } is OWF's way to throw one (10.4.1)."
+  - id: script-escalation-interrupting
+    area: scripts
+    feature: [script-task, errors-escalations, boundary-events]
+    rule: "A script task that answers { escalation } at an interrupting escalation boundary leaves by the boundary only."
+    never: "The task's own way is taken too."
+    status: holds
+    from: R13 SC3
+    bpmn: "BPMN 13.4.3: an interrupting boundary event cancels its activity; the case leaves by the event's flow only."
+  - id: scope-chain-feel
+    area: scripts
+    feature: [expressions, multi-instance]
+    rule: "A FEEL condition in a loop's run reads the run's own names (its element variable), then the scopes above it, up to the process's."
+    never: "A run's condition does not see the process's name, or sees another run's element."
+    status: holds
+    from: R13 SC4
+    bpmn: "BPMN 10.3.1: data of a process is visible to the elements nested in it; how an expression finds a name is the engine's (docs/docs/data.md, the scope chain)."
+  - id: scope-chain-write
+    area: scripts
+    feature: [expressions, multi-instance, sub-process]
+    rule: "A name a run sets is the run's own, even when the process has it (read through the chain, set in the run); the process's stays as it was. Nothing is copied: an object read through the chain is the process's own, so changing it in place (data.list.push) changes the process's."
+    never: "A run's assignment changes the process's value."
+    status: holds
+    from: R13 SC5, existing tests
+    bpmn: "BPMN 13.2.7: each instance of a multi-instance activity has its own data (inputDataItem); that a name set in it stays there is OWF's (Camunda sets the variable where it is found)."
+  - id: process-script
+    area: scripts
+    feature: [listeners]
+    rule: "A script on the process's start runs once, on the case's data, before the first step: what it sets is there for the first gateway."
+    never: "It runs twice, or after the first step."
+    status: holds
+    from: R13 SC6
+    bpmn: "BPMN has no rule: a script on the process (an execution listener) is Camunda's; BPMN 13.1 starts the instance before its first element."
+  - id: policy-expression-cel
+    area: scripts
+    feature: [policies]
+    rule: "A policy's ${…} that is not a context variable is a CEL expression over data, actors, task, user and caseId: checked when the policy is read (JavaScript is an error that says what to write), its result the value; one that fails when it runs leaves its rule not decided, and the Rationale says why."
+    never: "A failing expression is taken as false and the rule acts (or does not) on it; JavaScript in ${…} is run."
+    status: holds
+    from: decision 2026-12-24 (CEL replaces JavaScript in policies, as MDEX's rules)
+    bpmn: "Not BPMN: policies are OWF's own, outside the model; the model's own scripts and conditions keep their language (JavaScript, or FEEL)."
+# ------------------------------------------------------------------------------------------------------------ outbox
+  - id: outbox-after-save
+    area: outbox
+    feature: [messaging]
+    rule: "What a step sends (a message or signal to another instance, a service's outbox.add) is delivered after the step's state is saved, once: by the time the call returns, the receiver has it."
+    never: "The receiver gets it before the thrower's state is saved, or twice."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule for when a sent message leaves (the engine's); BPMN 10.4.5's is kept: the catching event receives it."
+  - id: outbox-save-fails
+    area: outbox
+    feature: [messaging]
+    rule: "A save that fails sends nothing: no receiver acts on a state of the thrower that was not saved."
+    never: "A receiver acts on a state that was never saved."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule for saving a case (the engine's)."
+  - id: outbox-failed-step
+    area: outbox
+    feature: [messaging, service-task]
+    rule: "A step that fails sends nothing it added: its item is in error, the outbox empty."
+    never: "What a failed step added is delivered."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule for a failed step's sends; 13.2.2's is kept: a failed activity does not complete."
+  - id: outbox-left-delivered
+    area: outbox
+    feature: [messaging]
+    rule: "What a stop left in an instance (saved, not delivered) is delivered by the outbox's pass, at start-up or later; delivered again, it is not applied twice (the receiver keeps its key)."
+    never: "It is lost, or applied twice."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN has no rule for a server stopping (the engine's); the rule kept is that a message is received once (10.4.5)."
+  - id: outbox-retry
+    area: outbox
+    feature: [messaging]
+    rule: "A delivery that fails is tried again later (1 minute, 5, 30, 2 hours, 12 hours), not before; given up after OUTBOX_MAX_ATTEMPTS, or at once on OutboxGiveUp. One given up stays in its instance, through the passes after, until Retry (tried again from its first attempt) or Discard."
+    never: "It is tried again before its time, or taken out of the instance before it is sent: a pass takes out one given up, and Retry answers true with nothing left to send."
+    status: holds
+    from: existing tests; R23 O1 (a pass took a dead entry out)
+    fixed: round 23
+    bpmn: "Not BPMN: delivery and its retries are the engine's."
+  - id: outbox-lease
+    area: outbox
+    feature: [messaging]
+    rule: "An entry left sending by a server that stopped mid-way is held for its lease, then taken again; the stopped attempt counts."
+    never: "Two servers deliver it at once while the lease runs."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: delivery is the engine's."
+  - id: outbox-to-application
+    area: outbox
+    feature: [messaging]
+    rule: "A message or signal no model takes goes to the application (issueMessage, issueSignal), after the save, with its key and its thrower; one the application refuses is tried again."
+    status: holds
+    from: existing tests
+    bpmn: "BPMN 10.4.5: a message goes to a participant, which may be outside the process; who receives it outside is the application's."
+  - id: outbox-trace
+    area: outbox
+    feature: [messaging]
+    rule: "What a step sends carries the request it was made in: a later pass delivers it under the same trace."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: tracing is the engine's."
+  - id: outbox-discard
+    area: outbox
+    feature: [messaging]
+    rule: "Discard gives up an entry for good (pending, failed, sending or given up): kept as dead with why, out of its instance; Retry of it answers false. Neither Retry nor Discard touches an entry sent, or a key no one has: both answer false; Retry of an entry still pending answers false too (the pass delivers it)."
+    never: "A discarded entry is delivered, or an entry sent is marked dead or sent again."
+    status: holds
+    from: R23 O2, O3
+    bpmn: "Not BPMN: delivery is the engine's."
+  - id: outbox-list
+    area: outbox
+    feature: [messaging]
+    rule: "The Messages page's list: the entries pending in instances (no status yet; 'waiting' when nothing handles their kind) and those with a status, by status and by kind, at most limit; counts gives how many of each, pending first."
+    status: holds
+    from: R23 O4
+    bpmn: "Not BPMN: the Messages page is the engine's."
+  - id: outbox-done-once
+    area: outbox
+    feature: [messaging]
+    rule: "An entry done (sent, or superseded) found in its instance again (a save wrote back its copy, or taking it out failed, which is logged) is taken out by the pass, not handled again, and not counted as sent by that pass."
+    never: "An entry done is handled again, or counted twice."
+    status: holds
+    from: R23 O5 (the pass counted it as sent), O12
+    fixed: round 23
+    bpmn: "Not BPMN: BPMN 10.4.5's rule kept is that a message is received once."
+  - id: outbox-pass
+    area: outbox
+    feature: [messaging]
+    rule: "The pass does not overlap itself and does not run on a server shutting down; an add-on's part that fails is logged and the others run, a store that fails is logged and the next pass runs. Each pass reads at most its limit of instances, the next ones each time (by id, then from the start): every instance with something due is reached, however many hold entries not yet due."
+    never: "A pass runs while one runs; one failure stops the passes; an instance is never reached because others ahead of it wait for their time."
+    status: holds
+    from: R23 O7, O8, O9 (the pass read the same first instances each time)
+    fixed: round 23
+    bpmn: "Not BPMN: delivery is the engine's."
+  - id: outbox-same-key
+    area: outbox
+    feature: [messaging, service-task]
+    rule: "An entry a step adds with the key of one already in its instance's outbox replaces it: the last is sent, once."
+    never: "Both are sent."
+    status: holds
+    from: R23 O11
+    bpmn: "Not BPMN: the outbox is the engine's."
+# ------------------------------------------------------------------------------------------------------- conditional
+  - id: conditional-variable-scope
+    area: conditional
+    feature: [conditional-event, multi-instance]
+    rule: "camunda:variableName watches the field as the condition reads it: the scope's own, else the scopes' above (the chain). A conditional event in a loop's run that watches a process field is checked again when the process's field changes."
+    never: "It never fires because the run's own scope has no such field."
+    status: holds
+    from: R14 C1
+    fixed: round 14
+    bpmn: "BPMN has no rule: camunda:variableName is Camunda's; BPMN 10.4.4 triggers when the condition becomes true, whatever scope its data is in."
+  - id: conditional-boundary-timers
+    area: conditional
+    feature: [conditional-event, boundary-events, timers]
+    rule: "An interrupting conditional boundary cancels its task and the task's other boundary events, its timers included."
+    never: "A timer of the cancelled task is left due."
+    status: holds
+    from: R14 C2
+    bpmn: "BPMN 13.4.3: an interrupting boundary event cancels its activity, and with it the activity's other boundary events."
+  - id: conditional-loop-stopped
+    area: conditional
+    feature: [conditional-event]
+    rule: "Conditions that fire each other for ever are stopped after 10 rounds and logged: the operation returns and the case is saved, its task still waiting."
+    never: "The operation does not return."
+    status: holds
+    from: R14 C3
+    bpmn: "BPMN has no rule for a loop of conditions; the limit is OWF's (as conditional-cascade)."
+  - id: conditional-any-operation
+    area: conditional
+    feature: [conditional-event, timers, messages-signals]
+    rule: "Any operation that makes a condition true fires it in that operation: a timer's, a message's, as an invoke's or updateData's."
+    status: holds
+    from: R14 C4, C5
+    bpmn: "BPMN 10.4.4: triggered when the condition becomes true, whatever changed the data."
+  - id: conditional-event-subprocess-scope
+    area: conditional
+    feature: [conditional-event, event-sub-process]
+    rule: "A conditional event sub-process in a sub-process starts while that sub-process runs, and not after it has completed."
+    never: "It starts after its sub-process has completed."
+    status: holds
+    from: R14 C6
+    bpmn: "BPMN 13.4.4: an event sub-process is active while its parent sub-process is."
+  - id: conditional-read-back
+    area: durability
+    feature: [conditional-event]
+    rule: "A non-interrupting conditional boundary read back by another server keeps what its condition was: still true, it fires nothing; false then true, it fires once."
+    never: "It fires again because it was read back."
+    status: holds
+    from: R14 C7
+    bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is 10.4.4's (becomes true)."
+  - id: conditional-at-once
+    area: durability
+    feature: [conditional-event, locking]
+    rule: "Two servers make one condition true at once: the event fires once."
+    never: "It fires twice."
+    status: holds
+    from: R14 C8
+    bpmn: "BPMN has no rule for two servers (the engine's); the rule kept is that an event is triggered once (10.4.4)."
+# ----------------------------------------------------------------------------------------------------------- context
+  - id: context-item-kind
+    area: context
+    feature: [add-ons, service-task, listeners]
+    rule: "A service and a listener are handed the context of their call, kind item: its item, the case, where it was made (source.elementId, source.what). A listener's context keeps the event's item."
+    never: "A context kept from an earlier event shows a later item."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: the context handed to the application's code is the engine's (docs/design/context-object.md)."
+  - id: context-per-call
+    area: context
+    feature: [add-ons, service-task]
+    rule: "A context is made per call: two services in flight at once each keep their own item, before and after they wait."
+    never: "One service's context shows the other's item."
+    status: holds
+    from: R15 CT2
+    bpmn: "Not BPMN: the context is the engine's."
+  - id: context-live-data
+    area: context
+    feature: [add-ons, service-task]
+    rule: "A context holds the engine's own objects, nothing copied: what a service sets in context.data or context.instance.data is the case's, saved with its step."
+    status: holds
+    from: R15 CT1
+    bpmn: "Not BPMN: the context is the engine's."
+  - id: context-execution-forwarded
+    area: context
+    feature: [add-ons]
+    rule: "For 3.x, what a context does not have is read from the execution (context.tokens, context.id), as code was handed the execution before 3.7.5: deprecated; the execution itself is context.execution, not enumerable. A method read so acts on the execution, even taken off the context; a context made with no execution (a query's, a form's) forwards nothing."
+    never: "A name the context has is read from the execution: its own item is not the execution's current one."
+    status: holds
+    from: existing tests; R16 F1, F4
+    bpmn: "Not BPMN: compatibility of the engine's own contract."
+  - id: context-forward-write
+    area: context
+    feature: [add-ons]
+    rule: "A write to a name only the execution has (context.userName) is the execution's; a write to a name the context has, or a new one, is the context's. So a 3.6 service acting on the case through its context (context.appendData) acts on the case, and what it does is saved with its step."
+    never: "A write to the context's own name (context.item) moves the execution's, or a new name lands on the execution."
+    status: holds
+    from: R16 F2, F5
+    bpmn: "Not BPMN: compatibility of the engine's own contract."
+  - id: context-forward-logged
+    area: context
+    feature: [add-ons]
+    rule: "Each name read through the forwarding is logged once in the server's process, in the server's log, as deprecated, naming what to use instead (context.instance, context.item); the case's own log does not carry it."
+    never: "A name is logged again (by another context, another case), or a context's own field is logged as forwarded."
+    status: holds
+    from: R16 F3
+    bpmn: "Not BPMN: compatibility of the engine's own contract."
+  - id: context-element-kind
+    area: context
+    feature: [add-ons]
+    rule: "executionStarted and the services provider are handed a context too, after their earlier arguments: kind element at the start, kind item for a step."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: the context is the engine's."
+  - id: context-dmn-kind
+    area: context
+    feature: [add-ons, business-rule-task]
+    rule: "A service a decision calls (appServices in a table's cell: a business rule task's, an assignment, security or notification policy's) reads the decision's context, kind dmn, by currentContext(): the decision, which policy, its input, the item or the instance it was called from. Outside a decision currentContext() is undefined."
+    never: "The cell's arguments are changed: the context is not added to them, so a service with an optional parameter gets only what the cell passes."
+    status: holds
+    from: "R15 CT4, CT5; decided by the product owner 2026-12-19 (option 2 of three: context as an extra argument, currentContext(), or no dmn kind)"
+    fixed: round 15
+
+    bpmn: "Not BPMN: the context is the engine's; DMN 1.3 calls a function with its arguments only."
+  - id: context-outbox-kind
+    area: context
+    feature: [add-ons, messaging]
+    rule: "context.outbox.add without a kind fails the step, and the step sends nothing, not even what it added before."
+    never: "An entry with no kind is kept, or what was added before is delivered."
+    status: holds
+    from: R15 CT3
+    bpmn: "Not BPMN: the outbox is the engine's."
+  - id: context-query-narrows
+    area: context
+    feature: [add-ons]
+    rule: "A pre-query listener's conditions narrow the API's reads, all holding with the built-in narrowing; only a listener that says it replaces the built-in narrowing (replacesNarrowing) leaves it out."
+    never: "A listener that only watches, or adds a condition, widens a read."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: who sees what is the engine's and the application's."
+  - id: context-pre-action
+    area: context
+    feature: [add-ons]
+    rule: "A pre-action listener that throws refuses the action, its error the caller's."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: who may act is the engine's and the application's."
+  - id: context-form-kind
+    area: context
+    feature: [add-ons]
+    rule: "A form's rules are handed the field's context, kind form: the field, the form's values as input, the user; what they were handed before 3.7.5 (processName, taskId) kept."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: forms are the engine's."
+  - id: context-actors-kept
+    area: context
+    feature: [add-ons]
+    rule: "The case's actors are kept on it (instance.actors), saved with it; a case saved without them (before 3.7.5) has them as it is read."
+    status: holds
+    from: existing tests
+    bpmn: "Not BPMN: actors are OWF's."
+# ------------------------------------------------------------------------------------------------------- doc review
+  - id: task-complete-assignee
+    area: calls
+    feature: [engine-api, user-task]
+    rule: "Through BPMNAPI, with security enforced, a task given to someone (its assignee) is completed only by them or an administrator (SecureUser.canInvoke); a task given to no one, by anyone who may see it."
+    never: "A candidate who sees a task given to someone else completes it."
+    status: holds
+    question: "Decided 2026-12-21 (documentation review): call canInvoke, else anyone. canInvoke was not called: anyone who could see a task completed it. Refused with NOT_ASSIGNEE (403 in the API)."
+    from: docs review B1
+    fixed: documentation review 2026-12-21
+    bpmn: "BPMN has no rule: who may complete a user task is the engine's (13.3.3 leaves it to the performer's role)."
+  - id: timers-explicit
+    area: timers
+    feature: [timers]
+    rule: "A timer waits as its model says unless the configuration asks otherwise (timers.forceTimersDelay): a configuration with no timers, or timers without it, speeds up none."
+    never: "Every timer fires after a second because the configuration said nothing."
+    status: holds
+    question: "Decided 2026-12-21 (documentation review): make it explicit. A Configuration given no timers had forceTimersDelay 1000."
+    from: docs review B (timers.md)
+    fixed: documentation review 2026-12-21
+    bpmn: "BPMN 10.5.4: a timer fires at its time, date or cycle; a forced delay is OWF's, for tests."
+  - id: addons-named-add
+    area: context
+    feature: [add-ons]
+    rule: "app-config.json's addOns changes the defaults: a name turns that add-on on as well, -name turns a default one off; none, or no file: the defaults. A list of before 3.9.3 that leaves out a default is warned about at start."
+    never: "Naming one add-on turns the others off."
+    status: holds
+    question: "Decided 2026-12-21 (documentation review): a named add-on is added. addOns was the whole list: { addOns: ['endpoints'] } turned Policies, Labels and Model Options off."
+    from: docs review C1
+    fixed: documentation review 2026-12-21
+    bpmn: "Not BPMN: add-ons are OWF's."

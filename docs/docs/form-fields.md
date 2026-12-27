@@ -2,7 +2,7 @@
 
 A form shows the fields its task needs. Some of them are only there to be read: what the employee asked for, shown to
 the manager who decides. Say a field is **read-only** with the rule that already exists (`readonly`), and say **when it
-is there** with `owf:showIf`:
+is there** with `owf:showIf`. This page is the reference for `owf:showIf`, a field shown on a condition:
 
 ```xml
 <camunda:formField id="reason" label="Reason given" type="string" owf:showIf="data.reason">

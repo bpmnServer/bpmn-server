@@ -20,6 +20,7 @@
 - [modelsOwner](SecureUser.md#modelsowner)
 - [#bypass](SecureUser.md##bypass)
 - [warned](SecureUser.md#warned)
+- [granted](SecureUser.md#granted)
 
 ### Accessors
 
@@ -28,7 +29,9 @@
 ### Methods
 
 - [SystemUser](SecureUser.md#systemuser)
+- [#decided](SecureUser.md##decided)
 - [isAdmin](SecureUser.md#isadmin)
+- [isDesigner](SecureUser.md#isdesigner)
 - [isSystem](SecureUser.md#issystem)
 - [inGroup](SecureUser.md#ingroup)
 - [qualifyInstances](SecureUser.md#qualifyinstances)
@@ -63,7 +66,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:53](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L53)
+[packages/bpmn-server/src/API/SecureUser.ts:53](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L53)
 
 ## Properties
 
@@ -77,7 +80,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:40](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L40)
+[packages/bpmn-server/src/API/SecureUser.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L40)
 
 ___
 
@@ -91,7 +94,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:41](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L41)
+[packages/bpmn-server/src/API/SecureUser.ts:41](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L41)
 
 ___
 
@@ -105,7 +108,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L42)
+[packages/bpmn-server/src/API/SecureUser.ts:42](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L42)
 
 ___
 
@@ -119,7 +122,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:43](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L43)
+[packages/bpmn-server/src/API/SecureUser.ts:43](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L43)
 
 ___
 
@@ -131,7 +134,7 @@ Whether the security rules are off for this user: decided when it is made, never
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:45](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L45)
+[packages/bpmn-server/src/API/SecureUser.ts:45](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L45)
 
 ___
 
@@ -141,7 +144,21 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:46](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L46)
+[packages/bpmn-server/src/API/SecureUser.ts:46](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L46)
+
+___
+
+### granted
+
+▪ `Static` **granted**: `Map`\<`string`, readonly `string`[]\>
+
+The permissions the application's contract gives each of its roles (app-contract.json, rolePermissionsOf): set
+once when the server starts, so a role an application said may administer or design is one here too. It only
+ever grants: the groups below are matched as they always were, so no user loses what they had.
+
+#### Defined in
+
+[packages/bpmn-server/src/API/SecureUser.ts:71](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L71)
 
 ## Accessors
 
@@ -157,7 +174,7 @@ Whether this user's security rules are off.
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:62](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L62)
+[packages/bpmn-server/src/API/SecureUser.ts:62](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L62)
 
 ## Methods
 
@@ -171,7 +188,31 @@ Whether this user's security rules are off.
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L63)
+[packages/bpmn-server/src/API/SecureUser.ts:63](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L63)
+
+___
+
+### #decided
+
+▸ **#decided**(`permission`): `boolean`
+
+Whether this user holds `permission`, and whether anything said so at all. A role the contract mentions decides
+for itself — ticked, it holds the permission; mentioned without it, it does not, even where the role's name is
+one this server would otherwise match on. A role the contract does not mention leaves the default alone.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `permission` | `string` |
+
+#### Returns
+
+`boolean`
+
+#### Defined in
+
+[packages/bpmn-server/src/API/SecureUser.ts:77](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L77)
 
 ___
 
@@ -189,7 +230,23 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:66](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L66)
+[packages/bpmn-server/src/API/SecureUser.ts:87](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L87)
+
+___
+
+### isDesigner
+
+▸ **isDesigner**(): `boolean`
+
+Whether this user may design models: the DESIGNER group, an administrator, or a role the contract allows it.
+
+#### Returns
+
+`boolean`
+
+#### Defined in
+
+[packages/bpmn-server/src/API/SecureUser.ts:95](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L95)
 
 ___
 
@@ -207,7 +264,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:71](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L71)
+[packages/bpmn-server/src/API/SecureUser.ts:102](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L102)
 
 ___
 
@@ -231,7 +288,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:76](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L76)
+[packages/bpmn-server/src/API/SecureUser.ts:107](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L107)
 
 ___
 
@@ -260,7 +317,7 @@ tasks offered to them). Without `filters` (a caller from before add-ons), the ta
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:86](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L86)
+[packages/bpmn-server/src/API/SecureUser.ts:117](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L117)
 
 ___
 
@@ -289,7 +346,7 @@ query
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:127](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L127)
+[packages/bpmn-server/src/API/SecureUser.ts:158](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L158)
 
 ___
 
@@ -318,7 +375,7 @@ query
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:143](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L143)
+[packages/bpmn-server/src/API/SecureUser.ts:174](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L174)
 
 ___
 
@@ -347,7 +404,7 @@ query
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:167](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L167)
+[packages/bpmn-server/src/API/SecureUser.ts:198](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L198)
 
 ___
 
@@ -375,7 +432,7 @@ query
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:178](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L178)
+[packages/bpmn-server/src/API/SecureUser.ts:209](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L209)
 
 ___
 
@@ -399,7 +456,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:188](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L188)
+[packages/bpmn-server/src/API/SecureUser.ts:219](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L219)
 
 ___
 
@@ -423,7 +480,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:196](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L196)
+[packages/bpmn-server/src/API/SecureUser.ts:227](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L227)
 
 ___
 
@@ -451,7 +508,7 @@ query
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:207](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L207)
+[packages/bpmn-server/src/API/SecureUser.ts:238](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L238)
 
 ___
 
@@ -475,7 +532,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:210](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L210)
+[packages/bpmn-server/src/API/SecureUser.ts:241](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L241)
 
 ___
 
@@ -499,7 +556,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:219](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L219)
+[packages/bpmn-server/src/API/SecureUser.ts:250](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L250)
 
 ___
 
@@ -525,4 +582,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/API/SecureUser.ts:246](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/API/SecureUser.ts#L246)
+[packages/bpmn-server/src/API/SecureUser.ts:277](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/API/SecureUser.ts#L277)

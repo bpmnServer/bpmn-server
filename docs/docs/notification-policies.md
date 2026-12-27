@@ -4,9 +4,6 @@ A process can say who is told what, and when, by naming a **notification policy*
 models, whose every matching rule sends a notification. One table covers a whole process: *when Approve waits, tell
 those it is offered to; when it is approved, tell the employee; when the leave is recorded, tell HR*.
 
-This page covers the `started`, `assigned`, `completed` and `ended` events. The HR demo includes a
-working example in `apps/hrdemo/workflow/processes/notification/LeaveNotices.dmn.xml`.
-
 ## Quick start
 
 1. Add `owf:notificationPolicy="LeaveNotices"` to a process.
@@ -126,8 +123,8 @@ LeaveNotices, rule 1, template approval-request, delivered*.
 task, the event, whom, the message, the channel, and whether it was delivered. The **Notifications** page (Dashboard →
 Notifications, `/dashboard/notifications`) lists them across the cases, newest first: an administrator's all of
 them, filtered by whom, process and status (a test run's when asked); anyone else's, those to them or one of their
-groups. API v3: `GET /instances/{id}/notifications`. bpmn-server: `notificationsOf(server, instanceId)`,
-`findNotifications(server, { to, instanceId, instanceName, status, test, limit })`.
+groups. API v3: `GET /instances/{id}/notifications`. In code (bpmn-web's Notification add-on, exported by `bpmn-web`):
+`notificationsOf(server, instanceId)`, `findNotifications(server, { to, instanceId, instanceName, status, test, limit })`.
 
 ## Testing them
 
@@ -157,7 +154,8 @@ What an instance notified: API v3's `GET /api/v3/instances/{id}/notifications`, 
 | `notification-template-not-found` | warning | a template cell that is a name (`"approval-request"`) with no file of that name |
 | `actor-unknown` | warning | an `actors.<name>` that no element of the model is (`owf:actor`) |
 
-## Not yet
+## Overdue tasks and reminders
 
-The `overdue` (a task past its due date) and `started` events. Notifications are made as a task is assigned or completed, or
-the instance ends: there are none that are delayed or repeat (a reminder is a timer in the model that calls a service).
+There is no `overdue` event in a notification table: the table is asked only as the case starts, a task is assigned
+or completed, and the case ends. A notification that comes later, or again (a task past its due date, a reminder), is
+a rule of the [policies](add-ons/policies.md) (`1 day after <due date>`); or a timer in the model that calls a service.

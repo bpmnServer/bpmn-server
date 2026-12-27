@@ -18,13 +18,15 @@ test.before(async () => {
 });
 test.after(async () => { await web?.stop(); exitIfAlone(); });
 
-/** The part of a page between an element's id and the next card. */
+/** The part of a page between an element's id and the next card (or My work's next tab). */
 const card = (html, id) => {
   const start = html.indexOf(`id="${id}"`);
   assert.ok(start >= 0, `the page has #${id}`);
-  const next = html.indexOf('class="dash-card', start + 1);
-  return html.slice(start, next < 0 ? undefined : next);
+  const ends = [html.indexOf('class="dash-card', start + 1), html.indexOf('class="work-pane', start + 1)].filter(i => i >= 0);
+  return html.slice(start, ends.length ? Math.min(...ends) : undefined);
 };
+/** My work's task rows of a kind (assigned, available, completed, everyone): their text. */
+const taskRows = (html, kind) => [...card(html, 'tasks').matchAll(new RegExp(`<tr class="task-${kind}">([\\s\\S]*?)</tr>`, 'g'))].map(m => m[1]).join('\n');
 
 test('each role reaches its own dashboards only', async () => {
   for (const [client, url, status] of [
@@ -40,9 +42,10 @@ test('each role reaches its own dashboards only', async () => {
   assert.match((await admin.get('/dashboard')).text, /href="\/dashboard\/admin"/);
 });
 
-test('my work: a task for my group, started from the start form, then completed and listed as mine', async () => {
+test('my work: a task for my group, started from the start form, then completed and listed as mine; boxes say what the list shows', async () => {
   let page = (await staff.get('/dashboard')).text;
   assert.match(card(page, 'start-events'), new RegExp(MODEL), 'the model can be started');
+  assert.deepEqual([...page.matchAll(/data-tab="([\w-]+)"/g)].map(m => m[1]), ['tasks', 'cases', 'start-events'], 'Tasks, Cases and Start a process as tabs');
 
   const started = await staff.post('/dashboard/start', { processName: MODEL, startNodeId: 'Requested' });
   assert.equal(started.status, 302, why(started));
@@ -51,8 +54,8 @@ test('my work: a task for my group, started from the start form, then completed 
     .sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt))[0].id;
 
   page = (await staff.get('/dashboard')).text;
-  assert.match(card(page, 'available-tasks'), /Submit request/, 'candidate group staff');
-  assert.doesNotMatch(card((await designer.get('/dashboard')).text, 'available-tasks'), /Submit request/, 'not for other groups');
+  assert.match(taskRows(page, 'available'), /Submit request/, 'candidate group staff: Available to me, ticked at first');
+  assert.doesNotMatch(card((await designer.get('/dashboard')).text, 'tasks'), /Submit request/, 'not for other groups');
 
   const instance = await web.bpmnServer.dataStore.findInstance({ id: instanceId }, 'full');
   const submit = instance.items.find(i => i.elementId === 'Submit');
@@ -65,8 +68,12 @@ test('my work: a task for my group, started from the start form, then completed 
     assert.ok(!(formOnly in data), `the form's ${formOnly} is not the task's data`);
 
   page = (await staff.get('/dashboard')).text;
-  assert.match(card(page, 'completed-tasks'), /Submit request/, 'completed by staff');
-  assert.doesNotMatch(card((await manager.get('/dashboard')).text, 'completed-tasks'), /Submit request/, 'not completed by manager');
+  assert.doesNotMatch(taskRows(page, 'completed'), /Submit request/, 'Recently completed is not ticked at first');
+  page = (await staff.get('/dashboard?tasks=completed&tasks_set=1')).text;
+  assert.match(taskRows(page, 'completed'), /Submit request/, 'completed by staff, with Recently completed ticked');
+  assert.doesNotMatch(taskRows(page, 'available'), /Submit request/, 'only the boxes ticked');
+  assert.match((await staff.get('/dashboard')).text, /value="completed" checked/, 'the session keeps the ticks');
+  assert.doesNotMatch(taskRows((await manager.get('/dashboard?tasks=completed&tasks_set=1')).text, 'completed'), /Submit request/, 'not completed by manager');
 });
 
 test('designers and administrators go to the instance after starting or completing, to see what ran', async () => {
@@ -86,6 +93,18 @@ test('design: every model with its checks and the decisions', async () => {
   const page = (await designer.get('/dashboard/design')).text;
   assert.match(card(page, 'models'), new RegExp(`/model/edit/${MODEL}`));
   assert.match(card(page, 'models'), /dash-badge/);
+});
+
+test('design: Models, Decisions and Policies as tabs under the overview; no Recently changed', async () => {
+  const page = (await designer.get('/dashboard/design')).text;
+  assert.doesNotMatch(page, /Recently changed/);
+  const tabs = [...page.matchAll(/data-tab="(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(tabs, ['models', 'decisions', 'policies']);
+  // each tab's pane; Models shown first, the others until chosen (#decisions, #policies in the address open them)
+  assert.match(page, /class="design-pane" id="models" role="tabpanel">/);
+  assert.match(page, /class="design-pane" id="decisions" role="tabpanel" hidden/);
+  assert.match(page, /class="design-pane" id="policies" role="tabpanel" hidden/);
+  assert.ok(page.indexOf('id="overview"') < page.indexOf('data-tab="models"'), 'the overview above the tabs');
 });
 
 test('design: a Feature filter of what the models use; each model says where it uses each (docs/features.yaml\'s markers)', async () => {
@@ -285,7 +304,7 @@ test('Design shows the policies: assignment (to its editor, its tests) security 
     assert.match(row('security/default'), /href="\/model\/security-policy\/default"/, 'a security policy opens in the decision editor');
     assert.match(row('notification/DashNotices'), /href="\/model\/notification-policy\/DashNotices"/, 'notification policies are listed, editable');
     assert.match(row('notification/DashNotices'), /not used/);
-    assert.match(page, /<h2 id="policies"[^>]*>Policies/);
+    assert.match(page, /data-tab="policies" role="tab">Policies /);
   } finally {
     fs.rmSync(path.join(folder, 'security'), { recursive: true, force: true });
     fs.rmSync(path.join(folder, 'notification', 'DashNotices.dmn.xml'), { force: true });

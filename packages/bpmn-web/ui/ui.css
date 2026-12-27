@@ -9,7 +9,7 @@ button, select, input, textarea { font: inherit; }
 .nav .brand span { font-weight: 400; color: #8fa6bb; font-size: 12px; margin-left: 6px; }
 .nav h4 { margin: 14px 8px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #7f95aa; }
 .nav a { display: block; padding: 6px 10px; border-radius: 6px; color: #dbe6f0; text-decoration: none; }
-.nav a:hover { background: #22303d; } .nav a.on { background: #1565c0; color: #fff; }
+.nav a:hover { background: #22303d; } .nav a.on { background: #1565c0; color: #fff; } .nav a.sub { padding-left: 26px; font-size: .95em; }
 .nav .aside { margin-top: 18px; border-top: 1px solid #2a3846; padding-top: 10px; }
 .main { min-width: 0; display: flex; flex-direction: column; }
 .head { display: flex; align-items: baseline; gap: 12px; padding: 14px 20px 10px; border-bottom: 1px solid var(--line); }

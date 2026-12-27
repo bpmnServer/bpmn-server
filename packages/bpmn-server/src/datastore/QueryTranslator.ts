@@ -29,18 +29,12 @@ MongoQuery:
 	And filter items by performing the Query on each Instance Item 
 
  * 
- * Supported Operators:
+ * Supported Operators, in a query on items:
  * - $or
- * - $lte
- * - $lt
- * - $gte
- * - $gt
- * - $eq
- *	Missing the following:
- * - $ne
- * - $regex
- * - $in
- * - $and
+ * - $lte, $lt, $gte, $gt, $eq
+ * - $exists
+ * - $in (the value one of the list's; or a list holding the value)
+ *	Not supported: $ne, $nin, $regex, $and (an item matches none of them)
  *
  *	https://www.mongodb.com/docs/manual/reference/operator/query/
  *	

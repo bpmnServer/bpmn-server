@@ -47,6 +47,9 @@ test('invoking and assigning a task: its assignee, its candidates, or nobody nam
   assert.equal(sam().canInvoke(task({ assignee: 'sam' })), true);
   assert.equal(sam().canInvoke(task({ assignee: 'lee' })), false);
   assert.equal(admin().canInvoke(task({ assignee: 'lee' })), true);
+  assert.equal(sam().canInvoke(task({})), true, 'given to no one: anyone who sees it');
+  assert.equal(sam().canInvoke(task({ candidateGroups: ['staff'] })), true, 'offered to a group, given to no one');
+  assert.equal(sam().canInvoke(task({ assignee: 'lee', candidateGroups: ['staff'] })), false, 'given to lee: a candidate may not');
 
   assert.equal(admin().canAssign(task({ assignee: 'lee' })), true);
   assert.equal(sam().canAssign(task({ assignee: 'sam' })), true);

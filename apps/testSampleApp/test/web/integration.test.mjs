@@ -143,20 +143,23 @@ test('the add-ons: each card says on or off; an administrator turns one off on i
     // off: saved, the others kept on, and the running server unchanged until it restarts
     res = await admin.post('/dashboard/settings/add-ons/policies', { on: 'false' });
     assert.match(messageOf(res), /Saved to app-config\.json: policies off\. It applies when the server restarts/);
-    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')).addOns.sort(), ['ai', 'forms', 'labels', 'modeling']);
+    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')).addOns, ['-policies'], 'what differs from the defaults');
     assert.match(await area(), />on<[\s\S]*?restart to apply[\s\S]*?Turn on/);
     // and on again: the file's other settings kept; a part's name of before 3.8 is Policies
-    fs.writeFileSync(web.appConfigFile, JSON.stringify({ addOns: ['security'], mine: 1 }));
+    fs.writeFileSync(web.appConfigFile, JSON.stringify({ addOns: ['-security', '-labels'], mine: 1 }));
     res = await admin.post('/dashboard/settings/add-ons/labels', { on: 'true' });
-    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')), { mine: 1, addOns: ['policies', 'labels'] });
-    fs.writeFileSync(web.appConfigFile, JSON.stringify({ addOns: [], mine: 1 }));
+    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')), { mine: 1, addOns: ['-policies'] });
+    fs.writeFileSync(web.appConfigFile, JSON.stringify({ addOns: ['-policies'], mine: 1 }));
     res = await admin.post('/dashboard/settings/add-ons/policies', { on: 'true' });
-    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')), { mine: 1, addOns: ['policies'] });
+    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')), { mine: 1, addOns: [] });
+    res = await admin.post('/dashboard/settings/add-ons/messaging', { on: 'true' });
+    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')), { mine: 1, addOns: ['messaging'] }, 'one off by default: named');
+    res = await admin.post('/dashboard/settings/add-ons/messaging', { on: 'false' });
     assert.doesNotMatch(await area(), /restart to apply/, 'as the server runs: nothing to restart for');
     assert.equal((await admin.post('/dashboard/settings/add-ons/nothing', { on: 'true' })).status, 404);
     // all at once, as before (an application's own page may post it)
     res = await admin.post('/dashboard/settings/add-ons', { 'addon:policies': 'on' });
-    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')), { mine: 1, addOns: ['policies'] });
+    assert.deepEqual(JSON.parse(fs.readFileSync(web.appConfigFile, 'utf8')), { mine: 1, addOns: ['-labels', '-forms', '-modeling', '-ai'] });
 });
 
 test('each add-on its own area: on or off, what it has; its manifest\'s settings this environment\'s, on Add-ons here and on its page', async () => {

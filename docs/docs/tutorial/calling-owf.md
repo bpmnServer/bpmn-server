@@ -1,7 +1,7 @@
 # Calling OmniWorkflow from your application
 
 These tutorials start where [Tutorial 1](start.md) to [Tutorial 8](review.md) end: you have the leave request, modeled,
-with its services and its tests. Now your own application uses it, with its own users, its own screens and its own
+with its services and its tests, in the sample application (`npx bpmn-server init owf-app --sample`). Now your own application uses it, with its own users, its own screens and its own
 services, and you release it.
 
 Read [Integration, step by step](../integration/integration-guide.md) first. It is the roadmap: it says which of the two

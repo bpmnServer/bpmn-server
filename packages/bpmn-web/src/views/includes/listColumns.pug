@@ -53,13 +53,13 @@ mixin listColumnsPicker(v)
 //- a heading: one that sorts links to sorting by it, the other way when it already is
 mixin listHeading(h)
 	if h.sortable
-		th(aria-sort=h.current ? (h.order === 'asc' ? 'ascending' : 'descending') : undefined)
+		th(data-key=h.key, aria-sort=h.current ? (h.order === 'asc' ? 'ascending' : 'descending') : undefined)
 			a.sort-heading(href=h.href, class=h.current ? 'sorted' : undefined)
 				= h.title
 				if h.current
 					span.sort-mark(aria-hidden="true")= h.order === 'asc' ? ' ▲' : ' ▼'
 	else
-		th= h.title
+		th(data-key=h.key)= h.title
 
 //- the headings of the columns shown, in their order
 mixin listHeadings(v)

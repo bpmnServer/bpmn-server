@@ -2,7 +2,9 @@
 
 The **Extended Forms** add-on gives a form field its choices from a source, as the form is filled. It is one of
 [Model Options](modeling.md)' switches, so it is turned on and off there
-(**Dashboard ▸ Settings ▸ Model Options**), and it has no card of its own.
+(**Dashboard ▸ Settings ▸ Model Options**, its `EXTENDED_FORMS` option), and it has no card of its own. In
+`app-config.json` it has its own name, `forms`, apart from `modeling`: a list of add-ons that leaves `forms` out turns it
+off, whatever `EXTENDED_FORMS` says.
 
 ## What it does
 

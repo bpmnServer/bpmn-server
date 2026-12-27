@@ -87,7 +87,7 @@ v3 keeps v2's names and adds what an application, a widget and an agent need. Al
 | Me | `GET /me`: name, groups, what the user may do (start, design, administer) |
 | Start | `GET /processes/startable`: the processes this user may start, with each start form; `POST /processes/{name}/start` |
 | Tasks | `GET /tasks` (mine, available to me, completed), `GET /tasks/{id}` with its form (`fields`, `formKey`), `POST /tasks/{id}/claim`, `POST /tasks/{id}/complete` |
-| Instances | `GET /instances`, `GET /instances/{id}` (data, items), `GET /instances/{id}/rationale` (by step), `POST /instances/{id}/events/{elementId}`, `POST /instances/{id}/restart`, `DELETE /instances` (system) |
+| Instances | `GET /instances`, `GET /instances/{id}` (data, items), `GET /instances/{id}/rationale` (by step), `POST /instances/{id}/events/{elementId}`, `POST /instances/{id}/restart`, `DELETE /instances` (system), `GET /instances/stuck-joins` (system, administrators) |
 | Messages | `POST /messages/{id}`, `POST /signals/{id}` (system) |
 | Models | `GET /models`, `GET /models/{name}` (XML, `.feature`, editor URL), `GET /models/{name}/elements/{id}` (type, name, documentation, form, assignment), `PUT /models/{name}` (checked; laid out without a diagram), `POST /models/{name}/verify`, rename, delete |
 | Tests | `GET`/`PUT /models/{name}/feature`, `POST /models/{name}/test` (each scenario, the failing step, its instances) |

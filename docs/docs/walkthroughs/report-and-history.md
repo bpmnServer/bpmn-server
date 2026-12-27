@@ -1,6 +1,6 @@
 # Review a model with Report and History
 
-Open **Leave Application** in the sample application, or model **Start → Review (user task) → End** in a local one.
+Open **Leave Application** in the sample application (`npx bpmn-server init owf-app --sample`), or model **Start → Review (user task) → End** in a local one.
 
 ## The report
 

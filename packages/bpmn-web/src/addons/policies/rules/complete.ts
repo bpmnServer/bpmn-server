@@ -88,7 +88,7 @@ export function completionsAt(text: string, offset: number, vocabulary: Vocabula
             opt(`no '${d.term}' exists`, `no '${d.term}' exists`, 'concept', 'no one', 'Concepts')]),
         ...(isRequest ? [opt('${user}', '${user} ', 'resource', 'the resource asking', 'Resources')] : []),
         ...actorList.filter(a => a.name !== 'candidate').map(a => opt('${actors.' + a.name + '}', '${actors.' + a.name + '} ', 'actor', a.help, 'Actors')),
-        opt('not', 'not ', 'connective', 'the opposite of what follows', 'Connectives'), opt('${ an expression }', '${', 'expression', 'any JavaScript expression, run in the sandbox', 'Expressions'),
+        opt('not', 'not ', 'connective', 'the opposite of what follows', 'Connectives'), opt('${ an expression }', '${', 'expression', 'a CEL expression over data, actors, task, user, caseId', 'Expressions'),
     ];
     const t = ctx.tokens, last = t[t.length - 1], prev = t[t.length - 2];
     let options: Option[] = [];

@@ -1,5 +1,5 @@
 // @features: menu-workbench
-// The one menu of every page (views/includes/menu.pug): Workbench first; Dashboard a drop-down for designers and
+// The one menu of every page (views/includes/menu.pug): no Workbench (retired in 3.9: the brand goes home); Dashboard a drop-down for designers and
 // administrators (My work, Design, Administration as their role allows), My work alone for everyone else; the
 // editors carry the same places in their header (editorMenu.pug).
 import test from 'node:test';
@@ -22,11 +22,12 @@ function menu(html) {
 }
 const hrefs = html => menu(html).map(([, href]) => href);
 
-test('an end user: Workbench, then My work and Notifications (no Dashboard drop-down)', async () => {
+test('an end user: My work and Notifications (no Dashboard drop-down, no Workbench)', async () => {
     const page = await staff.get('/dashboard');
     assert.equal(page.status, 200, why(page));
     const links = hrefs(page.text);
-    assert.deepEqual(links.slice(0, 3), ['/', '/dashboard', '/dashboard/notifications']);
+    assert.deepEqual(links.slice(0, 2), ['/dashboard', '/dashboard/notifications']);
+    assert.ok(!links.includes('/'), 'no Workbench');
     assert.ok(!links.includes('/dashboard/design') && !links.includes('/dashboard/admin'));
     assert.doesNotMatch(page.text, />\s*Dashboard\s*<span class="caret"/);
 });
@@ -39,7 +40,7 @@ test('the whole bar is the same, page by page: their own links are in the page',
     const expected = bar((await admin.get('/dashboard')).text);
     assert.ok(expected.includes('/account'));
     const { instance } = await web.bpmnServer.engine.start('leave-request', {});
-    for (const path of ['/', '/tasks', '/model/list', '/model/new', '/docs', '/account', '/admin', '/dashboard/design', '/dashboard/admin',
+    for (const path of ['/tasks', '/model/list', '/model/new', '/docs', '/account', '/admin', '/dashboard/design', '/dashboard/admin',
         '/instanceDetails?id=' + instance.id, '/executeInput/leave-request']) {
         const page = await admin.get(path);
         assert.equal(page.status, 200, path + ' ' + why(page));
@@ -77,28 +78,27 @@ test('the model list links to pages that exist', async () => {
     assert.doesNotMatch((await admin.get('/model/list')).text, /\/wf\//);
 });
 
-test('a designer: Dashboard is a drop-down with My work, Notifications, Design, Performance and Settings; an administrator also has Messages and Administration', async () => {
+test('a designer: Dashboard is a drop-down with My work, Notifications, Design, Performance and Settings; an administrator has Administration, with Notifications and Messages under it', async () => {
     let links = hrefs((await designer.get('/dashboard')).text);
-    assert.deepEqual(links.slice(0, 6), ['/', '/dashboard', '/dashboard/notifications', '/dashboard/design', '/dashboard/performance', '/dashboard/settings']);
+    assert.deepEqual(links.slice(0, 5), ['/dashboard', '/dashboard/notifications', '/dashboard/design', '/dashboard/performance', '/dashboard/settings']);
     assert.ok(!links.includes('/dashboard/admin'));
     links = hrefs((await admin.get('/dashboard')).text);
-    // Messages: every administrator's (the outbox is the engine's)
-    assert.deepEqual(links.slice(0, 8), ['/', '/dashboard', '/dashboard/notifications', '/dashboard/messages', '/dashboard/design', '/dashboard/performance', '/dashboard/admin', '/dashboard/settings']);
+    // Notifications (everyone's) and Messages (the outbox, the engine's) under Administration
+    assert.deepEqual(links.slice(0, 7), ['/dashboard', '/dashboard/design', '/dashboard/performance', '/dashboard/admin', '/dashboard/notifications', '/dashboard/messages', '/dashboard/settings']);
 });
 
-test('the same menu on the Workbench, a dashboard and an instance page; the editors have its places', async () => {
-    const workbench = (await admin.get('/')).text;
+test('the same menu on Design, a dashboard and an instance page; the editors have its places', async () => {
+    const design = (await admin.get('/dashboard/design')).text;
     const dashboard = (await admin.get('/dashboard/admin')).text;
     const { instance } = await web.bpmnServer.engine.start('leave-request', {});
     const instancePage = (await admin.get('/instanceDetails?id=' + instance.id)).text;
     const first = page => hrefs(page).slice(0, 5);
-    assert.deepEqual(first(workbench), first(dashboard));
+    assert.deepEqual(first(design), first(dashboard));
     assert.deepEqual(first(instancePage), first(dashboard));
-    const sections = workbench.indexOf('workbench-navigation');
-    assert.ok(sections > workbench.indexOf('</nav>'), "the Workbench's own sections are in the page, not in the bar");
+    assert.ok(design.indexOf('design-tabs') > design.indexOf('</nav>'), "Design's own tabs are in the page, not in the bar");
     const editor = (await admin.get('/model/edit/leave-request')).text;
     assert.match(editor, /class="editor-menu"/);
-    for (const href of ['/', '/dashboard', '/dashboard/notifications', '/dashboard/design', '/dashboard/admin', '/dashboard/settings'])
+    for (const href of ['/dashboard', '/dashboard/notifications', '/dashboard/messages', '/dashboard/design', '/dashboard/admin', '/dashboard/settings'])
         assert.match(editor, new RegExp(`editor-menu[^]*href="${href}"`));
 });
 
@@ -112,10 +112,10 @@ async function landing(userName, first = '/') {
     return res.location;
 }
 
-test('signing in lands an end user on My work; designers and administrators on the Workbench', async () => {
+test('signing in lands an end user on My work; designers and administrators (who design) on Design', async () => {
     assert.equal(await landing('staff'), '/dashboard');
-    assert.equal(await landing('designer'), '/');
-    assert.equal(await landing('admin'), '/');
+    assert.equal(await landing('designer'), '/dashboard/design');
+    assert.equal(await landing('admin'), '/dashboard/design');
 });
 
 test('signing in on the way to a page goes on to that page', async () => {
@@ -123,11 +123,7 @@ test('signing in on the way to a page goes on to that page', async () => {
     assert.equal(await landing('staff', '/dashboard'), '/dashboard');
 });
 
-test("an end user's Workbench asks for no diagram preview, a designer's only route", async () => {
-    const page = await staff.get('/');
-    assert.equal(page.status, 200, why(page));
-    assert.doesNotMatch(page.text, /id="svg"/);
-    assert.match(page.text, /id="execLink"/, 'they can still start a process from it');
+test("the diagram preview is a designer's route only", async () => {
     assert.equal((await staff.get('/model/getSVg/leave-request')).status, 403);
-    assert.match((await designer.get('/')).text, /id="svg"/);
+    assert.equal((await designer.get('/model/getSvg/leave-request')).status, 200);
 });

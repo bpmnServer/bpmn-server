@@ -140,6 +140,8 @@ test('init --minimal: a Hello application', () => {
   assert.match(app.read('test/services/services.feature'), /@call service:greet/);
   assert.match(app.read('README.md'), /test\/services\.test\.ts/);
   assert.equal(JSON.parse(app.read('package.json')).scripts.start, 'tsx src/index.ts');
+  assert.equal(JSON.parse(app.read('package.json')).scripts.test, 'tsx test/features.ts', 'npm test runs the models\' tests');
+  assert.ok(app.read('test/features.ts').includes('runFeature'));
   assert.equal(JSON.parse(app.read('package.json')).dependencies['bpmn-mcp'], undefined, '--ui-only: no REST APIs for it');
   assert.equal(JSON.parse(app.read('package.json')).scripts.mcp, undefined);
   assert.ok(!fs.existsSync(path.join(app.dir, '.mcp.json')));

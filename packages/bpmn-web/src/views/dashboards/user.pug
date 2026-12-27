@@ -4,16 +4,28 @@ include ../includes/startForm.pug
 include ../includes/labelFilter.pug
 include ../includes/listColumns.pug
 
-//- a waiting task's row: the columns shown, in the person's order (routes/listView.ts); its name opens it
+//- a task's row: what it is to the person, then the columns shown, in their order (routes/listView.ts). A waiting
+//- task's name opens it; a completed one's, its case
 mixin taskRow(item)
-	- item.href = `/invokeItem?id=${item.id}&processName=${item.processName}&elementId=${item.elementId}`
-	tr
+	- item.href = item.kind === 'completed' ? `/instanceDetails?id=${item.instanceId}` : `/invokeItem?id=${item.id}&processName=${item.processName}&elementId=${item.elementId}`
+	tr(class='task-' + item.kind)
+		td
+			case item.kind
+				when 'assigned'
+					span.dash-badge.is-ok Assigned to me
+				when 'available'
+					span.dash-badge.is-info Available
+				when 'completed'
+					span.dash-badge.is-muted(title=item.endedAt ? new Date(item.endedAt).toLocaleString() : '') Completed #{item.endedFromNow ? item.endedFromNow + ' ago' : ''}
+				default
+					span.dash-badge.is-warning= item.assignee ? item.assignee : 'Not assigned'
 		each h in listView ? listView.layout : [{ key: '@task' }, { key: '@case' }, { key: '@process' }, { key: '@waiting' }, { key: '@due' }]
 			+taskCell(h.key, item)
 
-//- the waiting tasks' headings
+//- the tasks' headings
 mixin taskHeadings()
 	tr
+		th(data-col='@kind')
 		if listView
 			+listHeadings(listView)
 		else
@@ -23,75 +35,109 @@ mixin taskHeadings()
 			th Waiting
 			th Due
 
+//- a list's boxes: ticking one shows it again (the page reads ?name=…, the session keeps it)
+mixin showBoxes(name, hash, boxes)
+	.show-boxes(data-name=name, data-hash=hash, role='group', aria-label='Show')
+		span.dash-muted Show:
+		each b in boxes
+			label
+				input(type='checkbox', value=b.value, checked=show[name].includes(b.value))
+				|  #{b.label}
+
 block intro
-	p.dash-intro Tasks waiting for you, the ones you completed, and the processes you can start.
+	p.dash-intro Your tasks and cases, and the processes you can start. Tick what each list shows; drag a heading to move its column, its edge to resize it.
 
 block dash
-	if labelFilter
-		+labelFilter(labelFilter)
-	if listView
-		+listColumnsPicker(listView)
-	.dash-grid
-		section.dash-card#my-tasks
-			h2 Assigned to me
-				span.count= mine.length
-			if mine.length
-				table
-					+taskHeadings()
-					each item in mine
-						+taskRow(item)
-			else
-				p.dash-empty No tasks are assigned to you.
+	//- Tasks, Cases and Start a process as tabs; the address's #tasks, #cases, #start-events opens one
+	section.dash-card.wide#my-work
+		ul.nav.nav-tabs.work-tabs(role='tablist')
+			li.active(role='presentation'): a(href='#tasks' data-tab='tasks' role='tab') Tasks #[span.count #{tasks.length}]
+			li(role='presentation'): a(href='#cases' data-tab='cases' role='tab') Cases #[span.count #{cases.length}]
+			li(role='presentation'): a(href='#start-events' data-tab='start-events' role='tab') Start a process #[span.count #{starts.length}]
 
-		section.dash-card#available-tasks
-			h2 Available to me
-				span.count= available.length
-			p.dash-muted Not assigned yet: for you, for one of your groups, or for anyone.
-			if available.length
-				table
+		.work-pane#tasks(role='tabpanel')
+			+showBoxes('tasks', 'tasks', [{ value: 'assigned', label: 'Assigned to me' }, { value: 'available', label: 'Available to me' }, { value: 'completed', label: 'Recently completed' }].concat(isAdmin ? [{ value: 'everyone', label: "Everyone's" }] : []))
+			if labelFilter
+				+labelFilter(labelFilter)
+			if listView
+				+listColumnsPicker(listView)
+			if tasks.length
+				table.work-table.list-table(data-list='my-work', data-hash='tasks', data-sort=listView.sort, data-order=listView.order)
 					+taskHeadings()
-					each item in available
+					each item in tasks
 						+taskRow(item)
+			else if !show.tasks.length
+				p.dash-empty Tick a box to see tasks.
 			else
-				p.dash-empty Nothing is waiting for you or your groups.
+				p.dash-empty No tasks to show.
 
-		section.dash-card#completed-tasks
-			h2 Recently completed
-				span.count= completed.length
-			if completed.length
-				table
+		.work-pane#cases(role='tabpanel' hidden)
+			+showBoxes('cases', 'cases', [{ value: 'running', label: 'Running' }, { value: 'completed', label: 'Completed' }])
+			if caseFilter
+				+labelFilter(caseFilter)
+			if caseView
+				+listColumnsPicker(caseView)
+			if cases.length
+				table.work-table.list-table(data-list='my-cases', data-prefix='case_', data-hash='cases', data-sort=caseView.sort, data-order=caseView.order)
 					tr
-						th Task
-						th Case
-						th Process
-						th Completed
-					each item in completed
+						+listHeadings(caseView)
+					each c in cases
 						tr
-							td
-								= item.name || item.elementId
-								if item.test
-									span.test-mark(title="A test run's case") test
-								if item.ownLabel
-									.task-label= item.ownLabel
-							td= item.caseLabel && item.caseLabel !== item.processName ? item.caseLabel : ''
-							td
-								a(href=`/instanceDetails?id=${item.instanceId}`)= item.processName
-							td= item.fromNow
+							each h in caseView.layout
+								if h.key === '@process'
+									td
+										a(href=`/instanceDetails?id=${c.id}`)= c.name
+										if c.test
+											span.test-mark(title="A test run's case") test
+								else
+									+instanceCell(h.key, c)
+				if nextCases
+					p.instances-more: a(href=nextCases) Older cases
+			else if !show.cases.length
+				p.dash-empty Tick a box to see cases.
 			else
-				p.dash-empty You have not completed a task yet.
+				p.dash-empty No cases to show.
 
-		section.dash-card#start-events
-			h2 Start a process
-				span.count= starts.length
+		.work-pane#start-events(role='tabpanel' hidden)
 			if starts.length
-				each start in starts
-					details.dash-start
-						summary
-							b= start.processName
-							if start.name !== start.processName
-								|  · #{start.name}
-						p.dash-muted
-							a.guide-link(href=`/guide/${encodeURIComponent(start.processName)}`) How #{start.processName} goes
-						+startForm(start)
+				.dash-starts
+					each start in starts
+						details.dash-start
+							summary
+								b= start.processName
+								if start.name !== start.processName
+									span.dash-muted  · #{start.name}
+							p.dash-muted
+								a.guide-link(href=`/guide/${encodeURIComponent(start.processName)}`) How #{start.processName} goes
+							+startForm(start)
 			else
 				p.dash-empty No process can be started by hand.
+
+	script(src=asset('/javascripts/list-table.js') defer)
+	script.
+		// the tabs: the address's hash says which is open (a filter, a sort or a box keeps its list's)
+		(function () {
+			var tabs = Array.prototype.slice.call(document.querySelectorAll('.work-tabs a[data-tab]'));
+			var show = function (name) {
+				if (!tabs.some(function (a) { return a.dataset.tab === name; })) name = 'tasks';
+				tabs.forEach(function (a) {
+					var on = a.dataset.tab === name;
+					a.parentNode.classList.toggle('active', on);
+					a.setAttribute('aria-selected', on ? 'true' : 'false');
+					document.getElementById(a.dataset.tab).hidden = !on;
+				});
+			};
+			var fromAddress = function () { show(location.hash.slice(1)); };
+			tabs.forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', '#' + a.dataset.tab); show(a.dataset.tab); }); });
+			window.addEventListener('hashchange', fromAddress);
+			fromAddress();
+		})();
+		// a box ticked or cleared: the page again with that list's boxes (the rest of the address kept)
+		document.querySelectorAll('.show-boxes').forEach(group => group.addEventListener('change', () => {
+			const url = new URL(location.href), name = group.dataset.name;
+			url.searchParams.delete(name); url.searchParams.delete(name + '_set'); url.searchParams.delete('case_after');
+			group.querySelectorAll('input:checked').forEach(box => url.searchParams.append(name, box.value));
+			url.searchParams.set(name + '_set', '1');
+			url.hash = group.dataset.hash;
+			location.href = url.toString();
+		}));

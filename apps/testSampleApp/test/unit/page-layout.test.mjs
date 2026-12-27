@@ -143,3 +143,11 @@ test('a change is made on a copy and kept only when the page stays whole; undo a
   assert.deepEqual(L.step(h, back, false), ok.next, 'redone');
   assert.equal(L.step({ undo: [], redo: [] }, blocks, true), null, 'nothing to undo');
 });
+
+test('a panel its page file turns off (panels: { name: false }) is taken out of its block; a block left empty goes', () => {
+  const p = { blocks: page(), panels: { timeline: false, caseList: false, diagram: { tools: [] } } };
+  assert.deepEqual(L.withoutPanelsOff(p).blocks, [{ panel: 'diagram', x: 5, y: 0, w: 7 }, { panel: 'items', x: 5, y: 1, w: 7, h: 2 }]);
+  assert.equal(p.blocks.length, 3, 'the page itself is not changed');
+  const none = { blocks: page() };
+  assert.equal(L.withoutPanelsOff(none), none, 'nothing off: the page as it is');
+});

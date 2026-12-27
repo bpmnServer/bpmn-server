@@ -53,7 +53,7 @@ export type PeopleSpec =
     | { kind: 'group'; name: string }
     | { kind: 'prop'; prop: string; of: PeopleSpec }
     | { kind: 'actor'; name: string }
-    /** a ${…} expression giving names (the sandbox's) */
+    /** a ${…} expression giving names (CEL, cel.ts) */
     | { kind: 'expr'; code: string };
 
 export type Criterion = { if?: CondSpec } & (

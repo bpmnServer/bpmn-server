@@ -83,7 +83,8 @@ test('signing in with Google makes an account (SIGNUP_GROUPS), signs it in, and 
   await client.get('/login');
   const res = await signIn(client, { subject: 'g-100', email: 'gtest.ann@gmail.com', name: 'Ann Lee' });
   assert.equal(res.status, 200, why(res));
-  assert.equal(res.body.redirect, '/');
+  // SIGNUP_GROUPS make it a designer: Design is its home
+  assert.equal(res.body.redirect, '/dashboard/design');
   const user = await User.findOne({ googleId: 'g-100' });
   assert.equal(user.userName, 'gtest.ann');
   assert.equal(user.email, 'gtest.ann@gmail.com');

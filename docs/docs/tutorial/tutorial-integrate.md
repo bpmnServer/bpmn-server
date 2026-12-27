@@ -83,7 +83,7 @@ When a user signs out of your application, or leaves, revoke their tokens: `DELE
 
 ## Events
 
-Your application learns that a process needs it by listing tasks, or reading the instance (`GET /instances/{id}`). To tell a waiting process that something happened, it sends a message or a signal (`POST /messages/{id}`, `POST /signals/{id}`, as a service account in the `SYSTEM` group): [Connect external services](tutorial-connectors.md#hearing-back-from-outside) shows it, and what to check in the answer.
+Your application learns that a process needs it by listing tasks, or reading the instance (`GET /instances/{id}`), or by having OWF send it each task as it changes: the [Item sync](../add-ons/item-sync.md) add-on delivers a snapshot of the task to a webhook, a connector or a queue. To tell a waiting process that something happened, it sends a message or a signal (`POST /messages/{id}`, `POST /signals/{id}`, as a service account in the `SYSTEM` group): [Connect external services](tutorial-connectors.md#hearing-back-from-outside) shows it, and what to check in the answer.
 
 From Node.js, [bpmn-client](../bpmn-client.md) also wraps the older APIs (`/api`, `/api2`). They are deprecated since 3.7, and act as the service account: a user they are given is ignored.
 

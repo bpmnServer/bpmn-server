@@ -138,7 +138,7 @@ test('modelHistory off (MODEL_HISTORY=false): saves keep no versions, and the ed
     }
 });
 
-test('a test instance is an ordinary case: in the lists of instances and work, marked test; it opens by its id', async () => {
+test('a test instance is an ordinary case: in My work\'s lists, marked test; it opens by its id', async () => {
     const waitingId = instance => instance.items.find(i => i.status === 'wait').id;
     const real = (await web.bpmnServer.engine.start('leave-request', {}, null, 'designer')).instance;
     const res = await designer.request('POST', '/model/test/start', { json: { processName: 'leave-request', data: {} } });
@@ -147,7 +147,7 @@ test('a test instance is an ordinary case: in the lists of instances and work, m
     const tested = instance.id;
     assert.match(tested, /^test-/);
     // the waiting task is the staff's
-    for (const [url, user] of [['/', designer], ['/dashboard', staff], ['/tasks', staff]]) {
+    for (const [url, user] of [['/dashboard', designer], ['/dashboard', staff], ['/tasks', staff]]) {
         const page = await user.get(url);
         assert.equal(page.status, 200, `${url}: ${why(page)}`);
         // a list of instances has their ids, a list of tasks the tasks': the test one listed as the real one, marked

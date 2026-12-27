@@ -1,7 +1,7 @@
 # Finding instances: dataStore.find
 
-`server.dataStore.find` reads a page of instances from the store: a filter chooses them, a sort orders them, and a
-cursor walks through them a page at a time. It is what a list of cases is built on, and it reads only the fields the
+`server.dataStore.find` reads a page of instances, or of their items, from the store: a filter chooses them, a sort
+orders them, and a cursor walks through them a page at a time. It is what a list of cases is built on, and it reads only the fields the
 page needs.
 
 ```ts
@@ -25,22 +25,25 @@ Every parameter is optional.
 |---|---|
 | `filter` | Which instances: `{ status: 'end' }`, `{ 'items.status': 'wait' }`, `{ 'items.type': 'bpmn:UserTask' }`, `{ 'data.caseId': 7 }`. Fields of the instance, or of its items. |
 | `sort` | One field, `1` for ascending or `-1` for descending: `{ startedAt: -1 }`, `{ 'data.caseId': 1 }`. The default is `{ _id: -1 }`, the newest first, because `_id` grows with each instance. |
-| `projection` | The fields to return: `{ id: 1, name: 1, data: 1 }`. It must include every field the filter and the sort use. |
-| `limit` | How many instances in a page. The default is 10. |
+| `projection` | The fields to return: `{ id: 1, name: 1, data: 1 }`. The sort field is added for you. On MongoDB, with an item filter it must include `items`. |
+| `limit` | How many rows in a page (instances, or items with an item filter). The default is 10. |
 | `after` | The `nextCursor` of the page before, to read the next one. |
 | `getTotalCount` | `true` also counts every instance the filter matches. It costs a second pass, so ask for it on the first page only. |
+| `lastItem` | An item condition (`{ status: 'wait' }`): one row per instance, with its last item (by `seq`) that matches, under `lastItem`. Instances with none are left out. |
+| `latestItem` | The same, with its latest ended item (by `endedAt`) that matches, under `latestItem`. |
 
 ## What comes back
 
 | | |
 |---|---|
-| `data` | The instances, with the fields the projection asked for. |
+| `data` | The rows, with the fields the projection asked for. |
 | `nextCursor` | Where the next page starts, or `null` on the last page. |
-| `totalCount` | How many instances match, when `getTotalCount` was `true`. |
+| `totalCount` | How many instances match, when `getTotalCount` was `true`: instances, even when the rows are items. |
 | `error` | What went wrong, when something did. |
 
-Each instance's `items` is a single object, not an array, unless the projection asks for them as one (see
-[Only some items](#only-some-items)).
+With no item filter, each row is an instance and its `items` is its array of items. **With an item filter
+(`items.*`), each row is one matching item**: an instance with two waiting items comes twice, its `items` each time
+the one item, not an array. `limit` then counts items.
 
 ## Page by page
 
@@ -78,18 +81,20 @@ projection: {
 }
 ```
 
-`data.items` is then an array of the user tasks only.
+`data.items` is then an array of the user tasks only. This holds with no item filter; with one, the rows are items
+(above).
 
 ## Timing it
 
-To see what a filter costs on your own data, time the call and ask for the count once:
+To see what a filter costs on your own data, time the call and ask for the count once. With an item filter the count
+is of instances while the pages are of items, so it does not give the number of pages:
 
 ```ts
 console.time('find');
 const page = await server.dataStore.find({ filter: { 'items.status': 'wait' }, limit: 50, getTotalCount: true });
 console.timeEnd('find');
-console.log(page.totalCount, 'instances match;', Math.ceil(page.totalCount / 50), 'pages');
+console.log(page.totalCount, 'instances have a waiting item');
 ```
 
-The store's indexes decide how fast a filter and sort are: [Performance](performance.md) has the ones it creates and
+The store's indexes decide how fast a filter and sort are: [Indexes](data.md#indexes) has the ones it creates and
 how to add your own.

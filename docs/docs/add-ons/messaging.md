@@ -6,14 +6,20 @@ state that was not saved, and a stop between the save and the delivery loses not
 is back. This is the engine's, on every store (MongoDB, SQLite, memory), with nothing to turn on. [How it works](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/communication-interaction.md)
 
 The **Messaging** add-on adds an **inbox** for what comes in from outside, applied once, and the delivery adapters (a connector's
-operation, a webhook; a queue a package adds) that [item sync](item-sync.md) sends through. It is **off** until `app-config.json`
-names it:
+operation, a webhook; a queue a package adds) that [item sync](item-sync.md) sends through. It is **off** until it is turned on:
+its switch on **Dashboard ▸ Settings ▸ Messaging**, or its name in `app-config.json`'s list, beside the add-ons on by default:
 
 ```json
-{ "addOns": ["assignment", "notification", "messaging"] }
+{ "addOns": ["messaging"] }
 ```
 
-Both the outbox and the inbox are shown, with what is pending, failed and given up, on **Dashboard ▸ Messages** (administrators).
+!!! note "`addOns` adds to the defaults"
+    A name in `app-config.json`'s `addOns` turns that add-on on as well as those on by default (Policies, Labels,
+    Model Options, Extended Forms, AI Agents); `-name` turns a default one off (`["messaging", "-labels"]`). The
+    add-on's switch on the [Settings page](../integration-settings.md#add-ons-on-and-off) writes it for you. Before
+    3.9.3 the list was the whole set: one it left out was off.
+
+Both the outbox and the inbox are shown, with what is pending, failed and given up, on **Dashboard ▸ Administration ▸ Messages** (administrators).
 
 ## The outbox
 
@@ -37,8 +43,10 @@ its state. Once that save is committed, it is delivered:
    ```
 
 A delivery that throws (the application's `issueMessage`, a receiver that is down) is tried again by the outbox's pass after 1
-minute, 5, 30, 2 hours, 12 hours, and given up after `OUTBOX_MAX_ATTEMPTS` (8): it is then `dead`, kept with its error, and can be
-retried on the Messages page. Delivery is **at least once**: each carries the entry's `key`, stable across retries, for the receiver
+minute, 5, 30, 2 hours, 12 hours, and given up after `OUTBOX_MAX_ATTEMPTS` (8): it is then `dead`, kept with its error, and stays in its case until the Messages page's
+**Retry** (tried again from its first attempt) or **Discard** (given up for good: out of the case, and Retry has nothing left to
+send). Each pass reads at most 100 cases with something in their outbox, the next ones each time, so a case is reached however
+many others wait for their time. Delivery is **at least once**: each carries the entry's `key`, stable across retries, for the receiver
 to deduplicate on. Item sync's adapters send it as `X-OWF-Key`, with the request's `traceparent` and `X-Correlation-Id`; a webhook is
 signed (`X-OWF-Signature: sha256=<hmac of the body>`) with `<NAME>_SECRET` or `OUTBOX_WEBHOOK_SECRET`. A **queue** is an adapter a
 package adds (`server.registrations.addAdapter({ name: 'queue', deliver(entry) })`), which throws to be retried.

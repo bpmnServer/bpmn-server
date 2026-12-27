@@ -93,3 +93,42 @@
 .dash .pv-concept { color: #1f5fbf; background: #e7effc; border-radius: 2px; padding: 0 2px; font-weight: 500; }
 .dash .pv-error { color: #b3261e; text-decoration: wavy underline; }
 .dash .policy-view [title] { cursor: help; }
+
+/* the welcome page (views/welcome.pug) */
+.welcome .welcome-text { font-size: 1.05em; line-height: 1.6; }
+.welcome .welcome-places ul { list-style: none; padding: 0; margin: 0; }
+.welcome .welcome-places li { padding: 6px 0; }
+.welcome .welcome-places a { font-weight: 600; }
+.welcome .welcome-text h4 { font-size: 1.6em; margin-top: 0; }
+
+/* My work's lists: what each shows, as ticked (views/dashboards/user.pug) */
+.show-boxes { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 0 0 10px; }
+.show-boxes label { font-weight: normal; margin: 0; cursor: pointer; }
+.dash-badge.is-muted { background: #f3f4f6; color: #6b7280; }
+.dash-badge.is-info { background: #e7eefb; color: #1f4f9c; }
+.dash-badge { white-space: nowrap; }
+/* My work's tabs (Tasks, Cases, Start a process) */
+.work-tabs { margin: 0 0 14px; display: flex; flex-wrap: wrap; }
+.work-tabs::before, .work-tabs::after { display: none; }
+.work-tabs > li { float: none; }
+.work-tabs .count { background: #e8eef4; color: #3b5268; border-radius: 10px; font-size: 12px; padding: 1px 8px; margin-left: 4px; }
+.dash-starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 28px; }
+.dash-starts .dash-start:first-of-type { border-top: 1px solid #f0f3f6; }
+/* main.css centres every th, and pads the old lists by #tasks and #instances: not on the dashboards */
+.dash th { text-align: left !important; padding: 5px 6px !important; }
+.dash #tasks td, .dash #cases td, .dash #instances td { padding: 6px !important; vertical-align: middle; }
+.dash #tasks tr:nth-child(even), .dash #instances tr:nth-child(even) { background-color: transparent; }
+.dash .work-table tr:hover td { background: #f7f9fb; }
+/* My work's tables: a heading's edge resizes its column, a heading moves it (javascripts/list-table.js). No class
+   with col- in it on a heading: bootstrap makes such a th position: static (its grid's columns) */
+.work-pane { overflow-x: auto; }
+.list-table th { position: relative; }
+.list-table th.is-movable { cursor: grab; }
+.list-table th.is-dragged { opacity: .45; }
+.list-table th.drop-before { box-shadow: inset 3px 0 0 #1f4f9c; }
+.list-table th.drop-after { box-shadow: inset -3px 0 0 #1f4f9c; }
+.list-table .list-grip { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 1; touch-action: none; }
+.list-table .list-grip:hover, .list-table.is-resizing .list-grip:active { background: linear-gradient(to right, transparent 3px, #9fb3c8 3px, #9fb3c8 5px, transparent 5px); }
+.list-table.is-resizing { user-select: none; cursor: col-resize; }
+.list-table[style*="fixed"] td { overflow: hidden; overflow-wrap: anywhere; }
+.list-table th:last-child .list-grip { right: 0; }

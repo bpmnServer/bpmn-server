@@ -12,7 +12,9 @@ add-on on or off, and set its options, on its page of the [Settings page](../int
 - **Element templates**: configured tasks offered in the editor's palette, so a modeler picks a ready-made step
   rather than filling in its properties.
 - **Extended forms**: a form field's choices taken from a source, as a drop-down or a search
-  ([Lists and lookups in forms](../form-lookups.md)). This is the [Extended Forms](forms.md) add-on, switched here.
+  ([Lists and lookups in forms](../form-lookups.md)). This is the [Extended Forms](forms.md) add-on, switched here;
+  in `app-config.json` it is named apart (`forms`).
+- **Labels** has its section on this page too, with its own switch: it is the [Labels](labels.md) add-on.
 
 ## Its settings
 

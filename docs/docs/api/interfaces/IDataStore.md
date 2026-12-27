@@ -17,10 +17,12 @@
 
 ### Methods
 
+- [nextSequence](IDataStore.md#nextsequence)
 - [save](IDataStore.md#save)
 - [saveInstance](IDataStore.md#saveinstance)
 - [updateInstanceSource](IDataStore.md#updateinstancesource)
 - [tagInstance](IDataStore.md#taginstance)
+- [appendLogs](IDataStore.md#appendlogs)
 - [close](IDataStore.md#close)
 - [loadInstance](IDataStore.md#loadinstance)
 - [findItem](IDataStore.md#finditem)
@@ -46,7 +48,7 @@ MongoDB's settings, for code written against the MongoDB data store; engine code
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:26](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L26)
+[packages/bpmn-server/src/interfaces/datastore.ts:26](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L26)
 
 ___
 
@@ -60,7 +62,7 @@ The data store's storage adapter; engine code uses the operations below.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:28](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L28)
+[packages/bpmn-server/src/interfaces/datastore.ts:28](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L28)
 
 ___
 
@@ -70,7 +72,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:29](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L29)
+[packages/bpmn-server/src/interfaces/datastore.ts:29](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L29)
 
 ___
 
@@ -82,9 +84,32 @@ The data store's own lock adapter; the engine uses the server's (`server.locker`
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L31)
+[packages/bpmn-server/src/interfaces/datastore.ts:31](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L31)
 
 ## Methods
+
+### nextSequence
+
+▸ **nextSequence**(`name`, `key`): `Promise`\<`number`\>
+
+The next number of a counter, by a name and a key (an application's `newCaseId`: its prefix and year): never one twice, also when cases start at once or on several servers. Optional.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `name` | `string` |
+| `key` | `string` |
+
+#### Returns
+
+`Promise`\<`number`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/datastore.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L33)
+
+___
 
 ### save
 
@@ -103,13 +128,13 @@ The data store's own lock adapter; the engine uses the server's (`server.locker`
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:32](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L32)
+[packages/bpmn-server/src/interfaces/datastore.ts:34](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L34)
 
 ___
 
 ### saveInstance
 
-▸ **saveInstance**(`instance`, `options?`): `Promise`\<`void`\>
+▸ **saveInstance**(`instance`, `options?`, `execution?`): `Promise`\<`void`\>
 
 #### Parameters
 
@@ -117,6 +142,7 @@ ___
 | :------ | :------ |
 | `instance` | `any` |
 | `options?` | `any` |
+| `execution?` | `any` |
 
 #### Returns
 
@@ -124,15 +150,15 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:33](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L33)
+[packages/bpmn-server/src/interfaces/datastore.ts:35](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L35)
 
 ___
 
 ### updateInstanceSource
 
-▸ **updateInstanceSource**(`instanceId`, `source`): `Promise`\<`void`\>
+▸ **updateInstanceSource**(`instanceId`, `source`, `svg?`): `Promise`\<`void`\>
 
-Replaces a saved instance's definition source (upgrading it to a newer model); the caller holds the instance's lock.
+Replaces a saved instance's definition source (upgrading it to a newer model), and with `svg` its diagram (null: none); the caller holds the instance's lock.
 
 #### Parameters
 
@@ -140,6 +166,7 @@ Replaces a saved instance's definition source (upgrading it to a newer model); t
 | :------ | :------ |
 | `instanceId` | `string` |
 | `source` | `string` |
+| `svg?` | `string` |
 
 #### Returns
 
@@ -147,7 +174,7 @@ Replaces a saved instance's definition source (upgrading it to a newer model); t
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:35](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L35)
+[packages/bpmn-server/src/interfaces/datastore.ts:37](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L37)
 
 ___
 
@@ -170,7 +197,30 @@ Marks a saved instance with a tag of the caller's, which the engine's saves leav
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L37)
+[packages/bpmn-server/src/interfaces/datastore.ts:39](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L39)
+
+___
+
+### appendLogs
+
+▸ **appendLogs**(`instanceId`, `entries`): `Promise`\<`void`\>
+
+Adds entries to a saved instance's log, after the others; the caller holds the instance's lock.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `instanceId` | `string` |
+| `entries` | `any`[] |
+
+#### Returns
+
+`Promise`\<`void`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/datastore.ts:41](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L41)
 
 ___
 
@@ -186,7 +236,7 @@ Releases the store's connections.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:39](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L39)
+[packages/bpmn-server/src/interfaces/datastore.ts:43](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L43)
 
 ___
 
@@ -207,7 +257,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:40](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L40)
+[packages/bpmn-server/src/interfaces/datastore.ts:44](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L44)
 
 ___
 
@@ -227,7 +277,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:44](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L44)
+[packages/bpmn-server/src/interfaces/datastore.ts:48](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L48)
 
 ___
 
@@ -248,7 +298,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:45](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L45)
+[packages/bpmn-server/src/interfaces/datastore.ts:49](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L49)
 
 ___
 
@@ -269,7 +319,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:46](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L46)
+[packages/bpmn-server/src/interfaces/datastore.ts:50](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L50)
 
 ___
 
@@ -293,7 +343,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:48](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L48)
+[packages/bpmn-server/src/interfaces/datastore.ts:52](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L52)
 
 ___
 
@@ -315,7 +365,7 @@ How many instances match `query`.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:50](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L50)
+[packages/bpmn-server/src/interfaces/datastore.ts:54](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L54)
 
 ___
 
@@ -331,7 +381,7 @@ Every document the data store keeps, by collection name: for a backup.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:52](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L52)
+[packages/bpmn-server/src/interfaces/datastore.ts:56](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L56)
 
 ___
 
@@ -351,7 +401,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:53](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L53)
+[packages/bpmn-server/src/interfaces/datastore.ts:57](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L57)
 
 ___
 
@@ -365,7 +415,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:54](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L54)
+[packages/bpmn-server/src/interfaces/datastore.ts:58](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L58)
 
 ___
 
@@ -385,7 +435,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:55](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L55)
+[packages/bpmn-server/src/interfaces/datastore.ts:59](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L59)
 
 ___
 
@@ -405,4 +455,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/datastore.ts:56](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/datastore.ts#L56)
+[packages/bpmn-server/src/interfaces/datastore.ts:60](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/datastore.ts#L60)

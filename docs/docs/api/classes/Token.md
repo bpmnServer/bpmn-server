@@ -30,6 +30,7 @@
 - [output](Token.md#output)
 - [messageMatchingKey](Token.md#messagematchingkey)
 - [itemsKey](Token.md#itemskey)
+- [via](Token.md#via)
 
 ### Accessors
 
@@ -39,6 +40,7 @@
 - [firstItem](Token.md#firstitem)
 - [lastItem](Token.md#lastitem)
 - [childrenTokens](Token.md#childrentokens)
+- [ownPathDone](Token.md#ownpathdone)
 
 ### Methods
 
@@ -51,6 +53,7 @@
 - [resume](Token.md#resume)
 - [restored](Token.md#restored)
 - [getSubProcessToken](Token.md#getsubprocesstoken)
+- [openWork](Token.md#openwork)
 - [getChildrenTokens](Token.md#getchildrentokens)
 - [preExecute](Token.md#preexecute)
 - [preNext](Token.md#prenext)
@@ -100,7 +103,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:120](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L120)
+[packages/bpmn-server/src/engine/Token.ts:127](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L127)
 
 ## Properties
 
@@ -114,7 +117,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:60](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L60)
+[packages/bpmn-server/src/engine/Token.ts:60](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L60)
 
 ___
 
@@ -128,7 +131,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:61](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L61)
+[packages/bpmn-server/src/engine/Token.ts:61](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L61)
 
 ___
 
@@ -142,7 +145,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:62](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L62)
+[packages/bpmn-server/src/engine/Token.ts:62](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L62)
 
 ___
 
@@ -156,7 +159,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:63](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L63)
+[packages/bpmn-server/src/engine/Token.ts:63](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L63)
 
 ___
 
@@ -170,7 +173,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:64](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L64)
+[packages/bpmn-server/src/engine/Token.ts:64](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L64)
 
 ___
 
@@ -184,7 +187,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:65](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L65)
+[packages/bpmn-server/src/engine/Token.ts:65](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L65)
 
 ___
 
@@ -198,7 +201,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:68](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L68)
+[packages/bpmn-server/src/engine/Token.ts:68](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L68)
 
 ___
 
@@ -212,7 +215,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:69](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L69)
+[packages/bpmn-server/src/engine/Token.ts:69](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L69)
 
 ___
 
@@ -226,7 +229,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:70](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L70)
+[packages/bpmn-server/src/engine/Token.ts:70](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L70)
 
 ___
 
@@ -236,7 +239,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:71](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L71)
+[packages/bpmn-server/src/engine/Token.ts:71](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L71)
 
 ___
 
@@ -250,7 +253,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:73](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L73)
+[packages/bpmn-server/src/engine/Token.ts:73](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L73)
 
 ___
 
@@ -264,7 +267,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:74](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L74)
+[packages/bpmn-server/src/engine/Token.ts:74](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L74)
 
 ___
 
@@ -274,7 +277,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:75](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L75)
+[packages/bpmn-server/src/engine/Token.ts:75](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L75)
 
 ___
 
@@ -284,7 +287,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:76](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L76)
+[packages/bpmn-server/src/engine/Token.ts:76](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L76)
 
 ___
 
@@ -294,7 +297,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:77](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L77)
+[packages/bpmn-server/src/engine/Token.ts:77](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L77)
 
 ___
 
@@ -308,7 +311,26 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:78](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L78)
+[packages/bpmn-server/src/engine/Token.ts:78](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L78)
+
+___
+
+### via
+
+• **via**: `string` = `null`
+
+The sequence flow the token took to its current node (its id), or null: it started there (a start event, a
+boundary event, a round of a loop) or was moved there without a flow. A converging gateway reads it to know which
+of its incoming flows have a token (BPMN 13.3); it is saved with the token, so a join read back by another server
+still knows. Saved before 3.8, a token has none: the gateway works it out from the token's path (Gateway.arrivedBy).
+
+#### Implementation of
+
+[IToken](../interfaces/IToken.md).[via](../interfaces/IToken.md#via)
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Token.ts:85](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L85)
 
 ## Accessors
 
@@ -326,7 +348,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:72](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L72)
+[packages/bpmn-server/src/engine/Token.ts:72](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L72)
 
 ___
 
@@ -344,7 +366,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:80](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L80)
+[packages/bpmn-server/src/engine/Token.ts:87](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L87)
 
 ___
 
@@ -362,7 +384,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:83](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L83)
+[packages/bpmn-server/src/engine/Token.ts:90](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L90)
 
 ___
 
@@ -380,7 +402,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:86](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L86)
+[packages/bpmn-server/src/engine/Token.ts:93](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L93)
 
 ___
 
@@ -398,7 +420,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:98](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L98)
+[packages/bpmn-server/src/engine/Token.ts:105](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L105)
 
 ___
 
@@ -416,7 +438,23 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:108](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L108)
+[packages/bpmn-server/src/engine/Token.ts:115](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L115)
+
+___
+
+### ownPathDone
+
+• `get` **ownPathDone**(): `boolean`
+
+A sub-process's own token with nothing of its own to do: its path ended, diverged, or was interrupted.
+
+#### Returns
+
+`boolean`
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Token.ts:263](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L263)
 
 ## Methods
 
@@ -436,7 +474,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:90](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L90)
+[packages/bpmn-server/src/engine/Token.ts:97](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L97)
 
 ___
 
@@ -460,13 +498,13 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:114](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L114)
+[packages/bpmn-server/src/engine/Token.ts:121](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L121)
 
 ___
 
 ### startNewToken
 
-▸ **startNewToken**(`type`, `execution`, `startNode`, `dataPath`, `parentToken`, `originItem`, `loop`, `data?`, `noExecute?`, `itemsKey?`): `Promise`\<[`Token`](Token.md)\>
+▸ **startNewToken**(`type`, `execution`, `startNode`, `dataPath`, `parentToken`, `originItem`, `loop`, `data?`, `noExecute?`, `itemsKey?`, `via?`): `Promise`\<[`Token`](Token.md)\>
 
 #### Parameters
 
@@ -482,6 +520,7 @@ ___
 | `data` | `any` | `null` |
 | `noExecute` | `boolean` | `false` |
 | `itemsKey` | `any` | `null` |
+| `via` | `string` | `null` |
 
 #### Returns
 
@@ -489,7 +528,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:152](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L152)
+[packages/bpmn-server/src/engine/Token.ts:159](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L159)
 
 ___
 
@@ -513,6 +552,7 @@ ___
 | `startNodeId` | `any` |
 | `currentNode` | `any` |
 | `itemsKey` | `any` |
+| `via` | `string` |
 
 #### Implementation of
 
@@ -520,7 +560,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:183](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L183)
+[packages/bpmn-server/src/engine/Token.ts:191](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L191)
 
 ___
 
@@ -541,7 +581,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:198](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L198)
+[packages/bpmn-server/src/engine/Token.ts:206](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L206)
 
 ___
 
@@ -559,7 +599,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:212](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L212)
+[packages/bpmn-server/src/engine/Token.ts:221](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L221)
 
 ___
 
@@ -577,7 +617,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:221](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L221)
+[packages/bpmn-server/src/engine/Token.ts:230](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L230)
 
 ___
 
@@ -595,7 +635,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:225](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L225)
+[packages/bpmn-server/src/engine/Token.ts:234](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L234)
 
 ___
 
@@ -613,7 +653,31 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:230](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L230)
+[packages/bpmn-server/src/engine/Token.ts:239](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L239)
+
+___
+
+### openWork
+
+▸ **openWork**(`ending?`): [`Token`](Token.md)[]
+
+Work still open inside this (sub-process) token's scope (spec sub-separate-ends): a branch still on its way, or an
+event sub-process's handler running. Not: an event sub-process waiting at its start, a boundary event not yet fired
+(its activity's branch is counted; once fired, its branch is open work), a token at an end event (it is ending now), a branch a join took.
+
+#### Parameters
+
+| Name | Type | Default value |
+| :------ | :------ | :------ |
+| `ending` | [`Token`](Token.md) | `null` |
+
+#### Returns
+
+[`Token`](Token.md)[]
+
+#### Defined in
+
+[packages/bpmn-server/src/engine/Token.ts:253](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L253)
 
 ___
 
@@ -631,7 +695,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:239](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L239)
+[packages/bpmn-server/src/engine/Token.ts:267](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L267)
 
 ___
 
@@ -649,7 +713,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:251](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L251)
+[packages/bpmn-server/src/engine/Token.ts:279](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L279)
 
 ___
 
@@ -667,7 +731,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:258](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L258)
+[packages/bpmn-server/src/engine/Token.ts:286](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L286)
 
 ___
 
@@ -698,7 +762,7 @@ Pre-Conditions:
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:271](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L271)
+[packages/bpmn-server/src/engine/Token.ts:299](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L299)
 
 ___
 
@@ -720,7 +784,7 @@ A failed item's work again (its status `error`): then on, as execute goes on aft
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:342](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L342)
+[packages/bpmn-server/src/engine/Token.ts:370](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L370)
 
 ___
 
@@ -740,7 +804,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:365](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L365)
+[packages/bpmn-server/src/engine/Token.ts:407](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L407)
 
 ___
 
@@ -765,7 +829,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:370](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L370)
+[packages/bpmn-server/src/engine/Token.ts:412](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L412)
 
 ___
 
@@ -786,7 +850,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:388](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L388)
+[packages/bpmn-server/src/engine/Token.ts:453](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L453)
 
 ___
 
@@ -810,7 +874,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:455](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L455)
+[packages/bpmn-server/src/engine/Token.ts:520](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L520)
 
 ___
 
@@ -834,7 +898,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:485](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L485)
+[packages/bpmn-server/src/engine/Token.ts:550](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L550)
 
 ___
 
@@ -859,7 +923,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:493](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L493)
+[packages/bpmn-server/src/engine/Token.ts:558](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L558)
 
 ___
 
@@ -886,7 +950,7 @@ renamed from applyInput to appendData
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:528](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L528)
+[packages/bpmn-server/src/engine/Token.ts:593](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L593)
 
 ___
 
@@ -906,7 +970,7 @@ is called by Gateways to cancel current token
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:535](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L535)
+[packages/bpmn-server/src/engine/Token.ts:600](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L600)
 
 ___
 
@@ -922,7 +986,7 @@ is called by events to cancel current token
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:560](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L560)
+[packages/bpmn-server/src/engine/Token.ts:625](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L625)
 
 ___
 
@@ -947,7 +1011,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:569](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L569)
+[packages/bpmn-server/src/engine/Token.ts:634](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L634)
 
 ___
 
@@ -961,19 +1025,20 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:621](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L621)
+[packages/bpmn-server/src/engine/Token.ts:690](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L690)
 
 ___
 
 ### end
 
-▸ **end**(`cancel?`): `Promise`\<`void`\>
+▸ **end**(`cancel?`, `ending?`): `Promise`\<`void`\>
 
 #### Parameters
 
 | Name | Type | Default value |
 | :------ | :------ | :------ |
 | `cancel` | `Boolean` | `false` |
+| `ending` | [`Token`](Token.md) | `null` |
 
 #### Returns
 
@@ -985,7 +1050,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:649](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L649)
+[packages/bpmn-server/src/engine/Token.ts:718](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L718)
 
 ___
 
@@ -1005,7 +1070,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:696](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L696)
+[packages/bpmn-server/src/engine/Token.ts:796](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L796)
 
 ___
 
@@ -1023,7 +1088,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:706](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L706)
+[packages/bpmn-server/src/engine/Token.ts:808](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L808)
 
 ___
 
@@ -1047,7 +1112,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:805](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L805)
+[packages/bpmn-server/src/engine/Token.ts:918](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L918)
 
 ___
 
@@ -1067,7 +1132,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:808](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L808)
+[packages/bpmn-server/src/engine/Token.ts:921](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L921)
 
 ___
 
@@ -1087,7 +1152,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:811](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L811)
+[packages/bpmn-server/src/engine/Token.ts:924](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L924)
 
 ___
 
@@ -1111,7 +1176,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:814](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L814)
+[packages/bpmn-server/src/engine/Token.ts:927](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L927)
 
 ___
 
@@ -1131,7 +1196,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:817](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L817)
+[packages/bpmn-server/src/engine/Token.ts:930](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L930)
 
 ___
 
@@ -1155,4 +1220,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/engine/Token.ts:820](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/engine/Token.ts#L820)
+[packages/bpmn-server/src/engine/Token.ts:933](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/engine/Token.ts#L933)

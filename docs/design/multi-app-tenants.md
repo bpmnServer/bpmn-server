@@ -126,3 +126,48 @@ Built in 3.8, but these hold for everything written in 3.7, so that nothing has 
 4. The console per workspace, on the API (engine-isolation.md step 6); per-workspace backup.
 5. Limits per workspace (§9.4), for the public demo.
 6. Docs: the draft page moved into Setup; this note's decisions.
+
+## 11. Discussion of 2026-12-26: try, the catalog, a pool of hosts
+
+Status: discussion, nothing decided beyond [model-mocks.md](model-mocks.md).
+
+**Words.** The user's three layers are *engine*, *host* and *web*:
+- the **engine** is the library;
+- a **host** holds an engine, its delegate and its models folder: one workspace;
+- the **web** is the pages and the APIs, and it can point at several hosts.
+
+This note and [engine-isolation.md](engine-isolation.md) call the web "the host", and the user's host "a workspace's engine". §9.1 should settle the words.
+
+**Measured** (this machine, the sample app's 8 models, an in-memory store; `scratchpad/hoststart/measure.mjs`):
+
+| | Time | Memory |
+|---|---|---|
+| Loading bpmn-web's code into a process | 4–5 s (19.5 s cold) | ~140 MB |
+| Loading bpmn-server alone | 0.8 s | ~88 MB |
+| A host started in a process that has the code: engine, models read, first case | 40–130 ms | +6 MB |
+| A host shut down when idle | ~2 ms | |
+
+**What this suggests for try:**
+- **A pool.** One process, or a few, each holding many hosts. A host starts on its workspace's first request and shuts down after a while idle.
+- **A separate process is still for code we don't trust.** It costs about a second and 90 MB or more.
+- **This changes §9.3.** That answer said "a separate process each, never in the host". For try, a host that runs only our delegate and sandboxed mocks can share a process.
+
+**Delegates in one process.** Each `BPMNServer` makes its own delegate from the configuration's factory (`BPMNServer.ts:137`), so different hosts can run different delegates. Three things block that today:
+- process-wide state: `SecureUser.granted` is set by each server from its contract (`BPMNServer.ts:174`), and the last one wins; `.env` is loaded into `process.env`;
+- reloading a changed delegate keeps the old module in memory;
+- trust: a delegate has the whole process.
+
+**Mocks** ([model-mocks.md](model-mocks.md)) mean try's workspaces need no code of their own: one delegate of ours, plus each model's JavaScript mocks run in the sandbox.
+
+**To check:** a host that was shut down fires its overdue timers when it starts again.
+
+**Rough size:**
+- giving the web one interface to "a host", instead of `server.engine`, `definitions` and `dataStore` in 38 files;
+- per-host settings in place of `process.env` and `SecureUser.granted`;
+- the pool;
+- per-host stores;
+- tests.
+
+About 2–3 weeks.
+
+**Decided (2026-12-26): try and the catalog are one site, one application, with two entry points.** The catalog entry is read-only and the try entry is the playground ([catalog.md](catalog.md)). Separate workspaces on try remain undecided.

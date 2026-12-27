@@ -1,7 +1,7 @@
 import flash from 'express-flash';
 import { mayMeasure } from '../routes/performance.js';
 import lusca from 'lusca';
-import { adminDisabled, canDesign, isAdminGroups, signupDisabled } from './roles.js';
+import { adminDisabled, canDesign, home, isAdminGroups, signupDisabled } from './roles.js';
 import { serverEnvironment, environmentFor } from '../runtime/environment.js';
 
 /*
@@ -41,7 +41,17 @@ export function pageSessions(app) {
 		secret: process.env.SESSION_SECRET,
 	});
 	const apiPath = /^\/((admin\/)?api2?|e\/bpe_[A-Za-z0-9_-]+)(\/|$)/;
-	app.use((req, res, next) => apiPath.test(req.path) ? next() : csrf(req, res, next));
+	// a sign-in page's form sent with a token from before (signed in since, in another tab, or the form sent twice):
+	// the person is taken where the page would take them now, not to a bare 403. Other forms and scripts keep the 403.
+	const signInForm = /^\/(login|signup|forgot|reset\/[^/]+)$/;
+	app.use((req, res, next) => apiPath.test(req.path) ? next() : csrf(req, res, err => {
+		if (!err || req.method !== 'POST' || !signInForm.test(req.path)) return next(err);
+		res.statusCode = 200;
+		// signed in already: the sign-in pages send a person home
+		if (req.user) return res.redirect(303, home(req.user));
+		req.flash('errors', { msg: 'The page had expired. Please try again.' });
+		res.redirect(303, req.originalUrl);
+	}));
 }
 
 /** Before the user manager's routes: headers, the menu's values, the page to go back to. */

@@ -1,8 +1,8 @@
-// @features: users
+// @features: menu-workbench, users
 // Authentication and authorization of the UI and the APIs, as they behave today.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startWebApp, PASSWORD, ADMIN_API_KEY, exitIfAlone } from '../support/webApp.mjs';
+import { startWebApp, PASSWORD, ADMIN_API_KEY, exitIfAlone, why } from '../support/webApp.mjs';
 
 let web;
 test.before(async () => { web = await startWebApp(); });
@@ -10,11 +10,27 @@ test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 test('UI pages redirect anonymous visitors to the login page', async () => {
   const anonymous = web.client();
-  for (const url of ['/', '/tasks', '/instanceDetails?id=x', '/model/list', '/account']) {
+  for (const url of ['/home', '/dashboard', '/tasks', '/instanceDetails?id=x', '/model/list', '/account']) {
     const res = await anonymous.get(url);
     assert.equal(res.status, 302, url);
     assert.match(res.location, /\/login$/, url);
   }
+});
+
+test('the welcome page: the site\'s address, for visitors too, with Sign in', async () => {
+  const res = await web.client().get('/');
+  assert.equal(res.status, 200, why(res));
+  assert.match(res.text, /class="dash-card wide welcome-text"/);
+  assert.match(res.text, /href="\/login">Sign in</);
+  assert.doesNotMatch(res.text, /href="\/dashboard\/design">Design</, 'no places for a visitor');
+});
+
+test('the welcome page: a signed-in person\'s places, as their role allows', async () => {
+  const staff = await web.login('staff');
+  const text = (await staff.get('/')).text;
+  assert.match(text, /href="\/dashboard">My work</);
+  assert.doesNotMatch(text, /href="\/dashboard\/admin">Administration</);
+  assert.doesNotMatch(text, /href="\/login">Sign in</);
 });
 
 test('public account pages render', async () => {
@@ -49,23 +65,58 @@ test('signing in goes back to the page that asked for it, not to a page seen sin
   assert.doesNotMatch(home.location, /forgot|login/);
 });
 
+test('a sign-in form sent again after signing in goes home, not to a 403', async () => {
+  const client = web.client();
+  await client.get('/login');
+  // the token the login page gave, before signing in started a new session
+  const before = decodeURIComponent(client.cookies.get('_csrf'));
+  const signedIn = await client.post('/login', { userName: 'designer', password: PASSWORD });
+  assert.equal(signedIn.status, 302);
+  const again = await client.post('/login', { userName: 'designer', password: PASSWORD, _csrf: before });
+  assert.equal(again.status, 303, why(again));
+  assert.equal(new URL(again.location, web.base).pathname, '/dashboard/design', 'their home');
+
+  // not signed in: the form again, saying why
+  const other = web.client();
+  await other.get('/login');
+  const stale = await other.post('/login', { userName: 'designer', password: PASSWORD, _csrf: 'not-the-token' });
+  assert.equal(stale.status, 303, why(stale));
+  assert.match(stale.location, /\/login$/);
+  assert.match((await other.get('/login')).text, /The page had expired/);
+});
+
+test('a sign-in form without a user name or password says so, not a server error', async () => {
+  const client = web.client();
+  await client.get('/login');
+  const res = await client.post('/login', { password: PASSWORD });
+  assert.equal(res.status, 302, why(res));
+  assert.match(res.location, /\/login$/);
+  assert.match((await client.get('/login')).text, /User name cannot be blank/);
+  const noPassword = await client.post('/login', { userName: 'designer' });
+  assert.equal(noPassword.status, 302, why(noPassword));
+  assert.match((await client.get('/login')).text, /Password cannot be blank/);
+});
+
 test('a wrong password does not log in', async () => {
   const client = web.client();
   await client.get('/login');
   const res = await client.post('/login', { userName: 'staff', password: 'wrong' });
   assert.equal(res.status, 302);
   assert.match(res.location, /\/login$/);
-  assert.equal((await client.get('/')).status, 302, 'still anonymous');
+  assert.equal((await client.get('/dashboard')).status, 302, 'still anonymous');
 });
 
-test('users log in, see the workbench, and log out', async () => {
+test('users log in, see their home (My work for staff), and log out', async () => {
   const staff = await web.login('staff');
-  const home = await staff.get('/');
+  const to = await staff.get('/home');
+  assert.equal(to.status, 302);
+  assert.match(to.location, /\/dashboard$/);
+  const home = await staff.get('/dashboard');
   assert.equal(home.status, 200);
-  assert.match(home.text, /Models/);
+  assert.match(home.text, /My work/);
   const out = await staff.get('/logout');
   assert.equal(out.status, 302);
-  assert.equal((await staff.get('/')).status, 302, 'logged out');
+  assert.equal((await staff.get('/dashboard')).status, 302, 'logged out');
 });
 
 test('admin-only actions refuse regular users', async () => {
@@ -77,7 +128,10 @@ test('admin-only actions refuse regular users', async () => {
 
 test('the admin user can reach admin actions', async () => {
   const admin = await web.login('admin');
-  assert.equal((await admin.get('/setUser')).status, 200);
+  // its form is on the tasks page, which it goes back to
+  const res = await admin.get('/setUser');
+  assert.equal(res.status, 303, why(res));
+  assert.match(res.location, /\/tasks$/);
 });
 
 test('APIs require the API key', async () => {
@@ -116,7 +170,9 @@ test('signup creates a user who can log in', async () => {
   const res = await client.post('/signup', { userName: 'newcomer', email: 'newcomer@test.local', password: PASSWORD, confirmPassword: PASSWORD });
   assert.equal(res.status, 302, res.text.slice(0, 200));
   const login = await web.login('newcomer');
-  assert.equal((await login.get('/')).status, 200);
+  const home = await login.get('/home');
+  assert.equal(home.status, 302, 'to their home');
+  assert.equal((await login.get(home.location.replace(web.base, ''))).status, 200);
 });
 
 test('state-changing requests without the CSRF token are refused', async () => {
@@ -143,12 +199,15 @@ test('the login form needs the token too', async () => {
   await client.get('/login');
   client.sendCsrf = false;
   const res = await client.post('/login', { userName: 'staff', password: PASSWORD });
-  assert.equal(res.status, 403);
+  // refused: not signed in, sent back to the form (an expired page's, not a bare 403)
+  assert.equal(res.status, 303, why(res));
+  assert.match(res.location, /\/login$/);
+  assert.equal((await client.get('/dashboard')).status, 302, 'still anonymous');
 });
 
 test('pages carry the token for forms and scripts', async () => {
   const admin = await web.login('admin');
-  const home = await admin.get('/');
+  const home = await admin.get('/dashboard');
   assert.match(home.text, /<meta name="csrf-token" content="[^"]+"/);
   assert.match(home.text, /\/javascripts\/csrf\.js/);
   const assign = await admin.get('/model/rename/leave-request');

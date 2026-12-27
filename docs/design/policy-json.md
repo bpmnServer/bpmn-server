@@ -85,7 +85,7 @@ A `duration` is `{ amount, unit: minute | hour | day | week, working }`.
 | `inGroup` | `who`, `group`, `not` |
 | `noOne` | `people`: resources; true when they give no one (`not` of it: someone exists) |
 
-A value is `{ "var": "data.days" }`, `{ "expr": "…" }` (JavaScript, run in the sandbox), `{ "lit": "\"HR\"" }`,
+A value is `{ "var": "data.days" }`, `{ "expr": "…" }` (a CEL expression), `{ "lit": "\"HR\"" }`,
 `{ "num": 10 }`, or a resource term of someone `{ "prop": "groups", "of": <resource>, "term": "groups" }`.
 
 ### Resources (`who`)

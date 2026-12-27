@@ -12,11 +12,19 @@ code or a REST API through a [connector](../connectors.md).
 The task names a function of the application's services, and the engine calls it when the case reaches the task:
 
 ```xml
-<bpmn:serviceTask id="Record" name="Record the leave" implementation="recordLeave" />
+<bpmn:serviceTask id="Record" name="Record the leave" implementation="recordLeave">
+  <bpmn:extensionElements>
+    <camunda:inputOutput>
+      <camunda:inputParameter name="requester">${data.requester}</camunda:inputParameter>
+      <camunda:inputParameter name="days">${data.days}</camunda:inputParameter>
+      <camunda:outputParameter name="recordId">${output.recordId}</camunda:outputParameter>
+    </camunda:inputOutput>
+  </bpmn:extensionElements>
+</bpmn:serviceTask>
 ```
 
 `implementation` (or `camunda:delegateExpression`, as models written for Camunda have it) names a function of the
-application's services. A service takes the task's input and the context, and what it returns becomes output:
+application's services. A service takes the task's input (its input parameters, as one object) and the context:
 
 ```ts
 class AppServices {
@@ -28,7 +36,9 @@ class AppServices {
 }
 ```
 
-What it returns is written into the case's data. Returning `{ bpmnError: 'RecordFailed' }` raises that BPMN error
+What it returns becomes the task's output (`output`); an output parameter keeps what the case needs of it in the
+case's data (`recordId` here). Without output parameters, nothing of it reaches the data. Returning
+`{ bpmnError: 'RecordFailed' }` raises that BPMN error
 instead, for an error boundary event on the task to catch; throwing fails the step.
 See [Errors and escalations](error_events.md).
 

@@ -13,6 +13,7 @@
  * process reaches the execution through them. For 3.x it also forwards what it doesn't have to the execution
  * (`context.tokens`, `context.save()`), as the execution was what code was handed before; that is deprecated.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { ISecureUser } from '../interfaces/User.js';
 import { addToOutbox } from './Outbox.js';
 
@@ -77,6 +78,25 @@ export interface IContext {
 }
 
 const warned = new Set<string>();
+
+// one per process, however many copies of this module are loaded (as common/correlation.ts): a copy of its own would
+// not see the context another set
+const SHARED = Symbol.for('bpmn-server.context');
+const running: AsyncLocalStorage<IContext> = (globalThis as any)[SHARED] ??= new AsyncLocalStorage<IContext>();
+
+/**
+ * The context of the call running now, for code that is not handed one: a service a decision's table calls
+ * (`appServices.tierOf(score)` in a cell) is called with the cell's arguments only, and reads its context, kind dmn
+ * (the decision, its input, the item it was called from), here. Undefined outside a decision.
+ */
+export function currentContext(): IContext | undefined {
+    return running.getStore();
+}
+
+/** Runs `fn` with `context` as the current context (currentContext), and everything it awaits. */
+export function runInContext<T>(context: IContext, fn: () => T): T {
+    return running.run(context, fn);
+}
 
 /**
  * A context of these fields. With `execution`, what it doesn't have is read from the execution, and written there

@@ -50,12 +50,13 @@ test('a designer edits, checks and saves models', async () => {
   assert.ok((await modelNames()).includes('designer-copy'));
 });
 
-test('the home page shows model actions to designers, not to other users', async () => {
-  for (const [client, expected] of [[admin, true], [designer, true], [staff, false]]) {
-    const home = await client.get('/');
-    assert.equal(home.text.includes('href="/model/new"'), expected, 'New model');
-    assert.equal(home.text.includes('id="modelLink"'), expected, 'Open model');
+test('Design shows model actions to designers (new, import, export; rename and delete each); others do not reach it', async () => {
+  for (const client of [admin, designer]) {
+    const page = (await client.get('/dashboard/design')).text;
+    for (const href of ['/model/new', '/model/import', '/model/export', '/model/rename/leave-request', '/model/delete/leave-request'])
+      assert.ok(page.includes(`href="${href}"`), href);
   }
+  assert.equal((await staff.get('/dashboard/design')).status, 403);
 });
 
 test('a designer is not an administrator', async () => {
@@ -73,7 +74,7 @@ test('the model list shows the definitions', async () => {
 test('importing a model without a diagram lays it out, previews it and selects it', async () => {
   const res = await upload(admin, 'plain.bpmn', NO_DIAGRAM);
   assert.equal(res.status, 302, why(res));
-  assert.equal(res.location, '/');
+  assert.equal(res.location, '/model/edit/plain', 'opened in its editor');
   const name = 'plain';
   assert.ok((await modelNames()).includes(name), 'listed under the file name without its extension');
 
@@ -83,8 +84,7 @@ test('importing a model without a diagram lays it out, previews it and selects i
   const svg = await admin.get('/model/getSvg/' + encodeURIComponent(name));
   assert.match(svg.text, /data-element-id="t"/, 'preview generated');
 
-  const home = await admin.get('/');
-  assert.match(home.text, /data-current-process="plain"/, 'imported model is selected');
+  assert.equal((await admin.get('/model/edit/plain')).status, 200);
 });
 
 test('importing a model with a diagram keeps it as it is', async () => {

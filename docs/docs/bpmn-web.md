@@ -1,23 +1,32 @@
 # bpmn-web: the web application
 
-`bpmn-web` is the web host for `bpmn-server`: it provides the Workbench, task lists, model and decision editors,
+`bpmn-web` is the web host for `bpmn-server`: it provides My work, Design, Administration, model and decision editors,
 administration pages, and REST APIs. Your application supplies the models, settings, users, and app delegate.
 
-Set it up with [Installation](setup.md); what the Workbench and the editors offer is on
+Set it up with [Installation](setup.md); what the editors offer is on
 [the model editor](modeler.md) and [the Settings page](integration-settings.md).
 
 ## The menu
 
-Every page has the same menu: **Workbench** (the home page: models, pending tasks, instances), then
-**Dashboard**. For a designer or an administrator, Dashboard is a drop-down: **My work** (their tasks and
-processes), **Design** (the models and decisions, their tests) and, for administrators, **Administration**;
-everyone else has **My work** alone. On the right: the user (My account, Sign out) and About. The model and
-decision editors show the same places in their header. A page's own links (the Workbench's sections, the docs' pages)
+Every page has the same menu: **Dashboard**, and the logo goes to the welcome page. The site's address (`/`) is the
+**welcome page**, for everyone, signed in or not: the application's own `welcome.md` (in its folder, beside
+`ui-shell.json`; Markdown with headings, lists, bold, code and http(s) links), or OWF's own words when there is none,
+then where to go: **Design**, **Administration** and **My work** as the person's role allows, **Sign in** for a
+visitor. `bpmn-server init` writes a `welcome.md` to edit. Signing in takes a person to their home, and `/home` is that
+address: **Design** for a designer, **Administration** for an administrator who does not design, **My work** for
+everyone else (the Workbench that was at `/` is retired in 3.9). For a designer or an administrator, Dashboard is a drop-down: **My work**
+(their tasks and processes), **Design** (designers: the models, decisions and policies as tabs, their tests; a model
+renamed, deleted or exported from there), **Analytics** (administrators, designers and the groups `PERFORMANCE_GROUPS`
+names), **Administration** (administrators; under it **Notifications**, with the Policies add-on, and **Messages**) and
+**Settings**. Everyone else has **My work**, **Notifications** and, when
+they may, **Analytics** in the menu itself. **AI Agent** (`/ai/key`) is there for everyone signed in, with the AI Agents
+add-on. On the right: the user (My account, Sign out) and About. The model and
+decision editors show the same places in their header. A page's own links (Design's tabs, the docs' pages)
 are in the page, not in the menu, and pages that only say something (not found, not allowed, an error) have the menu too.
 
-# Create an application
+## Create an application
 
-You need Node.js 20 or later. MongoDB is the default production database, but SQLite and in-memory development setups
+The steps are in [Installation](setup.md); in short: you need Node.js 20.11 or later. MongoDB is the default production database, but SQLite and in-memory development setups
 are also supported.
 
 Create an application with the setup wizard:
@@ -53,9 +62,9 @@ Open http://localhost:3000 and sign in as `admin`, with the password the server 
 
 ## The current interface
 
-The Workbench is the starting point for models, pending tasks, and instances:
+Design is a designer's starting point: the models, decisions and policies, and the model editor from there:
 
-![bpmn-web Workbench and model editor](tutorial/design/editor.png)
+![bpmn-web's model editor](tutorial/design/editor.png)
 
 The model editor's **Test** tab runs model scenarios without sending real notifications or calling real external
 systems:
@@ -110,14 +119,20 @@ Commands:
         i       Invoke Task
         sgl     Signal Task
         msg     Message Task
+        se      Start Event
+        rs      Restart an Instance
         d       delete instnaces
         lm      List of Models
-        lme     List of Models
+        lme     List of Model Events
         ck      Check locked instnaces
         re      Recover hung processes
         lu      List Users
         spw     Set User Password
+        sv      Call one of the application services on its own: sv <name> [JSON input] [user], e.g. sv managerOf {"userName":"david.kim"} sarah.chen
+        co      List connectors (coa add, cok set its key, coe enable/disable, cot test, cor refresh, cod delete, coc call)
         ?       repeat this list
+
+From the command line, a command and its answers: npm run cli -- cod asana (then it quits)
 Enter Command, q to quit, or ? to list commands
 >
 ```

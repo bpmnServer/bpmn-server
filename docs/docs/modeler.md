@@ -15,10 +15,20 @@ Each field is one bpmn-server reads, with what it means when the process runs:
 
 - **User tasks:** assignee, candidate users and groups, due date, follow-up date, priority; a form key or form
   fields.
+- **Form fields:** besides id, label and type, **Choices** (a list, a drop-down, or a lookup, a search: see
+  [Lists and lookups](form-lookups.md)) and **Show if**, the condition under which the field is shown (see
+  [Showing a field only when it has something to show](form-fields.md)). The form's rules are in
+  [Form rules](form-rules.md).
+- **Labels:** the **Label** group, on the process (the case's label) and on an element. See [Labels](labels.md).
+- **Policies:** a user task's **User assignment** group has its assignee, candidates, **Policies** (attach a policy)
+  and **Actor**; the process has a **Policies** group; a start event, **Who can start**. See
+  [Policies](add-ons/policies.md) and [Assignment policies](assignment-policies.md).
 - **Service and send tasks:** **Calls** a service the application provides (listed from its services), with
   inputs and outputs; or a **connector**, a REST API the administrator added, set up in the connector wizard:
   the operation found by a search, its inputs, and the parts of the answer to keep. See [Connectors](connectors.md).
-- **Conditions:** every sequence flow has a **Condition** field, which suggests the model's data fields as you type (`data.`). A default flow's condition isn't used, and the field says so. **Language** appears once there is a condition.
+- **Conditions:** every sequence flow has a **Condition** field, which suggests the model's data fields as you type
+  (`data.`). A default flow's condition isn't used, and the field says so. **Language** appears once there is a
+  condition.
 - **Script tasks, scripts on events, conditions, loop collections:** code fields that mark code that does not
   compile as you type, checked the way bpmn-server compiles it, and complete the names a script can use: the
   model's data fields, `item`, `instance`, and the application's services.
@@ -29,7 +39,7 @@ Each field is one bpmn-server reads, with what it means when the process runs:
 - **Data objects:** the field the object fills in the instance data (`data.client`), and the elements that load
   it. See [Data objects](data-objects.md).
 - **Call activities:** the model they start.
-- **Templates** (a preview, off in 3.7.1: `ELEMENT_TEMPLATES=on`): configured tasks (a service task that calls a
+- **Templates** (a preview, off by default: `ELEMENT_TEMPLATES=on`): configured tasks (a service task that calls a
   given service with its inputs, a user task for a given group), from the application's element templates (Camunda 7
   template format). To be finished: [the roadmap](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/roadmap.md).
 
@@ -54,10 +64,14 @@ A finding's **Turn off** button, or the **Rules** dialog on the Problems tab, se
 information, warning or error. The levels are the team's: they apply to every designer, and are saved in
 `bpmnlint.json` in the models folder.
 
-The same rules check a folder of models from the command line:
+In an application, the API checks a model with the same rules: `POST /api/v3/models/<name>/verify` gives
+bpmn-server's checks and the modeling rules' findings (`bpmnlint/<rule>`). In a checkout of the bpmn-server
+repository, the rules check a folder of models from the command line, run in `packages/bpmn-web` (an application made
+by `init` does not have this script):
 
 ```sh
-npm run lint:models [folder]
+cd packages/bpmn-web
+npm run lint:models -- <folder>      # without a folder: DEFINITIONS_PATH, else processes/
 ```
 
 ## Report
@@ -148,7 +162,12 @@ and the commands for that run, **Simulate** and **Debug** each opening its panel
   still waits, numbered in the order they started; **Back**, **Step**, **Play** and **Stop**. **Show details** says
   what the Rationale says of each change: who did it, with what data, and why (a flow's condition and the values it
   read, a gateway's choice). An instance's page has the same Simulate.
-  **Show close-up** (on by default) puts a small card beside the element a change is about, zooming in from it: who began the process (a start event) and who a task is given to, or offered to, and who did it, each as an avatar; a user task's form, empty as it starts and filled in as it is done; a gateway's conditions as they are evaluated, then which held (and, at a join, the flows arriving); a flow's condition; a service's input and output; a message sent or received; a timer's clock; an error or escalation raised or caught; and each notification, after the fact: whom it told, what it said, and how it went (sent, recorded or failed).
+  **Show close-up** (on by default) puts a small card beside the element a change is about, zooming in from it: who
+  began the process (a start event) and who a task is given to, or offered to, and who did it, each as an avatar; a
+  user task's form, empty as it starts and filled in as it is done; a gateway's conditions as they are evaluated, then
+  which held (and, at a join, the flows arriving); a flow's condition; a service's input and output; a message sent or
+  received; a timer's clock; an error or escalation raised or caught; and each notification, after the fact: whom it
+  told, what it said, and how it went (sent, recorded or failed).
   It shows only what the model and the run already hold: with no data it shows the shape, not values.
   It moves: a flow taken draws itself as a token travels it, an element that starts glows blue and one that ends
   flashes green, a waiting one's dashed outline crawls, and each number pops in. **Back** redraws without moving, and
@@ -199,6 +218,12 @@ it reads as tests: otherwise the error gives the line and your text stays. If th
 overwritten. A scenario the form can't show, such as one with a `@stub` or an expression, stays as written and has an **Edit as text**
 button of its own. A run leaves the file as it is, but changing a scenario through the form rewrites the file and drops its comments.
 See [Tests in Gherkin](testing.md#tests-in-gherkin).
+
+## Playground
+
+The **Playground** tab tries a JavaScript or FEEL expression, or a script, of this model on data you give or on one
+of its cases, and changes nothing: the selected flow's condition or script task's script is put in with one click.
+See [Trying an expression: the Playground](scripting.md#trying-an-expression-the-playground).
 
 ## History
 

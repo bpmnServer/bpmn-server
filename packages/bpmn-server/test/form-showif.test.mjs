@@ -62,3 +62,10 @@ test('a field that is not there is not required', async () => {
     assert.equal(problems[0]?.rule, 'required');
     assert.deepEqual(await formProblems({}, fields, { kind: 'other', note: 'why' }, {}), [], 'the form sends the value that makes it there');
 });
+
+test('a field there by who the task is given to keeps its rules when the task is completed, as when shown', async () => {
+    const fields = [field('approval', "assignee == 'ann'", ['required'])];
+    assert.equal((await formProblems({}, fields, {}, {}, { item: { assignee: 'ann' } }))[0]?.rule, 'required', "ann's: there, so required");
+    assert.deepEqual(await formProblems({}, fields, {}, {}, { item: { assignee: 'bob' } }), [], "bob's: not there");
+    assert.deepEqual(await formProblems({}, fields, {}, {}), [], 'given to no one: not there');
+});

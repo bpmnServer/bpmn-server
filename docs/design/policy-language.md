@@ -125,6 +125,11 @@ an error.
 | `${case.id}` | the case's id | every event |
 | `${user}` | the resource asking | requests only |
 
+Anything else in `${…}` is a CEL expression over the same names (`data`, `actors`, `task`, `user`, `caseId`):
+`${data.days > 10 && data.department != "Sales"}`. It is checked as the policy is read (JavaScript is an error, with what
+to write instead), evaluated by `rules/cel.ts` with the library MDEX uses (`@marcbachmann/cel-js`), and one that fails when
+it runs is a failed lookup: its rule is not decided, never false. Whole numbers are CEL's ints, other numbers doubles.
+
 The editor's vocabulary tree lists the actors under **Case data → Actors**: OWF's (`initiator`, `assignee`, `candidate`)
 and, under "designated by <model>", each `owf:actor` of the models that attach the policy: on a user task, who completed it; on a start event, who started the case there (on any other element it means nothing).
 

@@ -9,6 +9,8 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Added
+- **`BPMNClient3.instances.stuckJoins({ name })`**: API v3's `GET /instances/stuck-joins`, the running instances held at a join nothing can reach any more (the service key and administrators; needs the bpmn-web release that adds the route).
 
 ## Release 3.9.2 (2026-12-17)
 3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.

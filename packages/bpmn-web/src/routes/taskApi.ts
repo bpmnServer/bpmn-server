@@ -13,8 +13,8 @@ import { TaskOperations, TaskError, DEFAULT_LIMIT } from './api/tasks.js';
 export function v2TaskError(error): [number, object] {
     if (error instanceof TaskError)
         return [error.status, { errors: error.message, code: error.code }];
-    // a security policy refused it (caseAccess.ts)
-    if (error?.code === 'POLICY_DENIED')
+    // a task given to someone else (SecureUser.canInvoke), or a security policy refused it (caseAccess.ts)
+    if (error?.code === 'NOT_ASSIGNEE' || error?.code === 'POLICY_DENIED')
         return [403, { errors: error.message, code: error.code }];
     // the form's rules (bpmn-server's elements/FormRules.ts): what each field breaks
     if (error?.code === 'FORM_INVALID')

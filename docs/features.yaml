@@ -114,11 +114,11 @@ features:
   - id: ad-hoc-sub-process
     area: modeling
     name: "Ad hoc sub-process"
-    what: "Its tasks run in any order, until its completion condition holds. From Camunda 8: with a job of its own (an AI agent), the job first and the elements its answer activates; with activeElementsCollection, only those listed; outputCollection gathers their results."
+    what: "Its tasks run in any order, until its completion condition holds (the rest cancelled, or left to finish with cancelRemainingInstances=false); Sequential ordering one at a time, in the model's order. From Camunda 8: with a job of its own (an AI agent), the job first and the elements its answer activates; with activeElementsCollection, only those listed; outputCollection gathers their results."
     xml: ["bpmn:adHocSubProcess"]
     docs: [docs/docs/examples/adHoc.md]
     code: [packages/bpmn-server/src/elements/Tasks.ts]
-    tests: [apps/testSampleApp/test/issues/github-issues.test.ts, packages/bpmn-server/test/adhoc-camunda.test.mjs]
+    tests: [apps/testSampleApp/test/issues/github-issues.test.ts, packages/bpmn-server/test/adhoc-camunda.test.mjs, packages/bpmn-server/test/specs-11-adhoc.test.mjs]
   - id: exclusive-gateway
     area: modeling
     name: "Exclusive gateway, conditions, default flow"
@@ -155,11 +155,12 @@ features:
   - id: complex-gateway
     area: modeling
     name: "Complex gateway"
-    what: "A gateway with its own activation condition."
+    what: "Joins when its activation condition holds over the branches that have arrived (item.activationCount, item.activationCounts), then waits for the rest and resets (BPMN 13.3.5, table 13.5); its outgoing conditions see item.waitingForStart."
     xml: ["bpmn:complexGateway"]
-    status: not-supported
-    note: "Loaded as a plain node; the model check reports it (unsupported-element, an error)."
-    code: [packages/bpmn-server/src/elements/NodeLoader.ts]
+    note: "From 3.9.3. Without an activation condition it joins as an inclusive join; a reset with no token to take goes on by no flow (both OWF's)."
+    docs: [docs/docs/examples/gateways.md]
+    code: [packages/bpmn-server/src/elements/Gateway.ts, packages/bpmn-server/src/engine/Execution.ts, packages/bpmn-server/src/engine/Item.ts]
+    tests: [packages/bpmn-server/test/specs-12-complex-link.test.mjs]
   - id: start-events
     area: modeling
     name: "Start events, several per model"
@@ -192,7 +193,7 @@ features:
     xml: ["bpmn:timerEventDefinition"]
     docs: [docs/docs/timers.md]
     code: [packages/bpmn-server/src/elements/behaviours/Timer.ts, packages/bpmn-server/src/server/Cron.ts]
-    tests: [packages/bpmn-server/test/timers-long.test.mjs, apps/testSampleApp/processes/timer-sample.engine.feature]
+    tests: [packages/bpmn-server/test/timers-long.test.mjs, packages/bpmn-server/test/specs-22-review.test.mjs, apps/testSampleApp/processes/timer-sample.engine.feature]
   - id: messages-signals
     area: modeling
     name: "Messages and signals"
@@ -226,9 +227,10 @@ features:
     name: "Link events"
     what: "A link throw continues at the link catch of the same name (a jump in a large diagram)."
     xml: ["bpmn:linkEventDefinition"]
-    status: not-supported
-    note: "Loaded as plain nodes, so a link throw would end its path; the model check reports them (unsupported-element, an error). To implement."
-    code: [packages/bpmn-server/src/elements/NodeLoader.ts]
+    note: "From 3.9.3. Paired by name (or the throw's target) within one process or sub-process; the model check reports a throw with no catch (link-unmatched) and two catches of one name (link-duplicate)."
+    docs: [docs/docs/examples/link-events.md]
+    code: [packages/bpmn-server/src/elements/Definition.ts, packages/bpmn-server/src/elements/Events.ts, packages/bpmn-server/src/elements/verifyModel.ts]
+    tests: [packages/bpmn-server/test/specs-12-complex-link.test.mjs, packages/bpmn-server/test/verify-model.test.mjs]
   - id: multi-instance
     area: modeling
     name: "Multi-instance, parallel and sequential"
@@ -323,11 +325,11 @@ features:
   - id: policies
     area: modeling
     name: "Policies"
-    what: "One kind of policy for how work is performed, in the policy language (docs/design/policy-language.md): every element marked by what it is and who owns it: keywords and connectives, <constructs> from the vocabulary (OWF core's events, requests, dates, calendar times; the Policies add-on's actions and selection criteria), ${data.x} and ${actors.x} context variables or any JavaScript ${expression} run in the sandbox, @resource terms (answered by the directory's field, the application's service from app-contract.json, or requested by a designer in policies/vocabulary.json for the application to implement), 'concepts' defined in the policy, \"values\"; anything else an error on its line with the nearest construct. policies/<Name>.rules, attached to a user task or a process (owf:policy), never naming its task; common.rules. A rule: on one or more events (an event, a request, a time after an event or before a date, a calendar time, until); if … and …, else if, else; then … and …; definitions that say what they are (when, the, a resource whose); in [ … ]; typed resources (user, role, group, actors, @manager of, a concept); <assign> to a role offers it; or to … if there is none; <prefer previous handler>, <fewest open tasks>; <set due date>, <set priority>, <notify>, <remind>, <set>, <allow>, <deny>; tables. Timers in wf_rule_timers for an item with their cancelEvent and action; the Rationale says the policy, the rule, the values, who qualified and why; a deny is a 403; see rules narrow the case list; hung steps. Tested on their own (<Name>.rules.feature); the Design page lists them (View: the reader's view without the marks); their page edits them in one view, the reader's (CodeMirror: marks hidden, each element one piece, Source shows them), offering what the grammar allows next (as typed, Ctrl+Space, a + at the cursor and on each line), checked as typed, beside the vocabulary as a tree (case data and actors from the attaching models; New term…); the editor's Policies entry attaches them. The first plain sentences still compile, with a warning. Working days are Monday to Friday; a lookup that fails is not no one (not decided, not done, a request denied); findResources lets the application find who may qualify (docs/design/policy-architecture.md); the compiled policy as versioned JSON (owf.policy/1, GET /model/rules-policy/<Name>/compiled); the business calendar is future."
+    what: "One kind of policy for how work is performed, in the policy language (docs/design/policy-language.md): every element marked by what it is and who owns it: keywords and connectives, <constructs> from the vocabulary (OWF core's events, requests, dates, calendar times; the Policies add-on's actions and selection criteria), ${data.x} and ${actors.x} context variables or a CEL ${expression} (checked when read; one that fails leaves its rule not decided; JavaScript until 3.8), @resource terms (answered by the directory's field, the application's service from app-contract.json, or requested by a designer in policies/vocabulary.json for the application to implement), 'concepts' defined in the policy, \"values\"; anything else an error on its line with the nearest construct. policies/<Name>.rules, attached to a user task or a process (owf:policy), never naming its task; common.rules. A rule: on one or more events (an event, a request, a time after an event or before a date, a calendar time, until); if … and …, else if, else; then … and …; definitions that say what they are (when, the, a resource whose); in [ … ]; typed resources (user, role, group, actors, @manager of, a concept); <assign> to a role offers it; or to … if there is none; <prefer previous handler>, <fewest open tasks>; <set due date>, <set priority>, <notify>, <remind>, <set>, <allow>, <deny>; tables. Timers in wf_rule_timers for an item with their cancelEvent and action; the Rationale says the policy, the rule, the values, who qualified and why; a deny is a 403; see rules narrow the case list; hung steps. Tested on their own (<Name>.rules.feature); the Design page lists them (View: the reader's view without the marks); their page edits them in one view, the reader's (CodeMirror: marks hidden, each element one piece, Source shows them), offering what the grammar allows next (as typed, Ctrl+Space, a + at the cursor and on each line), checked as typed, beside the vocabulary as a tree (case data and actors from the attaching models; New term…); the editor's Policies entry attaches them. The first plain sentences still compile, with a warning. Working days are Monday to Friday; a lookup that fails is not no one (not decided, not done, a request denied); findResources lets the application find who may qualify (docs/design/policy-architecture.md); the compiled policy as versioned JSON (owf.policy/1, GET /model/rules-policy/<Name>/compiled); the business calendar is future."
     xml: ["[owf:policy]"]
     docs: [docs/docs/add-ons/policies.md, docs/design/policy-language.md, docs/design/policy-architecture.md, docs/design/policy-json.md, docs/design/work-rules-syntax.md, docs/design/policy-notation-examples.md]
-    code: [packages/bpmn-web/src/addons/policies/index.ts, packages/bpmn-web/src/addons/policies/rules/index.ts, packages/bpmn-web/src/addons/policies/rules/notation.ts, packages/bpmn-web/src/addons/policies/rules/vocabulary.ts, packages/bpmn-web/src/addons/policies/rules/tokens.ts, packages/bpmn-web/src/addons/policies/rules/complete.ts, packages/bpmn-web/modeler/src/policy/editor.js, packages/bpmn-web/src/addons/policies/rules/language.ts, packages/bpmn-web/src/addons/policies/rules/evaluate.ts, packages/bpmn-web/src/addons/policies/rules/runner.ts, packages/bpmn-web/src/addons/policies/rules/policies.ts, packages/bpmn-web/src/addons/policies/rules/requests.ts, packages/bpmn-web/src/addons/policies/rules/testing.ts, packages/bpmn-web/src/addons/policies/rules/time.ts, packages/bpmn-web/modeler/src/addons/policies/PoliciesEntry.jsx, packages/bpmn-web/src/views/rules-policy.pug, packages/bpmn-web/src/routes/policyView.ts, packages/bpmn-web/src/views/dashboards/design.pug]
-    tests: [packages/bpmn-server/test/policy-language.test.mjs, packages/bpmn-server/test/policy-editor.test.mjs, apps/testSampleApp/test/ui/policy-editor.test.mjs, packages/bpmn-server/test/work-rules.test.mjs, packages/bpmn-server/test/policy-notation-examples.test.mjs, apps/testSampleApp/test/custom/policies.test.ts, apps/testSampleApp/test/web/design-policies.test.mjs, apps/testSampleApp/processes/policies/Approval.rules.feature, apps/testSampleApp/processes/policies/Field service.rules.feature, apps/testSampleApp/processes/policies/Case watch.rules.feature]
+    code: [packages/bpmn-web/src/addons/policies/index.ts, packages/bpmn-web/src/addons/policies/rules/index.ts, packages/bpmn-web/src/addons/policies/rules/notation.ts, packages/bpmn-web/src/addons/policies/rules/vocabulary.ts, packages/bpmn-web/src/addons/policies/rules/tokens.ts, packages/bpmn-web/src/addons/policies/rules/complete.ts, packages/bpmn-web/modeler/src/policy/editor.js, packages/bpmn-web/src/addons/policies/rules/language.ts, packages/bpmn-web/src/addons/policies/rules/evaluate.ts, packages/bpmn-web/src/addons/policies/rules/cel.ts, packages/bpmn-web/src/addons/policies/rules/runner.ts, packages/bpmn-web/src/addons/policies/rules/policies.ts, packages/bpmn-web/src/addons/policies/rules/requests.ts, packages/bpmn-web/src/addons/policies/rules/testing.ts, packages/bpmn-web/src/addons/policies/rules/time.ts, packages/bpmn-web/modeler/src/addons/policies/PoliciesEntry.jsx, packages/bpmn-web/src/views/rules-policy.pug, packages/bpmn-web/src/routes/policyView.ts, packages/bpmn-web/src/views/dashboards/design.pug]
+    tests: [packages/bpmn-server/test/policy-language.test.mjs, packages/bpmn-server/test/policy-editor.test.mjs, apps/testSampleApp/test/ui/policy-editor.test.mjs, packages/bpmn-server/test/work-rules.test.mjs, packages/bpmn-server/test/policy-notation-examples.test.mjs, apps/testSampleApp/test/custom/policies.test.ts, apps/testSampleApp/test/custom/policy-expressions.test.ts, apps/testSampleApp/test/web/design-policies.test.mjs, apps/testSampleApp/processes/policies/Approval.rules.feature, apps/testSampleApp/processes/policies/Field service.rules.feature, apps/testSampleApp/processes/policies/Case watch.rules.feature]
   - id: assignment-policies
     area: modeling
     name: "Assignment policies"
@@ -492,10 +494,10 @@ features:
   - id: list-columns
     area: application
     name: "List columns, filters and sorting"
-    what: "Each person adds columns to the lists (Workbench Instances and Pending Tasks, My work): a value the labels name or a field of the cases' data; sorts by a heading; filters on them (contains, is, more than, less than). In the URL and remembered for the session; API v3's columns, sort and order. Values as the person may read them; with security policies, sorting and filtering only on what labels name."
+    what: "Each person adds columns to the lists (My work's Tasks and Cases): a value the labels name or a field of the cases' data; sorts by a heading; moves a column by dragging its heading, resizes it by its heading's edge (widths kept by the browser); filters on them (contains, is, more than, less than). In the URL and remembered for the session; API v3's columns, sort and order. Values as the person may read them; with security policies, sorting and filtering only on what labels name."
     docs: [docs/docs/list-columns.md]
-    code: [packages/bpmn-server/src/engine/ListColumns.ts, packages/bpmn-web/src/routes/listView.ts, packages/bpmn-web/src/views/includes/listColumns.pug, packages/bpmn-web/public/javascripts/list-columns.js, packages/bpmn-web/src/routes/api/instances.ts, packages/bpmn-web/src/routes/api/tasks.ts]
-    tests: [packages/bpmn-server/test/list-columns.test.mjs, apps/testSampleApp/test/web/list-columns.test.mjs, apps/testSampleApp/test/ui/list-columns.test.mjs, apps/testSampleApp/test/web/security-policies.test.mjs]
+    code: [packages/bpmn-server/src/engine/ListColumns.ts, packages/bpmn-web/src/routes/listView.ts, packages/bpmn-web/src/views/includes/listColumns.pug, packages/bpmn-web/public/javascripts/list-columns.js, packages/bpmn-web/public/javascripts/list-table.js, packages/bpmn-web/src/routes/api/instances.ts, packages/bpmn-web/src/routes/api/tasks.ts]
+    tests: [packages/bpmn-server/test/list-columns.test.mjs, apps/testSampleApp/test/web/list-columns.test.mjs, apps/testSampleApp/test/ui/list-columns.test.mjs, apps/testSampleApp/test/ui/dashboards.test.mjs, apps/testSampleApp/test/web/security-policies.test.mjs]
   - id: end-user-instructions
     area: application
     name: "Documentation, instructions and confirmation"
@@ -594,7 +596,7 @@ features:
     what: "api.engine (start, invoke, assign, throwMessage, throwSignal, restart, retry) and api.data / api.model, as a user."
     docs: [docs/docs/api-summary.md, docs/docs/invokation.md]
     code: [packages/bpmn-server/src/API/API.ts]
-    tests: [packages/bpmn-server/test/runtime-api.test.mjs, packages/bpmn-server/test/api-boundary.test.mjs, packages/bpmn-server/test/secure-user.test.mjs, packages/bpmn-server/test/element-kinds.test.mjs, packages/bpmn-server/test/engine-results.test.mjs, packages/bpmn-server/test/instance-label-hook.test.mjs, apps/testSampleApp/test/web/engine-calls.test.mjs]
+    tests: [packages/bpmn-server/test/runtime-api.test.mjs, packages/bpmn-server/test/api-boundary.test.mjs, packages/bpmn-server/test/secure-user.test.mjs, packages/bpmn-server/test/specs-22-review.test.mjs, packages/bpmn-server/test/element-kinds.test.mjs, packages/bpmn-server/test/engine-results.test.mjs, packages/bpmn-server/test/instance-label-hook.test.mjs, apps/testSampleApp/test/web/engine-calls.test.mjs]
   - id: mcp
     area: api
     name: "MCP for AI clients"
@@ -619,7 +621,7 @@ features:
   - id: api-v3
     area: api
     name: "API v3"
-    what: "/api/v3: every call as one user (a user's token, an AI link, or the service key for the service account); processes, tasks, instances, models and their tests (a model's tests run on its XML given with them, before it is saved: for that run alone, nothing saved), policies and their tests (the .rules ones and the decision tables, ?kind=; a policy a model uses deleted only with force=true), rules, users, settings, tokens; errors and paged lists in one shape; its OpenAPI document."
+    what: "/api/v3: every call as one user (a user's token, an AI link, or the service key for the service account); processes, tasks, instances (and those stuck at a join nothing can reach any more), models and their tests (a model's tests run on its XML given with them, before it is saved: for that run alone, nothing saved), policies and their tests (the .rules ones and the decision tables, ?kind=; a policy a model uses deleted only with force=true), rules, users, settings, tokens; errors and paged lists in one shape; its OpenAPI document."
     docs: [docs/docs/client-api.md, docs/docs/security.md, docs/docs/api-v3.md, docs/docs/integrate.md, docs/docs/tutorial/tutorial-integrate.md]
     code: [packages/bpmn-web/src/routes/api/v3.ts, packages/bpmn-web/src/routes/api/door.ts, packages/bpmn-web/src/routes/api/tokens.ts, packages/bpmn-web/src/routes/api/openapi-v3.ts, packages/bpmn-web/src/routes/api/policies.ts]
     tests: [apps/testSampleApp/test/web/api-v3-policies.test.mjs, apps/testSampleApp/test/web/api-door.test.mjs, apps/testSampleApp/test/web/api-v3-contract.test.mjs, apps/testSampleApp/test/web/api-v3-tokens.test.mjs, apps/testSampleApp/test/web/api-v3-tasks.test.mjs, apps/testSampleApp/test/web/api-v3-instances.test.mjs, apps/testSampleApp/test/web/api-v3-models.test.mjs, apps/testSampleApp/test/web/api-v3-users.test.mjs, apps/testSampleApp/test/web/api-v3-rules.test.mjs, apps/testSampleApp/test/web/tutorial-integrate.test.mjs, apps/testSampleApp/test/unit/api-docs.test.mjs, apps/testSampleApp/test/web/instance-diagram.test.mjs]
@@ -731,7 +733,7 @@ features:
     what: "For a client that builds workflows (an AI agent, a script), with the API key: read a model, check it, create or change it (refused with its errors), its .feature written and run (each scenario, where and why it failed), an instance's Rationale by step; GET /api2/openapi.json describes them."
     docs: [docs/docs/ai/building-workflows.md]
     code: [packages/bpmn-web/src/routes/modelApi.ts]
-    tests: [apps/testSampleApp/test/web/model-api.test.mjs]
+    tests: [apps/testSampleApp/test/web/model-api.test.mjs, apps/testSampleApp/test/unit/ai-guides.test.mjs]
 # ----------------------------------------------------------------------------------------------
   - id: test-tab
     area: web
@@ -750,18 +752,18 @@ features:
   - id: catalog
     area: web
     name: "The model catalog"
-    what: "Models to import from a catalog: catalog/models, OWF's own examples (eight since 3.8), each listed in catalog.json. /catalog: the models read-only (list, search, diagram, Download). The shell's Model catalog (3.9, /ui/#catalog, designers): every model of the site, read only, by category; a search of the name, the description, the keywords and the category, the categories and the most used keywords as filters (kept in the address); the one chosen: its diagram, what it does, its keywords and the BPMN features it uses (a filter too), under it, as the model editor's dock: Scenarios (each to Simulate: run in an engine of its own on the server, nothing kept, then shown as a case's page shows a run, its Simulate with popups and a step's details), Report (the editor's) and History (the commits that changed it, from the catalog repository); the BPMN features it uses at the bottom; Download (an OWF package any site imports, or a file), and Try (TRY_URL: the try site takes it from here, CATALOG_SITE_URL). Guests (GUEST_ACCESS): a visitor not signed in reaches the catalog only; the rest asks them to sign in. A model's category and keywords are owf:category and owf:keywords on its process (modelSummary). A site that is only a catalog (catalog.omniworkflow.com): ui-shell.json's home #catalog and places [catalog]."
-    docs: [docs/docs/bpmn-web.md, docs/docs/settings.md, docs/design/owf-namespace.md]
-    code: [packages/bpmn-web/src/routes/catalog.ts, packages/bpmn-web/src/routes/ui.ts, packages/bpmn-web/ui/model-view.js, packages/bpmn-web/ui/pages/catalog.js, packages/bpmn-server/src/engine/ModelNeeds.ts]
-    tests: [apps/testSampleApp/test/web/catalog.test.mjs, apps/testSampleApp/test/ui/catalog.test.mjs, apps/testSampleApp/test/web/catalog-page.test.mjs, apps/testSampleApp/test/web/ui-shell.test.mjs, packages/bpmn-server/test/model-summary.test.mjs]
+    what: "Models to import from a catalog: catalog/models, OWF's own examples (eight since 3.8), each listed in catalog.json. /catalog: the models read-only (list, search, diagram, Download). The shell's Model catalog (3.9, /ui/#catalog, designers): every model of the site, read only, by category, from the models folder's index (catalog.index.json: each model's summary, features, parts, its scenarios' logs and its files' hashes; built again only for a changed model; GET /ui/data/catalog/index; written by `bpmn-web-catalog index <folder>`, `--check` for CI); its list panel a piece of its own (the index in, the model chosen out): a search of the name, the description, the keywords and the category, the categories, the most used keywords, a BPMN feature and a part (tests, simulated, policies, mocks) as filters (kept in the address); the one chosen: its diagram, what it does, its keywords and the BPMN features it uses (a filter too), under it, as the model editor's dock: Scenarios (each played from its log, the scenario's last run its tests saved in test-cases/<model>/<scenario>.json: nothing runs; shown passed or failed, out of date when the model changed since, or no log, and only a current one is played; with none chosen, the tests' text and each policy with its rules and tests, read only), Report (the editor's) and History (the commits that changed it, from the catalog repository); the BPMN features it uses at the bottom; Download (an OWF package any site imports, or a file), and Try (TRY_URL: the try site takes it from here, CATALOG_SITE_URL). Guests (GUEST_ACCESS): a visitor not signed in reaches the catalog only; the rest asks them to sign in. A model's category and keywords are owf:category and owf:keywords on its process (modelSummary). A site that is only a catalog (catalog.omniworkflow.com): ui-shell.json's home #catalog and places [catalog]."
+    docs: [docs/docs/catalog.md, docs/design/catalog.md, docs/docs/bpmn-web.md, docs/docs/settings.md, docs/design/owf-namespace.md]
+    code: [packages/bpmn-web/src/routes/catalog.ts, packages/bpmn-web/src/routes/ui.ts, packages/bpmn-web/src/catalog/catalogIndex.ts, packages/bpmn-web/src/catalog/cli.ts, packages/bpmn-web/ui/catalog-list.js, packages/bpmn-web/ui/model-view.js, packages/bpmn-web/ui/pages/catalog.js, packages/bpmn-server/src/engine/ModelNeeds.ts]
+    tests: [apps/testSampleApp/test/web/catalog.test.mjs, apps/testSampleApp/test/ui/catalog.test.mjs, apps/testSampleApp/test/web/catalog-page.test.mjs, apps/testSampleApp/test/web/ui-shell.test.mjs, apps/testSampleApp/test/unit/catalog-index.test.mjs, apps/testSampleApp/test/ui/catalog-shell.test.mjs, packages/bpmn-server/test/model-summary.test.mjs]
 # ------------------------------------------------------------------------------------------------------------- pages
   - id: menu-workbench
     area: pages
-    name: "The menu and the Workbench"
-    what: "One menu on every page, the editors' included; the Workbench, home. On a phone it folds away behind a button (☰). With sign-in off, /login opens the Workbench."
+    name: "The menu and the home page"
+    what: "One menu on every page, the editors' included; the site's address (/) is the welcome page, for visitors too: the application's welcome.md (or OWF's own words), then Design, Administration and My work as the person's role allows, Sign in for a visitor. /home, and signing in, go to each person's home: Design for a designer, Administration for an administrator who does not design, My work for everyone else (the Workbench is retired, 3.9). On a phone the menu folds away behind a button (☰). With sign-in off, /login opens the home."
     docs: [docs/docs/bpmn-web.md]
-    code: [packages/bpmn-web/src/views/includes/menu.pug, packages/bpmn-web/src/views/includes/editorMenu.pug]
-    tests: [apps/testSampleApp/test/web/menu.test.mjs, apps/testSampleApp/test/web/menu-no-signin.test.mjs, apps/testSampleApp/test/ui/workbench.test.mjs, apps/testSampleApp/test/ui/navigation.test.mjs]
+    code: [packages/bpmn-web/src/views/includes/menu.pug, packages/bpmn-web/src/views/includes/editorMenu.pug, packages/bpmn-web/src/routes/welcome.ts, packages/bpmn-web/src/views/welcome.pug]
+    tests: [apps/testSampleApp/test/web/menu.test.mjs, apps/testSampleApp/test/web/menu-no-signin.test.mjs, apps/testSampleApp/test/web/auth.test.mjs, apps/testSampleApp/test/ui/workbench.test.mjs, apps/testSampleApp/test/ui/navigation.test.mjs]
   - id: dashboards
     area: pages
     name: "Dashboards — My work, Design, Administration"
@@ -848,6 +850,13 @@ features:
     docs: [docs/docs/connectors.md, docs/docs/ai/integrating-an-application.md]
     code: [packages/bpmn-server/src/server/EngineService.ts, packages/bpmn-server/src/server/LaunchedServer.ts, packages/bpmn-web/src/console.ts, packages/bpmn-server/templates/minimal/test/services.test.ts]
     tests: [packages/bpmn-server/test/call-service.test.mjs, packages/bpmn-server/test/cli.test.mjs, apps/testSampleApp/test/web/service-call-sample.test.mjs]
+  - id: model-mocks
+    area: engine
+    name: "Mocks: services answered by JavaScript beside the model"
+    what: "A model's mocks, <model>.mocks.js beside it, and common.mocks.js for every model of the folder: plain JavaScript functions named as the services the model calls (a dotted name through objects, any name, a connector's operation too, through an object called mocks), written by an agent with the model, so it runs, is tested and is simulated before any real service exists, with no delegate code. A call is answered by the first of: the scenario's @stub, the model's mock, the host's service (the delegate's, or a connector), the common mock. A mock gets copies of the call's input and the case's data, and keeps what it needs between calls in its own JSON data file, mock-data/<model>.json (mock-data/common.json for the common mocks), given to it as store and written back when changed. It runs in the script sandbox (no Node.js, files, network or timers), and answers outside production only (APP_ENV development or test; `mocks: false` turns them off); elsewhere the files are ignored and the server says so once. The run's decisions say which mock answered."
+    docs: [docs/docs/mocks.md, docs/design/model-mocks.md]
+    code: [packages/bpmn-server/src/engine/Mocks.ts, packages/bpmn-server/src/elements/Tasks.ts]
+    tests: [packages/bpmn-server/test/model-mocks.test.mjs]
   - id: acting-user
     area: connectors
     name: "Who each request is for travels with every call"
@@ -926,7 +935,7 @@ features:
     what: "CSRF tokens, sessions, security headers, rate limits on sign-in, error pages without secrets."
     docs: [docs/docs/security.md]
     code: [packages/bpmn-web/src/routes/middleware]
-    tests: [apps/testSampleApp/test/unit/web-security.test.mjs, apps/testSampleApp/test/ui/csrf.test.mjs, apps/testSampleApp/test/unit/error-details.test.mjs]
+    tests: [apps/testSampleApp/test/unit/web-security.test.mjs, apps/testSampleApp/test/web/cors.test.mjs, apps/testSampleApp/test/ui/csrf.test.mjs, apps/testSampleApp/test/unit/error-details.test.mjs]
   - id: roles
     area: security
     name: "Roles and access"

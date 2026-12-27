@@ -122,8 +122,9 @@ export class UserController {
      * Login page.
      */
     static getLogin(req, res) {
+        // signed in already: their home, as signing in takes them (the site's address is the welcome page)
         if (req.user) {
-            return res.redirect('/');
+            return res.redirect(home(req.user));
         }
         res.render(viewPath + 'login', {
             title: 'Login'
@@ -135,7 +136,10 @@ export class UserController {
      */
     static postLogin(req, res, next) {
         const validationErrors = [];
-        if (validator.isEmpty(req.body.userName))
+        // a field left out of the form is blank too (it threw, a 500)
+        if (validator.isEmpty(String(req.body?.userName ?? ''), { ignore_whitespace: true }))
+            validationErrors.push({ msg: 'User name cannot be blank.' });
+        if (validator.isEmpty(String(req.body?.password ?? '')))
             validationErrors.push({ msg: 'Password cannot be blank.' });
         if (validationErrors.length) {
             req.flash('errors', validationErrors);

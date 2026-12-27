@@ -29,7 +29,7 @@ import { ownUsers } from '../userAccess/UserManager.js';
 import validator from 'validator';
 import { labelFilterOf } from './labelFilter.js';
 import { hasFormKey, formKeyAddress, withIdentifiers } from './formKey.js';
-import { listViewOf, withChoices, MY_WORK_COLUMNS } from './listView.js';
+import { listViewOf, withChoices, hrefWith, MY_WORK_COLUMNS, INSTANCE_COLUMNS } from './listView.js';
 import { loadCatalog, findCatalogEntry, readCatalogFile, catalogLocation } from './catalog.js';
 import { loadConnectorCatalog, connectorCatalogLocation } from './connectorCatalog.js';
 import { isSafeModelName, guardModelParams } from './middleware/modelName.js';
@@ -41,7 +41,7 @@ import { performanceReport, mayMeasure as measures, byPersonOn } from './perform
 import { attachedInSource, servicesNeeded } from '../index.js';
 import { INTEGRATION_POINTS, groupedPoints, EnvFile, settingsOf, changesFrom, appServiceNames, summaryOf, addOnArea, arrangeAreas, allSettingsArea, rolePermissions, SERVER_ROLES, contractCard, deliveryOf, SECTION_OF } from './integration.js';
 import { testWhere, testDocument, testKeyOut, testCase } from './integrationSteps.js';
-import { addOnsOf, readAppConfig, addOnNames, APP_CONFIG_FILE } from '../index.js';
+import { addOnsOf, readAppConfig, addOnsOn, addOnsSaid, APP_CONFIG_FILE } from '../index.js';
 import type { IAddOnManifest } from '../index.js';
 import { markdownHtml } from './markdown.js';
 
@@ -52,6 +52,23 @@ const handler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).
 const toList = (v): string[] => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(s => String(s).trim()).filter(Boolean);
 
 const DMN_FILE = /\.dmn(\.xml)?$/i;
+/** My work's lists: the tasks (assigned to the person, available to them, recently completed, everyone's) and the cases. */
+const TASK_KINDS = ['assigned', 'available', 'completed', 'everyone'];
+const CASE_KINDS = ['running', 'completed'];
+const CASES_PAGE = 50;
+/**
+ * What My work shows, as the person ticked it (?tasks=… &cases=…, each with its _set when every box is cleared): kept in
+ * their session, so a filter, a column or the next page keeps it. At first: their waiting tasks, their running cases.
+ * Everyone's tasks only for an administrator.
+ */
+function shownOf(req, isAdmin: boolean): { tasks: string[]; cases: string[] } {
+    const kept = req.session?.myWork ?? { tasks: ['assigned', 'available'], cases: ['running'] };
+    const asked = (name: string, kinds: string[], now: string[]) =>
+        req.query[name] === undefined && req.query[name + '_set'] === undefined ? now : kinds.filter(k => toList(req.query[name]).includes(k));
+    const show = { tasks: asked('tasks', TASK_KINDS, kept.tasks), cases: asked('cases', CASE_KINDS, kept.cases) };
+    if (req.session) req.session.myWork = show;
+    return { tasks: show.tasks.filter(k => k !== 'everyone' || isAdmin), cases: show.cases };
+}
 
 /** The console's commands, as `npm run cli` lists them. */
 const CONSOLE_COMMANDS = [
@@ -191,23 +208,52 @@ export class Dashboards extends Common {
         router.get('/', handler(async (req, res) => {
             const api = await pageApi(req, server);
             const me = api.user.userName;
+            const { isAdmin } = roles(req);
+            // what the lists show (the boxes the person ticked): kept in the session, so a filter or a column change keeps them
+            const show = shownOf(req, isAdmin);
             // filtered by the labels' named values, as the URL says (routes/labelFilter.ts)
-            // the waiting tasks' columns and sort, as the person chose them (routes/listView.ts)
-            const listView = await listViewOf(server, req, { list: 'my-work', action: '/dashboard', own: MY_WORK_COLUMNS, defaultSort: { sort: 'started', order: 'asc' } });
-            const labelFilter = await labelFilterOf(server, req, '/dashboard', { dataFields: listView.view.filterFields });
+            // the tasks' columns and sort, as the person chose them (routes/listView.ts); the cases' their own (case_)
+            const listView = await listViewOf(server, req, { list: 'my-work', action: '/dashboard#tasks', own: MY_WORK_COLUMNS, defaultSort: { sort: 'started', order: 'asc' } });
+            const caseView = await listViewOf(server, req, { list: 'my-cases', prefix: 'case_', action: '/dashboard#cases', own: INSTANCE_COLUMNS, defaultSort: { sort: 'started', order: 'desc' }, sortsInStore: true });
+            const labelFilter = await labelFilterOf(server, req, '/dashboard#tasks', { other: 'case_', dataFields: listView.view.filterFields });
+            const caseFilter = await labelFilterOf(server, req, '/dashboard#cases', { prefix: 'case_', other: '', dataFields: caseView.view.filterFields });
             const filtered = labelFilter.query ?? {};
-            const [waiting, done, startable] = await Promise.all([api.waiting(200, filtered, listView.asked), api.completed(10, filtered), api.startable()]);
-            const mine = [], available = [];
+            // the cases: running (not ended), completed (ended or terminated), or both; none ticked, none read
+            const ended = { status: { $in: ['end', 'terminated'] } }, notEnded = { status: { $nin: ['end', 'terminated'] } };
+            const byStatus = show.cases.includes('running') ? (show.cases.includes('completed') ? null : notEnded) : ended;
+            const caseQuery = [caseFilter.query, byStatus].filter(q => q && Object.keys(q).length);
+            const after = typeof req.query.case_after === 'string' ? req.query.case_after : undefined;
+            const [waiting, everyone, done, startable, cases] = await Promise.all([
+                api.waiting(200, filtered, listView.asked),
+                show.tasks.includes('everyone') ? api.allWaiting(200, filtered, listView.asked) : [],
+                show.tasks.includes('completed') ? api.completed(20, filtered) : [],
+                api.startable(),
+                show.cases.length ? api.instances(CASES_PAGE, after, caseQuery.length > 1 ? { $and: caseQuery } : caseQuery[0], caseView.asked) : { instances: [], next: undefined },
+            ]);
+            // one list of tasks, each marked with what it is to the person: assigned to them, available, someone else's, completed
+            const tasks = [];
+            const theirs = new Set();
             for (const task of waiting as any[]) {
-                task.fromNow = dateDiff(task.startedAt);
-                (task.assignee === me ? mine : task.assignee ? [] : available).push(task);
+                theirs.add(task.id);
+                const kind = task.assignee === me ? 'assigned' : task.assignee ? null : 'available';
+                if (kind && show.tasks.includes(kind)) tasks.push({ ...task, kind, fromNow: dateDiff(task.startedAt) });
             }
-            const completed = done.map(task => ({ ...task, fromNow: dateDiff(task.endedAt) }));
+            for (const task of everyone as any[])
+                if (!theirs.has(task.id)) tasks.push({ ...task, kind: 'everyone', fromNow: dateDiff(task.startedAt) });
+            for (const task of done as any[])
+                tasks.push({ ...task, kind: 'completed', fromNow: '', endedFromNow: dateDiff(task.endedAt) });
             // what each task is for: its label and its case's (addons/labels/Labels.ts)
-            await labelItems(server, [...mine, ...available, ...completed]);
-            // the column picker offers the models of the waiting tasks, their label values and form fields
-            await withChoices(server, listView, [...mine, ...available].map(t => t.processName));
-            render(req, res, 'user', { labelFilter: labelFilter.view, listView: listView.view, title: 'My work', mine, available, completed, starts: startsOf(startable) });
+            await labelItems(server, tasks);
+            const caseList = (cases.instances as any[]).map(c => ({ ...c, fromNow: dateDiff(c.startedAt), endFromNow: c.endedAt ? dateDiff(c.endedAt) : '' }));
+            // the column pickers offer the models in each list, their label values and form fields
+            await withChoices(server, listView, tasks.map(t => t.processName));
+            await withChoices(server, caseView, caseList.map(c => c.name));
+            render(req, res, 'user', {
+                title: 'My work', show, isAdmin, tasks, starts: startsOf(startable),
+                labelFilter: labelFilter.view, listView: listView.view,
+                cases: caseList, caseFilter: caseFilter.view, caseView: caseView.view,
+                nextCases: cases.next ? hrefWith('/dashboard', req.query, { case_after: cases.next }, 'cases') : undefined,
+            });
         }));
 
         // the start page of a model: its start events a user can start, each with its start form
@@ -285,7 +331,7 @@ export class Dashboards extends Common {
         }));
         const messagesBack = (res, said: string) => res.redirect('/dashboard/messages?message=' + encodeURIComponent(said));
         router.post('/messages/outbox/:id/retry', this.isAdmin, handler(async (req, res) => {
-            messagesBack(res, (await retryOutbox(server, req.params.id)) ? 'It will be delivered again on the next pass.' : 'Nothing to retry: it is not failed or dead.');
+            messagesBack(res, (await retryOutbox(server, req.params.id)) ? 'It will be delivered again on the next pass.' : 'Nothing to retry: it is not failed or dead, or no longer in its case (discarded).');
         }));
         router.post('/messages/outbox/:id/discard', this.isAdmin, handler(async (req, res) => {
             messagesBack(res, (await discardOutbox(server, req.params.id, `Discarded by ${req.user?.userName ?? 'an administrator'}`)) ? 'Discarded: it stays, as dead.' : 'Nothing to discard: it is not waiting or failed.');
@@ -355,7 +401,6 @@ export class Dashboards extends Common {
             }
             const decisionTests = new Map((await listDecisionTestSets()).map(s => [s.decision, s.count]));
             models.sort((a, b) => (b.errors - a.errors) || (b.warnings - a.warnings) || a.name.localeCompare(b.name));
-            const recent = [...models].sort((a, b) => b.saved - a.saved).slice(0, 5);
             const decisions = files.filter(f => DMN_FILE.test(f)).map(f => {
                 const name = f.replace(DMN_FILE, '');
                 return { name, tests: decisionTests.get(name) ?? 0 };
@@ -382,7 +427,7 @@ export class Dashboards extends Common {
             const featureUse = MODEL_FEATURES.map(f => ({ id: f.id, name: f.name, models: models.filter(m => m.features?.some(u => u.id === f.id)).length }))
                 .filter(f => f.models > 0);
             render(req, res, 'design', {
-                title: 'Design', models, recent, decisions, policies, featureUse, runs: { models: {}, decisions: {}, policies: {}, ...(req.session?.testRuns ?? {}) },
+                title: 'Design', models, decisions, policies, featureUse, runs: { models: {}, decisions: {}, policies: {}, ...(req.session?.testRuns ?? {}) },
                 message: req.query.message,
                 templates: catalog.templates ?? [], rejectedTemplates: catalog.rejected ?? [], templatesOn: templatesOn(),
                 problems: { errors: models.filter(m => m.errors).length, warnings: models.filter(m => !m.errors && m.warnings).length },
@@ -1103,8 +1148,9 @@ export class Dashboards extends Common {
             try { config = readAppConfig(appConfigFile()); } catch (exc) { problem = exc.message; }
             const dir = folder();
             const models = (() => { try { return FS.readdirSync(dir).filter(f => f.endsWith('.bpmn')); } catch { return []; } })();
+            const savedOn = addOnsOn(config?.addOns, manifests);
             return manifests.map(m => {
-                const saved = config?.addOns ? addOnNames(config.addOns).includes(m.name) : true;
+                const saved = savedOn.includes(m.name);
                 const uses = models.filter(file => {
                     const xml = FS.readFileSync(path.join(dir, file), 'utf8');
                     return m.attributes.some(attr => xml.includes(` ${attr}=`) || xml.includes(` ${attr.replace(/^owf:/, 'camunda:')}=`));
@@ -1165,12 +1211,13 @@ export class Dashboards extends Common {
         router.post('/settings/add-ons', mayIntegrate, handler(async (req, res) => {
             const back = (message: string) => res.redirect('/dashboard/settings?message=' + encodeURIComponent(message) + '#add-ons');
             if (!integrationViewer(req).isAdmin) return back('Nothing saved. Only an administrator turns add-ons on and off.');
-            const known = (server.configuration?.addOnManifests?.() ?? []).map(m => m.name);
-            const on = known.filter(name => req.body?.[`addon:${name}`] === 'on');
+            const manifests: IAddOnManifest[] = server.configuration?.addOnManifests?.() ?? [];
+            const on = manifests.map(m => m.name).filter(name => req.body?.[`addon:${name}`] === 'on');
             const file = appConfigFile();
             let config = {};
             try { config = readAppConfig(file) ?? {}; } catch (exc) { return back(`Nothing saved. ${exc.message}`); }
-            FS.writeFileSync(file, JSON.stringify({ ...config, addOns: on }, null, 2) + '\n');
+            // written as what differs from the defaults (addOnsSaid): a name to turn on, -name to turn off
+            FS.writeFileSync(file, JSON.stringify({ ...config, addOns: addOnsSaid(on, manifests) }, null, 2) + '\n');
             back(`Saved to ${APP_CONFIG_FILE}: ${on.length ? on.join(', ') : 'no add-ons'} on. It applies when the server restarts.`);
         }));
         // one add-on on or off, from its card or its area: the others as app-config.json has them
@@ -1184,10 +1231,10 @@ export class Dashboards extends Common {
             const file = appConfigFile();
             let config: any = {};
             try { config = readAppConfig(file) ?? {}; } catch (exc) { return back(`Nothing saved. ${exc.message}`); }
-            // none said: those on by default (not one that is off until named, such as messaging); `policies`, the three
-            const before: string[] = Array.isArray(config.addOns) ? addOnNames(config.addOns) : manifests.filter(m => m.defaultOn !== false).map(m => m.name);
+            // as app-config.json has them now: the defaults, as it changes them (addOnsOn); `policies`, the three
+            const before = addOnsOn(config.addOns, manifests);
             const on = req.body?.on === 'true' ? [...new Set([...before, name])] : before.filter(n => n !== name);
-            FS.writeFileSync(file, JSON.stringify({ ...config, addOns: known.filter(n => on.includes(n)) }, null, 2) + '\n');
+            FS.writeFileSync(file, JSON.stringify({ ...config, addOns: addOnsSaid(on, manifests) }, null, 2) + '\n');
             back(`Saved to ${APP_CONFIG_FILE}: ${name} ${on.includes(name) ? 'on' : 'off'}. It applies when the server restarts.`);
         }));
         router.get('/settings/:point', mayIntegrate, handler(async (req, res) => {

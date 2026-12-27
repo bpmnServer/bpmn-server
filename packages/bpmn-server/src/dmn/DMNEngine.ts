@@ -11,6 +11,8 @@
  */
 import * as fs from 'fs';
 import { DECISION_KEYS } from '../engine/DecisionContext.js';
+import { currentContext, decisionContextOf, runInContext } from '../engine/Context.js';
+import type { IContext } from '../engine/Context.js';
 import * as path from 'path';
 import { evaluate as feelEvaluate, unaryTest } from 'feelin';
 import { DMNParser, legacyTest } from './DMNParser.js';
@@ -23,6 +25,14 @@ type DMNOptions = {
     keepOutput?: (cell: string) => boolean;
     /** an input whose value is a list matches a rule's test when the list or one of its values does (every decision: engine/DecisionContext.ts) */
     listInputs?: boolean;
+    /**
+     * What the decision is called from (an item's context, an instance's): the services its cells call read the
+     * decision's context, kind dmn, by currentContext() (engine/Context.ts). Unset, the context running when it is
+     * evaluated, if any.
+     */
+    from?: Partial<IContext>;
+    /** the policy it is, when it is one (assignment, security, notification) */
+    policy?: string;
 };
 
 /** Where a decision was found. */
@@ -98,6 +108,15 @@ class DMNEngine {
     evaluate(input: Record<string, any> | any[]): any {
         if (!this.decision)
             throw new Error('Must load a decision first');
+        return runInContext(this.contextFor(input), () => this.evaluateLoaded(input));
+    }
+
+    /** The decision's context, kind dmn (engine/Context.ts): what its cells' services read by currentContext(). */
+    private contextFor(input): IContext {
+        return decisionContextOf(this.decision.name || this.decision.id, input, this.options.from ?? currentContext(), this.options.policy);
+    }
+
+    private evaluateLoaded(input: Record<string, any> | any[]): any {
         let context: Record<string, any> = (input as Record<string, any>) || {};
         if (Array.isArray(input) && this.decision.table) {
             context = {};
@@ -113,6 +132,10 @@ class DMNEngine {
     async evaluateAsync(input: Record<string, any>): Promise<any> {
         if (!this.decision)
             throw new Error('Must load a decision first');
+        return runInContext(this.contextFor(input), () => this.evaluateCalls(input));
+    }
+
+    private async evaluateCalls(input: Record<string, any>): Promise<any> {
         this.called = new Map();
         for (const decision of this.definitions.decisions)
             for (const column of decision.table?.inputs ?? []) {
@@ -129,7 +152,7 @@ class DMNEngine {
                 try { this.called.set(`${decision.id}|${column.expression}`, await value); }
                 catch (error) { throw new Error(`Decision '${decision.name}' input '${column.expression}': ${error?.message ?? error}`); }
             }
-        try { return this.evaluate(input); }
+        try { return this.evaluateLoaded(input); }
         finally { this.called = new Map(); }
     }
 

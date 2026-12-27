@@ -21,7 +21,7 @@ export function tokenize(text: string): PolicyToken[] {
     while ((m = TOKEN.exec(text))) {
         const [all, v, c, p, l, q, d, ti, n, op, pu, pipe, w] = m;
         const col = m.index;
-        // ${data.x}, ${actors.x}, ${task.x}, ${case.id}, ${user}: a variable; anything else a JavaScript expression (the sandbox's)
+        // ${data.x}, ${actors.x}, ${task.x}, ${case.id}, ${user}: a variable; anything else a CEL expression (cel.ts)
         if (v) out.push({ t: !all.endsWith('}') ? 'bad' : SIMPLE.test(all.slice(2, -1).trim()) ? 'var' : 'expr', v: all, col });
         else if (c) out.push({ t: 'construct', v: all, col });
         else if (p) out.push({ t: 'prop', v: all, col });
@@ -50,12 +50,6 @@ export function splitLookups(toks: PolicyToken[]): PolicyToken[] {
 
 /** A context variable's path: what is read directly, not run. */
 export const SIMPLE = /^(?:(?:data|case|actors|task)\.[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|user)$/;
-
-/** An expression's syntax, checked as the policy is read (not run: it runs in the sandbox, case by case). */
-export function expressionProblem(code: string): string | null {
-    try { new Function('data', 'actors', 'task', 'user', 'item', `return (${code});`); return null; }
-    catch (error) { return `\${${code}}: ${error?.message ?? error}`; }
-}
 
 /** A line's keyword: the policy's headings, and a rule's steps, in any case (on, if, else if, else, then, and; When and Scope: of before, to say so). */
 export const KEYWORD = /^(Policy:|Scope:|Definitions:|Rule:|[Oo]n|[Ww]hen|[Aa]nd|[Tt]hen|[Bb]ut|[Ii]f|[Ee]lse\s+if|[Ee]lse)(?=\s|$)/;

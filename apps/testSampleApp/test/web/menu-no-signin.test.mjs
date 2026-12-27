@@ -19,10 +19,10 @@ const page = async path => {
     return res.text();
 };
 
-test('every page: Workbench and the Dashboard; nothing about signing in', async () => {
-    for (const path of ['/', '/dashboard', '/dashboard/design', '/dashboard/admin', `/instanceDetails?id=${instanceId}`, '/docs', '/model/list']) {
+test('every page: the Dashboard; nothing about signing in', async () => {
+    for (const path of ['/dashboard', '/dashboard/design', '/dashboard/admin', `/instanceDetails?id=${instanceId}`, '/docs', '/model/list']) {
         const html = await page(path);
-        assert.match(html, /href="\/">Workbench</, path);
+        assert.doesNotMatch(html, />Workbench</, path);
         assert.match(html, /href="\/dashboard">My work</, path);
         assert.match(html, /href="\/dashboard\/design">Design</, path);
         assert.match(html, /href="\/dashboard\/admin">Administration</, path);

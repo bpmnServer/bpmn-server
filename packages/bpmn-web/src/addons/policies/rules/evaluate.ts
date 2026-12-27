@@ -5,7 +5,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DMNEngine, runSandboxed } from 'bpmn-server';
+import { DMNEngine } from 'bpmn-server';
+import { evaluateCel } from './cel.js';
 import { addDuration, nextWorkingDay, parseDuration, parseMoment } from './time.js';
 import { peopleOfCell } from './notation.js';
 import { parseCondition, parsePeopleList, type CondSpec, type Criterion, type RuleDefinition, type PeopleSpec, type RuleSet } from './language.js';
@@ -184,12 +185,13 @@ export function scopedValue(name: string, scope: Scope): any {
     return undefined;
 }
 
-/** A path read directly (a context variable); anything else in ${…} is a JavaScript expression. */
+/** A path read directly (a context variable); anything else in ${…} is a CEL expression (cel.ts). */
 const SIMPLE_PATH = /^(?:(?:data|case|actors|task)\.[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*|user)$/;
 
 /**
- * A `${…}` expression of a policy, run in the engine's sandbox (QuickJS, its time limit) with the case's values as plain
- * copies: data, actors, task, user, caseId; what it returns is the value. A policy's expression changes nothing.
+ * A `${…}` expression of a policy, in CEL (cel.ts), with the case's values as plain copies: data, actors, task, user,
+ * caseId; its result is the value. It changes nothing. One that fails (a field the case does not have, a type CEL
+ * does not take) is a failed lookup: the rule is not decided, and the Rationale says why; never taken as false.
  */
 export async function evaluateExpression(code: string, scope: Scope): Promise<any> {
     const task: any = scope.task ?? {};
@@ -201,8 +203,8 @@ export async function evaluateExpression(code: string, scope: Scope): Promise<an
             priority: task.priority ?? null, dueDate: task.dueDate ?? null, escalations: task.escalations ?? 0 },
         user: scope.asker?.name ?? null, caseId: scope.case.id,
     };
-    const { result } = await runSandboxed(values, `return (${code});`, { name: `policy expression \${${code}}` });
-    return result;
+    try { return evaluateCel(code, values); }
+    catch (error) { throw new LookupFailed(`the expression \${${code}}`, String(error?.message ?? error).split('\n')[0]); }
 }
 
 /** A text's `${…}` filled in, its expressions run (fill, for the texts that have one). */
@@ -250,7 +252,7 @@ export async function valueOf(text: string, scope: Scope, depth = 0): Promise<an
     if ((m = /^"([^"]*)"$/.exec(value))) return fill(m[1], scope);
     if ((m = /^\$\{([^}]+)\}$/.exec(value))) {
         const code = m[1].trim();
-        // an expression: the sandbox's
+        // an expression: CEL's (cel.ts)
         if (!SIMPLE_PATH.test(code) && /[^\w.$]/.test(code)) return evaluateExpression(code, scope);
         return fieldOf(scope.case.data ?? {}, code.replace(/^(data|case)\./, '')) ?? (fill(value, scope) || null);
     }

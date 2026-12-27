@@ -37,6 +37,7 @@ import { Docs } from './routes/docs.js';
 import { Model } from './routes/model.js';
 import { Dashboards } from './routes/dashboards.js';
 import { Ui, classicOff } from './routes/ui.js';
+import { welcome } from './routes/welcome.js';
 import { embedRouter } from './routes/embed.js';
 import { Pages } from './routes/pages.js';
 import { API } from './routes/api.js';
@@ -157,9 +158,12 @@ export class WebApp {
 		if (process.env.HTTPS === 'true' || process.env.SECURE_COOKIES === 'true') {
 			app.set('trust proxy', 1);
 		}
-        app.use(cors({
-            origin: process.env.ITSM_HOST,
-        }));
+        // a browser on another origin may call only when ITSM_HOST names it; unset, none may (no CORS headers: the
+        // browser keeps to this site). It allowed any origin (cors with no origin answers *).
+        if (process.env.ITSM_HOST?.trim())
+            app.use(cors({
+                origin: process.env.ITSM_HOST.trim(),
+            }));
 		// an AI link's key is a credential: not in the request log
 		morgan.token('url', (req: any) => String(req.originalUrl || req.url).replace(/\/ai\/bpt_[\w-]+/g, '/ai/bpt_***'));
 		// a route that is asked all the time (a page polling) sets res.locals.quiet: not in the request log
@@ -453,6 +457,8 @@ export class WebApp {
 		});
 		// a site of the new pages only (ui-shell.json: classic false): its address opens the shell; /?owf, today's page
 		this.app.get('/', (req, res, next) => classicOff() && !('owf' in (req.query ?? {})) ? res.redirect('/ui/') : next());
+		// the welcome page, for everyone (routes/welcome.ts); /?owf, the person's home (routes/workflow.ts)
+		this.app.get('/', (req, res, next) => 'owf' in (req.query ?? {}) ? next() : welcome(req, res));
 		this.app.use('/', (new Workflow(this)).config());
 		this.app.use('/docs', (new Docs(this)).config());
 		this.app.use('/model', (new Model(this)).config());

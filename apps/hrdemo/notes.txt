@@ -1,5 +1,290 @@
+Syntax 1:
+
+on  <event|events>
+if <conditions:boolean>
+then
+    <action>
+else if
+    <action>
+else 
+    <action>
+
+
+Syntax 2:
+
+<action>
+on  <event|events>
+if <condition:boolean>
+-----------------------------------------
+
+condition:
+    <predicate> <operator> <predicate>
+
+predicate:
+    resource_qualifier  ex. @skills includes ...
+    case_qualifier      ex. 'data.critical_customer'
+    app_function        ex. <prefer previous handler>
+
+--------------------------------------------
+contract A: 
+    input:  item    output: (assign/notify)
+    on event
+    find one resource to perform the action
+contract B: 
+    input:  user    output: (allow/deny)
+    does the current user meet the conditions
+    
+----------------------------------------
+Definitions:
+  - 'language needed' : when ${data.language} is provided
+  - 'dispatcher' : the role "Dispatch"
+  - 'qualified technician' : a resource whose @groups includes "Technicians"
+      and @skills includes ${data.skill}
+      and @licensedStates includes ${data.state}
+      and @languages includes ${data.language}
+        if 'language needed'
+  - 'technician' :
+        a 'qualified technician' that
+        <prefer previous handler>
+        <fewest open tasks>
+
+
+Rule: Assign the visit
+  When <task created>
+    if a 'technician' exists
+      Then <assign> to a 'technician'
+      And <set due date> to 1 working day
+    else if 'qualified technician' exists
+
+      Then <assign> to the 'dispatcher'
+      And <set priority> to "high"
+      And <set due date> to 1 working day
+      And <notify> the 'dispatcher' with "No ${data.skill} technician licensed in ${data.state}"
+
+Rule: Only a qualified technician completes it
+  When <completion requested>
+    if ${user} is not a 'qualified technician'
+      Then <deny>\
+----------------------------------------
+
+Policy: Leave Approval
+Scope: task
+
+Definitions:
+  - 'long leave' : ${case.lengthOfLeave} > 10 days
+  - 'approver' :  @manager of user ${case.requester}
+  - 'senior approver' : @manager of the 'approver'
+
+Rule: Long leave goes to HR
+  When <task created> 
+    if 'long leave'
+        Then <assign> to role "HR"
+        And <set priority> to "high"
+    else 
+        Then <assign> to the 'approver'
+            or to role "HR" if there is none
+        And <set due date> to 2 working days
+
+Rule: Remind before it is due
+  When 1 working day before <due date>
+  Then <remind> ${task.assignee}
+
+Rule: Remind before it is due
+  <remind> ${task.assignee}
+     at 1 working day before <due date>
+     or 2 working day after <task created>
+
+Rule: Notify
+  <notify> ${case.requestor} on <task completion>
+
+Rule: Late approval goes up
+  When 2 working days after <task created>
+    until <task completed>
+  Then <escalate> to the 'senior approver'
+  And <notify> the 'approver' with "Your approval of ${case.requester}'s leave was passed on"
+
+
+  Definitions:
+    'qualified technician' is 
+      of 'role' "Technicians"
+      with  "${skill}" and 'licensed' in "${state}"
+      and 'language' in "${language}", if "language" is given
+    
+    'working day' is ...
+
+  Rule: The visit goes to a qualified technician
+    @On:Create of task
+    @assign task to 'qualified technician'
+      <preferring whoever handled it last>
+      <with the fewest open tasks>
+      @set 'dueDate' to 1 'working day'
+
+    syntax  
+        'reserved terms like assign' Bold
+        'terms I defined' blue
+        'model element'  underlined
+        "my values"
+        <optional terms from dsl> 
+
+
+
+Test Rules:
+
+Element     Approve     
+daysAway    15
+requestor   Ann.Smith
+manager     Joh.mc
+
+Approval date   actions taken
+    + 5         on ... action
+    + 2         on ... action
+    + 20        
+
+
+Guides and Tutorial are 2 major parts
+A.  Design, Test Your Workflow
+B.  Integrate into your App
+
+Integration Options 
+1.  simple invoke
+    call from a script
+2.  full integration like hrdemo
+    - a page to describe the demo and a video
+    - app anatomy: folders , files
+    - List Integration Features
+        page per feature
+    -- appDelegate
+    -- appServices
+    
+
+
+
+
+
+
+
+- Get Started:
+  - Overview: index.md
+  - Try it online: first-workflow.md
+  - Build an application: build.md
+  - Integrate an existing application: integrate.md
+  - 'Integration, step by step': integration-guide.md
+  - Embed the engine: embedding.md
+  - With an AI agent:
+    - Building workflows with an AI agent: ai/building-workflows.md
+    - Chatting with your server: ai/chat-assistants.md
+  - What's new:
+...
+    - Ad-hoc subprocess: examples/adHoc.md
+
+
+- Integration:
+  - Integrating your application: customization.md
+  - 'Calling it from your application (C#, Python, curl)': integration-examples.md
+  - Connectors (REST APIs): connectors.md
+  - The application's contract: app-contract.md
+  - Custom delegates: delegates.md
+  - Custom persistence: persistence.md
+  - Invoking workflows: invokation.md
+  - The engine's API: api-summary.md
+  - bpmn-client:
+
+
+
+init command should ask:
+    profile:
+        sample-app (default)
+        hrDemo  
+        sample-app with auth, email (for try.omniworkflow.com)
+    architecture:
+        1 tier: host+engine
+        2 tiers: host , engine isolated (docker)
+
+
+The context object, about 25 files.
+
+
+	
+3.136.114.80
+
+
 This is a demo of how to integrate OWF into a business app
 
-Own UI
-Own login, users, sessions managements and storage
-Include OWF pages
+
+connectors bug:
+    app api returns a list of objects 
+
+how to do a lookup from app into our form
+how to support formKey
+
+pending:
+
+4   notification (hold)
+
+6   formKey
+
+7   rename
+
+8   testing:
+    simplify much more
+        show 'Add check' only when I open what happened (details)
+        hide items by default
+
+Cleanup formatting of formField 
+In popup can we hide outflows (only in popup)
+
+Simulate:
+    Show Details:
+        show current item #, 
+
+admin:
+    operation
+    setup
+    move to design:
+        roles
+        connectors
+
+Let us try a new test page: (leave current test tab as is)
+----------------------
+copy of instanceDetails:
+>   no menu in left side or to-do on the right
+
+-----------------------------------------------------------
+   process name:   
+-----------------------------------------------------------
+   diag: svg with popup
+-----------------------------------------------------------
+list of scenarios | 
+
+
+
+Assignment and Access:
+
+    not clear
+    1.  remove anyone with no access
+    2   don't understand:
+    
+        #5 Request · done
+            Offered to: Employee
+            Assigned to: user1
+            is not assigned by its policy — policy Approval rule 1 matched, and gave no one
+            Completed by: user1
+        #12 Approve · done
+            Offered to: Manager
+            Decided by: policy LeaveApproval, rule 2
+            is offered to Manager — policy LeaveApproval, rule 2
+            Completed by: manager1
+
+
+Instance Details:
+
+Move Rationale ahead of Items:
+    display list compressed
+
+Click on 'Rationale',Model report', 'Logs' should open it
+
+Make 'animation', 'Simulation' same as modeler
+
+Enhance Simulate to show details of what is happening , check box (show details)
+
+SVG click opens popup: great, have it reconcile with the report contents

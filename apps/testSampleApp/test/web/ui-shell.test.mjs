@@ -153,11 +153,13 @@ test("a site that is only a catalog (ui-shell.json): its home a page of the shel
     fs.writeFileSync(file, JSON.stringify({ home: '#catalog', classic: false, places: ['catalog'], menu: false }));
     assert.equal(JSON.parse((await designer.get('/ui/data/me')).text).shell.menu, false, 'menu: false (a guest then has none)');
     fs.writeFileSync(file, JSON.stringify({ brand: 'Catalog', home: '#catalog', classic: false, places: ['catalog', 'nowhere'] }));
-    // only the new pages: the site's root is the shell (?owf: today's first page still)
+    // only the new pages: the site's root is the shell (?owf: the person's home on today's pages)
     const root = await designer.get('/');
     assert.equal(root.status, 302);
     assert.match(root.headers.get('location') ?? '', /^\/ui\/$/);
-    assert.notEqual((await designer.get('/?owf')).status, 302);
+    const classicHome = await designer.get('/?owf');
+    assert.equal(classicHome.status, 302);
+    assert.match(classicHome.headers.get('location') ?? '', /^\/dashboard\/design$/);
     fs.writeFileSync(file, JSON.stringify({ home: '#javascript:alert(1)' }));
     assert.equal(JSON.parse((await designer.get('/ui/data/me')).text).shell.home, null, 'a page of the shell\'s by its name only');
   }
@@ -201,9 +203,22 @@ test("the catalog: designers only; each model's name, category, keywords, descri
   assert.equal(svg.status, 200, why(svg));
   assert.match(svg.text, /<svg/);
   assert.equal((await designer.get('/ui/data/catalog/diagram/Nothing')).status, 404);
+  // the index the catalog's list reads: the same models, each with its parts and its scenarios' logs
+  const index = JSON.parse((await designer.get('/ui/data/catalog/index')).text);
+  assert.equal(index.format, 'owf-catalog-index');
+  const entry = index.models.Catalogued;
+  assert.deepEqual([entry.title, entry.category, entry.keywords], ['A catalogued model', 'Finance', ['invoices', 'approval']]);
+  assert.deepEqual(entry.scenarios, { 'It ends': { log: 'none' } }, 'no log yet');
+  assert.deepEqual(entry.parts, { tests: 1, logs: 0, policies: [], mocks: false, diagram: false });
+  assert.deepEqual(index.models.CatalogPolicy.parts.policies, ['Catalog check']);
+  assert.deepEqual(index.by.category.Finance, ['Catalogued']);
+  assert.deepEqual(index.by.policy['Catalog check'], ['CatalogPolicy']);
+  assert.equal((await staff.get('/ui/data/catalog/index')).status, 403);
   // the sample file has the shape the server answers
-  const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/catalog.json'), 'utf8'));
-  assert.deepEqual(Object.keys(sample.models[0]).sort(), Object.keys(m).sort());
+  const sample = JSON.parse(fs.readFileSync(path.join(UI, 'fixtures/catalog/index.json'), 'utf8'));
+  assert.deepEqual(Object.keys(sample).sort(), Object.keys(index).sort());
+  assert.deepEqual(Object.keys(Object.values(sample.models)[0]).sort(), Object.keys(entry).sort());
+  assert.deepEqual(Object.keys(Object.values(sample.models)[0].parts).sort(), Object.keys(entry.parts).sort());
 });
 
 test('guests (GUEST_ACCESS): a visitor not signed in reaches the shell and its catalog, nothing else; without it, sign in', async () => {
@@ -228,7 +243,7 @@ test('guests (GUEST_ACCESS): a visitor not signed in reaches the shell and its c
   finally { if (before === undefined) delete process.env.GUEST_ACCESS; else process.env.GUEST_ACCESS = before; }
 });
 
-test("the catalog's files, a model as an OWF package, and Simulate: one scenario run apart, its steps in order, nothing kept", async () => {
+test("the catalog's files, a model as an OWF package, and Simulate: a scenario's log played, nothing run", async () => {
   // Catalogued (written by the test above) and its feature
   const file = await designer.get('/ui/data/catalog/file/Catalogued.bpmn');
   assert.equal(file.status, 200);
@@ -238,30 +253,38 @@ test("the catalog's files, a model as an OWF package, and Simulate: one scenario
   const pkg = await designer.get('/ui/data/catalog/package/Catalogued');
   assert.equal(pkg.status, 200);
   assert.match(pkg.headers.get('content-type') ?? '', /zip/);
-  const cases = (await web.server?.dataStore?.findInstances?.({ name: 'Catalogued' }, 'summary').catch?.(() => null)) ?? null;
-  const sim = await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Catalogued', scenario: 'It ends' } });
-  assert.equal(sim.status, 200, why(sim));
-  assert.equal(sim.body.scenario, 'It ends');
-  assert.equal(sim.body.ok, true, JSON.stringify(sim.body));
-  assert.deepEqual(sim.body.steps.filter(s => !/Flow/.test(s.type)).map(s => s.elementId), ['S', 'E']);
-  if (cases) assert.equal(((await web.server.dataStore.findInstances({ name: 'Catalogued' }, 'summary')) ?? []).length, cases.length, 'no case kept');
-  assert.equal((await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Nothing', scenario: 'x' } })).status, 404);
-
-  // the run, as a case's page shows one: its Simulate (started with ?simulate), its items; read-only, no guide
-  assert.ok(sim.body.runId, 'the run kept a while for its page');
-  const page = await designer.get(`/ui/data/catalog/run/${sim.body.runId}?simulate`);
+  // Simulate reads the log: no log, nothing to play
+  const logOf = (scenario, json = true) => designer.get(`/ui/data/catalog/log/Catalogued/${encodeURIComponent(scenario)}${json ? '?format=json' : '?simulate'}`);
+  assert.equal((await logOf('It ends')).status, 404);
+  assert.equal((await designer.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Catalogued', scenario: 'It ends' } })).status, 404, 'nothing runs a scenario here');
+  // its tests run where it is developed, and save the scenario's last run (test-cases/), as the Test tab does
+  const { saveTestCases } = await import('../../../../packages/bpmn-web/dist/testing/testCases.js');
+  const started = await web.bpmnServer.engine.start('Catalogued', {});
+  await saveTestCases(web.definitionsPath, 'Catalogued', [{ name: 'It ends', runs: [{ at: '2026-12-20T09:12:00.000Z', instanceId: started.id, ok: true }] }],
+    id => web.bpmnServer.dataStore.findInstance({ id }, 'full'));
+  const index = JSON.parse((await designer.get('/ui/data/catalog/index')).text);
+  assert.deepEqual(index.models.Catalogued.scenarios['It ends'], { log: 'current', ok: true, ranAt: '2026-12-20T09:12:00.000Z' });
+  assert.equal(index.models.Catalogued.parts.logs, 1);
+  const played = await logOf('It ends');
+  assert.equal(played.status, 200, why(played));
+  const log = JSON.parse(played.text);
+  assert.equal(log.kind, 'log');
+  assert.deepEqual([log.label, log.passed, log.current, log.ranAt], ['It ends', true, true, '2026-12-20T09:12:00.000Z']);
+  assert.deepEqual(Object.keys(log.selectedRun).sort(), ['data', 'id', 'instance', 'items', 'logs', 'rationale', 'stories', 'timeline']);
+  assert.deepEqual(log.selectedRun.items.filter(i => !/Flow/.test(i.type)).map(i => i.elementId), ['S', 'E'], 'its steps, in order');
+  // as a case's page shows a run: its Simulate (started with ?simulate), its items; read-only, no guide
+  const page = await logOf('It ends', false);
   assert.equal(page.status, 200, why(page));
-  assert.match(page.text, /Scenario run/);
   assert.match(page.text, /id="startSimulation"/);
-  assert.match(page.text, /nothing kept/);
   assert.doesNotMatch(page.text, /href="\/guide\//, 'a guest of the catalog cannot open the guide');
-  const normalized = await designer.get(`/ui/data/catalog/run/${sim.body.runId}?format=json`);
-  assert.equal(normalized.status, 200, why(normalized));
-  const modelViewRun = JSON.parse(normalized.text);
-  assert.deepEqual(Object.keys(modelViewRun.selectedRun).sort(), ['data', 'id', 'instance', 'items', 'logs', 'rationale', 'stories', 'timeline']);
-  assert.equal(modelViewRun.kind, 'simulation');
-  assert.ok(Array.isArray(modelViewRun.selectedRun.items));
-  assert.equal((await designer.get('/ui/data/catalog/run/not-a-run')).status, 404);
+  assert.equal((await designer.get('/ui/data/catalog/log/Nothing/x')).status, 404);
+  // a path in the names reads no other file: the model's name is its last part, the scenario's made a file name
+  assert.equal((await designer.get('/ui/data/catalog/log/Catalogued/..%2F..%2FCatalogued.bpmn')).status, 404);
+  // the model changed since: the log is out of date, still read as it ran
+  const bpmn = path.join(web.definitionsPath, 'Catalogued.bpmn');
+  fs.writeFileSync(bpmn, fs.readFileSync(bpmn, 'utf8') + '\n<!-- changed -->\n');
+  assert.equal(JSON.parse((await designer.get('/ui/data/catalog/index')).text).models.Catalogued.scenarios['It ends'].log, 'out of date');
+  assert.equal(JSON.parse((await logOf('It ends')).text).current, false);
   // the Report tab: the editor's report of the model; the History tab: its commits (none here: not a git folder of its own)
   const report = await designer.get('/ui/data/catalog/report/Catalogued');
   assert.equal(report.status, 200);

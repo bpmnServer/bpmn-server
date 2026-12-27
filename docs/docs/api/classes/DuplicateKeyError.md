@@ -53,7 +53,7 @@ Error.constructor
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:40](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L40)
+[packages/bpmn-server/src/interfaces/storage.ts:51](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L51)
 
 ## Properties
 
@@ -143,7 +143,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:39](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L39)
+[packages/bpmn-server/src/interfaces/storage.ts:50](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L50)
 
 ## Methods
 
@@ -261,4 +261,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:44](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L44)
+[packages/bpmn-server/src/interfaces/storage.ts:55](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L55)

@@ -50,7 +50,7 @@ test.before(async () => {
 });
 test.after(async () => { await server?.shutdown?.(); });
 
-test('zeebe:ioMapping: an input from the data (FEEL), outputs from the job\'s result by name', async () => {
+test('zeebe:ioMapping: an input from the data (FEEL), outputs from the job\'s result by name @spec:zeebe-io-mapping', async () => {
   const { instance } = await server.engine.start('contract-c8', { value: 60000, owner: 'joan' });
   assert.equal(seen?.doubled, 120000, 'the input =value * 2, given to the service');
   assert.equal(instance.data.documentId, 'DOC-8', 'the output =documentId, from the service\'s answer');

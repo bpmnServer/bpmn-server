@@ -12,6 +12,7 @@ enum BPMN_TYPE {
     ParallelGateway = 'bpmn:ParallelGateway',
     EventBasedGateway = 'bpmn:EventBasedGateway',
     InclusiveGateway = 'bpmn:InclusiveGateway',
+    ComplexGateway = 'bpmn:ComplexGateway',
     ExclusiveGateway = 'bpmn:ExclusiveGateway',
     BoundaryEvent = 'bpmn:BoundaryEvent',
     StartEvent = 'bpmn:StartEvent',

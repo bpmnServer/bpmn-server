@@ -27,6 +27,8 @@ interface IBPMNServer {
     connectors?: Connectors;
     /** What the tests running in here replace. */
     testStubs?: any;
+    /** The models' mocks: services answered by JavaScript beside the model, outside production only (engine/Mocks.ts). */
+    mocks?: any;
     /** What is built on the engine and plugs into its hooks (engine/AddOns.ts): by default the policies. */
     addOns?: IAddOn[];
 
@@ -154,7 +156,8 @@ interface IEngine {
     /** Cancels a running instance: terminated and saved, never deleted. */
     cancel(instanceQuery: any, userName?: string, options?: {}): Promise<IExecution>;
 
-    upgrade(model:string,afterNodeIds:string[]):Promise<string[]|{errors}>;
+    /** The ids moved; when any could not be: `errors` (an Error naming each), `upgraded` (those moved), `failed` (each, and why). */
+    upgrade(model:string,afterNodeIds:string[]):Promise<string[]|{ errors: any, upgraded?: string[], failed?: { instanceId: string, error: string }[] }>;
     /** Moves the instances that have not ended onto their model's current saved source (see Engine.upgradeRunning). */
     upgradeRunning(models?: string[], options?: { dryRun?: boolean }): Promise<IUpgradeReport[]>;
     /** The running instances held at a join that can never go on: nothing else in them is open (see Engine.stuckJoins). */

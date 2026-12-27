@@ -196,9 +196,13 @@ const CASE_COLS = {
     steps: { label: 'Steps', cell: c => c.server ? '' : String(c.s.items.filter(i => !/Flow/.test(i.type)).length), key: c => c.s.items.length, w: 60 },
     id: { label: 'Id', cell: c => `<code>${esc(c.id)}</code>`, key: c => c.id, w: 160 },
 };
+/** A panel's options in this page's JSON (`panels`, an application's page file over the product's: routes/pages.ts). */
+const panelOptions = name => { const o = PAGES[pageName()]?.panels?.[name]; return o && typeof o === 'object' ? o : {}; };
+/** A panel's `columns` in the page's JSON, those `known` has: the columns it starts with, before a person chooses. */
+const pageColumns = (name, known) => Array.isArray(panelOptions(name).columns) ? panelOptions(name).columns.filter(k => known[k]) : null;
 function casePrefs() {
     let v = {}; try { v = JSON.parse(localStorage.getItem('catalog.cases') || '{}'); } catch { }
-    const columns = Array.isArray(v.columns) ? v.columns.filter(k => CASE_COLS[k]) : ['case', 'process', 'status', 'started'];
+    const columns = Array.isArray(v.columns) ? v.columns.filter(k => CASE_COLS[k]) : pageColumns('caseList', CASE_COLS) ?? ['case', 'process', 'status', 'started'];
     // the columns in the order chosen (a heading dragged moves it); the case's own always among them
     return { width: v.width ?? 520, columns: columns.includes('case') ? columns : ['case', ...columns], widths: v.widths ?? {} };
 }
@@ -595,6 +599,10 @@ const ITEM_COLS = {      // the case page's, in its order (InstanceDetails.pug);
 function itemCols() {
     // the hidden ones kept (a column added later is shown)
     let v = {}; try { v = JSON.parse(localStorage.getItem('catalog.itemCols') || '{}'); } catch { }
+    // none chosen yet: the page's (its items panel's `columns`), in their order, the others hidden
+    const given = pageColumns('items', ITEM_COLS);
+    if (given?.length && !Array.isArray(v.hidden) && !Array.isArray(v.order))
+        v = { ...v, order: given, hidden: Object.keys(ITEM_COLS).filter(k => !given.includes(k)) };
     // their order (moved by dragging a header): the kept one, a column it does not know at the end
     const hidden = Array.isArray(v.hidden) ? v.hidden : [];
     const kept = Array.isArray(v.order) ? v.order.filter(k => ITEM_COLS[k]) : [];

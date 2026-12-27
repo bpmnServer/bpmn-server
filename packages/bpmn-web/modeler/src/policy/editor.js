@@ -21,7 +21,7 @@ function pieceOf(t, vocabulary) {
             return c || !vocabulary ? { cls: 'construct', text: t.v.slice(1, -1), title: c ? `${t.v}: ${c.kind}, ${c.owner}. ${c.help}` : t.v } : { cls: 'error', text: t.v, title: `${t.v} is not in the vocabulary` };
         }
         case 'var': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: a context variable` };
-        case 'expr': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: an expression, run in the sandbox` };
+        case 'expr': return { cls: 'var', text: t.v.slice(2, -1), title: `${t.v}: an expression (CEL)` };
         case 'prop': {
             // a lookup, @manager-of: one piece, "manager of"
             const name = termName(t);

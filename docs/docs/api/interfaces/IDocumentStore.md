@@ -18,6 +18,8 @@
 - [update](IDocumentStore.md#update)
 - [remove](IDocumentStore.md#remove)
 - [createIndex](IDocumentStore.md#createindex)
+- [transaction](IDocumentStore.md#transaction)
+- [transactionsSupported](IDocumentStore.md#transactionssupported)
 - [close](IDocumentStore.md#close)
 
 ## Methods
@@ -47,7 +49,7 @@ an adapter written before it may return more, and callers cut the answer to it t
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:22](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L22)
+[packages/bpmn-server/src/interfaces/storage.ts:22](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L22)
 
 ___
 
@@ -71,7 +73,7 @@ How many documents of `collection` match `query`. Optional: without it, callers 
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:24](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L24)
+[packages/bpmn-server/src/interfaces/storage.ts:24](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L24)
 
 ___
 
@@ -95,7 +97,7 @@ Inserts all of `documents`, or none: a unique-index conflict throws a [Duplicate
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:26](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L26)
+[packages/bpmn-server/src/interfaces/storage.ts:26](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L26)
 
 ___
 
@@ -122,7 +124,7 @@ Updates the first document matching `query` (`$set` fields, or replaces it); `{ 
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:28](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L28)
+[packages/bpmn-server/src/interfaces/storage.ts:28](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L28)
 
 ___
 
@@ -146,7 +148,7 @@ Removes every document matching `query`; returns `{ deletedCount }`.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:30](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L30)
+[packages/bpmn-server/src/interfaces/storage.ts:30](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L30)
 
 ___
 
@@ -172,7 +174,53 @@ Declares an index; `{ unique: true }` makes [insert](IDocumentStore.md#insert) r
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:32](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L32)
+[packages/bpmn-server/src/interfaces/storage.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L32)
+
+___
+
+### transaction
+
+▸ **transaction**\<`T`\>(`fn`): `Promise`\<`T`\>
+
+Runs `fn` as one transaction: every write made through `tx` happens, or none does (`fn` throwing, or the commit failing,
+rolls all back). Optional, and MongoDB's alone (on a replica set): the messaging and item sync add-ons, which write in the
+instance's own save, run on MongoDB and refuse any other store. SQLite and memory have none. Reads through `tx` see what is committed.
+
+#### Type parameters
+
+| Name |
+| :------ |
+| `T` |
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `fn` | (`tx`: [`IDocumentTransaction`](../readme.md#idocumenttransaction)) => `Promise`\<`T`\> |
+
+#### Returns
+
+`Promise`\<`T`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/storage.ts:38](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L38)
+
+___
+
+### transactionsSupported
+
+▸ **transactionsSupported**(): `Promise`\<`boolean`\>
+
+Whether [transaction](IDocumentStore.md#transaction) will work here, asked before relying on it (MongoDB: only on a replica set).
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/storage.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L40)
 
 ___
 
@@ -188,4 +236,4 @@ Releases connections. Idempotent.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/storage.ts:34](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/storage.ts#L34)
+[packages/bpmn-server/src/interfaces/storage.ts:42](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/storage.ts#L42)

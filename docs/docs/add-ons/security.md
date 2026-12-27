@@ -1,12 +1,16 @@
-# Access Control (add-on)
+# Access Control (part of Policies)
 
-The **Access Control** add-on decides who may see a case and what they may do in it. Turn it on or off on its page of the
-[Settings page](../integration-settings.md) (**Dashboard ▸ Settings ▸ Access Control**); the card says whether it is on.
-Its policies are in the models folder's `security/` (before 3.7.5, `policies/security/`: moved there when first read).
+**Access Control** decides who may see a case and what they may do in it. It is a part of the [Policies](policies.md)
+add-on (an add-on of its own before 3.8), with no switch of its own: it is on while Policies is on, which is turned on
+or off on **Dashboard ▸ Settings ▸ Policies** ([the Settings page](../integration-settings.md);
+`/dashboard/settings/security` leads there). In `app-config.json`, `security` means `policies`. Which security policies
+apply is `SECURITY_POLICY` (below). Its decision tables are in the models folder's `security/` (before 3.7.5,
+`policies/security/`: moved there when first read); the policy language's `<view requested>` and other request rules
+are in [Policies](policies.md#times-the-rationale-requests).
 
 ## What it does
 
-- [Security policies](../security.md) (`owf:securityPolicy`): decision tables that say who may see a case, and who may
+- [Security policies](policies.md) (`owf:securityPolicy`): decision tables that say who may see a case, and who may
   claim, complete, assign or restart its tasks.
 - The API asks it before each read (`pre-query`: what the user may see) and each action (`pre-action`: it may
   refuse).
@@ -33,7 +37,7 @@ application's `default` when it is there:
 |---|---|
 | `SECURITY_POLICY` | Security policies: on with `security/`, or `default` |
 
-## When it is off
+## When Policies is off
 
 A model keeps its security policy; the engine ignores it, and the model's checks say so (`add-on-off`). Who may see
 and do what is as without security policies.

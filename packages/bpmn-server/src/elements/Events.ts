@@ -92,11 +92,15 @@ class CatchEvent extends Event {
 
     get isCatching(): boolean { return true; } 
 
+    /** A link catch event (spec link-event): its throw's token goes on through it, nothing to wait for. */
+    get isLink(): boolean {
+        return !!this.def?.eventDefinitions?.some(d => d.$type === 'bpmn:LinkEventDefinition');
+    }
     get requiresWait() {
-        return true; // return this.hasMessage(); 
+        return !this.isLink;
     }
     get canBeInvoked() {
-        return true; // return this.hasMessage();
+        return !this.isLink;
     }
 
     async start(item: Item): Promise<NODE_ACTION> {

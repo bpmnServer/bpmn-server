@@ -3,7 +3,7 @@
  *
  *   const service = new BPMNClient3({ url: 'https://bpmn.example.com', apiKey: process.env.API_KEY });
  *   const sam = service.as('sam', ['staff']);          // a token for sam, issued and renewed by the client
- *   const { instance, task } = await sam.processes.start('leave-request', { days: 3 });
+ *   const { instance, task } = await sam.processes.start('Leave Application', { days: 3 });
  *   await sam.tasks.complete(task.id, { reason: 'holiday' });
  *
  * Or with a token the application got itself: new BPMNClient3({ url, token }).
@@ -163,6 +163,23 @@ declare class Instances3 extends Area3 {
     /** Run an item again, and the instance on from it: { instance }. */
     restart(id: string, itemId: string, data?: object): Promise<{
         instance: any;
+    }>;
+    /**
+     * The running instances held at a join nothing can reach any more (the service key and administrators): each with
+     * its waiting joins and since when. `name` (the model) narrows it. Not paged.
+     */
+    stuckJoins(options?: {
+        name?: string;
+    }): Promise<{
+        items: {
+            instanceId: string;
+            name: string;
+            joins: {
+                elementId: string;
+                name?: string;
+                since?: string;
+            }[];
+        }[];
     }>;
     /** Delete it (administrators): { deleted }. */
     delete(id: string): Promise<{

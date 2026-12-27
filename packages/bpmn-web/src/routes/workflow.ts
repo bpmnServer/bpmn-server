@@ -10,9 +10,7 @@ import { ViewHelper } from './ViewHelper.js';
 import { rationaleSteps, itemStories } from '../testing/rationale.js';
 import { caseTimeline } from './caseTimeline.js';
 import { runProcess } from './runErrors.js';
-import { labelFilterOf } from './labelFilter.js';
 import { hasFormKey, formKeyAddress, withIdentifiers } from './formKey.js';
-import { listViewOf, withChoices, hrefWith, INSTANCE_COLUMNS, WORKBENCH_TASK_COLUMNS } from './listView.js';
 import { accessDirectory } from './caseAccess.js';
 import { pageApi, ApiError } from './api/pageClient.js';
 import { ProcessRunError } from './runErrors.js';
@@ -20,7 +18,7 @@ import { listTestCases, modelsWithTestCases, readTestCase } from '../testing/tes
 import { testsRun } from '../runtime/environment.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
 import { guardModelParams } from './middleware/modelName.js';
-import { afterWork, canDesign, isAdminGroups } from '../userAccess/roles.js';
+import { afterWork, canDesign, isAdminGroups, designDisabled } from '../userAccess/roles.js';
 import { ruleAttributes } from './formAttributes.js';
 import { markdownHtml } from './markdown.js';
 
@@ -72,7 +70,8 @@ export class Workflow extends Common {
         // Public paths (/login, /signup, ...) are served by earlier routers.
         router.use(this.isAuthenticated);
 
-        router.get('/home', awaitAppDelegateFactory(home));
+        // the person's home (the Workbench's /home, retired in 3.9)
+        router.get('/home', (request, response) => response.redirect(homeOf(request)));
 
         // ---- test cases (testing/testCases.ts): each scenario's last case, from its file beside the models; what
         // production shows of the tests (it runs none). Read-only: no action on them
@@ -115,12 +114,8 @@ export class Workflow extends Common {
             });
         }));
 
-        router.get('/', this.isAuthenticated, awaitAppDelegateFactory(async (request, response) => {
-            let output = [];
-            output = show(output);
-            
-            return display(request,response, 'Show', output);
-        }));
+        // /?owf (a site framing OWF, the HR demo): the person's home; / itself is the welcome page (routes/welcome.ts)
+        router.get('/', this.isAuthenticated, (request, response) => response.redirect(homeOf(request)));
 
         // the catalog: the models, read-only (views/catalog.pug)
         router.get('/catalog', this.isAuthenticated, awaitAppDelegateFactory(async (request, response) => {
@@ -130,9 +125,8 @@ export class Workflow extends Common {
         router.get('/setUser', this.isAdmin, awaitAppDelegateFactory(async (request, response) => {
             let output = [];
             setForUser(request);
-            output = show(output);
-
-            return display(request, response, 'Show', output);
+            // its form is on the tasks page (sign-in off), whose lists it changes: back to it, as that person
+            return response.redirect(303, '/tasks');
         }));
         router.get('/tasks', this.isAuthenticated, awaitAppDelegateFactory(async (request, response) => {
             return await this.tasks(request, response);
@@ -222,9 +216,8 @@ export class Workflow extends Common {
 
         router.post('/resetData', this.isAdmin, awaitAppDelegateFactory(async (request, response) => {
             await serverOf(request).engine.deleteInstances({});
-            let output = ['Data Reset'];
-            output = show(output);
-            return display(request,response, 'Show', output);
+            request.flash?.('success', { msg: 'Every case was deleted.' });
+            return response.redirect(303, '/dashboard/admin');
         }));
 
         router.get('/refresh', function (req, res) {
@@ -363,9 +356,7 @@ export class Workflow extends Common {
             if (exec.errors)
                 return displayError(request, response, exec.errors);
 
-            let output = ['run ' + process];
-            output = show(output);
-            return display(request,response, 'Run Prcesses', output, exec.instance.logs, exec.instance.items);
+            return response.redirect(afterWork(request.user, exec.instance.id));
         }));
         router.get('/instanceDetails', awaitAppDelegateFactory(async (request, response) => {
 
@@ -426,30 +417,13 @@ export class Workflow extends Common {
 }
 
 
-async function home(request, response)  {
-        let output = [];
-        output = show(output);
-
-        if (request.session.views) {
-            request.session.views++
-        } else {
-            request.session.views = 1
-        }
-        //console.log('Session:', request.session);
-
-
-
-        return display(request,response, 'Show', output);
-}
-
 async function deleteInstance(req, res) {
 
     let instanceId = req.body.id;
 
     await serverOf(req).engine.deleteInstances({ id: instanceId });
-
-    let output = ['Complete ' + instanceId];
-    return display(req,res, 'Show', output);
+    req.flash?.('success', { msg: `Case ${instanceId} was deleted.` });
+    return res.redirect(303, '/dashboard/admin');
 }
 async function getProcs(req) {
     let list=[];
@@ -506,73 +480,23 @@ function setForUser(req) {
     }
 }
 
-/** The Workbench's lists: a page of instances (the API's paging), and up to the API's most waiting tasks. */
-const WORKBENCH_PAGE = 50, MAX_TASKS = 200;
+/** Up to the API's most waiting tasks (the tasks page). */
+const MAX_TASKS = 200;
 
-async function display(req,res, title, output, logs = [], items = []) {
-
-    let user = getSecureUser(req);
-    
-    // each list's columns and sort, as the person chose them (routes/listView.ts)
-    const instanceView = await listViewOf(serverOf(req), req, { list: 'workbench-instances', action: '/#instances', own: INSTANCE_COLUMNS, defaultSort: { sort: 'started', order: 'desc' }, sortsInStore: true });
-    const taskView = await listViewOf(serverOf(req), req, { list: 'workbench-tasks', prefix: 'task_', action: '/#tasks', own: WORKBENCH_TASK_COLUMNS, defaultSort: { sort: 'started', order: 'asc' } });
-    // each list's own filter by the labels' named values, as the URL says (routes/labelFilter.ts)
-    const labelFilter = await labelFilterOf(serverOf(req), req, '/#instances', { other: 'task_', dataFields: instanceView.view.filterFields });
-    const taskFilter = await labelFilterOf(serverOf(req), req, '/#tasks', { prefix: 'task_', other: '', dataFields: taskView.view.filterFields });
-    // the lists through API v3's operations (pageClient.ts), as the person: what they may see, a page of instances
-    // (newest first; ?after= the next page) and an administrator's every waiting task, labeled. No security rules here
-    const lists = await asPage(req, res, async api => ({
-        instances: await api.instances(WORKBENCH_PAGE, typeof req.query.after === 'string' ? req.query.after : undefined, labelFilter.query ?? undefined, instanceView.asked),
-        waiting: await api.allWaiting(MAX_TASKS, taskFilter.query ?? undefined, taskView.asked),
-    }));
-    if (!lists) return;
-    const instances: any[] = lists.instances.instances;
-    const nextInstances = lists.instances.next;
-    const waiting: any[] = lists.waiting;
-    // the column pickers offer the models in each list, their label values and form fields
-    await withChoices(serverOf(req), instanceView, instances.map(i => i.name));
-    await withChoices(serverOf(req), taskView, waiting.map(t => t.processName));
-    // what each task is for: its label and its case's (addons/labels/Labels.ts), as My work has them
-    await labelItems(serverOf(req), waiting);
-
-    waiting.forEach(item => {
-        item['fromNow'] = dateDiff(item.startedAt);
-    });
-
-    let engines = await serverOf(req).engine.live();
-
-    engines.forEach(engine => {
-        engine.fromNow = dateDiff(engine.startedAt); 
-        engine.fromLast = dateDiff(engine.lastAt); 
-        });
-
-    instances.forEach(item => {
-        item['fromNow'] = dateDiff(item.startedAt);
-        if (item.endedAt)
-            item['endFromNow'] = dateDiff(item.endedAt);
-        else
-            item['endFromNow'] = '';
-    });
-
-    res.render('index',
-        {
-            title: title, output: output,
-            engines,
-            user, 
-            procs: await getProcs(req),
-            debugMsgs: [], // Logger.get(),
-            waiting: waiting,
-            instances, nextInstances,
-            labelFilter: labelFilter.view,
-            taskFilter: taskFilter.view,
-            instanceView: instanceView.view, taskView: taskView.view,
-            // the next page keeps the lists' filters and views
-            nextInstancesHref: nextInstances ? hrefWith('/', req.query, { after: nextInstances }, 'instances') : undefined,
-            request: req,
-            logs, items,
-            forUserGroups: req.session.forUserGroups, forUserName: req.session.forUserName
-        });
-
+/**
+ * Where an operation of these pages lands now that the Workbench is retired (3.9): the person's home (Design for a
+ * designer, Administration for an administrator who does not design, else My work), what it said shown there once.
+ */
+async function display(req, res, _title?, output: string[] = [], _logs = [], _items = []) {
+    const said = (output || []).filter(Boolean);
+    if (said.length && req.flash) req.flash('info', { msg: said.join(' ') });
+    return res.redirect(303, homeOf(req));
+}
+/** The person's home, as the request says what they may do (a guest designer on a try site too). */
+function homeOf(req) {
+    if (!designDisabled() && (process.env.REQUIRE_AUTHENTICATION === 'false' || req.isDesigner === true)) return '/dashboard/design';
+    if (isAdmin(req)) return '/dashboard/admin';
+    return '/dashboard';
 }
 function show(output) {
     return output;

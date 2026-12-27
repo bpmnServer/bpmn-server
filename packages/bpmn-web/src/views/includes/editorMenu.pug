@@ -1,9 +1,8 @@
 //- The menu in the editors' header (they have no navbar): the pages' menu (menu.pug), drawn without Bootstrap.
-//- +editorMenu: Workbench, Dashboard (My work, Notifications, Design, Administration, Settings), AI Agent; +editorUser: the user's menu and About.
+//- +editorMenu: Dashboard (My work, Notifications, Design, Administration with Notifications and Messages, Settings), AI Agent; +editorUser: the user's menu and About.
 //- A drop-down opens on hover or focus (CSS: modeler.css).
 mixin editorMenu
   nav.editor-menu(aria-label="Menu")
-    a(href='/') Workbench
     if canDesign || canAdminister
       .editor-dropdown
         button(type='button' aria-haspopup='true')
@@ -11,12 +10,15 @@ mixin editorMenu
           span.editor-caret
         .editor-dropdown-menu
           a(href='/dashboard') My work
-          if addOnOn('notification')
+          if addOnOn('notification') && !canAdminister
             a(href='/dashboard/notifications') Notifications
           if canDesign
             a(href='/dashboard/design') Design
           if canAdminister
             a(href='/dashboard/admin') Administration
+            if addOnOn('notification')
+              a(href='/dashboard/notifications' style='padding-left:28px') Notifications
+            a(href='/dashboard/messages' style='padding-left:28px') Messages
           a(href='/dashboard/settings') Settings
     else
       a(href='/dashboard') My work

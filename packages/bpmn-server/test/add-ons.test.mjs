@@ -183,21 +183,25 @@ test("what bpmn-server exported of the add-ons up to 3.7.x is the host's now: bp
     assert.equal(typeof engine.isExpression, 'function', "the engine's own stays");
 });
 
-test('app-config.json says which add-ons are on: none named, none on; no file, or no addOns, every one', () => {
+test('app-config.json changes which add-ons are on: a name adds one to the defaults, -name takes a default off @spec:addons-named-add @never:addons-named-add', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-app-config-'));
     const file = path.join(dir, 'app-config.json');
-    assert.deepEqual(enabledAddOns(file).map(a => a.name), ['policies', 'labels', 'forms', 'modeling', 'ai'], 'no file: every one, as before');
-    fs.writeFileSync(file, JSON.stringify({ addOns: [] }));
-    assert.deepEqual(enabledAddOns(file), []);
+    const DEFAULTS = ['policies', 'labels', 'forms', 'modeling', 'ai'];
+    const on = (said, warn = () => {}) => { fs.writeFileSync(file, JSON.stringify({ addOns: said })); return enabledAddOns(file, warn).map(a => a.name); };
+    assert.deepEqual(enabledAddOns(file).map(a => a.name), DEFAULTS, 'no file: the defaults');
+    assert.deepEqual(on([]), DEFAULTS, 'nothing changed: the defaults');
+    assert.deepEqual(on(['endpoints']), [...DEFAULTS, 'endpoints'], 'one named: added, the others kept');
+    assert.deepEqual(on(['messaging', 'itemsync']), [...DEFAULTS, 'messaging', 'itemsync']);
+    assert.deepEqual(on(['-labels', '-ai']), ['policies', 'forms', 'modeling'], '-name: that default off');
+    assert.deepEqual(on(['-policies', '-labels', '-forms', '-modeling', '-ai']), [], 'every default off: none');
+    assert.deepEqual(on(['-assignment']), ['labels', 'forms', 'modeling', 'ai'], "a part's name of before 3.8 is Policies");
     const warned = [];
-    fs.writeFileSync(file, JSON.stringify({ addOns: ['policies', 'nonsense'] }));
-    assert.deepEqual(enabledAddOns(file, m => warned.push(m)).map(a => a.name), ['policies']);
+    assert.deepEqual(on(['policies', 'nonsense'], m => warned.push(m)), DEFAULTS);
     assert.match(warned[0], /'nonsense', which is not an add-on/);
-    // a part's name of before 3.8 is Policies
-    fs.writeFileSync(file, JSON.stringify({ addOns: ['assignment', 'security', 'labels'] }));
-    assert.deepEqual(enabledAddOns(file).map(a => a.name), ['policies', 'labels'], 'assignment, notification, security, rules: Policies');
+    // a list of before 3.9.3, when it was the whole list: what it leaves out is on now, and said so
+    assert.match(warned[1], /leaves out labels, modeling, ai: on, as by default/);
     fs.writeFileSync(file, JSON.stringify({ other: 1 }));
-    assert.deepEqual(enabledAddOns(file).map(a => a.name), ['policies', 'labels', 'forms', 'modeling', 'ai'], 'no addOns: every one');
+    assert.deepEqual(enabledAddOns(file).map(a => a.name), DEFAULTS, 'no addOns: the defaults');
     fs.writeFileSync(file, JSON.stringify({ addOns: 'policies' }));
     assert.throws(() => enabledAddOns(file), /addOns is a list/);
     assert.deepEqual(new Configuration({ appConfig: path.join(dir, 'none.json') }).addOns(), [], "the engine's configuration: none; the host reads app-config.json");

@@ -20,9 +20,10 @@ The **local build** option downloads editable image files into `./image/` and bu
 `sh setup.sh` and `sh up.sh` now wait for an HTTP response after Docker reports the container started. They display either:
 
 ```text
-Checking OmniWorkflow readiness at http://127.0.0.1:3000/login ...
-READY: OmniWorkflow is responding (HTTP 200).
+Checking BPMN Server readiness at http://127.0.0.1:3000/login ...
+READY: BPMN Server is responding (HTTP 200).
 Open http://localhost:3000
+Logs: docker compose logs --tail=100 server
 ```
 
 or an error with the container status and recent application logs. Redirects and authentication responses can also count as HTTP readiness; this means the web endpoint responds, **not** that every workflow feature has passed a functional test. The check waits up to roughly 90 seconds, which may not be enough on a slow first memory-mode launch when MongoDB binaries are downloading.
@@ -66,8 +67,8 @@ MongoDB is the default: setup adds `docker-compose.mongo.yml`, a MongoDB contain
 `MONGO_DB_URL=memory` needs no MongoDB container, to try it out, but loses users and workflow instances on restart. It uses `mongodb-memory-server`; the first start may need internet access to fetch a MongoDB binary. Model files persist in a Docker volume either way.
 
 A SQLite file persists too, with nothing else to run (3.7.5 or later): keep `/app/data` on a volume and set
-`DATABASE=sqlite:/app/data/bpmn.sqlite` with `MONGO_DB_URL` empty. One server writes to it at a time
-([Custom persistence](persistence.md)).
+`DATABASE=sqlite:/app/data/bpmn.sqlite` with `MONGO_DB_URL` empty. Several servers may share the file; their writes
+take turns ([Custom persistence](persistence.md)).
 
 **The administrator.** The first start makes `admin`, with `ADMIN_PASSWORD` from `.env` (setup generates one; `owf password`
 shows it). With none, the container makes a password up and prints it once in its log (`docker compose logs server`). There

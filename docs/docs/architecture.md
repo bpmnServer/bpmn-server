@@ -2,9 +2,9 @@
 
 OmniWorkflow has three layers: a **host** that people and other systems talk to, an **engine** that runs processes, and a **core** of model and data handling that both of them use. The host and the engine can share a process or run apart, and the application's code always stays with the engine.
 
-The host is the door: it signs people in, serves the pages, and routes each call to the engine. The **API** runs
-with the engine, beside the data it reads and the policies that narrow it. With tenants, the host is one router for
-all of them, and each tenant has an engine of its own ([Parts](#parts)).
+The host is the door: it signs people in, serves the pages, runs the **API** that every call goes through, and asks
+the engine for every change to the engine's data ([Parts](#parts)). Moving the API beside the engine, and one host for
+several tenants, are planned ([Planned: tenants](#planned-tenants)).
 
 The engine runs the flow and nothing else. What is built on it, such as who works on each task, labels and form
 lists, is an **add-on**, turned on when it's needed ([Add-ons](#add-ons)).
@@ -16,25 +16,26 @@ The **model editor** is a separate application, for designers.
 
 ## Parts
 
-Every part has one owner, may use only what it lists, and runs in one zone and one process. With tenants there are
-two processes: **A**, the web host and router, shared by every tenant and holding nothing of a tenant's; and **B**,
-isolated, one for each tenant, holding everything of it. Without tenants, A and B can be one process.
+Every part has one owner, may use only what it lists, and runs in one zone and one process. There are two processes:
+**A**, the host (bpmn-web), and **B**, the engine, with the application's code. In development and test they are one
+process; with `ENGINE_AT` and `ENGINE_KEY` the engine runs in a process of its own ([Ways to run it](#ways-to-run-it)).
 
 | # | Part | Owner | Uses | Must not use | Zone | Process |
 |---|---|---|---|---|---|---|
 | 1 | **Data store** | The operator runs it (MongoDB, SQLite); OmniWorkflow owns its interface | nothing | anything above it | Store | B |
 | 2 | **Engine** | OmniWorkflow | the data store, through its interface; it calls 4 and 5 | add-ons, the API, the pages | Engine | B |
-| 3 | **Add-ons' code** | Each add-on's author (OmniWorkflow for the seven it ships); the admin turns it on (`app-config.json`) | the engine's events and registrations | other add-ons, the data store directly | Engine | B |
+| 3 | **Add-ons' code** | Each add-on's author (OmniWorkflow for the eight bpmn-web ships); the admin turns it on (`app-config.json`) | the engine's events and registrations | other add-ons, the data store directly | Engine | B |
 | 4 | **Delegates and services** | The app developer | the engine's execution | the data store directly, add-ons | Engine | B |
 | 5 | **Scripts, conditions, policies and decisions (DMN)** | The modeler: they are part of the models | their context only (item, data, services) | anything else | Engine | B |
-| 6 | **Models, read only** | OmniWorkflow owns the reader; the modeler owns the models | the models folder | writing anything (saves go through the API) | Engine | B |
-| 7 | **Instances, read only** | OmniWorkflow owns the reader; the engine owns the instances | the data store | writing anything | Engine | B |
-| 8 | **API** | OmniWorkflow | the engine, 6, 7; it fires `pre-query` and `pre-action` | the engine's internals | Engine | B |
+| 6 | **Models, read only** | OmniWorkflow owns the reader; the modeler owns the models | the models folder | writing anything (saves go through the API) | Host | A |
+| 7 | **Instances, read only** | OmniWorkflow owns the reader; the engine owns the instances | the data store, a read-only view | writing anything | Host | A |
+| 8 | **API** | OmniWorkflow | the engine, 6, 7; it fires `pre-query` and `pre-action` | the engine's internals | Host | A |
 | 9 | **Model editor** | OmniWorkflow; each add-on owns its modules | the API, the add-ons' editor modules and manifests | the engine | Browser | A (served) |
 | 10 | **Pages** | OmniWorkflow; each add-on owns its pages; the app developer owns custom pages | the API | the engine, the data store | Browser | A (served) |
 
-**A is a router.** It logs the user in, serves the pages and the editor, and routes each call to the tenant's B. It
-holds nothing of a tenant's: no code, no data, no rules. What spans tenants (the tenants, their logins) is A's.
+**A is the door.** It signs the user in, serves the pages and the editor, and runs the API (8) with its readers (6, 7):
+they read the store and the models folder from the host. Everything else of the engine's (instances, locks, the models'
+index, connector keys and tests) A changes only by asking B ([Isolation](#isolation)).
 
 **One writer for each kind of data.** Instances are written by the engine only. Models, with their policies and
 decisions, by the modeler, through the API. `app-config.json` and the settings by the admin.
@@ -44,30 +45,20 @@ beside the engine. That code isn't OmniWorkflow's, so it is what isolation has t
 engine is planned work, apart from the add-ons.
 
 **No part reaches into another's.** An add-on doesn't change the engine. A delegate doesn't write the store. A page
-doesn't call the engine. A policy narrows a query in B, before anything is returned: A gets only what the user may
-see.
+doesn't call the engine. A policy narrows a query in the API, before anything is returned: a page gets only what the
+user may see.
 
-**Security is two events, in B.** Before every query the API fires **`pre-query`** (`{ kind, user, query }`, kind:
-`instances`, `items` or `models`); a listener adds conditions, all of them ANDed: it can narrow, never widen. Before
-every action the API asks the user's one check for it (`canStart`, `canInvoke`, `canAssign`, `canModifyModel`,
-`canDeleteModel`), which fires **`pre-action`** (`{ action, user, item }`); a listener may refuse. A listener that
-fails refuses. With no listener (Policies off) the built-in rules apply: an admin, the task's assignee or candidates.
+**Security is two events, in the API.** Before a query of instances, items or start events the API fires
+**`pre-query`** (`{ kind, user, query }`, kind: `instances`, `items` or `startEvents`; models are not narrowed by it). A
+listener adds conditions, all of them ANDed with the built-in narrowing (the tasks offered to the user); a listener may
+instead say who sees what in that narrowing's place (`replacesNarrowing`). An administrator's queries are not narrowed.
+Before every action the API asks the user's one check for it (`canStart`, `canInvoke`, `canAssign`, `canRestart`,
+`canFireEvent`, `canModifyModel`, `canDeleteModel`), which fires **`pre-action`** (`{ action, user, item }`); a listener
+may refuse. A listener that fails refuses. With no listener (Policies off) the built-in rules apply: an admin, the
+task's assignee or candidates.
 
-**A tells B who is calling.** A passes the user (name, roles, tenant) with each call, signed (`ENGINE_KEY`). B accepts
-no call that doesn't come through A, and decides what that user may do.
-
-**With tenants:**
-
-- **Routing:** A finds the tenant from the call's path, and signs the call to that tenant's B with its key.
-- **Users:** A owns the login (one login can reach several tenants); each B owns its roles.
-- **Processes:** one B for each tenant; a pool of B's, each tenant isolated inside, later.
-- **Per tenant:** each tenant's custom pages and its `app-config.json` are its own, in its B. A asks B which add-ons
-  are on, for the menus and the editor.
-- **Calls with no user:** A routes webhooks and incoming messages to the tenant's B like any call. A B with nothing to
-  do may stop; a wake-up starts it again when a timer is due.
-
-**A known gap:** today the API (8) runs in the host, and the readers (6, 7) read the store and the models folder from
-there. They move to B with the multi-tenant work.
+**A tells B who is calling.** With the engine apart, A passes the user with each call, and each call carries the engine's
+key (`ENGINE_KEY`, the `x-engine-key` header): B answers no call without it.
 
 ```mermaid
 flowchart LR
@@ -83,19 +74,17 @@ flowchart LR
   end
 
   subgraph Core["OmniWorkflow: secure"]
-    subgraph HostZone["Host (A): the door and router"]
+    subgraph HostZone["Host (A): the door"]
       REST["REST APIs"]
       Admin["Administration"]
-      Router["Router<br/>the tenant by its path;<br/>each call signed, with its user"]
-      REST --> Router
-      Admin --> Router
-    end
-    subgraph EngineZone["Engine (B): Secure and Isolated, one per tenant <br/>(ENGINE_AT, ENGINE_KEY)"]
       API["BPMNAPI<br/>each call as a user;<br/>pre-query, pre-action"]
+      REST --> API
+      Admin --> API
+    end
+    subgraph EngineZone["Engine (B): secure and isolated<br/>(ENGINE_AT, ENGINE_KEY)"]
       Engine["Engine<br/>executions, timers, decisions"]
       Code["Your code<br/>delegate, services, model scripts"]
-      AddOns["Add-ons (app-config.json)<br/>Assignment, Notifications, Access Control, Labels, Extended Forms, Model Options, AI Agents"]
-      API --> Engine
+      AddOns["Add-ons (app-config.json)<br/>Policies, Labels, Model Options, Extended Forms, AI Agents,<br/>Messaging, Action links, Item sync"]
       Engine --> Code
       AddOns -. "register for its events" .-> Engine
     end
@@ -112,8 +101,8 @@ flowchart LR
 
   People --> Sec
   Others -- "API keys" --> REST
-  Pages == "as the signed-in user" ==> Router
-  Router == "signed (ENGINE_KEY)" ==> API
+  Pages == "as the signed-in user" ==> API
+  API == "each change, with its user (ENGINE_KEY)" ==> Engine
   API -. "reads" .-> Store
   Engine --> Store
   Engine --> Models
@@ -137,12 +126,29 @@ bpmn-web's pages call `BPMNAPI` in the host's process; your application's pages 
 call acts as the signed-in user. In development the host and the engine are one process, with the same calls between
 them. What changes when your application replaces the box: [From the skeleton to your application](#from-the-skeleton-to-your-application).
 
+### Planned: tenants
+
+*Planned, not built* (held past 3.8: [roadmap](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/roadmap-3.8.md)).
+The design moves the API (8) and its readers (6, 7) into B, and makes A a router shared by every tenant, holding nothing
+of a tenant's:
+
+- **Routing:** A would find the tenant from the call's path, and sign the call to that tenant's B with its key.
+- **Users:** A would own the login (one login reaching several tenants); each B its roles.
+- **Processes:** one B for each tenant; later, a pool of B's, each tenant isolated inside.
+- **Per tenant:** each tenant's custom pages and its `app-config.json` its own, in its B; A asking B which add-ons are
+  on, for the menus and the editor.
+- **Calls with no user:** A routing webhooks and incoming messages to the tenant's B like any call; a B with nothing to
+  do stopping, and a wake-up starting it again when a timer is due.
+
+Today there is one engine for every user; a user's `tenantId`, when it has one (the service account's is
+`API_SERVICE_TENANT_ID`), narrows the cases and tasks they see.
+
 ## Who does what
 
 | Part | Does | Doesn't |
 |---|---|---|
-| **Host** (`bpmn-web`), A | Serves the pages, the model editor and the REST doors. Signs users in. Routes each call, with its user, to the tenant's engine. | Hold a tenant's code, data or rules; run a process, a timer, a decision or a test. It asks the engine. |
-| **Engine**, B | Runs processes, timers, decisions and tests, and the API: every read and write, narrowed by the policies (`pre-query`, `pre-action`). Holds your delegate and services. | Face users. Nothing but its host should reach it. |
+| **Host** (`bpmn-web`), A | Serves the pages, the model editor and the REST doors. Signs users in. Runs the API: every read, narrowed by the policies (`pre-query`), and every action, checked (`pre-action`), each passed with its user to the engine. | Hold your code; run a process, a timer, a decision or a test. It asks the engine. |
+| **Engine**, B | Runs processes, timers, decisions and tests. Holds your delegate and services, and the add-ons' engine parts. | Face users. Nothing but its host should reach it. |
 | **Core** (`bpmn-server`) | Reads models, checks them, and stores data, for both of the above. | Depend on the web application. |
 | **Add-ons** | What is built on the engine: who works on each task, labels, form lists, the editor's Test and History tabs. Each brings its engine part, its editor part and its pages. | Be called by the engine. An add-on registers for what it needs, and depends on no other add-on. |
 
@@ -155,7 +161,7 @@ Each zone of the diagram trusts the one inside it, and only that one:
 | Boundary | What crosses it | What guards it |
 |---|---|---|
 | Internet → host | Pages, the model editor, REST calls | Sign-in and sessions (bpmn-web's, or your application's through its user manager), CSRF, API keys and tokens, rate limits; every call then acts as a user, with that user's rights |
-| Host → engine | Every call, with the user it is for: the reads and the writes of the engine's data (starting, completing, assigning, tests, locks, the models' index, connector keys and tests) | A private address (`ENGINE_AT`) and a key (`ENGINE_KEY`); nothing else reaches the engine. The engine decides what that user may see and do |
+| Host → engine | Every call, with the user it is for: the reads and the writes of the engine's data (starting, completing, assigning, tests, locks, the models' index, connector keys and tests) | A private address (`ENGINE_AT`) and a key (`ENGINE_KEY`); nothing else reaches the engine. The API's checks (`pre-query`, `pre-action`) have decided what that user may see and do |
 | Engine → your systems | What your services and connectors call | Your code, and the connectors' keys, which only the engine holds |
 
 The engine runs your code: delegates, services, and the scripts in models. Kept in a process of its own, a script that loops or a
@@ -163,12 +169,13 @@ service that crashes stops the engine, not the pages. When it restarts, the wait
 store as they were; a step it was in the middle of is recovered from **Administration** (see
 [Hung tasks](advanced.md#hung-tasks)).
 
-**Today** the API still runs in the host (the [known gap](#parts)): the host reads instances, tasks and locks through
+The API runs in the host ([Parts](#parts)): the host reads instances, tasks and locks through
 a read-only view of the store, and the models through model access,
 which works on the models folder's files alone: it writes a model's files and a connector's file, and then tells the
 engine, which keeps its own index of the models. Everything else of the engine's (instances, locks, that index, the
 connectors' keys and tests) the host changes only by asking the engine; a write past it throws `ENGINE_ONLY`. The
-host keeps its own users, sessions and API tokens. See `docs/design/engine-isolation.md`.
+host keeps its own users, sessions and API tokens. See
+[engine-isolation.md](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/engine-isolation.md).
 
 An application with its own operations on an instance (its bookkeeping, not a BPMN action) gives them to the engine
 as **engine calls**, `start({ engineCalls: (server) => ({ 'app.x': async (...args) => ... }) })`, added to bpmn-web's
@@ -183,15 +190,14 @@ separation makes possible, not what a default install does.
 The engine runs BPMN and nothing else. Everything built on it is an add-on, and an add-on that's off isn't loaded: the
 engine, the editor and the pages show none of it.
 
-| Add-on | What it is |
-|---|---|
-| **Policies** | Who works on each task (assignee, candidates, lanes as groups, roles, start permissions, assignment policies), who may see and do what (security policies), who is told what (notification policies), and the actors expressions read |
-| **Labels** | What each case and task is called (`owf:label`, `owf:endLabel`), and their values as the lists' columns |
-| **Extended Forms** | A form field's choices from a source: a drop-down (`owf:list`) or a search (`owf:lookup`) |
-| **Model History** | The editor's Test tab (scenarios) and History tab (each save kept as a version) |
+bpmn-web ships eight: **Policies** (with its parts Assignment, Notifications and Access Control), **Labels**, **Model
+Options**, **Extended Forms**, **AI Agents**, **Messaging**, **Action links** and **Item sync**. What each is, its name
+and whether it is on by default: [Add-ons on and off](integration-settings.md#add-ons-on-and-off).
 
-**Which are on:** the application's `app-config.json`, `{ "addOns": ["assignment", "labels"] }`, set on the
-[Settings](integration-settings.md) page. With no file, every add-on is on. A change applies when the server restarts.
+**Which are on:** the application's `app-config.json`, set by the switches on the [Settings](integration-settings.md)
+page. Its `addOns` changes the defaults: a name turns that add-on on as well, `-name` turns a default one off. With
+no file (or no `addOns`), the five on by default are on, and Messaging, Action links and Item sync are off. A change applies when the
+server restarts.
 
 **How an add-on plugs in.** The engine never calls an add-on, and imports nothing of one. An add-on registers, as
 the server starts:
@@ -203,26 +209,27 @@ the server starts:
 - **where the engine has no event**, in the server's registrations: model checks, the names expressions read
   (`actors`), a form field's rules and choices.
 
-An add-on depends on the engine only, never on another add-on. **The engine has no add-ons: the host houses them, and the
+An add-on depends on the engine only, never on another add-on's code (Item sync delivers through Messaging's adapters,
+so it needs Messaging on). **The engine has no add-ons: the host houses them, and the
 engine calls back** (3.8). Each has three parts: what the engine calls back (`bpmn-web/src/addons/<name>`, reaching the
 engine only through the `bpmn-server` package), its editor part, a bpmn-js module (`bpmn-web/modeler/src/addons/<name>`),
-and its pages. The host gives its add-ons to the engine it runs (`webConfiguration`); `bpmn-server` alone runs BPMN with none.
+and its pages. The host gives its add-ons to the engine it runs (`webConfiguration`); `bpmn-server` alone runs BPMN with
+none ([Embedding: the add-ons](embedding.md#the-add-ons)).
 
 **A model that uses an add-on that's off** keeps what it says. The engine ignores it, the model's checks warn
 (`add-on-off`), and the model report shows it read-only. Each add-on's manifest (`addon.json`: the attributes and
 elements it reads) is read whether it is on or off, so this works without loading the add-on.
 
-**Isolation is the same.** The add-ons' engine parts run in the engine, with your code, and so does the security
-policy: it listens in B, where the API is ([Parts](#parts)). See `docs/design/add-ons.md`.
+**Isolation is the same.** The add-ons' engine parts run in the engine, with your code. See
+[add-ons.md](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/add-ons.md).
 
-## Why the door is on the host, and the API with the engine
+## Why the door is on the host
 
 The REST APIs are a public door, so they are where the other doors are guarded: sign-in, keys, rate limits, in one
-place: the host. Behind it, every call is passed on, signed and with its user, to the engine, and the host returns the
-answer.
+place: the host. Behind it, every change is passed on, with its user, to the engine, and the host returns the answer.
 
-The API itself, what a call may read and do, runs with the engine: beside a tenant's data and its policies, so the
-host holds none of them, and one host serves every tenant.
+*Planned:* the API itself, what a call may read and do, moving beside the engine, with a tenant's data and its
+policies, so that the host holds none of them and one host serves every tenant ([Planned: tenants](#planned-tenants)).
 
 The engine stays private because it runs code a model brings with it: only the host reaches it, never the internet.
 And the public address is the host's: the engine can be restarted, moved or replaced behind it.
@@ -231,7 +238,7 @@ An application that embeds the engine (`BPMNServer.create`) has no HTTP API at a
 
 ## The UI and the API
 
-The host has three doors, and they meet at one API:
+The host has four doors, and they meet at one API:
 
 | Door | Used by | Reaches the engine through |
 |---|---|---|
@@ -398,22 +405,28 @@ flowchart LR
 ```
 
 **Who signs people in: your user manager.** bpmn-web asks one thing of your application, an `IUserManager` given to
-`start({ userManager })`:
+`start({ userManager })` (`packages/bpmn-web/src/userAccess/IUserManager.ts`):
 
-| It does | When |
-|---|---|
-| `init(app)`: your sessions, and on each request `req.user` (the person: `userName`, `userGroups`) | First, before bpmn-web's middleware |
-| `setup(app)`: `/login` and `/logout`, your own pages or sending people to them | Before bpmn-web's routes |
-| `apiUser(req)` (optional): who a call to API v3 is from, by your own credential (your session, your token) | Each call to `/api/v3` |
+| Method | It does | When |
+|---|---|---|
+| `init(app)` | your sessions, and on each request `req.user` (the person: `userName`, `userGroups`) and `req.isAuthenticated()` | First, before bpmn-web's middleware |
+| `setup(app)` | `/login` and `/logout`, your own pages or sending people to them | After bpmn-web's middleware, before its routes |
+| `apiUser(req)` (optional) | who a call to API v3 is from, by your own credential (your session, your token), or `null` | Each call to `/api/v3` |
+| `listUsers()` (optional) | your people and their groups, for "who may" on the instance page and in API v3 | When a page or a call asks who may |
+| `mayViewWorkload(asker, of)` (optional) | whether `asker` may see a person's or a team's workload (`GET /api/v3/workload`): `true`, `false`, or nothing to say | Each workload call |
 
 - **Your roles become groups.** The groups `req.user` carries are what the models name: a lane, a task's candidate
   groups, `ADMIN` and `DESIGNER` for administering and designing. The HR demo's roles give `Employee`, `Manager`,
   `HR` and `ADMIN`.
 - **Your application issues the credentials.** API v3 takes the person your `apiUser` names, and bpmn-web issues no
-  tokens of its own (`POST /api/v3/tokens` refuses). The exception is a person's link for their AI agent (`/ai/key`):
+  tokens of its own: `POST /api/v3/tokens` and `POST /api/v3/handoffs` answer `409 TOKENS_ELSEWHERE`. The exception is a person's link for their AI agent (`/ai/key`):
   your sign-in says who they are, bpmn-web issues the link, and API v3 takes it. The service key (`API_KEY`) stays,
   for server-to-server calls. Signing out of your application signs out of the workflow pages too: they have no
   session of their own.
+- **Calls with your session cookie are checked for another site.** When the credential `apiUser` reads is a cookie, API
+  v3 refuses a call that changes something from another site (`403 CROSS_SITE`, by the browser's `Sec-Fetch-Site` and
+  `Origin`). Your own routes under `/api` are not checked by bpmn-web: check them the same way (bpmn-web exports
+  `crossSiteWrite`), and keep the session cookie `SameSite=Lax` or `Strict`.
 - **bpmn-web manages no users.** No setup page at the first start, no sign-up; Administration and `/api/v3/users` say
   your application manages them. bpmn-web's own sign-in is its default user manager, unchanged.
 - **The engine is unchanged.** It needs only each call's `IUserInfo`: task assignment is by name and group, checked
@@ -427,15 +440,17 @@ before its own, so your pages, your API and the workflow pages share one address
   has a Workflow section, and `/hr/workflow/<page>` shows bpmn-web's `<page>`.
 - Your pages call API v3 with the person's session: the HR demo's **To do** panel lists their tasks (assigned to them,
   available to them, recently done) on every page, and opens a task's form.
-- *Planned:* a task can name one of your forms instead of its fields (`camunda:formKey="app:<name>"`): see the design
-  note `docs/design/form-keys.md`.
+- A task or a start event can name one of your pages instead of its fields: its form key is the page's address
+  (`camunda:formKey="/forms/assignment"`, a path on the same host or a full URL). OWF sends the person there with
+  identifiers only (`?instance=&item=`, or `?process=&start=`, and `returnTo`), and your page reads and completes the
+  task through API v3: [Your own forms](integration/integration-guide.md#a9-your-own-forms-optional).
 
 **Your models call your application.** A connector, made from your API's OpenAPI document, is how a model reaches your
 records: the HR demo's `hr` connector (Assign Employee reads an employee and creates an assignment). It calls with a
 key of its own (`HR_SERVICE_KEY`, kept encrypted with `SECRETS_KEY`); your API takes that key or a signed-in
 person, and nothing else.
 
-The design: `docs/design/host-users.md`.
+The design: [host-users.md](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/host-users.md).
 
 ### Embedded
 
@@ -480,10 +495,14 @@ flowchart LR
   class DataZone data
 ```
 
-The simplest, and the least isolated: a model's scripts run in your web application's process. See
-[Embedding the engine](embedding.md).
+The simplest, and the least isolated: a model's scripts run in your web application's process. `bpmn-server` alone has no
+add-ons, so assignees, candidates, lanes, policies and labels do nothing until you give it bpmn-web's: see
+[Embedding the engine](embedding.md#the-add-ons).
 
-### The four, side by side
+### The four setups, side by side
+
+[Integration, step by step](integration/integration-guide.md) calls the second *inside your server* (its section A)
+and the third *remote* (section B); [Embedding the engine](embedding.md) is the fourth.
 
 | | Public door | Who signs users in | Workflow pages | Model code runs |
 |---|---|---|---|---|
@@ -502,11 +521,13 @@ The simplest, and the least isolated: a model's scripts run in your web applicat
 
 [Installation](setup.md#ways-to-run-it) has the settings for each one.
 
-Your application can also embed the engine with no host at all, using `new BPMNServer(...)` or `BPMNServer.create(...)`: see [Application Integration](customization.md).
+Your application can also embed the engine with no host at all, using `new BPMNServer(...)` or `BPMNServer.create(...)`: see [Embedding the engine](embedding.md).
 
 ## Users
 
-Only signed-in users use a server. There is no guest access. Each person has an account, and their groups decide what they can do: see
+By default only signed-in users use a server. `GUEST_ACCESS` lets a visitor who is not signed in see the model catalog
+(`true`), or design (`designer`) or look as a designer does (`viewer`); `REQUIRE_AUTHENTICATION=false` turns sign-in off
+for development, and whoever reaches the pages is then an administrator ([Settings](settings.md)). Each person has an account, and their groups decide what they can do: see
 [Security](security.md). The accounts are bpmn-web's own (its default user manager), or your application's when it
 signs people in ([Your application with the server inside](#your-application-with-the-server-inside)).
 
@@ -522,7 +543,7 @@ Tests are Gherkin `.feature` files beside their models. A scenario's last run is
 |---|---|
 | Models, decisions, their tests and version history | Files in the models folder (`DEFINITIONS_PATH`) |
 | Which add-ons are on | The application's `app-config.json` |
-| The policies | Decision tables in the models folder's `assignment`, `security`, `notification` |
+| The policies | The models folder's `policies/<Name>.rules` (with their `.rules.feature` tests), `common.rules` and `policies/vocabulary.json`; the decision tables of before in its `assignment`, `security`, `notification` folders |
 | Connectors | Files in the models folder's `connectors` folder (`connectors/<id>.connector.json`); their keys, encrypted, in the workflow store |
 | Instances, tasks, locks and test runs | The workflow store |
 | Users and sessions | bpmn-web's: the workflow store, beside the instances (MongoDB, SQLite or memory). Your application's, with its user manager: your database |

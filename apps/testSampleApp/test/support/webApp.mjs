@@ -120,7 +120,7 @@ const TEST_SECRETS_KEY = 'a test encryption key';
 /** What only a start of its own can test. */
 const OWN_START = ['remoteEngine', 'userManager', 'hostSettings', 'envFile', 'engineCalls', 'users'];
 /** Settings the app reads once, when it starts: another value needs a start of its own. */
-const READ_AT_START = ['APP_ENV', 'API_RATE_LIMIT', 'API_TRACE', 'DISABLE_ADMIN', 'REQUIRE_AUTHENTICATION', 'ENFORCE_SECURITY', 'ENGINE_AT'];
+const READ_AT_START = ['APP_ENV', 'API_RATE_LIMIT', 'API_TRACE', 'DISABLE_ADMIN', 'REQUIRE_AUTHENTICATION', 'ENFORCE_SECURITY', 'ENGINE_AT', 'ITSM_HOST'];
 const needsOwnStart = (options) => OWN_START.some(o => o in options)
     || READ_AT_START.some(k => options.env && k in options.env && options.env[k] !== (process.env[k] ?? ''));
 let shared;
@@ -333,7 +333,11 @@ async function startOwnWebApp({ env = {}, remoteEngine = !!process.env.TEST_REMO
             }
             // close fetch's keep-alive connections first: exiting while they close crashes Node on
             // Windows ("Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)")
-            await globalThis[Symbol.for('undici.globalDispatcher.1')]?.close?.().catch(() => { });
+            const DISPATCHER = Symbol.for('undici.globalDispatcher.1');
+            const closing = globalThis[DISPATCHER];
+            await closing?.close?.().catch(() => { });
+            // a new one in its place, of the same kind: a file that starts a second app (cors.test.mjs) still fetches
+            if (closing?.constructor) try { globalThis[DISPATCHER] = new closing.constructor(); } catch { /* fetch makes its own */ }
             webApp.server.closeAllConnections?.();
             await new Promise(resolve => webApp.server.close(() => resolve()));
             await bpmnServer.shutdown?.();

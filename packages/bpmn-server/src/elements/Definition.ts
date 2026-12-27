@@ -290,6 +290,7 @@ references:
             fromNode.outbounds.push(flow);
             toNode.inbounds.push(flow)
         });
+        this.linkEvents();
         // last step get messageFlows:
         //  root
         definition.rootElement.rootElements.forEach(e => {
@@ -314,6 +315,33 @@ references:
         return definition;
     }
 
+
+    /**
+     * Link events (BPMN 10.4.5, spec link-event): a link throw event goes on at its catch, as by a sequence flow. Each
+     * throw gets a flow of its own to the catch, made here: the one its link names as target, or the catch event of the
+     * same name in the same process or sub-process (a link does not cross a sub-process's boundary). The flow is a
+     * sequence flow like any other, so a join's walk follows it, and it is kept among the nodes by its id, so an item
+     * that went along it is found again when the case is read back. A throw with no such catch has no way on (the model
+     * check says so: link-unmatched).
+     */
+    private linkEvents() {
+        const linkOf = (node) => node?.def?.eventDefinitions?.find(d => d.$type === 'bpmn:LinkEventDefinition');
+        const nodes = [...this.nodes.values()];
+        const catches = nodes.filter(n => n.type === BPMN_TYPE.IntermediateCatchEvent && linkOf(n));
+        for (const thrower of nodes.filter(n => n.type === BPMN_TYPE.IntermediateThrowEvent && linkOf(n))) {
+            const link = linkOf(thrower);
+            const scope = thrower.def.$parent;
+            const target = link.target;
+            const catcher = (target ? catches.find(c => linkOf(c) === target || (target.id && linkOf(c)?.id === target.id)) : null)
+                ?? catches.find(c => c.def.$parent === scope && linkOf(c).name && linkOf(c).name === link.name);
+            if (!catcher || catcher.def.$parent !== scope) continue;
+            const id = `${thrower.id}--link--${catcher.id}`;
+            const flow = new Flow(id, 'bpmn:SequenceFlow', thrower, catcher, { id, name: link.name, $type: 'bpmn:SequenceFlow', link: true });
+            this.nodes.set(id, flow);
+            thrower.outbounds.push(flow);
+            catcher.inbounds.push(flow);
+        }
+    }
 
     getJson() {
         const elements = [];

@@ -32,6 +32,7 @@ Application Delegate Object to respond to various events and services:
 - [serviceCalled](IAppDelegate.md#servicecalled)
 - [loadDataObject](IAppDelegate.md#loaddataobject)
 - [decisionContext](IAppDelegate.md#decisioncontext)
+- [mayViewWorkload](IAppDelegate.md#mayviewworkload)
 - [notify](IAppDelegate.md#notify)
 - [verifyModel](IAppDelegate.md#verifymodel)
 - [instanceLabel](IAppDelegate.md#instancelabel)
@@ -44,7 +45,7 @@ Application Delegate Object to respond to various events and services:
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:165](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L165)
+[packages/bpmn-server/src/interfaces/common.ts:165](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L165)
 
 ## Methods
 
@@ -67,7 +68,7 @@ Application Delegate Object to respond to various events and services:
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:170](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L170)
+[packages/bpmn-server/src/interfaces/common.ts:170](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L170)
 
 ___
 
@@ -89,7 +90,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:171](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L171)
+[packages/bpmn-server/src/interfaces/common.ts:171](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L171)
 
 ___
 
@@ -112,7 +113,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:173](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L173)
+[packages/bpmn-server/src/interfaces/common.ts:173](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L173)
 
 ___
 
@@ -132,7 +133,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:174](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L174)
+[packages/bpmn-server/src/interfaces/common.ts:174](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L174)
 
 ___
 
@@ -156,7 +157,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:175](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L175)
+[packages/bpmn-server/src/interfaces/common.ts:175](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L175)
 
 ___
 
@@ -180,15 +181,17 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:176](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L176)
+[packages/bpmn-server/src/interfaces/common.ts:176](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L176)
 
 ___
 
 ### issueMessage
 
-▸ **issueMessage**(`messageId`, `data`): `any`
+▸ **issueMessage**(`messageId`, `data`, `context?`): `any`
 
-is called when an event throws a message that can not be answered by another process
+A message no model receives, for the application to deal with (engine/Outbox.ts: after the thrower's save). `context.key`
+is stable across retries (delivery is at least once: a second call with the same key is a repeat); throwing has it tried
+again later. `matchingKey` and `thrower` (its instance and element) say more.
 
 #### Parameters
 
@@ -196,6 +199,10 @@ is called when an event throws a message that can not be answered by another pro
 | :------ | :------ |
 | `messageId` | `string` |
 | `data` | `any` |
+| `context?` | `Object` |
+| `context.key?` | `string` |
+| `context.matchingKey?` | `any` |
+| `context.thrower?` | `any` |
 
 #### Returns
 
@@ -203,20 +210,26 @@ is called when an event throws a message that can not be answered by another pro
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:184](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L184)
+[packages/bpmn-server/src/interfaces/common.ts:189](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L189)
 
 ___
 
 ### issueSignal
 
-▸ **issueSignal**(`messageId`, `data`): `any`
+▸ **issueSignal**(`signalId`, `data`, `context?`): `any`
+
+A signal no model receives, as issueMessage.
 
 #### Parameters
 
 | Name | Type |
 | :------ | :------ |
-| `messageId` | `string` |
+| `signalId` | `string` |
 | `data` | `any` |
+| `context?` | `Object` |
+| `context.key?` | `string` |
+| `context.matchingKey?` | `any` |
+| `context.thrower?` | `any` |
 
 #### Returns
 
@@ -224,7 +237,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:185](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L185)
+[packages/bpmn-server/src/interfaces/common.ts:191](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L191)
 
 ___
 
@@ -249,7 +262,7 @@ is called only if the serviceTask has no implementation; otherwise the specified
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:191](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L191)
+[packages/bpmn-server/src/interfaces/common.ts:197](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L197)
 
 ___
 
@@ -275,7 +288,7 @@ put in the instance data under the name (`data.client`) and saved with the insta
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:200](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L200)
+[packages/bpmn-server/src/interfaces/common.ts:206](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L206)
 
 ___
 
@@ -309,18 +322,43 @@ logged, and the table decides without the application's facts.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:213](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L213)
+[packages/bpmn-server/src/interfaces/common.ts:219](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L219)
+
+___
+
+### mayViewWorkload
+
+▸ **mayViewWorkload**(`asker`, `of`): `boolean` \| `void` \| `Promise`\<`boolean` \| `void`\>
+
+Whether `asker` may see a person's or a team's workload (bpmn-web's GET /api/v3/workload, docs/design/workload.md):
+true, false, or nothing to say (then: themselves, a group they are in, administrators). Optional; asked after the
+host's user manager's own mayViewWorkload (bpmn-web's IUserManager), which is the one asked when the engine runs apart.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `asker` | `Object` |
+| `asker.userName` | `string` |
+| `asker.userGroups` | `string`[] |
+| `asker.tenantId?` | `string` |
+| `of` | `Object` |
+| `of.user?` | `string` |
+| `of.group?` | `string` |
+
+#### Returns
+
+`boolean` \| `void` \| `Promise`\<`boolean` \| `void`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/common.ts:232](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L232)
 
 ___
 
 ### notify
 
 ▸ **notify**(`notification`): `void` \| `Promise`\<`void`\>
-
-Optional. Delivers a notification a notification policy decided on (addons/notification/NotificationPolicy.ts,
-docs/design/notification-policies.md): whom (`to`: user names and groups), `subject`, `message`, `channel`.
-It is kept in wf_notifications either way; not called for a test run's instance, nor with NOTIFICATIONS=record.
-A failure is kept with the notification and said in the Rationale; the process goes on.
 
 #### Parameters
 
@@ -341,7 +379,7 @@ A failure is kept with the notification and said in the Rationale; the process g
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:221](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L221)
+[packages/bpmn-server/src/interfaces/common.ts:233](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L233)
 
 ___
 
@@ -368,7 +406,7 @@ Returns issues in verifyModel's form; `severity` defaults to 'error'. Called wit
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:230](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L230)
+[packages/bpmn-server/src/interfaces/common.ts:242](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L242)
 
 ___
 
@@ -391,4 +429,4 @@ code when it is shown. Undefined: the default, `<model> #<caseId>`.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/common.ts:236](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/common.ts#L236)
+[packages/bpmn-server/src/interfaces/common.ts:248](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/common.ts#L248)

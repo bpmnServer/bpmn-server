@@ -121,13 +121,12 @@ class AppDelegate extends WebAppDelegate {
 }
 ```
 
-The delegate is the engine's, so the pages and the API (the host) ask the engine for these labels, all of a list's
-cases in one call, also with the engine elsewhere (`ENGINE_AT`). It is given each case as data: its fields and `data`,
-without its model's source or its log.
+It is given each case as data: its fields and `data`, without its model's source or its log.
 
 ## In code
 
-The pages fill labels in with `labelInstances(server, instances)` and `labelItems(server, items)` (bpmn-server):
+The labels are bpmn-web's Labels add-on, and its functions are exported by `bpmn-web` (not by bpmn-server). The pages
+fill labels in with `labelInstances(server, instances)` and `labelItems(server, items)`:
 each case gets `label` and `labelValues` (its values), each task `label`, `ownLabel`, `caseLabel` and
 `labelValues`. `fillTemplate(template, scope)` and `templateProblems(template)` fill in and check one template.
 
@@ -160,7 +159,7 @@ Pending Tasks' settings have their own names in the URL: `/?task_field=Car&task_
 Filters query the data as it is; they need no index. On many cases, indexes on the paths filtered most will matter,
 but indexing is configuration, apart from labels.
 
-In code: `labelFields(server)` lists the named values the models offer, and `labelQuery(fields, filter)` makes the
+In code (from `bpmn-web`): `labelFields(server)` lists the named values the models offer, and `labelQuery(fields, filter)` makes the
 query (`{ model, field, op, value, search }`), to add to `findInstances` or `findItems`.
 
 ## In API v3

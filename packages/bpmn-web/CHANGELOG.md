@@ -9,6 +9,90 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+### Changed
+- **The catalog's Simulate plays the log; nothing runs** (docs/docs/catalog.md, design docs/design/catalog.md): a
+  scenario is played from its last run, the one its tests saved in `test-cases/<model>/<scenario>.json`, not run in an
+  engine of its own. `GET /ui/data/catalog/log/:name/:scenario` (`?format=json` for the page's player; without it, the
+  run as a case's page) replaces `POST /ui/data/catalog/simulate` and `GET /ui/data/catalog/run/:id`, which are gone. A
+  scenario shows its log's state: passed or failed, out of date (the model changed since), or no log; only a current
+  one is played. With no scenario chosen, the panel shows the tests' text and each policy with its rules and its tests.
+- **The catalog reads an index** (`src/catalog/catalogIndex.ts`): the models folder compiled into one index, each
+  model's summary, features, parts, its scenarios' logs and its files' hashes, built again only for a changed model.
+  `GET /ui/data/catalog/index`; `/ui/data/catalog` keeps its shape, made from it. The page's list panel is a piece of
+  its own (`ui/catalog-list.js`: the index in, the model chosen out), with a new filter by parts (has tests, can be
+  simulated, has policies, has mocks). The page's sample data is now `ui/fixtures/catalog/index.json`.
+- **A policy's expressions are CEL, not JavaScript** (`addons/policies/rules/cel.ts`; docs/add-ons/policies.md,
+  *Expressions are CEL*): a `${…}` that is not a context variable, `${data.days > 10 && data.department != "Sales"}`,
+  is a CEL expression, as MDEX's business rules are (`@marcbachmann/cel-js` 8.0.0, a new dependency), over `data`,
+  `actors`, `task`, `user` and `caseId`. It is checked when the policy is read; JavaScript is an error on its line that
+  says what to write (`==`, not `===`; `v in list`, not `includes`). One that fails when it runs leaves its rule not
+  decided, as a failed lookup does, with why in the Rationale; it was a failed run before. **Upgrading:** a 3.8 policy
+  with JavaScript in `${…}` shows the problem on the Design page: rewrite it in CEL. The context variables
+  (`${data.x}`, `${actors.x}`, …) are unchanged, and so are the model's own scripts and conditions (JavaScript, FEEL).
+- **My work: one list of tasks, one of cases, in tabs** (`routes/dashboards.ts`, `views/dashboards/user.pug`): the
+  tasks' boxes (Assigned to me, Available to me, Recently completed, and Everyone's for an administrator) and the cases'
+  (Running, Completed) say what each list shows, each row marked with what it is; the session keeps the ticks. Tasks,
+  Cases and Start a process are tabs (the address's
+  `#tasks`, `#cases`, `#start-events` opens one); the tables' headings are left aligned and their rows evenly spaced
+  (main.css's centred headings and the old lists' padding no longer reach the dashboards). A column moves by dragging
+  its heading onto another (the list's view, as the Columns picker's ← and → leave it: in the address, kept for the
+  session), and resizes by dragging its heading's edge (the widths kept by the browser; double-click for the defaults)
+  (`public/javascripts/list-table.js`).
+### Added
+- **`bpmn-web-catalog index <folder> [--check]`**: writes the folder's `catalog.index.json` when what it says changed;
+  `--check` writes nothing and exits 1 when it is missing or out of date (for a catalog repository's CI). Reads files
+  only, no engine.
+- **A welcome page at the site's address** (`routes/welcome.ts`, `views/welcome.pug`): `/` shows the application's
+  `welcome.md` (its folder), or OWF's own words, with links to the documentation and the videos, then where to go:
+  Design, Administration and My work as the person's role allows, Sign in for a visitor. Visitors see it too. Signing in
+  still takes a person to their home, now at `/home`; `/?owf` goes there too. The sample application, and so
+  `bpmn-server init`, has a `welcome.md`.
+- **The policies' services read the decision's context** (specs round 15): a service an assignment, security or
+  notification policy's cell calls reads `currentContext()` (bpmn-server), kind `dmn`, with the policy and the task's
+  item or the instance it was asked about.
+- **API v3: `GET /instances/stuck-joins`** (`?name=<model>`): the running instances held at a join nothing can reach any more, each with its waiting joins and since when, as bpmn-server's `engine.stuckJoins` finds them (#313). Read across cases, so the service key and administrators only (`ADMIN_REQUIRED` otherwise); within the user's tenant; not paged.
+### Fixed
+- **Signing in twice no longer ends on a bare 403** (`userAccess/pages.ts`): a sign-in page's form (login, sign-up,
+  forgot, reset) sent with a token from before, as when it is sent again while the first sign-in's page loads, or from
+  a second tab, takes a person who is signed in to their home, and anyone else back to the form with *The page had
+  expired. Please try again.* Other forms and scripts with a wrong token are still refused (403).
+- **The login form without a user name or a password says so** (`controllers/user.ts`): a field left out answered
+  500; a blank user name said *Password cannot be blank*.
+- **Messages page, Retry:** an entry given up stays in its case until Retry or Discard (the engine's outbox took it out
+  at its next pass, and Retry said it would be delivered when nothing was left to send); Retry of a discarded one says why
+  there is nothing to retry.
+Found by the documentation review of 2026-12-21:
+- **The guides shipped in `ai/` link the published docs**: `npm run build:guide` (scripts/copy-ai-guides.mjs) makes
+  their relative links (`../handoffs.md`) the site's, since only three pages are beside them in the package.
+- **`engines` says Node.js 20.11** (`import.meta.dirname`).
+- **`/llms.txt`'s links to pages beside the guide keep their folder**: a link in docs/ai/building-workflows.md to
+  `chat-assistants.md` pointed at `…/chat-assistants/` instead of `…/ai/chat-assistants/`.
+- **The archive script works** (`node dist/scripts/archive <daysToArchive> <daysToCleanArchive>`): it archived by the
+  second number instead of the first, did not wait for the archive or the clean-up before it exited, and read the
+  archive collection's name from the wrong place.
+- **A refused request for an action link answers `400`** (or `403 GROUP_REFUSED`) with its own code (`BAD_OPERATION`,
+  `BAD_USER`, `BAD_GROUPS`, `BAD_EXPIRY`): API v3 answered `500 TASK_FAILED` for each. Its `ADDON_OFF` message no
+  longer suggests an `app-config.json` that turns every other add-on off.
+- **Settings texts**: `ITSM_HOST` says that unset, any origin may call; `ADMIN_API_KEY` says what it opens; others
+  name the pages as they are now (Analytics, Administration ▸ Connectors) and API v3.
+- **The documentation was reviewed and corrected** (2026-12-21): tutorials use `init --sample`, the add-on pages say
+  `addOns` is the whole list, the API reference is regenerated, and a page for upgrading from 3.8 to 3.9 is added.
+
+### Changed
+- **Notifications and Messages are under Administration** (an administrator's): in the Dashboard menu, the editors'
+  menu and the shell's Operations, each under Administration. Someone who does not administer keeps Notifications
+  (theirs) where it was.
+- **Design: Models, Decisions and Policies are tabs** under the overview (`#models`, `#decisions`, `#policies` in the
+  address open one; links to `/dashboard/design#policies` open Policies). *Recently changed* is gone: the Models
+  tab sorts by Changed. Task templates are in the Models tab.
+Decided after the documentation review of 2026-12-21:
+- **`addOns` in app-config.json adds to the defaults** (spec `addons-named-add`): a name turns that add-on on, `-name`
+  turns a default off, `[]` is the defaults. It was the whole list. A list that leaves out a default leaves it on, and
+  the server warns at start; Settings ▸ Add-ons writes the new form.
+- **No CORS unless `ITSM_HOST` is set**: unset, no other origin may call the server from a browser; before, any could.
+- **A task assigned to someone else answers 403 `NOT_ASSIGNEE`** in the task APIs (see bpmn-server).
+- **A page's `panels` switches apply**: `false` takes the panel out of the page's blocks, and `caseList.columns` and
+  `items.columns` are the columns shown until the person chooses their own. Both were read and ignored.
 
 ## Release 3.9.2 (2026-12-17)
 3.9.2 includes 3.8.2 (2026-12-17, released from its own branch), below.

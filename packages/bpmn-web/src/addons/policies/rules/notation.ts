@@ -12,7 +12,9 @@ import { vocabularyOf, type Construct, type Vocabulary } from './vocabulary.js';
 
 // ---- tokens (tokens.ts: the same in the editor's page)
 
-import { tokenize, splitLookups, stepWord, termName, isLookup, CONNECTIVES, SIMPLE, expressionProblem, KEYWORD, isNotation, type PolicyToken, type PolicyTokenType } from './tokens.js';
+import { tokenize, splitLookups, stepWord, termName, isLookup, CONNECTIVES, SIMPLE, KEYWORD, isNotation, type PolicyToken, type PolicyTokenType } from './tokens.js';
+// a policy's expressions are CEL, checked as it is read (cel.ts: the server's; tokens.ts is the page's too)
+import { expressionProblem } from './cel.js';
 export { tokenize, splitLookups, stepWord, termName, isLookup, CONNECTIVES, SIMPLE, expressionProblem, KEYWORD, isNotation };
 export type { PolicyToken, PolicyTokenType };
 

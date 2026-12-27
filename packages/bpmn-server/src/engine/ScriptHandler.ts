@@ -2,7 +2,7 @@ import { Execution } from './Execution.js';
 import { Item } from './Item.js';
 import { Token } from './Token.js';
 import type { IScriptHandler } from '../interfaces/engine.js';
-import { expressionScript, scriptOf, templateParts, evaluateTemplate, isFeel, feelExpression, feelValue, conditionScript, freeNames } from './Expressions.js';
+import { expressionScript, scriptOf, templateParts, evaluateTemplate, isFeel, feelExpression, feelValue, conditionScript, freeNames, scriptText } from './Expressions.js';
 import { evaluate as feelEvaluate } from 'feelin';
 import { feelView, itemView, instanceView, namesAt } from './DecisionContext.js';
 import { spawn } from 'child_process';
@@ -247,7 +247,7 @@ class ScriptHandler implements IScriptHandler{
                  console.log('python result:',result)
                 return result;
             }
-           script = script.replace('#','')    //remove symbol '#'
+           script = scriptText(script)    // a leading '#' (an old mark) left out; a '#' in the text kept
 	    //require return
             var js = `${script};`;
             result = await this.compiled(scope, js, label);

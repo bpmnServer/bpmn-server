@@ -22,8 +22,9 @@ HRDemo using them. Agreed in discussion 2026-12-06 (a page is JSON; callers ask 
 
 - `skin`: `catalog` (read, simulate, take), `editor` (the model editor in place, its properties, Scenarios as a Test
   panel, the Playground), `cases` (the cases, the chosen one beside them), `instance` (one case: `?case=<id>`).
-- `switches`: `cases`, `single`, `edit`, `workbench`, `simulate`, `pins`, over the skin's. The address may set them too
-  (`?skin=…&pins=0`), as in the prototype.
+- `switches`: `cases`, `single`, `edit`, `workbench`, `simulate`, `pins`, over the skin's: the prototype's. A page file's
+  `switches` is not read (2026-12-21): the skin sets them, and the address may (`?skin=…&pins=0`). What a page shows is
+  its `blocks`, and its `panels` (section 4).
 - `title`: the page's.
 
 ## 3. The data: the server's
@@ -42,10 +43,11 @@ HRDemo using them. Agreed in discussion 2026-12-06 (a page is JSON; callers ask 
 `<app>/pages/case-viewer.page.json`:
 
 ```json
-{ "title": "HR case", "switches": { "simulate": false } }
+{ "title": "HR case", "panels": { "items": { "columns": ["seq", "name", "status", "assignee"] }, "timeline": false } }
 ```
 
-Its keys replace the product's page's; a page of a name the product has not is the application's own (it names its
+Its `panels` change the product's by name: `false` takes that panel off the page, an object gives its options (`columns`
+for `items` and `caseList`: those a person starts with). Its other keys replace the product's page's; a page of a name the product has not is the application's own (it names its
 skin). Read at each request.
 
 ## 5. Routes (`/ui/page`, signed in)

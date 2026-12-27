@@ -106,8 +106,9 @@ export async function formProblems(server, fields: any[], sent: Record<string, a
     const data = { ...current, ...sent };
     for (const field of fields ?? []) {
         if (!field?.id) continue;
-        // a field that is not there (its owf:showIf, engine/ShowIf.ts) has no rules to keep: its value is not asked
-        if (!showIfHolds(showIfOf(field), { data })) continue;
+        // a field that is not there (its owf:showIf, engine/ShowIf.ts) has no rules to keep: its value is not asked.
+        // Its condition reads what the form shown read (routes/api/tasks.ts): the data, and who the task is given to.
+        if (!showIfHolds(showIfOf(field), { data, assignee: context.item?.assignee ?? context.assignee ?? null })) continue;
         const wasSent = Object.prototype.hasOwnProperty.call(sent, field.id);
         const value = wasSent ? sent[field.id] : current[field.id];
         const own = fieldProblems(field, value, { sent: wasSent, current: current[field.id] });

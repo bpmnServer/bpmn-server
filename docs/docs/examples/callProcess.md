@@ -29,21 +29,22 @@ That separation is the reason to use a call activity rather than a subprocess:
 
 ## Data between them
 
-The calling case's data is given to the called process when it starts. When the called process ends, **all of its
-data** comes back into the calling case, unless the call activity has output parameters, in which case only those
-values do:
+The called process starts with the call activity's **input parameters** as its data: nothing else of the calling
+case reaches it. When the called process ends, **all of its data** comes back into the calling case, unless the call
+activity has output parameters, in which case only those values do:
 
 ```xml
 <bpmn:callActivity id="activity_call" name="Check credit" calledElement="checkCredit">
   <bpmn:extensionElements>
     <camunda:inputOutput>
+      <camunda:inputParameter name="customerId">$(data.customerId)</camunda:inputParameter>
       <camunda:outputParameter name="creditScore">$(output.score)</camunda:outputParameter>
     </camunda:inputOutput>
   </bpmn:extensionElements>
 </bpmn:callActivity>
 ```
 
-Here `output` is the called process's data, and only `creditScore` is written into the caller's. Naming the values
+The called process sees `data.customerId`, and nothing else of the caller's data. In the output parameter, `output` is the called process's data, and only `creditScore` is written into the caller's. Naming the values
 that come back keeps a called process's working data out of every case that calls it.
 
 ## Models to look at

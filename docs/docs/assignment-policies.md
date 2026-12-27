@@ -63,12 +63,12 @@ so once. Edit it as any other decision.
   with no manager in the records, to the Manager group. A variable can't be one of the names every table reads
   (`user`, `actors`, `task`, ...); it is read over a data field of the same name.
 - **Its tests** are a decision's: the decision editor's Test tab, kept as `<name>.policy.dmn.feature` in the models
-  folder. A `$(...)` output's result is its text.
+  folder (a business rule task's decision keeps its tests as `<name>.dmn.feature`). A `$(...)` output's result is its text.
 
 ## When the task starts
 
-1. The task's own attributes (`camunda:assignee`, `camunda:candidateUsers`, `camunda:candidateGroups`) and its lane
-   are set, as always.
+1. The task's own attributes (`camunda:assignee`, `camunda:candidateUsers`, `camunda:candidateGroups`) are set, and a
+   task in a lane is offered to the group of the lane's name too.
 2. The policy is evaluated. **It wins:** each field its rule sets replaces what the attributes and the lane gave.
 3. The task keeps what decided, `assignment: { policy: 'Approval', rule: 1 }`, and the instance's Rationale says it:
    *user task 'Approve' (approve) is offered to Director — policy Approval, rule 1*.
@@ -78,6 +78,26 @@ nothing. The task keeps what its attributes and lane gave, if anything, and the 
 because of its policy.
 
 The policy runs once, when the task starts: not when it is claimed, and not when the data changes later.
+
+## Where assignment is done
+
+All of the above, the attributes and the lane as much as the policy, is done by bpmn-web's Assignment add-on (part of
+the Policies add-on), not by the engine alone. By itself, the engine sets only a user task's `dueDate`, `followUpDate`
+and `priority`: a server whose configuration gives no add-ons (`addOns: () => []`) leaves every task with no assignee
+and no candidates, and then anyone who may see a task may complete it ([Who may do what](security.md)).
+
+bpmn-web's configuration (`webConfiguration`, and so `testApp()`) has the add-ons on. An application that embeds the
+engine with a `Configuration` of its own gives them itself:
+
+```ts
+import { Configuration } from 'bpmn-server';
+import { enabledAddOns } from 'bpmn-web';
+
+const configuration = new Configuration({
+    // ... its other settings
+    addOns: () => enabledAddOns(),   // those app-config.json names; with no file, those on by default
+});
+```
 
 **What a policy reads** is the shared expression context: the data by
 name (`amount`) and as `data` (the task's, in its branch), the task's prepared inputs (its input parameters, which may

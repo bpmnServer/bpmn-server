@@ -18,7 +18,7 @@ document, that an administrator adds with its key. The model names `<connector>/
 outputs; it never holds a URL or a credential.
 
 - **Administration → Connectors:** add an API from a catalog or from its OpenAPI document; set its key (bearer,
-  API key or basic), encrypted with `CONNECTORS_KEY`; choose the operations and the groups that may use it; test
+  API key or basic), encrypted with `CONNECTORS_KEY` (`SECRETS_KEY` since 3.7.5, which reads the old name too); choose the operations and the groups that may use it; test
   it; refresh its document. The console (`npm run cli`) has the same commands (`co`, `coa`, `cok`, …).
 - **The model editor:** *Calls → Connector* opens a wizard: find the operation by a search, fill in its inputs
   (required ones from the data of the same name), tick the parts of the answer to keep.
@@ -31,7 +31,7 @@ See [Connectors](connectors.md).
 ## SQLite storage
 
 `SqliteDocumentStore` keeps instances, models and everything else in one SQLite file, through Node's built-in
-`node:sqlite` (Node 22.5 or later): no database server, for small installs, demos and desktop use. Several servers
+`node:sqlite` (Node 22.5 or later; today Node 22.13, or 22.5 to 22.12 with `--experimental-sqlite`): no database server, for small installs, demos and desktop use. Several servers
 can share the file.
 
 ```ts
@@ -41,7 +41,7 @@ const store = new SqliteDocumentStore('./bpmn.sqlite');
 const configuration = new Configuration({ /* ... */ documentStore: () => store });
 ```
 
-See [Setup, Storage](persistence.md). bpmn-web's dashboards and backup now go through the storage port, so they
+See [Custom persistence](persistence.md). bpmn-web's dashboards and backup now go through the storage port, so they
 work on MongoDB, SQLite and the in-memory store alike.
 
 ## Decisions (DMN)

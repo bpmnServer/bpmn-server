@@ -39,7 +39,7 @@ test('development: a scenario\'s case is an ordinary case, listed and marked tes
     const mine = listed.body.items.find(i => i.id === saved.instance.id);
     assert.ok(mine, 'the test case is in the list');
     assert.equal(mine.test, true);
-    assert.match((await designer.get('/')).text, /<span class="test-mark"[^>]*>test<\/span>/, 'marked on the Workbench');
+    assert.match((await designer.get('/dashboard?cases=running&cases=completed')).text, /<span class="test-mark"[^>]*>test<\/span>/, 'marked in My work (its case has ended: Completed ticked)');
     assert.equal((await designer.get('/instanceDetails?id=' + saved.instance.id)).status, 200, 'its page, as any case\'s');
 });
 

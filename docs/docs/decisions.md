@@ -24,7 +24,10 @@ next to the models. The process passes it data, and saves its result in the inst
 | `camunda:mapDecisionResult` | how the result is shaped (below); without it, as the hit policy returns it |
 
 The decision's inputs are the instance data, overridden by the task's input parameters. An input parameter is an
-expression when it starts with `$` (`$data.income`); without it, it is text.
+expression when it starts with `$` (`$data.income`); without it, it is text. A table's expressions also read the names
+every expression shares: `data`, `input`, `user` (who acts), `task`, `instance`, `item` and `appServices`, the
+names bpmn-web's add-ons add (the case's `actors`), and what the delegate's `decisionContext` adds
+([Custom delegates](delegates.md)).
 
 ## Decision tables
 
@@ -55,7 +58,7 @@ Output cells are FEEL expressions: `"Approved"`, `0.1 * income`, `income * 3`. T
 | ANY | any matching rule; they must agree |
 | OUTPUT ORDER | every matching rule, ordered by output values |
 | RULE ORDER | every matching rule, in table order |
-| COLLECT | every matching rule; with SUM, MIN, MAX or COUNT, that one number |
+| COLLECT | every matching rule; with SUM, MIN, MAX or COUNT, one object of the first output's name: `{ total: 42 }` |
 
 A single-hit table returns an object of the outputs (`{ approvalStatus: "Approved", maxAmount: 50000 }`), or `null`
 when no rule matches. A multi-hit table returns a list, empty when none matches.
@@ -108,7 +111,8 @@ test with no checks passes when the decision evaluates. **Use as checks** makes 
 A test's runs stay until the page is reloaded: a decision has no instance to keep them on.
 
 A test names a decision of the file, or uses the file's top decision. A file's tests are saved beside it, in
-`<name>.dmn.feature`, and the [Design dashboard](modeler.md#testing-a-model) runs them with the models' tests.
+`<name>.dmn.feature` (an assignment policy's in `<name>.policy.dmn.feature`, see
+[Assignment policies](assignment-policies.md)), and the [Design dashboard](modeler.md#testing-a-model) runs them with the models' tests.
 
 ## When something is wrong
 
@@ -116,7 +120,7 @@ A test names a decision of the file, or uses the file's top decision. A file's t
   naming the decision and the rule.
 - The instance log says which rules matched.
 - [`verifyModel`](verify.md) checks business rule tasks against the decision files: `decision-not-named`,
-  `decision-not-found`, `decision-invalid` (an unknown hit policy, wrong cell counts, FEEL that does not parse),
+  `decision-not-found` (error), `decision-invalid` (error: an unknown hit policy, wrong cell counts, FEEL that does not parse),
   `decision-result-not-saved`, and `decision-input-from-data` (info: an input the task does not pass, read from
   the instance data). `parameter-is-text` warns of an input parameter written like an expression but without
   its `$`.

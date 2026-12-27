@@ -15,7 +15,7 @@ it **returns** is waited for, so the case does not go on until the id is there.
 
 ## The service
 
-The sample application's `delegates/appServices.ts` has it; copy it into the application's own services:
+The test sample application's `apps/testSampleApp/delegates/appServices.ts` has it; copy it into the application's own services:
 
 ```ts
 async newCaseId(prefix: string) {

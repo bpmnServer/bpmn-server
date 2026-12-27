@@ -40,9 +40,10 @@ Feature: Error events
     And @check :i element:UserTask2 status is "end"
     And @check :i element:Event_error1 status is "end"
     And @check :i element:Event_catchEsclation status is "end"
-    # the error's handler interrupts the process (an error start always does): the review handler, started beside, is
-    # cancelled before its task (spec event-subprocess-error-interrupts), and so is the escalation's throw event
-    And @check :i has 0 items of element:Event_1e95dbp with status "end"
+    # the error's handler interrupts the process (an error start always does, spec event-subprocess-error-interrupts):
+    # the escalation's throw event is cancelled. The review handler, started beside, runs at the same time as the
+    # error's branch, in no order (spec branches-no-order): cancelled where it is, or ended already, as each step's
+    # save lets the other branch go on; so it is not checked here
     And @check :i element:Event_0ce8dnc status is "cancelled"
     And @check :i element:StartEvent_catchErrors status is "end"
     And @check :i element:EndEvent_subprocessErrorHandler status is "end"
@@ -90,9 +91,10 @@ Feature: Error events
     And @check :i element:UserTask2 status is "end"
     And @check :i element:Event_error4 status is "end"
     And @check :i element:Event_catchEsclation status is "end"
-    # the error's handler interrupts the process (an error start always does): the review handler, started beside, is
-    # cancelled before its task (spec event-subprocess-error-interrupts), and so is the escalation's throw event
-    And @check :i has 0 items of element:Event_1e95dbp with status "end"
+    # the error's handler interrupts the process (an error start always does, spec event-subprocess-error-interrupts):
+    # the escalation's throw event is cancelled. The review handler, started beside, runs at the same time as the
+    # error's branch, in no order (spec branches-no-order): cancelled where it is, or ended already, as each step's
+    # save lets the other branch go on; so it is not checked here
     And @check :i element:Event_0ce8dnc status is "cancelled"
     And @check :i element:Event_catch_all status is "end"
     And @check :i element:StartEvent_14s2cpf status is "cancelled"

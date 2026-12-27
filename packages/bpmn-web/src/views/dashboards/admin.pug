@@ -23,6 +23,11 @@ block dash
 				.dash-stat
 					b= counts.error
 					span failed
+			//- every case deleted (it was on the Workbench, retired in 3.9): asked twice, the second time by typing
+			form#delete-all-cases(action='/resetData' method='post' style='margin:14px 0 0'
+				onsubmit="return prompt('This deletes every case, running or not, and cannot be undone. Type DELETE to go on.') === 'DELETE'")
+				input(type='hidden' name='_csrf' value=_csrf)
+				button.btn.btn-danger.btn-sm(type='submit') Delete every case…
 
 		section.dash-card#server
 			h2 Server

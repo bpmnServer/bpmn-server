@@ -107,10 +107,14 @@ class Execution extends ServerComponent implements IExecution {
                 if (item.status !== ITEM_STATUS.wait || item === skip) continue;      // cancelled by one fired before it; the step being completed
                 const cond = (item.node as any).conditionalEvent;
                 // camunda:variableName: checked only when that field changed since its last check (it was written
-                // with another value); the first check always runs
+                // with another value); the first check always runs. The field as the condition reads it: the scope's
+                // own, else the scopes' above (the chain, data.md), so a loop's run sees the process's field change
                 if (cond.variableName) {
                     let now: string;
-                    try { now = JSON.stringify(item.token.data?.[cond.variableName]) ?? 'undefined'; } catch { now = String(Math.random()); }
+                    try {
+                        const scope = DataHandler.chained(this.instance.data, item.token.dataPath, DataHandler.scopeNames(this.definition)) ?? item.token.data;
+                        now = JSON.stringify(scope?.[cond.variableName]) ?? 'undefined';
+                    } catch { now = String(Math.random()); }
                     const unchanged = item.conditionWatched !== undefined && item.conditionWatched === now;
                     item.conditionWatched = now;
                     if (unchanged) continue;
@@ -181,14 +185,16 @@ class Execution extends ServerComponent implements IExecution {
      */
     private async checkJoins() {
         for (let round = 0; round < 20; round++) {
-            const parked = [...this.tokens.values()].find(t => {
+            let parked: Token = null;
+            for (const t of [...this.tokens.values()]) {
                 const item = t.currentItem, node: any = t.currentNode;
-                if (!item || item.status !== ITEM_STATUS.wait || t.status === TOKEN_STATUS.end || t.status === TOKEN_STATUS.terminated) return false;
+                if (!item || item.status !== ITEM_STATUS.wait || t.status === TOKEN_STATUS.end || t.status === TOKEN_STATUS.terminated) continue;
                 // an exclusive merge never waits (each token passes through); an event-based gateway never joins
-                if (!node || !/Gateway$/.test(node.type ?? '') || node.type === 'bpmn:ExclusiveGateway') return false;
-                if (!node.converges || typeof node.analyzeConvergingTokens !== 'function') return false;
-                return node.analyzeConvergingTokens(item).ready;
-            });
+                if (!node || !/Gateway$/.test(node.type ?? '') || node.type === 'bpmn:ExclusiveGateway') continue;
+                if (!node.converges || typeof node.readyToJoin !== 'function') continue;
+                // a complex gateway's activation condition is evaluated: async
+                if (await node.readyToJoin(item)) { parked = t; break; }
+            }
             if (!parked) return;
             const item = parked.currentItem, node: any = parked.currentNode;
             parked.log(`Gateway(${node.name ?? ''}|${node.id}) goes on: it waited for branches still on their way, or a token on a flow already taken; nothing it waits for can still arrive`);
@@ -598,6 +604,8 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
         let token = null;
 
         this.servicesProvider = await this.appDelegate.getServicesProvider();        
+        // the process, as signalItem has it: a token this signals that ends the case ends it (end() reads it)
+        this.process = this.tokens.get(0).path[0].node.process;
 
         this.appDelegate.executionStarted(this, elementContext(this, undefined, { what: 'started' }));
         await this.doExecutionEvent(this.process,EXECUTION_EVENT.process_invoke);
@@ -659,7 +667,7 @@ public async restart(itemId, inputData:any,userName, options={}) :Promise<IExecu
                     this.getItems().forEach(i => {
                         if (i.id==executionId)
                         {
-                        console.log(`** trying to execute item ${i.id} - ${i.node.id} token ${i.token.id} currentItem ${i.token.currentItem.id}- token current ${i.token.currentNode.id} - token status ${i.token.status}`);
+                        this.log(`** trying to execute item ${i.id} - ${i.node.id} token ${i.token.id} currentItem ${i.token.currentItem.id}- token current ${i.token.currentNode.id} - token status ${i.token.status}`);
                         }
                     });
                     this.error("*** ERROR *** task id not valid:" + executionId);

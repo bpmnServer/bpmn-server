@@ -128,10 +128,10 @@ test('a policy in the first plain sentences still compiles, with a warning to wr
     assert.ok(set.problems.some(p => p.severity === 'warning' && /write it in the policy language/.test(p.message)));
 });
 
-test('${…} holds any JavaScript expression, run in the sandbox: a condition, a comparison, a message; a wrong one is an error on its line', async () => {
+test('${…} holds a CEL expression (3.9; JavaScript before): a condition, a comparison, a message; a wrong one is an error on its line', async () => {
     const rules = policy(`Rule: Big and in Europe
   on <task created>
-    if \${data.amount > 1000 && data.region === 'EU'}
+    if \${data.amount > 1000 && data.region == 'EU'}
       then <assign> to role "Controllers"
       and <notify> role "Controllers" with "\${data.amount * 2} to check, from \${actors.requestor}"
     else if \${data.items.length} > 3

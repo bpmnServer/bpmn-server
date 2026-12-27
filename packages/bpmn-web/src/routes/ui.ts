@@ -18,10 +18,11 @@
  *   GET  /ui/tasks/data/directory   whom a task may be given to (ui/assign.js: the assignment's pop-up on any page)
  *   GET  /ui/tasks/data/diagrams/:process.svg   a process's diagram, as its guide shows it
  *   GET  /ui/data/catalog           the models, read only: each one's name, category, keywords, description, test scenarios
+ *   GET  /ui/data/catalog/index     the models folder's index (catalog/catalogIndex.ts): what the catalog's list reads
  *                                   and files (designers; on a site without sign-in, every visitor)
  *   GET  /ui/data/catalog/diagram/:name   a model's diagram (SVG)
- *   POST /ui/data/catalog/simulate  a scenario run apart, nothing kept: its steps and `runId`
- *   GET  /ui/data/catalog/run/:id   that run, as a case's page shows one (Simulate, a step's details), read-only
+ *   GET  /ui/data/catalog/log/:name/:scenario   a scenario's log (test-cases/): its last run, as a case's page shows
+ *                                   one (Simulate, a step's details), read-only; ?format=json for the catalog's player
  *                                   `?format=json` returns the Model View's normalized selected-run data
  *   GET  /ui/data/catalog/report/:name    a model's report (the editor's Report tab's)
  *   GET  /ui/data/catalog/history/:name   the commits that changed a model or its tests (the models folder's git)
@@ -32,8 +33,6 @@
 import express from 'express';
 import FS from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
-import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { Common } from './common.js';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
@@ -47,11 +46,11 @@ import { pageApi } from './api/pageClient.js';
 import { asField } from './api/tasks.js';
 import { caseTimeline } from './caseTimeline.js';
 import { bpmnToSvg } from './bpmnToSvg.js';
-import { notificationsOf, modelSummary, featureScenarios } from '../index.js';
+import { notificationsOf } from '../index.js';
 import { rationaleSteps, itemStories } from '../testing/rationale.js';
 import { planExport, buildPackage } from './modelPackage.js';
-import { modelFeatures } from '../modelFeatures.js';
-import { MODEL_FEATURES } from '../modelFeatureCatalog.js';
+import { buildCatalogIndex, catalogSignature, type CatalogIndex } from '../catalog/catalogIndex.js';
+import { readTestCase, caseFileName } from '../testing/testCases.js';
 
 /**
  * The application's ui-shell.json says only the new pages (`classic: false`): its home (`/`) is the shell (/ui/), not
@@ -245,42 +244,34 @@ export class Ui extends Common {
          * of a site that offers guests the catalog (GUEST_ACCESS: common.ts lets a guest reach the catalog's data only).
          */
         const catalogReaders = (req, res, next) => may(req).catalog ? next() : res.status(403).json({ error: 'For designers' });
-        const summaries = new Map<string, { at: number; entry: any }>();
-        const catalog = () => {
+        // the folder's index (catalog/catalogIndex.ts), built again only when a file of the folder changed, and then only
+        // its changed models
+        let indexed: { folder: string; signature: string; index: CatalogIndex } | null = null;
+        const catalogIndex = (): CatalogIndex => {
             const dir = folder();
-            const files = FS.existsSync(dir) ? FS.readdirSync(dir) : [];
-            const has = new Set(files);
-            // a policy changed: the models are read again (their policies' files)
-            const policiesAt = (() => { try { return FS.readdirSync(path.join(dir, 'policies')).reduce((t, f) => t + mtime(path.join('policies', f)), 0); } catch { return 0; } })();
-            const mtime = (f: string) => { try { return FS.statSync(path.join(dir, f)).mtimeMs; } catch { return 0; } };
-            const models = files.filter(f => f.endsWith('.bpmn')).map(file => {
-                const name = file.slice(0, -'.bpmn'.length), feature = `${name}.feature`;
-                const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0) + policiesAt;
-                const known = summaries.get(name);
-                if (known?.at === at) return known.entry;
-                const source = FS.readFileSync(path.join(dir, file), 'utf8');
-                const summary = modelSummary(source);
-                const scenarios = has.has(feature) ? featureScenarios(FS.readFileSync(path.join(dir, feature), 'utf8')) : [];
-                let features: string[] = [];
-                try { features = modelFeatures(source, MODEL_FEATURES).map((f: any) => f.name); } catch { /* not readable: none */ }
-                // the policies it attaches (owf:policy on its tasks or its process: policies/<Name>.rules), with their tests
-                const policies = [...new Set([...source.matchAll(/owf:policy="([^"]+)"/g)].flatMap(m => m[1].split(',').map(p => p.trim()).filter(Boolean)))]
-                    .filter(p => FS.existsSync(path.join(dir, 'policies', `${p}.rules`))).sort();
-                const policyFiles = policies.flatMap(p => [`policies/${p}.rules`, ...(FS.existsSync(path.join(dir, 'policies', `${p}.rules.feature`)) ? [`policies/${p}.rules.feature`] : [])]);
-                const entry = { name, title: summary.processName || name, description: summary.description, category: summary.category,
-                    keywords: summary.keywords, features, scenarios, policies,
-                    files: [file, ...(has.has(feature) ? [feature] : []), ...(has.has(`${name}.svg`) ? [`${name}.svg`] : []), ...policyFiles] };
-                summaries.set(name, { at, entry });
-                return entry;
-            }).sort((a, b) => a.title.localeCompare(b.title));
-            // the try site (TRY_URL): a model's "Try" opens it there, which fetches it from here (its CATALOG_SITE_URL)
-            return { models, tryUrl: /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null };
+            const signature = catalogSignature(dir);
+            if (indexed?.folder !== dir || indexed.signature !== signature)
+                indexed = { folder: dir, signature, index: buildCatalogIndex(dir, indexed?.folder === dir ? indexed.index : null) };
+            return indexed.index;
         };
+        // the models as a list, from the index: what a catalog page before the index read, and Take
+        const catalog = () => {
+            const models = Object.entries(catalogIndex().models).map(([name, m]) => ({
+                name, title: m.title, description: m.description, category: m.category, keywords: m.keywords, features: m.features,
+                scenarios: Object.keys(m.scenarios), policies: m.parts.policies,
+                files: Object.keys(m.files).filter(f => !f.startsWith('test-cases/') && !f.endsWith('.mocks.js')),
+            })).sort((a, b) => a.title.localeCompare(b.title));
+            return { models, tryUrl: tryUrl() };
+        };
+        // the try site (TRY_URL): a model's "Try" opens it there, which fetches it from here (its CATALOG_SITE_URL)
+        const tryUrl = () => /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null;
         const modelFile = (name: string) => {
             const file = `${path.basename(String(name))}.bpmn`;
             return FS.existsSync(path.join(folder(), file)) ? file : null;
         };
         router.get('/data/catalog', catalogReaders, handler(async (req, res) => res.json(catalog())));
+        // the index the catalog's list reads, and where Try opens a model
+        router.get('/data/catalog/index', catalogReaders, handler(async (req, res) => res.json({ ...catalogIndex(), tryUrl: tryUrl() })));
         // a model's diagram, for the catalog page (its process's, as the model page draws it)
         router.get('/data/catalog/diagram/:name', catalogReaders, handler(async (req: any, res) => {
             const name = String(req.params.name);
@@ -312,62 +303,36 @@ export class Ui extends Common {
             res.attachment(`${name}.owf.zip`).type('application/zip').send(zip);
         }));
         /**
-         * Simulate a model's scenario: run it in an engine of its own, in memory (its services stubbed by the scenario, as
-         * its tests are), nothing kept, and answer the steps it took, in order, for the page to play on the diagram. One at a
-         * time (a small site's memory); the site's own models, cases and settings untouched.
+         * Simulate reads the log (docs/design/catalog.md): a scenario's last run, saved by its tests beside the models
+         * (test-cases/<model>/<scenario>.json, testing/testCases.ts), shown as a case's page shows a run: its Simulate, a
+         * step's details. Nothing runs. ?format=json: the run for the catalog's own player; with `current` false when the
+         * model has changed since it ran.
          */
-        let simulating: Promise<any> = Promise.resolve();
-        router.post('/data/catalog/simulate', catalogReaders, handler(async (req: any, res) => {
-            const name = String(req.body?.name ?? ''), scenario = String(req.body?.scenario ?? '');
-            const feature = path.join(folder(), `${path.basename(name)}.feature`);
-            if (!modelFile(name) || !FS.existsSync(feature)) return res.status(404).json({ error: 'No such model, or it has no tests' });
-            const run = simulating.then(() => simulate(name, scenario, FS.readFileSync(feature, 'utf8')));
-            simulating = run.catch(() => null);
-            res.json(await run);
-        }));
-        /**
-         * The runs Simulate made, kept in memory a short while (the newest RUNS_KEPT, for RUN_TTL) for the case page to show
-         * one: GET /ui/data/catalog/run/:id renders it as a case's page (renderInstance), read-only, its Simulate (popups, a
-         * node's details) the same as any case's. Never in the database.
-         */
-        const RUNS_KEPT = 30, RUN_TTL = 60 * 60 * 1000;
-        const runs = new Map<string, { at: number; instance: any; testCase: any }>();
-        const keepRun = (instance: any, testCase: any) => {
-            const id = crypto.randomUUID();
-            const now = Date.now();
-            for (const [k, r] of runs) if (now - r.at > RUN_TTL) runs.delete(k);
-            runs.set(id, { at: now, instance, testCase });
-            while (runs.size > RUNS_KEPT) runs.delete(runs.keys().next().value);
-            return id;
-        };
-        router.get('/data/catalog/run/:id', catalogReaders, handler(async (req: any, res) => {
-            const run = runs.get(String(req.params.id));
-            if (!run) return res.status(404).send('This run is no longer kept: simulate it again.');
+        router.get('/data/catalog/log/:name/:scenario', catalogReaders, handler(async (req: any, res) => {
+            const file = modelFile(String(req.params.name));
+            const scenario = String(req.params.scenario);
+            const log = file ? readTestCase(folder(), file.slice(0, -'.bpmn'.length), caseFileName(scenario).slice(0, -'.json'.length)) : null;
+            if (!log) return res.status(404).json({ error: 'No log of this scenario: run its tests to make one' });
+            const testCase = { model: log.model, scenario: log.scenario, ranAt: log.ranAt, ok: log.ok, error: log.error, current: log.current, catalog: true };
             if (req.query.format === 'json') {
-                const instance = structuredClone(run.instance);
+                const instance = structuredClone(log.instance);
                 const items = instance.items ?? [];
                 const logs = instance.logs ?? [];
+                const rationale = rationaleSteps(logs, items, instance.startedAt);
                 return res.json({
-                    id: String(req.params.id),
-                    label: run.testCase?.scenario ?? run.testCase?.name ?? instance.name,
-                    kind: 'simulation',
-                    status: instance.status ?? 'unknown',
-                    ...(run.testCase?.ok == null ? {} : { passed: !!run.testCase.ok }),
+                    id: `${log.model}/${scenario}`, label: log.scenario, kind: 'log', status: instance.status ?? 'unknown',
+                    passed: log.ok !== false, current: log.current, ranAt: log.ranAt, error: log.error ?? null,
                     selectedRun: {
-                        id: String(req.params.id),
-                        instance,
-                        items,
-                        logs,
-                        rationale: rationaleSteps(logs, items, instance.startedAt),
-                        // each item's what and why, as the case page's items show them (the pages' Simulate and items read them)
-                        stories: itemStories(rationaleSteps(logs, items, instance.startedAt), items),
+                        id: `${log.model}/${scenario}`, instance, items, logs, rationale,
+                        // each item's what and why, as the case page's items show them
+                        stories: itemStories(rationale, items),
                         timeline: caseTimeline({ instance, items, logs, notifications: [] }),
                         data: instance.data ?? {},
                     },
                 });
             }
             const { renderInstance } = await import('./workflow.js');
-            return renderInstance(req, res, structuredClone(run.instance), undefined, run.testCase);
+            return renderInstance(req, res, { ...structuredClone(log.instance), source: log.source }, undefined, testCase);
         }));
         // a model's report, as the editor's Report tab and a case's page show it (report/view.js), for the catalog's Report tab
         router.get('/data/catalog/report/:name', catalogReaders, handler(async (req: any, res) => {
@@ -390,7 +355,7 @@ export class Ui extends Common {
                 // the catalog's Contribute: a model of the reader's own, not this one (already in it)
                 yours: req.query.yours != null,
                 // a change to it: opened on the try site (TRY_URL), where there is one
-                tryUrl: /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null });
+                tryUrl: tryUrl() });
         }));
         /**
          * A model's history, for the catalog's History tab: the commits that changed its files (the model, its tests), newest
@@ -418,39 +383,6 @@ export class Ui extends Common {
             });
             res.json({ repository: web, commits });
         }));
-        const simulate = async (name: string, scenario: string, featureSource: string) => {
-            const web: any = await import('../index.js');
-            const dir = FS.mkdtempSync(path.join(os.tmpdir(), 'owf-simulate-'));
-            for (const f of FS.readdirSync(folder())) if (/\.(bpmn|dmn)$|\.dmn\.xml$/.test(f)) FS.copyFileSync(path.join(folder(), f), path.join(dir, f));
-            // its policies, as on a site (policies/, common.rules): the run decides as it would there
-            if (FS.existsSync(path.join(folder(), 'policies'))) FS.cpSync(path.join(folder(), 'policies'), path.join(dir, 'policies'), { recursive: true });
-            if (FS.existsSync(path.join(folder(), 'common.rules'))) FS.copyFileSync(path.join(folder(), 'common.rules'), path.join(dir, 'common.rules'));
-            const store = new web.MemoryDocumentStore();
-            const logger = () => new web.Logger({ toConsole: false });
-            class Stubbed extends web.WebAppDelegate { async getServicesProvider() { return {}; } }
-            const configuration = web.webConfiguration({ definitionsPath: dir + path.sep, timers: { precision: 1000, pollInterval: 0 }, documentStore: () => store, logger }, Stubbed);
-            const sim = new web.BPMNServer(configuration, logger(), { cron: false });
-            try {
-                await sim.ready; await sim.dataStore.install(); await sim.definitions.rebuild();
-                const [report] = await web.runFeature(sim, oneScenario(featureSource, scenario), `${name}.feature`);
-                const run = report?.elements?.[0];
-                if (!run) return { scenario, ok: false, error: 'No such scenario', steps: [] };
-                const failed = run.steps.find((s: any) => s.result.status === 'failed');
-                const instance = run.instances?.[0] ? await sim.dataStore.findInstance({ id: run.instances[0] }, 'full') : null;
-                const steps = (instance?.items ?? []).filter((i: any) => i.seq != null).sort((a: any, b: any) => a.seq - b.seq)
-                    .map((i: any) => ({ elementId: i.elementId, name: i.name ?? null, type: i.type, status: i.status }));
-                const ok = !failed && run.steps.every((s: any) => s.result.status === 'passed');
-                const error = failed ? String(failed.result.error_message ?? '').split('\n')[0] : null;
-                // the run, for the case page to show (GET /data/catalog/run/:id)
-                const runId = instance ? keepRun(JSON.parse(JSON.stringify(instance)),
-                    { model: name, scenario: run.name, ranAt: new Date().toISOString(), ok, error, current: true, catalog: true }) : null;
-                return { scenario: run.name, ok, error, status: instance?.status ?? null, steps, runId };
-            }
-            finally {
-                try { await sim.shutdown?.(); } catch { /* gone */ }
-                FS.rmSync(dir, { recursive: true, force: true });
-            }
-        };
         router.get('/data/workbench', designers, handler(async (req, res) => res.json(await workbench(req))));
 
         // run a node's tests (the root: all; a group: each of its artifacts'; an artifact: its own) or one test

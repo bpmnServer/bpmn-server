@@ -23,7 +23,10 @@
 - [topDecision](DMNEngine.md#topdecision)
 - [load](DMNEngine.md#load)
 - [evaluate](DMNEngine.md#evaluate)
+- [contextFor](DMNEngine.md#contextfor)
+- [evaluateLoaded](DMNEngine.md#evaluateloaded)
 - [evaluateAsync](DMNEngine.md#evaluateasync)
+- [evaluateCalls](DMNEngine.md#evaluatecalls)
 - [evaluateDecision](DMNEngine.md#evaluatedecision)
 - [evaluateTable](DMNEngine.md#evaluatetable)
 - [byPriority](DMNEngine.md#bypriority)
@@ -49,7 +52,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:46](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L46)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:56](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L56)
 
 ## Properties
 
@@ -59,7 +62,7 @@
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L38)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:48](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L48)
 
 ___
 
@@ -69,7 +72,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:39](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L39)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:49](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L49)
 
 ___
 
@@ -79,7 +82,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:40](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L40)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:50](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L50)
 
 ___
 
@@ -91,7 +94,7 @@ the rules the last table evaluated matched, numbered from 1
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:42](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L42)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:52](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L52)
 
 ___
 
@@ -103,7 +106,7 @@ input expressions that call a function, their values worked out (an async one aw
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:44](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L44)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:54](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L54)
 
 ## Methods
 
@@ -123,7 +126,7 @@ input expressions that call a function, their values worked out (an async one aw
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:50](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L50)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:60](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L60)
 
 ___
 
@@ -146,7 +149,7 @@ The decision a model names (camunda:decisionRef) in a folder: a file `<ref>.dmn.
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:56](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L56)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:66](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L66)
 
 ___
 
@@ -168,7 +171,7 @@ The decision a file is for: the first one no other decision of the file requires
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:84](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L84)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:94](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L94)
 
 ___
 
@@ -191,7 +194,7 @@ Load a DMN file: its decision `decisionId`, or the decision the file is for.
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:90](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L90)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:100](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L100)
 
 ___
 
@@ -213,7 +216,49 @@ Evaluate the loaded decision with these values (or, for a table, its inputs' val
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:98](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L98)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:108](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L108)
+
+___
+
+### contextFor
+
+▸ **contextFor**(`input`): [`IContext`](../interfaces/IContext.md)
+
+The decision's context, kind dmn (engine/Context.ts): what its cells' services read by currentContext().
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `input` | `any` |
+
+#### Returns
+
+[`IContext`](../interfaces/IContext.md)
+
+#### Defined in
+
+[packages/bpmn-server/src/dmn/DMNEngine.ts:115](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L115)
+
+___
+
+### evaluateLoaded
+
+▸ **evaluateLoaded**(`input`): `any`
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `input` | `any`[] \| `Record`\<`string`, `any`\> |
+
+#### Returns
+
+`any`
+
+#### Defined in
+
+[packages/bpmn-server/src/dmn/DMNEngine.ts:119](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L119)
 
 ___
 
@@ -236,7 +281,27 @@ once each, with these values. A call inside a larger expression (`f(x) = 1`) is 
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:113](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L113)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:132](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L132)
+
+___
+
+### evaluateCalls
+
+▸ **evaluateCalls**(`input`): `Promise`\<`any`\>
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `input` | `Record`\<`string`, `any`\> |
+
+#### Returns
+
+`Promise`\<`any`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/dmn/DMNEngine.ts:138](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L138)
 
 ___
 
@@ -258,7 +323,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:136](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L136)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:159](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L159)
 
 ___
 
@@ -280,7 +345,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:161](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L161)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:184](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L184)
 
 ___
 
@@ -304,7 +369,7 @@ Results ordered by their outputs' places in the outputs' value lists (the first 
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:257](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L257)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:280](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L280)
 
 ___
 
@@ -328,7 +393,7 @@ An input cell's test of the input's value.
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:271](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L271)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:294](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L294)
 
 ___
 
@@ -350,7 +415,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:282](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L282)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:305](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L305)
 
 ___
 
@@ -374,4 +439,4 @@ A FEEL expression's value.
 
 #### Defined in
 
-[packages/bpmn-server/src/dmn/DMNEngine.ts:291](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/dmn/DMNEngine.ts#L291)
+[packages/bpmn-server/src/dmn/DMNEngine.ts:314](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/dmn/DMNEngine.ts#L314)

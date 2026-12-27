@@ -1,111 +1,70 @@
+# Event-based gateway
 
-# Event Based Gateway:
+An event-based gateway waits for whichever of its events happens first. Every flow out of it leads to something that
+waits: a receive task, or a catching event (a message, a signal, a timer). The case waits at all of them at once; the
+first to happen takes its path, and the others are **cancelled**.
 
-![BPMN Diagram](ebg1.png)
+![The Event Based Gateway model](ebg1.png)
 
-Event Based Gateway launches all valid outbound flows, but once on event is completed, it must cancel the rest.
+The model `Event Based Gateway.bpmn` waits for a response (a receive task), a signal (**False Alarm**), a message, or
+two seconds:
 
-```ts
-
-const { BPMNServer , DefaultHandler , Logger } = require("../../");
-const { configuration } = require('../../configuration');
-
-
-const logger = new Logger({ toConsole: false });
-
-const server = new BPMNServer(configuration, logger);
-
-let name = 'Event Based Gateway';
-
-let process;
-let response;
-let instanceId;
-
-Feature('Event Based Gateway', () => {
-
-        Scenario('All', () => {
-
-            Given('Start Process', async () => {
-                response = await server.execute(name, { reminderCounter: 0, caseId: 1005 });
-            });
-            Then('events should fire and wait', () => {
-
-                expect(response).to.have.property('execution');
-                instanceId = response.execution.id;
-                expect(getItem('timerEvent').status).equals('wait');
-                expect(getItem('messageEvent').status).equals('wait');
-                expect(getItem('Task_receive').status).equals('wait');
-                expect(getItem('event_signal').status).equals('wait');
-
-            });
+```xml
+<bpmn:eventBasedGateway id="event_based_gatway" />
+<bpmn:receiveTask id="Task_receive" name="Receive Response" />
+<bpmn:intermediateCatchEvent id="event_signal" name="False Alarm">
+  <bpmn:signalEventDefinition />
+</bpmn:intermediateCatchEvent>
+<bpmn:intermediateCatchEvent id="messageEvent">
+  <bpmn:messageEventDefinition />
+</bpmn:intermediateCatchEvent>
+<bpmn:intermediateCatchEvent id="timerEvent">
+  <bpmn:timerEventDefinition>
+    <bpmn:timeDuration>PT2S</bpmn:timeDuration>
+  </bpmn:timerEventDefinition>
+</bpmn:intermediateCatchEvent>
+<bpmn:userTask id="reminder" name="Reminder" />
 ```
-    to visualize the process, let us borrow from the WebApp
-![BPMN Diagram](ebg2.png)
 
-```ts
-            When('we wait a bit for timer to complete', async () => {
-                await delay(3000, 'test');
+## What the engine does
 
-                // we restore to get latest status; since the timer did some work in the background!
+**Started:** the gateway is passed, and its four events wait.
 
-                response = await server.restore({ "id": instanceId });
-            });
+| Element | Status |
+|---|---|
+| `Task_receive`, `event_signal`, `messageEvent`, `timerEvent` | `wait` |
 
-            Then('after wait - timer should have completed', () => {
-                expect(getItem('timerEvent').status).equals('end');
-            });
-            and('other events complete as well', () => {
-                expect(getItem('messageEvent').status).equals('end');
-                expect(getItem('Task_receive').status).equals('end');
-                expect(getItem('event_signal').status).equals('end');
-            });
+**The timer fires first:** the timer's path is taken, to **Reminder**, a user task; the other three are cancelled.
 
-            and('also reminder task will fire', () => {
-                expect(getItem('reminder').status).equals('wait');
-            });
+| Element | Status |
+|---|---|
+| `timerEvent` | `end` |
+| `Task_receive`, `event_signal`, `messageEvent` | `cancelled` |
+| `reminder` | `wait` |
+
+Completing **Reminder** ends the case.
+
+**The response comes first:** completing **Receive Response** takes its path to the end, and the timer, the signal
+and the message are cancelled.
+
+The model's tests do both, firing the timer at once rather than waiting for it:
+
+```gherkin
+Feature: Event Based Gateway
+
+  Scenario: Path to Reminder
+    When @start process:"Event Based Gateway" as :instance
+    And @invoke element:timerEvent in :instance
+    And @invoke element:reminder in :instance
+
+  Scenario: Path to Flow: Receive Response → endEvent
+    When @start process:"Event Based Gateway" as :instance
+    And @invoke element:Task_receive in :instance
 ```
-    again, let us see what it looks like now!
-![BPMN Diagram](ebg3.png)
 
-```ts
+Before 3.8, the events not taken were left with the status `end`; they are `cancelled` since
+([Upgrade from 3.7 to 3.8](../upgrade-3.8.md)). The gateway's place among the others: [Gateways](gateways.md).
 
-            When('we issue reminder', async () => {
+## Models to look at
 
-                const query = {
-                    instance: { id: instanceId },
-                    items: { elementId: 'reminder' }
-                };
-                response=await server.invoke(query, {});
-            });
-      
-            and('write log file to' + name + '.log', async () => {
-              let fileName = __dirname + '/../logs/' + name+ '.log';
-              logger.save(fileName);
-            });
-
-        });
-
-}); 
-async function delay(time) {
-    log("delaying ... " + time)
-    return new Promise(function (resolve) {
-        setTimeout(function () {
-            log("delayed is done.");
-            resolve();
-        }, time);
-    });
-}
-function log(msg) {
-    logger.log(msg);
-}
-function getItem(id)
-{
-    const item = response.items.filter(item => { return item.elementId == id; })[0]
-    if (!item) {
-        log('item ' + id + ' not found');
-    }
-    return item;
-}
-
-```
-   
+`apps/testSampleApp/processes/Event Based Gateway.bpmn` and its `.feature`.

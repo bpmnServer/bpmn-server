@@ -48,7 +48,11 @@ The changelogs have every change: [bpmn-server](https://github.com/bpmnServer/bp
 join (`gateway_2`). Under 3.8 that join waits for all three of its flows, and only one or two ever come: the case stops
 before *Drive*, and the model's own scenarios fail with `task_Drive found 0 items`. `npm run verify` warns
 `parallel-join-may-wait gateway_2`. Make `gateway_2` an inclusive gateway (in the modeler, or `bpmn:parallelGateway` to
-`bpmn:inclusiveGateway` in the file), as 3.8's `init` does. Do the same for any model of yours that took this one as its start.
+`bpmn:inclusiveGateway` in the file), as 3.8's `init --sample` does. Do the same for any model of yours that took this one as its start.
+
+Since 3.8, `npx bpmn-server init` makes the one-model Hello application by default; `--sample` makes the sample
+application (Buy Used Car, Leave Application and the others) as `init` did before. An application already made is not
+touched.
 
 ## Cases already running
 

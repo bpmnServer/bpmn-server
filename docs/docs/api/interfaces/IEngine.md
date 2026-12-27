@@ -17,14 +17,20 @@
 - [startRepeatTimerEvent](IEngine.md#startrepeattimerevent)
 - [deleteInstances](IEngine.md#deleteinstances)
 - [tagInstance](IEngine.md#taginstance)
+- [appendDecisions](IEngine.md#appenddecisions)
+- [appendOutbox](IEngine.md#appendoutbox)
 - [startEvent](IEngine.md#startevent)
 - [throwMessage](IEngine.md#throwmessage)
+- [updateData](IEngine.md#updatedata)
+- [evaluateConditions](IEngine.md#evaluateconditions)
 - [throwSignal](IEngine.md#throwsignal)
+- [raiseError](IEngine.md#raiseerror)
 - [retry](IEngine.md#retry)
 - [restart](IEngine.md#restart)
 - [cancel](IEngine.md#cancel)
 - [upgrade](IEngine.md#upgrade)
 - [upgradeRunning](IEngine.md#upgraderunning)
+- [stuckJoins](IEngine.md#stuckjoins)
 
 ## Methods
 
@@ -50,7 +56,7 @@ loads a definitions  and start execution
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:57](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L57)
+[packages/bpmn-server/src/interfaces/server.ts:57](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L57)
 
 ___
 
@@ -74,7 +80,7 @@ this will also resume execution
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:75](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L75)
+[packages/bpmn-server/src/interfaces/server.ts:75](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L75)
 
 ___
 
@@ -109,7 +115,7 @@ instance,task	{instanceId: instanceId, elementId: value }
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:92](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L92)
+[packages/bpmn-server/src/interfaces/server.ts:92](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L92)
 
 ___
 
@@ -133,7 +139,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:94](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L94)
+[packages/bpmn-server/src/interfaces/server.ts:94](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L94)
 
 ___
 
@@ -156,7 +162,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:97](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L97)
+[packages/bpmn-server/src/interfaces/server.ts:97](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L97)
 
 ___
 
@@ -178,7 +184,7 @@ Removes the instances a query matches, each under its lock and with its timers.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:100](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L100)
+[packages/bpmn-server/src/interfaces/server.ts:100](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L100)
 
 ___
 
@@ -201,7 +207,55 @@ Marks a saved instance with a tag of the caller's.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:102](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L102)
+[packages/bpmn-server/src/interfaces/server.ts:102](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L102)
+
+___
+
+### appendDecisions
+
+▸ **appendDecisions**(`instanceId`, `decisions`): `Promise`\<`boolean`\>
+
+Adds decisions to a saved case's history (its log), when no run of it is going: a timer of an add-on fired, a request
+denied. Each is written as a run writes one (Execution.decision): its step (seq, element), its action, why. Under the
+case's lock; called from within a run of the same case it throws (that run's execution.decision is the way there).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `instanceId` | `string` |
+| `decisions` | \{ `seq?`: `number` ; `element`: `string` ; `action`: `string` ; `why?`: (`string` \| `string`[])[]  }[] |
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/server.ts:108](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L108)
+
+___
+
+### appendOutbox
+
+▸ **appendOutbox**(`instanceId`, `entries`): `Promise`\<`boolean`\>
+
+Adds to a saved instance's outbox outside a run of it (an add-on's timer), under its lock, then delivers them (engine/Outbox.ts).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `instanceId` | `string` |
+| `entries` | \{ `kind`: `string` ; `data`: `any` ; `key?`: `string` ; `itemId?`: `string`  }[] |
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/server.ts:110](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L110)
 
 ___
 
@@ -234,7 +288,7 @@ Invoking a start event (of a secondary process) against an existing instance
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:120](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L120)
+[packages/bpmn-server/src/interfaces/server.ts:128](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L128)
 
 ___
 
@@ -259,7 +313,57 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:135](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L135)
+[packages/bpmn-server/src/interfaces/server.ts:143](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L143)
+
+___
+
+### updateData
+
+▸ **updateData**(`instanceQuery`, `data?`, `userName?`, `options?`): `Promise`\<[`IExecution`](IExecution.md)\>
+
+A data-only change to a running case: its conditional events are checked.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `instanceQuery` | `any` |
+| `data?` | `Object` |
+| `userName?` | `string` |
+| `options?` | `any` |
+
+#### Returns
+
+`Promise`\<[`IExecution`](IExecution.md)\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/server.ts:145](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L145)
+
+___
+
+### evaluateConditions
+
+▸ **evaluateConditions**(`data?`, `options?`, `userName?`): `Promise`\<[`IExecution`](IExecution.md)[]\>
+
+Starts each model whose own conditional start event holds for the data given.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `data?` | `Object` |
+| `options?` | `Object` |
+| `options.models?` | `string`[] |
+| `userName?` | `string` |
+
+#### Returns
+
+`Promise`\<[`IExecution`](IExecution.md)[]\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/server.ts:147](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L147)
 
 ___
 
@@ -282,15 +386,39 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:136](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L136)
+[packages/bpmn-server/src/interfaces/server.ts:148](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L148)
+
+___
+
+### raiseError
+
+▸ **raiseError**(`itemQuery`, `errorCode`, `userName?`, `options?`): `Promise`\<[`IExecution`](IExecution.md)\>
+
+A BPMN error raised at a waiting item: its error event takes it, else the case ends (a called case's uncaught error, passed up).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `itemQuery` | `any` |
+| `errorCode` | `string` |
+| `userName?` | `string` |
+| `options?` | `Object` |
+| `options.calledCaseEnded?` | `boolean` |
+
+#### Returns
+
+`Promise`\<[`IExecution`](IExecution.md)\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/server.ts:151](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L151)
 
 ___
 
 ### retry
 
 ▸ **retry**(`itemQuery`, `userName?`): `Promise`\<[`IExecution`](IExecution.md)\>
-
-Runs a failed item's work again (an item whose status is `error`), and the instance on from it.
 
 #### Parameters
 
@@ -305,7 +433,7 @@ Runs a failed item's work again (an item whose status is `error`), and the insta
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:138](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L138)
+[packages/bpmn-server/src/interfaces/server.ts:152](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L152)
 
 ___
 
@@ -328,7 +456,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:139](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L139)
+[packages/bpmn-server/src/interfaces/server.ts:153](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L153)
 
 ___
 
@@ -352,7 +480,7 @@ Cancels a running instance: terminated and saved, never deleted.
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:141](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L141)
+[packages/bpmn-server/src/interfaces/server.ts:155](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L155)
 
 ___
 
@@ -373,7 +501,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:143](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L143)
+[packages/bpmn-server/src/interfaces/server.ts:157](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L157)
 
 ___
 
@@ -397,4 +525,26 @@ Moves the instances that have not ended onto their model's current saved source 
 
 #### Defined in
 
-[packages/bpmn-server/src/interfaces/server.ts:145](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/interfaces/server.ts#L145)
+[packages/bpmn-server/src/interfaces/server.ts:159](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L159)
+
+___
+
+### stuckJoins
+
+▸ **stuckJoins**(`query?`): `Promise`\<[`IStuckJoin`](IStuckJoin.md)[]\>
+
+The running instances held at a join that can never go on: nothing else in them is open (see Engine.stuckJoins).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `query?` | `any` |
+
+#### Returns
+
+`Promise`\<[`IStuckJoin`](IStuckJoin.md)[]\>
+
+#### Defined in
+
+[packages/bpmn-server/src/interfaces/server.ts:161](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/interfaces/server.ts#L161)

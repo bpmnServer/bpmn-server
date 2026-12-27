@@ -32,6 +32,16 @@ Rule: Who may complete it
       then <deny>
 ```
 
+## On and off, and its parts
+
+Policies is one add-on, on by default, turned on or off on **Dashboard ▸ Settings ▸ Policies** ([the Settings
+page](../integration-settings.md#add-ons-on-and-off); `policies` in `app-config.json`). Since 3.8 it holds what were three
+add-ons, each now a part of it with no switch of its own, and each still reading its decision tables:
+[Assignment](assignment.md) (assignee, candidates, lanes, `owf:assignmentPolicy`), [Notifications](notification.md)
+(`owf:notificationPolicy`) and [Access Control](security.md) (`owf:securityPolicy`). In `app-config.json`, `assignment`,
+`notification`, `security` and `rules` each mean `policies`. With it off, the engine ignores all of them, and
+the policies' API answers `404 POLICIES_OFF`.
+
 *New in 3.8.* The full grammar: [docs/design/policy-language.md](https://github.com/bpmnServer/bpmn-server/blob/main/docs/design/policy-language.md).
 A policy is read by a parser, not by AI: a word that is not a keyword, a connective or a marked element is an error on
 its line, never guessed.
@@ -44,13 +54,33 @@ its line, never guessed.
 | Connective | as is | `to` `the` `is` `is not` `and` `or` `not` `with` `of` `until` `after` `before` | the language (a closed list) |
 | Construct | `<…>` | `<task created>` `<assign>` `<fewest open tasks>` `<licensed in>` | OWF, the Policies add-on, or the application |
 | Context variable | `${…}` | `${data.days}` `${actors.requestor}` `${task.priority}` `${user}` | the case, as the model's expressions name it |
-| Expression | `${…}` | `${data.amount > 1000 && data.region === 'EU'}` | any JavaScript, run in the sandbox |
+| Expression | `${…}` | `${data.amount > 1000 && data.region == "EU"}` | CEL, checked when the policy is read ([below](#expressions-are-cel)) |
 | Property | `@…` | `@manager` `@licensedStates` | the directory |
 | Concept | `'…'` | `'qualified technician'` | the policy, in `Definitions:` |
 | Value | `"…"`, a number, a duration | `"HR"` `10` `2 working days` | the policy |
 
 Readers see a policy without the marks: on the Design page and on its own page each element is styled by its category,
 and its hover says what it is and who owns it.
+
+### Expressions are CEL
+
+*Changed in 3.9.* Anything in `${…}` other than a context variable is an expression in
+[CEL](https://cel.dev), the Common Expression Language that MDEX's business rules use too:
+`${data.amount > 1000 && data.region == "EU"}`, `${size(data.items) >= 2}`, `${"laptop" in data.items}`,
+`${has(data.vip) && data.vip}`, `${data.days * 2}`. It reads `data`, `actors`, `task`, `user` and `caseId`, as plain
+copies of the case's values, and changes nothing. It always finishes.
+
+* It is checked when the policy is read. JavaScript is refused, and the problem says what to write instead:
+  `==`, not `===`; `v in list`, not `list.includes(v)`; `has(data.x)`, not `hasOwnProperty`.
+* One that fails when it runs leaves its rule **not decided**, as a failed lookup does: the rule does nothing, and the
+  Rationale says why (`the expression ${data.amount > 1000} failed: No such key: amount`). It is never taken as false.
+  A field the case may not have: test it with `has(data.amount)` first.
+* Whole numbers and decimals compare (`data.rate > 1`), but do not add: write `data.rate + 1.0`, or
+  `double(data.days) * 1.5`.
+* A message's text may hold one: `with "${data.days * 2} half days"`.
+
+Policies of 3.8 that used JavaScript in `${…}` show the problem on their line on the Design page; rewrite the expression
+in CEL. Model scripts and conditions are not changed: they stay JavaScript (or FEEL).
 
 ## Where policies are
 
@@ -70,13 +100,20 @@ deleting are design; with the add-on off, `404 POLICIES_OFF`.
 
 The editor's **Policies** entry attaches them; the **Design** page lists them (what each decides, its rules, problems,
 tests and their last run, the models that attach it, View to read it, New policy). A policy's own page
-(`/model/rules-policy/<Name>`) edits it beside its tests, in the reader's view: the marks hidden, each element one piece
-(**Source** shows the marks). What may come next is offered from the grammar: as you type, with Ctrl+Space, **+ at the
-cursor**, or the **+** of a line for the next step. The vocabulary is a tree to insert from, with **New term…**; the
-policy is **checked as it is typed** (problems on their line); Save. Its tests are a table, a row each (the feature, its Background, each scenario, editable in place, or **As one file**), the scenario beside what it saw when run: **Run** one or **Run all**; its checks (each `Then` step and the `And` after it) held or not and what was found; and what happened, step by step, each with its time, the rule that did it (by its number in the policy and its name) and why; a timer says what its time was counted from (`5 days after the case started (Mon 5 Jan 09:00)`). What no scenario reached is said after Run all. Not sure what to check? Write `Then ?` and run the scenario: the checks
-that hold there are proposed (who has the task, its due date and priority, who was told or reminded, the rules that
-decided, the timers waiting); **Keep these** puts them in place of the `?` and runs it again. A new scenario starts with
-`Then ?`.
+(`/model/rules-policy/<Name>`) edits it beside its tests:
+
+- **The reader's view**: the marks hidden, each element one piece; **Source** shows the marks.
+- **What may come next** is offered from the grammar: as you type, with Ctrl+Space, **+ at the cursor**, or the **+** of
+  a line for the next step. The vocabulary is a tree to insert from, with **New term…**.
+- **Checked as it is typed**: problems on their line; then Save.
+- **Its tests** are a table, a row each (the feature, its Background, each scenario, editable in place, or **As one
+  file**). **Run** one or **Run all**: each scenario shows its checks (each `Then` step and the `And` after it), held or
+  not and what was found, and what happened, step by step, each with its time, the rule that did it (by its number in
+  the policy and its name) and why. A timer says what its time was counted from (`5 days after the case started (Mon 5
+  Jan 09:00)`). What no scenario reached is said after Run all.
+- **Not sure what to check?** Write `Then ?` and run the scenario: the checks that hold there are proposed (who has the
+  task, its due date and priority, who was told or reminded, the rules that decided, the timers waiting); **Keep these**
+  puts them in place of the `?` and runs it again. A new scenario starts with `Then ?`.
 
 ## Rules
 
@@ -178,5 +215,4 @@ asks to complete the task`; `it is assigned to "x"`, `it is due …`, `it is hig
 
 A policy in the first plain sentences (3.8's first form) still compiles, with a warning to write it in the language.
 
-*Not yet:* `findResources` (the application finding resources for a policy's requirements), the business calendar
-(working hours, holidays: working days are Monday to Friday), and action-first rules.
+*Not yet:* the business calendar (working hours, holidays: working days are Monday to Friday), and action-first rules.

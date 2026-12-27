@@ -171,17 +171,24 @@ test('users only see instance pages they take part in', async () => {
   assert.equal(res.status, 200, 'staff took part (submitted the request)');
 });
 
-test('an administrator deletes an instance', async () => {
+test('an administrator deletes a case from its page; Administration says so', async () => {
   const id = await start(admin);
+  // the case page offers it to an administrator only
+  assert.match((await admin.get('/instanceDetails?id=' + id)).text, /action="\/deleteInstance"/);
+  assert.doesNotMatch((await staff.get('/instanceDetails?id=' + id)).text, /action="\/deleteInstance"/);
   const res = await admin.post('/deleteInstance', { id });
-  assert.equal(res.status, 200, why(res));
+  assert.equal(res.status, 303, why(res));
+  assert.match(res.location, /\/dashboard\/admin$/);
   assert.equal((await web.bpmnServer.dataStore.findInstances({ id }, 'summary')).length, 0);
+  assert.match((await admin.get('/dashboard/admin')).text, new RegExp(`Case ${id} was deleted`));
 });
 
-test('an administrator resets all instance data', async () => {
+test('an administrator deletes every case, from Administration', async () => {
   await start(admin);
+  assert.match((await admin.get('/dashboard/admin')).text, /<form id="delete-all-cases" action="\/resetData"/);
   const res = await admin.post('/resetData', {});
-  assert.equal(res.status, 200, why(res));
+  assert.equal(res.status, 303, why(res));
+  assert.match(res.location, /\/dashboard\/admin$/);
   assert.equal((await web.bpmnServer.dataStore.findInstances({}, 'summary')).length, 0);
 });
 

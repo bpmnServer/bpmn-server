@@ -3,20 +3,28 @@
 ## An application on bpmn-server and bpmn-web
 
 ```sh
-npx bpmn-server init owf-app      # asks the folder, what to start from and the settings; --memory --yes to try it without MongoDB
+npx bpmn-server init owf-app      # asks the folder and the settings; --sample for the sample application; --memory --yes to try it without MongoDB
 cd owf-app
 npm start                        # http://localhost:3000: sign in as admin, with the password it prints the first time
 ```
 
-`init` creates the sample application: `processes/` (Hello, Buy Used Car, Leave Application,
-employee-onboarding, Business Rules, GitHub repository),
-`connectors/` (the editor's element templates), `delegates/` (the app delegate, on bpmn-web's `WebAppDelegate`,
-and the services the models call, `appServices.ts`), `settings/config.ts` (the settings
-you change), `index.ts` (starts bpmn-web) and `.env`. A new application is a one-model Hello application (`--minimal`, the default: no application's code in it); `--sample` creates the sample application (its models, services, an HR stand-in and connectors) instead, and `--hrdemo` starts from the HR demo (its own pages, users and
-API, and the workflows that call them; from the repository only, so far). The HR demo `init` makes signs people in for
-real: its home page lists the accounts and their password, and `HR_DEMO_SIGN_IN_AS=false` in its `.env` leaves out the
-one-click "Sign in as" buttons the public demo has.
-`npm run setup` asks the settings step by step (below), then prepares the database and stops (with no terminal, as
+`init` creates, by default (`--minimal`), a one-model **Hello application**, with no application's code in it:
+`processes/Hello.bpmn` and its tests (`Hello.feature`), `src/appDelegate.ts` (the app delegate, on bpmn-web's
+`WebAppDelegate`, with the service the model calls), `src/config.ts` (the settings you change), `src/index.ts` (starts
+bpmn-web), `test/` (its services' tests) and `.env`.
+
+`--sample` creates the **sample application** instead, which the [tutorials](tutorial/start.md) use: `processes/` (Hello,
+Buy Used Car, Leave Application, employee-onboarding, Business Rules, GitHub repository), `connectors/` (the editor's
+element templates), `delegates/` (the app delegate and the services the models call, `appServices.ts`),
+`settings/config.ts`, `index.ts`, an HR stand-in (`hr/`), and `npm test`, which runs every model's tests in memory. The
+sample application starts **with no sign-in**, whatever `.env` says: whoever reaches it, from this machine only, is an
+administrator. `DEMO_NO_LOGIN=false` in its `.env` asks for sign-in; under `NODE_ENV=production` sign-in stays on.
+
+`--hrdemo` starts from the HR demo (its own pages, users and API, and the workflows that call them; from the repository
+only, so far). The HR demo `init` makes signs people in for real: its home page lists the accounts and their password,
+and `HR_DEMO_SIGN_IN_AS=false` in its `.env` leaves out the one-click "Sign in as" buttons the public demo has.
+
+In each, `npm run setup` asks the settings step by step (below), then prepares the database and stops (with no terminal, as
 in a script, it only prepares the database); `npm run cli` opens the console, `npm run verify` checks the
 models.
 
@@ -30,7 +38,7 @@ npx bpmn-server setup owf-app     # a new application, then its settings; in an 
 as `setup`. `setup` asks for the settings in `.env` step by step, and only what a server needs to start:
 
 1. **The database**: MongoDB, a MongoDB in memory (nothing to install; the data goes when the server stops), or a SQLite
-   file (`DATABASE=sqlite:<file>`; one writer at a time, Node 22.13 or later; 22.5 to 22.12 with --experimental-sqlite). Checked: when it does not answer, you are
+   file (`DATABASE=sqlite:<file>`; several servers may share it, their writes taking turns; Node 22.13 or later; 22.5 to 22.12 with --experimental-sqlite). Checked: when it does not answer, you are
    asked whether to keep the address anyway.
 2. **The site**: its port, and the address people reach it by.
 
@@ -59,8 +67,8 @@ the server install script do, and print it.
 
 There is no page that asks for the administrator, so nobody who reaches a new server first can make themselves one: only
 someone who can read the server's console or log has the password. A server whose users were all removed makes `admin` again
-the next time it starts. The tutorials use two more users, `user1` and `manager1`: add them on **Dashboard > Administration**
-(groups `Employee`, and `Employee, Manager`).
+the next time it starts. The tutorials use three more users, `user1`, `manager1` and `hr1`: add them on **Dashboard >
+Administration** (groups `Employee`; `Employee, Manager`; `Employee, HR`).
 
 ### To Update
 
@@ -110,7 +118,7 @@ The engine runs in its own process, with your delegate, services and timers. The
 Start the engine, with a secret of your choosing as its key:
 
 ```sh
-ENGINE_KEY=your-secret npm run engine
+ENGINE_KEY=your-secret npx tsx engine.ts
 ```
 
 Then start the host, pointing at it:
@@ -119,7 +127,7 @@ Then start the host, pointing at it:
 ENGINE_AT=http://127.0.0.1:3001 ENGINE_KEY=your-secret npm start
 ```
 
-`npm run engine` runs the application's `engine.ts`. `apps/testSampleApp/engine.ts` in the repository is the one to copy, because `npx bpmn-server init` doesn't create it yet.
+`engine.ts` starts the engine with the application's settings and delegate. An application made with `--sample` has one; it listens on this machine only (`ENGINE_LISTEN=0.0.0.0` for every address, as in a container of its own; before 3.9.3 that was its default). The Hello application has none: copy `apps/testSampleApp/engine.ts` from the repository (it listens on this machine only), and change it to the Hello application's files: import `config` from `./src/config.js` and `AppDelegate` from `./src/appDelegate.js`, and pass `config` where it calls `config()` (there it is an object, not a function).
 
 | Setting | On | Means |
 |---|---|---|
@@ -132,7 +140,7 @@ ENGINE_AT=http://127.0.0.1:3001 ENGINE_KEY=your-secret npm start
 - **`SECRETS_KEY` is the engine's only.** The connectors' keys are set, kept encrypted and used by the engine; the host needs no `SECRETS_KEY`.
 - **Keep the engine private.** Only the host should be able to reach it. Change `ENGINE_LISTEN` only if the host is on another machine, and then only on a private network.
 - **Turn design off, on both.** `DISABLE_DESIGN=true` removes the model editor, the Design dashboard and test runs from the host's pages, and the test calls from the engine. Without it, anyone with `ENGINE_KEY` can run a test's scripts on the engine. Models then arrive through the admin REST APIs, and the admin APIs stay on.
-- **Leave tests out of a deployment.** A production server doesn't run them, so don't deploy `*.feature` files.
+- **Deploy the tests with the models; production does not run them.** With `APP_ENV=production`, test runs are refused (`TESTS_OFF`); the `.feature` files and `test-cases/` stay, as the examples of each [process guide](process-guide.md) and the **Test cases** list ([Environments](environments.md#test-cases)).
 - **Check the settings the server refuses to start without.** See [Security](security.md).
 
 ### Design only

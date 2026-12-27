@@ -104,7 +104,7 @@ block content
             i.fa.fa-arrow-left(aria-hidden="true")
             span Back to test cases
         else if !person && !framed
-          a.instance-back(href="/#instances" data-back)
+          a.instance-back(href="/" data-back)
             i.fa.fa-arrow-left(aria-hidden="true")
             span Back to instances
           //- back where it came from (a task, Cases, a project): the page before, when it was one of this site's
@@ -183,6 +183,12 @@ block content
           div
             dt Last element
             dd #{lastItem ? lastItem.elementId : '—'}
+        //- an administrator's: the case and everything it holds deleted (it was on the Workbench, retired in 3.9)
+        if !testCase && user && user.isAdmin()
+          form.instance-delete(action="/deleteInstance" method="post" onsubmit="return confirm('Delete this case and everything it holds? This cannot be undone.')")
+            input(type="hidden" name="_csrf" value=_csrf)
+            input(type="hidden" name="id" value=instance.id)
+            button.btn.btn-danger.btn-xs(type="submit") Delete this case
       section.instance-card(aria-labelledby="instance-data-heading")
         h2#instance-data-heading Instance data
         if vars && vars.length

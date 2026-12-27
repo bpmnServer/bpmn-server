@@ -12,7 +12,7 @@ import * as catalog from './pages/catalog.js';
 const PAGES = { workbench, admin, frame, cases, catalog };
 /** A place still on today's page: shown framed in the shell (pages/frame.js). */
 const within = (to, base) => base === '/' || base === '/dashboard' ? to === base : to === base || to.startsWith(base + '/');
-const framed = (to, label, needs) => [`#frame?${new URLSearchParams({ to, title: label })}`, label, 'frame', p => within((p.to ?? '').split(/[?#]/)[0], to.split(/[?#]/)[0]), needs];
+const framed = (to, label, needs, sub) => [`#frame?${new URLSearchParams({ to, title: label })}`, label, 'frame', p => within((p.to ?? '').split(/[?#]/)[0], to.split(/[?#]/)[0]), needs, sub];
 /**
  * The menu: the application's sections first (ui-shell.json: its pages, framed), then OWF's. Today's pages (classic) are
  * offered unless the application says `classic: false`: then only the new ones. `places` (ui-shell.json) offers only
@@ -27,7 +27,10 @@ const nav = shell => {
     ['Design', [...place('workbench', ['#workbench', 'Design Workbench', 'workbench', p => p.view !== 'testing', 'design']),
       ...place('testing', ['#workbench?view=testing', 'Testing', 'workbench', p => p.view === 'testing', 'design']),
       ...place('catalog', ['#catalog', 'Model catalog', 'catalog', null, 'catalog'])]],
+    // Notifications (everyone's) and Messages (the outbox) under Administration, an administrator's
     ['Operations', [...place('admin', ['#admin', 'Administration', 'admin', null, 'administer']),
+      ...(classic ? place('admin', framed('/dashboard/notifications', 'Notifications', 'administer', true)) : []),
+      ...(classic ? place('admin', framed('/dashboard/messages', 'Messages', 'administer', true)) : []),
       ...(classic ? place('settings', framed('/dashboard/settings', 'Settings')) : [])]],
   ];
   // an application's section named as one of OWF's (Work, Design, Operations) adds its pages there, after OWF's
@@ -39,7 +42,8 @@ const nav = shell => {
   }
   return [...own, ...owf];
 };
-const more = shell => shell?.classic === false ? [] : [framed('/dashboard/notifications', 'Notifications'), ['/?owf', "Today's Workbench"]];
+// Notifications here for those who do not administer (theirs); an administrator's are under Administration
+const more = shell => shell?.classic === false ? [] : [...(me.may?.administer ? [] : [framed('/dashboard/notifications', 'Notifications')])];
 /** Where the shell opens: the application's home (an address, framed, or a page of the shell's: #catalog), else the
  * Workbench for a designer, else their tasks. */
 const home = () => me.shell?.home?.startsWith('#') ? me.shell.home.slice(1)
@@ -60,8 +64,8 @@ export { go };
 async function render() {
   const { name, params } = route();
   const page = PAGES[name];
-  const link = ([href, label, pageName, active, needs]) => needs && !me.may?.[needs] ? '' :
-    `<a href="${href}" class="${pageName === name && (!active || active(params)) ? 'on' : ''}">${esc(label)}${href.startsWith('#') ? '' : ' <span class="ext">↗</span>'}</a>`;
+  const link = ([href, label, pageName, active, needs, sub]) => needs && !me.may?.[needs] ? '' :
+    `<a href="${href}" class="${pageName === name && (!active || active(params)) ? 'on' : ''}${sub ? ' sub' : ''}">${esc(label)}${href.startsWith('#') ? '' : ' <span class="ext">↗</span>'}</a>`;
   const sections = nav(me.shell).map(([env, items]) => [env, items.map(link).join('')]).filter(([, html]) => html);
   // no menu for a guest where ui-shell.json says so (a catalog site): the page alone; sign-in is /login, typed
   const noMenu = me.guest && me.shell?.menu === false;

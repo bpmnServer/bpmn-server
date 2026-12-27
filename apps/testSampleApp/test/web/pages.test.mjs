@@ -20,8 +20,6 @@ test.after(async () => { await web?.stop(); exitIfAlone(); });
 
 /** [url, text the page shows] for pages every signed-in user can open. */
 const userPages = () => [
-  ['/', /Models/],
-  ['/home', /<html/i],
   ['/tasks', /<html/i],
   [`/instanceDetails?id=${instanceId}`, /Instance Details/],
   [`/executeInput/${MODEL}`, /<form/i],
@@ -64,10 +62,15 @@ test('designer and administration pages render for admin', async () => {
   assert.deepEqual(failures, []);
 });
 
-test('the home page lists the definitions and the started instance', async () => {
-  const home = await admin.get('/');
-  assert.match(home.text, new RegExp(`<option value="${MODEL}"`));
-  assert.ok(home.text.includes(instanceId), 'instance listed');
+test('/home: each person\'s home (Design, Administration, My work); the site\'s address, the welcome page', async () => {
+  for (const [client, home] of [[admin, '/dashboard/design'], [staff, '/dashboard']]) {
+    const res = await client.get('/home');
+    assert.equal(res.status, 302, why(res));
+    assert.equal(new URL(res.location, web.base).pathname, home);
+    const welcome = await client.get('/');
+    assert.equal(welcome.status, 200, why(welcome));
+    assert.match(welcome.text, /welcome-places/);
+  }
 });
 
 test('the model preview is an SVG', async () => {

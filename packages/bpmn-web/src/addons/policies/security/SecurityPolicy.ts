@@ -209,7 +209,7 @@ export class SecurityPolicy {
                 else errors.push(`there is no ${SECURITY_FOLDER}/${name}.dmn.xml`);
                 continue;
             }
-            try { rules.push(...(await this.ask(file, context)).map(r => ({ policy: name, ...r }))); }
+            try { rules.push(...(await this.ask(file, context, { user, instance, item: this.itemOf(instance, task) })).map(r => ({ policy: name, ...r }))); }
             catch (error) { errors.push(`policy ${name}: ${error.message}`); }
         }
         return this.combine(rules);
@@ -355,9 +355,12 @@ export class SecurityPolicy {
         return answers;
     }
 
-    /** One policy's matching rules, for this context. */
-    protected async ask(file: string, context: Record<string, any>): Promise<{ rule: number; outputs: Record<string, any> }[]> {
-        const dmn = await new DMNEngine({ listInputs: true }).load(file);
+    /**
+     * One policy's matching rules, for this context. `from`: who asks and about what (the case, its task's item), which
+     * a service a cell calls reads by currentContext(), kind dmn.
+     */
+    protected async ask(file: string, context: Record<string, any>, from?: Record<string, any>): Promise<{ rule: number; outputs: Record<string, any> }[]> {
+        const dmn = await new DMNEngine({ listInputs: true, policy: 'security', from }).load(file);
         const result = await dmn.evaluateAsync(context);
         const rows: any[] = Array.isArray(result) ? result : result ? [result] : [];
         return rows.map((outputs, i) => ({ rule: dmn.matched[i] ?? i + 1, outputs: outputs ?? {} }));

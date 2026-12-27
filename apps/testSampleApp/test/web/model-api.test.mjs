@@ -148,6 +148,8 @@ test('/llms.txt: where an agent starts: this site\'s facts, then BPMN Server\'s 
   assert.doesNotMatch(text, /user1|manager1/, 'groups, not users');
   assert.match(text, /## How to build workflows on BPMN Server/);
   assert.match(text, /\]\(https:\/\/bpmnserver\.github\.io\/bpmn-server\/testing\/\)/, 'the guide\'s links, to the published docs');
+  assert.match(text, /\]\(https:\/\/bpmnserver\.github\.io\/bpmn-server\/ai\/chat-assistants\/\)/, 'a link to a page beside it, in ai/, keeps its folder');
+  assert.doesNotMatch(text, /\]\([\w./-]+\.md[)#]/, 'no link left to a .md file');
   assert.match((await web.client().get('/api2/openapi.json')).body.info.description, /\/llms\.txt/, 'the OpenAPI document points to it');
   const asOperation = await web.client().get('/api2/guide');
   assert.equal(asOperation.status, 200, 'the same, as an operation (getGuide), without a key');

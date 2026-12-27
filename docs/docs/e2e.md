@@ -34,6 +34,7 @@ Everything about the application is in this file; nothing about it is in the run
 | `field` | A form control's selector, `{id}` the field's id (default `[id="{id}"],[name="{id}"]`): **each control must carry the field's id** |
 | `submit` | The form's submit button (default `button[type=submit]`) |
 | `checkTimeoutSec` | How long a `@check` waits for the case to get there before it fails (default 10) |
+| `readyTimeoutSec` | How long each of `servers` has to answer at its `ready` address before the run fails (default 120) |
 
 ## What a step does
 

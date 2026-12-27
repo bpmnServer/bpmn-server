@@ -80,7 +80,7 @@ const full = async (server, id) => (await server.dataStore.findInstances({ id },
 const statusOf = (server, query = {}) => server.dataStore.db.find(DB, OUTBOX_STATUS, query);
 const itemOf = (instance, elementId) => instance.items.find(i => i.elementId === elementId);
 
-test('a message to another instance goes after the thrower\'s save: by the time the call returns, the receiver has it, once', async () => {
+test('a message to another instance goes after the thrower\'s save: by the time the call returns, the receiver has it, once @spec:outbox-after-save @never:outbox-after-save', async () => {
     const server = await engineWith();
     const receiver = await server.engine.start('Receiver', {});
     assert.equal(itemOf(await full(server, receiver.id), 'Catch').status, 'wait');
@@ -97,7 +97,7 @@ test('a message to another instance goes after the thrower\'s save: by the time 
     await server.shutdown();
 });
 
-test('a save that fails sends nothing: the receiver never acts on a state of the thrower that was not saved', async () => {
+test('a save that fails sends nothing: the receiver never acts on a state of the thrower that was not saved @spec:outbox-save-fails @never:outbox-save-fails', async () => {
     const server = await engineWith();
     const receiver = await server.engine.start('Receiver', {});
     // the sender's first save fails
@@ -112,7 +112,7 @@ test('a save that fails sends nothing: the receiver never acts on a state of the
     await server.shutdown();
 });
 
-test('what a stop left in an instance (saved, not delivered) is delivered by the pass; again, it is not applied twice', async () => {
+test('what a stop left in an instance (saved, not delivered) is delivered by the pass; again, it is not applied twice @spec:outbox-left-delivered @never:outbox-left-delivered', async () => {
     const server = await engineWith();
     // the message is saved with the sender, and nothing delivers it (as if the server stopped after the save)
     const handler = server.registrations.outboxHandlers.get('message');
@@ -135,7 +135,7 @@ test('what a stop left in an instance (saved, not delivered) is delivered by the
     await server.shutdown();
 });
 
-test('a signal: the other instances waiting for it, after the thrower\'s save; each once', async () => {
+test('a signal: the other instances waiting for it, after the thrower\'s save; each once @spec:outbox-after-save @never:outbox-after-save', async () => {
     const server = await engineWith();
     const a = await server.engine.start('Waiter', {});
     const b = await server.engine.start('Waiter', {});
@@ -148,7 +148,7 @@ test('a signal: the other instances waiting for it, after the thrower\'s save; e
     await server.shutdown();
 });
 
-test('a failure is tried again later, then given up; Retry tries it again, Discard gives it up', async () => {
+test('a failure is tried again later, then given up; Retry tries it again, Discard gives it up @spec:outbox-retry @never:outbox-retry', async () => {
     const before = process.env.OUTBOX_MAX_ATTEMPTS;
     process.env.OUTBOX_MAX_ATTEMPTS = '2';
     try {
@@ -187,7 +187,7 @@ test('a failure is tried again later, then given up; Retry tries it again, Disca
     finally { if (before === undefined) delete process.env.OUTBOX_MAX_ATTEMPTS; else process.env.OUTBOX_MAX_ATTEMPTS = before; }
 });
 
-test('an entry left `sending` by a server that stopped mid-way is held for its lease, then taken again', async () => {
+test('an entry left `sending` by a server that stopped mid-way is held for its lease, then taken again @spec:outbox-lease @never:outbox-lease', async () => {
     const server = await engineWith();
     const sent = [];
     server.registrations.addOutboxHandler('call', entry => { sent.push(entry.key); });
@@ -206,7 +206,7 @@ test('an entry left `sending` by a server that stopped mid-way is held for its l
     await server.shutdown();
 });
 
-test('a message no model takes goes to the application (issueMessage), after the save, with its key; a failure is tried again', async () => {
+test('a message no model takes goes to the application (issueMessage), after the save, with its key; a failure is tried again @spec:outbox-to-application', async () => {
     const server = await engineWith();
     const issued = [];
     let refuse = true;
@@ -231,7 +231,7 @@ test('a message no model takes goes to the application (issueMessage), after the
     await server.shutdown();
 });
 
-test('a signal no model takes goes to the application (issueSignal), as a message', async () => {
+test('a signal no model takes goes to the application (issueSignal), as a message @spec:outbox-to-application', async () => {
     const server = await engineWith();
     const issued = [];
     server.appDelegate.issueSignal = async (signalId, data, context) => { issued.push({ signalId, context }); };

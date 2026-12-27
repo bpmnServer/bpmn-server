@@ -11,8 +11,9 @@ A model is ready when it passes three kinds of checks:
    services, in bpmn-server, and in the model's own scripts.
 
 The examples below come from `testSampleApp` in the [bpmnServer/bpmn-server](https://github.com/bpmnServer/bpmn-server) repository: its tests are in
-`apps/testSampleApp/test/custom/`. `apps/testSampleApp/examples/` has more, one feature each (a sub-process loop, an
-event-based gateway, a multi-instance vote, an escalation, a restart), written to be read and run.
+`apps/testSampleApp/test/custom/`. `apps/testSampleApp/examples/` has more, one feature each (an
+invoice with an event-based gateway, a multi-instance vote, an escalation, a restart, a connector), written to be
+read and run.
 
 ## Tests in Gherkin
 
@@ -70,6 +71,7 @@ A step is `[subject] @command [arguments] [as :name]`, followed by a table or a 
 | `@script` | Runs JavaScript from a doc string |
 | `@assign :x`, `@restart :x`, `@startEvent element:<e> in :i [restart]` | Assigns an item, restarts at it, or starts at an event |
 | `@update :i` | Changes the instance's data, with the table as the fields to change, without completing a task: its [conditional events](conditional-events.md) are checked |
+| `@call service:<s> [as :x]` | Calls one of the application's services (or a connector's operation, `hr/listEmployees`) with no model and no case, as the scenario's user, its input the table or a JSON doc string; `:x` (default `:answer`) holds `ok`, `output` and `error` for `@check`. To test an integration point before any model ([Connectors](connectors.md)) |
 
 A step fails if `@invoke` or `@find` doesn't match exactly one item. Use `first` or a `key`, or add to the table, to pick one.
 
@@ -167,6 +169,10 @@ Each run is a real instance, its id starting with `test-`, which can be opened o
 configuration, an in-memory store instead of MongoDB, and no timers. It is a small file in the bpmn-server
 repository, `apps/testSampleApp/test/support/testApp.ts`: copy it into your application's `test/support/` and adjust
 its two imports (your settings and your delegate).
+
+Because it is bpmn-web's configuration, bpmn-web's add-ons are on: the Assignment add-on sets who a task is for
+(`run.item('Request').assignee` below). An engine tested with a `Configuration` of its own and no add-ons assigns no
+one: see [Assignment policies](assignment-policies.md#where-assignment-is-done).
 
 ```ts
 import { test, before, after } from 'node:test';

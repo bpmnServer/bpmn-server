@@ -1,0 +1,2169 @@
+{
+ "format": "owf-test-case",
+ "version": 1,
+ "model": "Assign Employee",
+ "scenario": "Path to Done (2)",
+ "ranAt": "2026-12-05T00:38:27.354Z",
+ "ok": true,
+ "error": null,
+ "modelHash": "c740b221510aba1af0d6965196566fe461644a4fa8ffc68703390e30993c4962",
+ "instance": {
+  "version": 4,
+  "tenantId": null,
+  "startedAt": "2026-12-05T00:38:27.560Z",
+  "endedAt": "2026-12-05T00:38:27.594Z",
+  "status": "end",
+  "saved": "2026-12-05T00:38:27.561Z",
+  "tokens": [
+   {
+    "id": 0,
+    "type": "Primary",
+    "status": "end",
+    "dataPath": "",
+    "loopId": null,
+    "parentToken": null,
+    "originItem": null,
+    "startNodeId": "Asked",
+    "currentNode": "Done",
+    "itemsKey": null
+   },
+   {
+    "id": 1,
+    "type": "BoundaryEvent",
+    "status": "terminated",
+    "dataPath": "",
+    "loopId": null,
+    "parentToken": 0,
+    "originItem": "430a7618-f1c4-432b-8192-269246e531c2",
+    "startNodeId": "NoSuchEmployee",
+    "currentNode": "NoSuchEmployee",
+    "itemsKey": null
+   }
+  ],
+  "items": [
+   {
+    "id": "114c430a-7618-41c4-832b-4192269246e5",
+    "seq": 1,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Asked",
+    "name": "",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T00:38:27.561Z",
+    "endedAt": "2026-12-05T00:38:27.563Z",
+    "type": "bpmn:StartEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "4c430a76-18f1-4443-ab41-92269246e531",
+    "seq": 2,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "toGet",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "430a7618-f1c4-432b-8192-269246e531c2",
+    "seq": 3,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "GetEmployee",
+    "name": "Read the employee",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T00:38:27.564Z",
+    "endedAt": "2026-12-05T00:38:27.581Z",
+    "type": "bpmn:ServiceTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {
+     "employeeId": "EMP-009",
+     "firstName": "Anna",
+     "lastName": "Petrov",
+     "email": "anna.petrov@company.com",
+     "phone": "555-0109",
+     "hireDate": "2023-03-01",
+     "terminationDate": null,
+     "status": "Active",
+     "departmentId": "DEP-002",
+     "managerId": "EMP-002",
+     "jobTitle": "Consultant",
+     "employmentType": "FullTime",
+     "skills": [
+      "Data Analysis",
+      "Excel",
+      "Presentation",
+      "Research"
+     ],
+     "departmentName": "Consulting",
+     "managerName": "James Morgan",
+     "utilization": 100,
+     "assignments": [
+      {
+       "assignmentId": "ASG-006",
+       "employeeId": "EMP-009",
+       "projectId": "PRJ-001",
+       "role": "Business Analyst",
+       "allocation": 50,
+       "startDate": "2026-01-15",
+       "endDate": "2026-06-30",
+       "status": "Active",
+       "projectName": "Core Banking Platform Modernization"
+      },
+      {
+       "assignmentId": "ASG-012",
+       "employeeId": "EMP-009",
+       "projectId": "PRJ-001",
+       "role": "Analyst",
+       "allocation": 50,
+       "startDate": "2026-12-01",
+       "endDate": "2026-12-31",
+       "status": "Active",
+       "projectName": "Core Banking Platform Modernization"
+      }
+     ],
+     "reviews": [
+      {
+       "reviewId": "REV-005",
+       "employeeId": "EMP-009",
+       "reviewerId": "EMP-002",
+       "period": "2026-H1",
+       "scheduledDate": "2026-07-15",
+       "completedDate": null,
+       "status": "InReview",
+       "overallRating": null,
+       "selfAssessment": "Completed data analysis deliverables for two client engagements. Developed automated reporting templates that reduced manual effort by 60%.",
+       "managerAssessment": null,
+       "goals": [],
+       "employeeName": "Anna Petrov",
+       "employeeTitle": "Consultant",
+       "reviewerName": "James Morgan"
+      }
+     ]
+    },
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "0a7618f1-c443-4b41-9226-9246e531c2c9",
+    "seq": 4,
+    "itemKey": null,
+    "tokenId": 1,
+    "elementId": "NoSuchEmployee",
+    "name": "No such employee",
+    "status": "cancelled",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T00:38:27.564Z",
+    "endedAt": "2026-12-05T00:38:27.581Z",
+    "type": "bpmn:BoundaryEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "7618f1c4-432b-4192-a692-46e531c2c990",
+    "seq": 5,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "toAdd",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "18f1c443-2b41-4226-9246-e531c2c99059",
+    "seq": 6,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "AddAssignment",
+    "name": "Add the assignment",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T00:38:27.581Z",
+    "endedAt": "2026-12-05T00:38:27.591Z",
+    "type": "bpmn:ServiceTask",
+    "timeDue": null,
+    "vars": {},
+    "output": {
+     "assignmentId": "ASG-013",
+     "employeeId": "EMP-009",
+     "projectId": "PRJ-001",
+     "role": "Analyst",
+     "allocation": 50,
+     "startDate": "2026-12-01",
+     "endDate": "2026-12-31",
+     "status": "Active",
+     "employeeName": "Anna Petrov",
+     "projectName": "Core Banking Platform Modernization"
+    },
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "f1c4432b-4192-4692-86e5-31c2c9905911",
+    "seq": 7,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "toDone",
+    "name": null,
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": null,
+    "endedAt": null,
+    "type": "bpmn:SequenceFlow",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   },
+   {
+    "id": "c4432b41-9226-4246-a531-c2c99059118a",
+    "seq": 8,
+    "itemKey": null,
+    "tokenId": 0,
+    "elementId": "Done",
+    "name": "Done",
+    "status": "end",
+    "statusDetails": null,
+    "userName": "admin",
+    "startedAt": "2026-12-05T00:38:27.591Z",
+    "endedAt": "2026-12-05T00:38:27.594Z",
+    "type": "bpmn:EndEvent",
+    "timeDue": null,
+    "vars": {},
+    "output": {},
+    "instanceId": null,
+    "messageId": null,
+    "signalId": null,
+    "assignee": null,
+    "candidateGroups": null,
+    "candidateUsers": null,
+    "dueDate": null,
+    "followUpDate": null,
+    "timerCount": null,
+    "timerRepeat": null,
+    "priority": null
+   }
+  ],
+  "loops": [],
+  "name": "Assign Employee",
+  "data": {
+   "employeeId": "EMP-009",
+   "projectId": "PRJ-001",
+   "role": "Analyst",
+   "allocation": "50",
+   "startDate": "2026-12-01",
+   "endDate": "2026-12-31",
+   "firstName": "Anna",
+   "lastName": "Petrov",
+   "jobTitle": "Consultant",
+   "assignmentId": "ASG-013",
+   "projectName": "Core Banking Platform Modernization"
+  },
+  "parentItemId": null,
+  "logs": [
+   {
+    "date": "2026-12-05T00:38:27.559Z",
+    "message": "ACTION:execute:",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T00:38:27.559Z",
+    "message": "{\"type\":\"execution\",\"label\":\"Start Process\",\"userName\":null,\"action\":\"execute\",\"name\":\"Assign Employee\",\"startNodeId\":null,\"options\":{\"instanceId\":\"test-520c1643-cc7f-4a21-805f-85479e6649e4\",\"flags\":{\"savePoints\":true,\"saveLogs\":true}},\"inputData\":{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\"}}",
+    "type": "info",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "..starting at :Asked",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Token(*).startNewToken:  starting new Token with id=0 start node=Asked",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Process(Assign Employee|AssignEmployee).doEvent: executing script for event:start",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Token(0).execute:start input{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\"}",
+    "type": "log",
+    "level": 0
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Asked currentNode=[object Object]",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Token(0).execute: new Item created itemId=114c430a-7618-41c4-832b-4192269246e5",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).setInput: input{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).getInput: input{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).doEvent: executing script for event:transformInput newStatus:null",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).doEvent: executing script for event:transformInput ended",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Token(0).execute: executing currentNodeId=Asked",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).execute: item=114c430a-7618-41c4-832b-4192269246e5 token:0",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).execute: execute enter ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).enter: item=114c430a-7618-41c4-832b-4192269246e5",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'Asked',\"action\":'Started'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).execute: execute start ...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).start: item=114c430a-7618-41c4-832b-4192269246e5",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "Node(|Asked).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "..Saving instance test-520c1643-cc7f-4a21-805f-85479e6649e4{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\"}",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.561Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"114c430a-7618-41c4-832b-4192269246e5\",\"seq\":1,\"elementId\":\"Asked\",\"name\":\"\",\"type\":\"bpmn:StartEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).execute: execute run ...token:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).run: item=114c430a-7618-41c4-832b-4192269246e5",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).continue: item=114c430a-7618-41c4-832b-4192269246e5",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "{\"seq\":1,\"type\":'bpmn:StartEvent',\"id\":'Asked',\"action\":'Ended'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked|1).end: item=114c430a-7618-41c4-832b-4192269246e5 cancel:false attachments:0",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).end: setting item status to end itemId=114c430a-7618-41c4-832b-4192269246e5 itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).end: finished",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).end: ended item=114c430a-7618-41c4-832b-4192269246e5",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).execute: execute continue...",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).goNext(): currentNodeId=Asked type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).goNext(): currentNodeId=Asked type=bpmn:StartEvent currentItem.status=end",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).getOutbounds: itemId=114c430a-7618-41c4-832b-4192269246e5",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Flow(undefined|toGet).run: from= to=Read the employee find action... ",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "{\"seq\":2,\"type\":'bpmn:SequenceFlow',\"id\":'toGet',\"action\":'Taken'}",
+    "type": "info",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "(Flow:toGet)Flow(undefined|toGet).run: going to GetEmployee action : take",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(|Asked).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=4c430a76-18f1-4443-ab41-92269246e531",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=toGet currentNode=[object Object]",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|toGet) processing  Flow(toGet) to GetEmployee",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=GetEmployee currentNode=[object Object]",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).execute: new Item created itemId=430a7618-f1c4-432b-8192-269246e531c2",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Token(0).execute: executing currentNodeId=GetEmployee",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(Read the employee|GetEmployee).execute: item=430a7618-f1c4-432b-8192-269246e531c2 token:0",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(Read the employee|GetEmployee).execute: execute enter ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.563Z",
+    "message": "Node(Read the employee|GetEmployee).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(Read the employee|GetEmployee).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(Read the employee|GetEmployee).enter: item=430a7618-f1c4-432b-8192-269246e531c2",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "[\"...set at enter data input : input.id = EMP-009\"]",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:ServiceTask',\"id\":'GetEmployee',\"action\":'Started'}",
+    "type": "info",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(Read the employee|GetEmployee).execute: execute start ...",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(Read the employee|GetEmployee).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(Read the employee|GetEmployee).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(Read the employee|GetEmployee).start: item=430a7618-f1c4-432b-8192-269246e531c2",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Token(*).startNewToken:  starting new Token with id=1 start node=NoSuchEmployee",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Token(1).execute:start inputnull",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Token(1).setCurrentNode():  newCurrentNode.id=NoSuchEmployee currentNode=[object Object]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Token(1).execute: new Item created itemId=0a7618f1-c443-4b41-9226-9246e531c2c9",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Token(1).execute: executing currentNodeId=NoSuchEmployee",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).execute: item=0a7618f1-c443-4b41-9226-9246e531c2c9 token:1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).execute: execute enter ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).enter: item=0a7618f1-c443-4b41-9226-9246e531c2c9",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:BoundaryEvent',\"id\":'NoSuchEmployee',\"action\":'Started'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).execute: execute start ...",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).start: item=0a7618f1-c443-4b41-9226-9246e531c2c9",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).execute: start complete ...token:1 ret:2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "[\"staring an Error Events true\"]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).doEvent: executing script for event:wait newStatus:wait",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).doEvent: executing script for event:wait ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:BoundaryEvent',\"id\":'NoSuchEmployee',\"action\":'Waiting'}",
+    "type": "info",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(No such employee|NoSuchEmployee).execute: start complete ...token:1 ret:2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Token(1).execute:end executing currentNodeId=NoSuchEmployee item.seq=4 is done!",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "Node(Read the employee|GetEmployee).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "..Saving instance test-520c1643-cc7f-4a21-805f-85479e6649e4{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\"}",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.564Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"114c430a-7618-41c4-832b-4192269246e5\",\"seq\":1,\"elementId\":\"Asked\",\"name\":\"\",\"type\":\"bpmn:StartEvent\",\"status\":\"end\"},{\"id\":\"4c430a76-18f1-4443-ab41-92269246e531\",\"seq\":2,\"elementId\":\"toGet\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"430a7618-f1c4-432b-8192-269246e531c2\",\"seq\":3,\"elementId\":\"GetEmployee\",\"name\":\"Read the employee\",\"type\":\"bpmn:ServiceTask\",\"status\":\"start\"},{\"id\":\"0a7618f1-c443-4b41-9226-9246e531c2c9\",\"seq\":4,\"elementId\":\"NoSuchEmployee\",\"name\":\"No such employee\",\"type\":\"bpmn:BoundaryEvent\",\"status\":\"wait\"}],\"waiting\":[{\"id\":\"0a7618f1-c443-4b41-9226-9246e531c2c9\",\"seq\":4,\"elementId\":\"NoSuchEmployee\",\"name\":\"No such employee\",\"type\":\"bpmn:BoundaryEvent\",\"status\":\"wait\"}]}",
+    "type": "info",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.571Z",
+    "message": "Node(Read the employee|GetEmployee).execute: execute run ...token:0",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.580Z",
+    "message": "[\"connector hr/getEmployee: GET http://localhost:3100/api/hr/employees/EMP-009 → 200 in 7 ms\"]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.580Z",
+    "message": "Node(Read the employee|GetEmployee).continue: item=430a7618-f1c4-432b-8192-269246e531c2",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.580Z",
+    "message": "{\"seq\":3,\"type\":'bpmn:ServiceTask',\"id\":'GetEmployee',\"action\":'Ended'}",
+    "type": "info",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.580Z",
+    "message": "Node(Read the employee|GetEmployee|3).end: item=430a7618-f1c4-432b-8192-269246e531c2 cancel:false attachments:1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.580Z",
+    "message": "Node(Read the employee|GetEmployee).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Read the employee|GetEmployee).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Read the employee|GetEmployee).end: setting item status to end itemId=430a7618-f1c4-432b-8192-269246e531c2 itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Read the employee|GetEmployee).end: finished",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "        cancelBoundaryEvent:NoSuchEmployee",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "     cancellBoundaryEvents childToken:1 startnode:NoSuchEmployee status:wait",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(1).terminate: terminating ....",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(1).end: currentNode=NoSuchEmployee status=wait",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "{\"seq\":4,\"type\":'bpmn:BoundaryEvent',\"id\":'NoSuchEmployee',\"action\":'Cancelled'}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(No such employee|NoSuchEmployee|4).end: item=0a7618f1-c443-4b41-9226-9246e531c2c9 cancel:true attachments:0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(No such employee|NoSuchEmployee).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "[\"...set at exit data output : data.firstName = Anna\"]",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "[\"...set at exit data output : data.lastName = Petrov\"]",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "[\"...set at exit data output : data.jobTitle = Consultant\"]",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(No such employee|NoSuchEmployee).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(No such employee|NoSuchEmployee).end: setting item status to end itemId=0a7618f1-c443-4b41-9226-9246e531c2c9 itemStatus=end cancel: true endedat null",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(No such employee|NoSuchEmployee).end: finished",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(No such employee|NoSuchEmployee).end: ended item=0a7618f1-c443-4b41-9226-9246e531c2c9",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(1).end(): finished!",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(1).terminate: terminating is done!NoSuchEmployee status=cancelled",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Read the employee|GetEmployee).end: ended item=430a7618-f1c4-432b-8192-269246e531c2",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Read the employee|GetEmployee).execute: execute continue...",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).goNext(): currentNodeId=GetEmployee type=bpmn:ServiceTask currentItem.status=end",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).goNext(): currentNodeId=GetEmployee type=bpmn:ServiceTask currentItem.status=end",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Read the employee|GetEmployee).getOutbounds: itemId=430a7618-f1c4-432b-8192-269246e531c2",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Flow(undefined|toAdd).run: from=Read the employee to=Add the assignment find action... ",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "{\"seq\":5,\"type\":'bpmn:SequenceFlow',\"id\":'toAdd',\"action\":'Taken'}",
+    "type": "info",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "(Flow:toAdd)Flow(undefined|toAdd).run: going to AddAssignment action : take",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Read the employee|GetEmployee).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=7618f1c4-432b-4192-a692-46e531c2c990",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=toAdd currentNode=[object Object]",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|toAdd) processing  Flow(toAdd) to AddAssignment",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=AddAssignment currentNode=[object Object]",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).execute: new Item created itemId=18f1c443-2b41-4226-9246-e531c2c99059",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Token(0).execute: executing currentNodeId=AddAssignment",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Add the assignment|AddAssignment).execute: item=18f1c443-2b41-4226-9246-e531c2c99059 token:0",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Add the assignment|AddAssignment).execute: execute enter ...",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Add the assignment|AddAssignment).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Add the assignment|AddAssignment).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.581Z",
+    "message": "Node(Add the assignment|AddAssignment).enter: item=18f1c443-2b41-4226-9246-e531c2c99059",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "[\"...set at enter data input : input.body.employeeId = EMP-009\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "[\"...set at enter data input : input.body.projectId = PRJ-001\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "[\"...set at enter data input : input.body.role = Analyst\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "[\"...set at enter data input : input.body.allocation = 50\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "[\"...set at enter data input : input.body.startDate = 2026-12-01\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "[\"...set at enter data input : input.body.endDate = 2026-12-31\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "[\"...set at enter data input : input.body.status = Active\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "{\"seq\":6,\"type\":'bpmn:ServiceTask',\"id\":'AddAssignment',\"action\":'Started'}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "Node(Add the assignment|AddAssignment).execute: execute start ...",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "Node(Add the assignment|AddAssignment).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "Node(Add the assignment|AddAssignment).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "Node(Add the assignment|AddAssignment).start: item=18f1c443-2b41-4226-9246-e531c2c99059",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "Node(Add the assignment|AddAssignment).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "..Saving instance test-520c1643-cc7f-4a21-805f-85479e6649e4{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\",\"firstName\":\"Anna\",\"lastName\":\"Petrov\",\"jobTitle\":\"Consultant\"}",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.582Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"430a7618-f1c4-432b-8192-269246e531c2\",\"seq\":3,\"elementId\":\"GetEmployee\",\"name\":\"Read the employee\",\"type\":\"bpmn:ServiceTask\",\"status\":\"end\"},{\"id\":\"0a7618f1-c443-4b41-9226-9246e531c2c9\",\"seq\":4,\"elementId\":\"NoSuchEmployee\",\"name\":\"No such employee\",\"type\":\"bpmn:BoundaryEvent\",\"status\":\"cancelled\"},{\"id\":\"7618f1c4-432b-4192-a692-46e531c2c990\",\"seq\":5,\"elementId\":\"toAdd\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"18f1c443-2b41-4226-9246-e531c2c99059\",\"seq\":6,\"elementId\":\"AddAssignment\",\"name\":\"Add the assignment\",\"type\":\"bpmn:ServiceTask\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.584Z",
+    "message": "Node(Add the assignment|AddAssignment).execute: execute run ...token:0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "[\"connector hr/createAssignment: POST http://localhost:3100/api/hr/assignments → 201 in 6 ms\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).continue: item=18f1c443-2b41-4226-9246-e531c2c99059",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "{\"seq\":6,\"type\":'bpmn:ServiceTask',\"id\":'AddAssignment',\"action\":'Ended'}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment|6).end: item=18f1c443-2b41-4226-9246-e531c2c99059 cancel:false attachments:0",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).end: setting item status to end itemId=18f1c443-2b41-4226-9246-e531c2c99059 itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).end: finished",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "[\"...set at exit data output : data.assignmentId = ASG-013\"]",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).end: ended item=18f1c443-2b41-4226-9246-e531c2c99059",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "[\"...set at exit data output : data.projectName = Core Banking Platform Modernization\"]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).execute: execute continue...",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).goNext(): currentNodeId=AddAssignment type=bpmn:ServiceTask currentItem.status=end",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).goNext(): currentNodeId=AddAssignment type=bpmn:ServiceTask currentItem.status=end",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).getOutbounds: itemId=18f1c443-2b41-4226-9246-e531c2c99059",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Flow(undefined|toDone).run: from=Add the assignment to=Done find action... ",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "{\"seq\":7,\"type\":'bpmn:SequenceFlow',\"id\":'toDone',\"action\":'Taken'}",
+    "type": "info",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "(Flow:toDone)Flow(undefined|toDone).run: going to Done action : take",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Add the assignment|AddAssignment).getOutbounds: return outbounds1",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).goNext(): verify outbonds....",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).goNext(): ... outbonds flowItemId=f1c4432b-4192-4692-86e5-31c2c9905911",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=toDone currentNode=[object Object]",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).goNext(): ... currentNodeId(undefined|toDone) processing  Flow(toDone) to Done",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).execute:start inputnull",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).goNext(): waiting for num promises 1",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).setCurrentNode():  newCurrentNode.id=Done currentNode=[object Object]",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).execute: new Item created itemId=c4432b41-9226-4246-a531-c2c99059118a",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Token(0).execute: executing currentNodeId=Done",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Done|Done).execute: item=c4432b41-9226-4246-a531-c2c99059118a token:0",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Done|Done).execute: execute enter ...",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Done|Done).doEvent: executing script for event:enter newStatus:enter",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Done|Done).doEvent: executing script for event:enter ended",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Done|Done).enter: item=c4432b41-9226-4246-a531-c2c99059118a",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "{\"seq\":8,\"type\":'bpmn:EndEvent',\"id\":'Done',\"action\":'Started'}",
+    "type": "info",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Done|Done).execute: execute start ...",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.591Z",
+    "message": "Node(Done|Done).doEvent: executing script for event:start newStatus:start",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.592Z",
+    "message": "Node(Done|Done).doEvent: executing script for event:start ended",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.592Z",
+    "message": "Node(Done|Done).start: item=c4432b41-9226-4246-a531-c2c99059118a",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.592Z",
+    "message": "Node(Done|Done).execute: start complete ...token:0 ret:1",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.592Z",
+    "message": "..Saving instance test-520c1643-cc7f-4a21-805f-85479e6649e4{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\",\"firstName\":\"Anna\",\"lastName\":\"Petrov\",\"jobTitle\":\"Consultant\",\"assignmentId\":\"ASG-013\",\"projectName\":\"Core Banking Platform Modernization\"}",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.592Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"running\",\"changed\":[{\"id\":\"18f1c443-2b41-4226-9246-e531c2c99059\",\"seq\":6,\"elementId\":\"AddAssignment\",\"name\":\"Add the assignment\",\"type\":\"bpmn:ServiceTask\",\"status\":\"end\"},{\"id\":\"f1c4432b-4192-4692-86e5-31c2c9905911\",\"seq\":7,\"elementId\":\"toDone\",\"name\":\"\",\"type\":\"bpmn:SequenceFlow\",\"status\":\"end\"},{\"id\":\"c4432b41-9226-4246-a531-c2c99059118a\",\"seq\":8,\"elementId\":\"Done\",\"name\":\"Done\",\"type\":\"bpmn:EndEvent\",\"status\":\"start\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).execute: execute run ...token:0",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).run: item=c4432b41-9226-4246-a531-c2c99059118a",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).continue: item=c4432b41-9226-4246-a531-c2c99059118a",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "{\"seq\":8,\"type\":'bpmn:EndEvent',\"id\":'Done',\"action\":'Ended'}",
+    "type": "info",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done|8).end: item=c4432b41-9226-4246-a531-c2c99059118a cancel:false attachments:0",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).doEvent: executing script for event:end newStatus:end",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).doEvent: executing script for event:end ended",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).end: setting item status to end itemId=c4432b41-9226-4246-a531-c2c99059118a itemStatus=end cancel: false endedat null",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).end: finished",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).end: ended item=c4432b41-9226-4246-a531-c2c99059118a",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).execute: execute continue...",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).goNext(): currentNodeId=Done type=bpmn:EndEvent currentItem.status=end",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).goNext(): currentNodeId=Done type=bpmn:EndEvent currentItem.status=end",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).getOutbounds: itemId=c4432b41-9226-4246-a531-c2c99059118a",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Node(Done|Done).getOutbounds: return outbounds0",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).end: currentNode=Done status=running",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).end(): finished!",
+    "type": "log",
+    "level": 10
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).goNext(): no more outbounds - ending this token 0",
+    "type": "log",
+    "level": 9
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).execute:end executing currentNodeId=Done item.seq=8 is done!",
+    "type": "log",
+    "level": 8
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Done",
+    "type": "log",
+    "level": 7
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).execute:end executing currentNodeId=Done item.seq=6 is done!",
+    "type": "log",
+    "level": 6
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Done",
+    "type": "log",
+    "level": 5
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).execute:end executing currentNodeId=Done item.seq=3 is done!",
+    "type": "log",
+    "level": 4
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).goNext(): is done currentNodeId=Done",
+    "type": "log",
+    "level": 3
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Token(0).execute:end executing currentNodeId=Done item.seq=1 is done!",
+    "type": "log",
+    "level": 2
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": ".execution ended.",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.594Z",
+    "message": "Process(Assign Employee|AssignEmployee).doEvent: executing script for event:end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": ".execute returned",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": ".Execution Report ----",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Status:end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..token: 0 - Primary - end  current: Done from root child of - path: Asked->toGet->GetEmployee->toAdd->AddAssignment->toDone->Done->  data:{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\",\"firstName\":\"Anna\",\"lastName\":\"Petrov\",\"jobTitle\":\"Consultant\",\"assignmentId\":\"ASG-013\",\"projectName\":\"Core Banking Platform Modernization\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "....token: 1 - BoundaryEvent - terminated  current: NoSuchEmployee from GetEmployee child of 0 path: NoSuchEmployee->  data:{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\",\"firstName\":\"Anna\",\"lastName\":\"Petrov\",\"jobTitle\":\"Consultant\",\"assignmentId\":\"ASG-013\",\"projectName\":\"Core Banking Platform Modernization\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Item:0 -T# 0 Asked Type: bpmn:StartEvent status: end  from 2026-12-05T00:38:27.561Z to 2026-12-05T00:38:27.563Z id: 114c430a-7618-41c4-832b-4192269246e5 ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Item:1 -T# 0 toGet Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Item:2 -T# 0 GetEmployee Type: bpmn:ServiceTask status: end  from 2026-12-05T00:38:27.564Z to 2026-12-05T00:38:27.581Z id: 430a7618-f1c4-432b-8192-269246e531c2 ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Item:3 -T# 1 NoSuchEmployee Type: bpmn:BoundaryEvent status: cancelled  from 2026-12-05T00:38:27.564Z to 2026-12-05T00:38:27.581Z id: 0a7618f1-c443-4b41-9226-9246e531c2c9 ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Item:4 -T# 0 toAdd Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Item:5 -T# 0 AddAssignment Type: bpmn:ServiceTask status: end  from 2026-12-05T00:38:27.581Z to 2026-12-05T00:38:27.591Z id: 18f1c443-2b41-4226-9246-e531c2c99059 ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Item:6 -T# 0 toDone Type: bpmn:SequenceFlow status: end",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Item:7 -T# 0 Done Type: bpmn:EndEvent status: end  from 2026-12-05T00:38:27.591Z to 2026-12-05T00:38:27.594Z id: c4432b41-9226-4246-a531-c2c99059118a ",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": ".data:",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\",\"firstName\":\"Anna\",\"lastName\":\"Petrov\",\"jobTitle\":\"Consultant\",\"assignmentId\":\"ASG-013\",\"projectName\":\"Core Banking Platform Modernization\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "..Saving instance test-520c1643-cc7f-4a21-805f-85479e6649e4{\"employeeId\":\"EMP-009\",\"projectId\":\"PRJ-001\",\"role\":\"Analyst\",\"allocation\":\"50\",\"startDate\":\"2026-12-01\",\"endDate\":\"2026-12-31\",\"firstName\":\"Anna\",\"lastName\":\"Petrov\",\"jobTitle\":\"Consultant\",\"assignmentId\":\"ASG-013\",\"projectName\":\"Core Banking Platform Modernization\"}",
+    "type": "log",
+    "level": 1
+   },
+   {
+    "date": "2026-12-05T00:38:27.597Z",
+    "message": "{\"type\":\"outcome\",\"status\":\"end\",\"changed\":[{\"id\":\"c4432b41-9226-4246-a531-c2c99059118a\",\"seq\":8,\"elementId\":\"Done\",\"name\":\"Done\",\"type\":\"bpmn:EndEvent\",\"status\":\"end\"}],\"waiting\":[]}",
+    "type": "info",
+    "level": 1
+   }
+  ],
+  "flags": {
+   "savePoints": true,
+   "saveLogs": true
+  },
+  "actors": {
+   "initiator": "admin",
+   "assignee": null,
+   "candidate": null
+  },
+  "savePoints": {
+   "c4432b41-9226-4246-a531-c2c99059118a": {
+    "id": "c4432b41-9226-4246-a531-c2c99059118a",
+    "items": [
+     {
+      "id": "114c430a-7618-41c4-832b-4192269246e5",
+      "seq": 1,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Asked",
+      "name": "",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T00:38:27.561Z",
+      "endedAt": "2026-12-05T00:38:27.563Z",
+      "type": "bpmn:StartEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "4c430a76-18f1-4443-ab41-92269246e531",
+      "seq": 2,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "toGet",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "430a7618-f1c4-432b-8192-269246e531c2",
+      "seq": 3,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "GetEmployee",
+      "name": "Read the employee",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T00:38:27.564Z",
+      "endedAt": "2026-12-05T00:38:27.581Z",
+      "type": "bpmn:ServiceTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {
+       "employeeId": "EMP-009",
+       "firstName": "Anna",
+       "lastName": "Petrov",
+       "email": "anna.petrov@company.com",
+       "phone": "555-0109",
+       "hireDate": "2023-03-01",
+       "terminationDate": null,
+       "status": "Active",
+       "departmentId": "DEP-002",
+       "managerId": "EMP-002",
+       "jobTitle": "Consultant",
+       "employmentType": "FullTime",
+       "skills": [
+        "Data Analysis",
+        "Excel",
+        "Presentation",
+        "Research"
+       ],
+       "departmentName": "Consulting",
+       "managerName": "James Morgan",
+       "utilization": 100,
+       "assignments": [
+        {
+         "assignmentId": "ASG-006",
+         "employeeId": "EMP-009",
+         "projectId": "PRJ-001",
+         "role": "Business Analyst",
+         "allocation": 50,
+         "startDate": "2026-01-15",
+         "endDate": "2026-06-30",
+         "status": "Active",
+         "projectName": "Core Banking Platform Modernization"
+        },
+        {
+         "assignmentId": "ASG-012",
+         "employeeId": "EMP-009",
+         "projectId": "PRJ-001",
+         "role": "Analyst",
+         "allocation": 50,
+         "startDate": "2026-12-01",
+         "endDate": "2026-12-31",
+         "status": "Active",
+         "projectName": "Core Banking Platform Modernization"
+        }
+       ],
+       "reviews": [
+        {
+         "reviewId": "REV-005",
+         "employeeId": "EMP-009",
+         "reviewerId": "EMP-002",
+         "period": "2026-H1",
+         "scheduledDate": "2026-07-15",
+         "completedDate": null,
+         "status": "InReview",
+         "overallRating": null,
+         "selfAssessment": "Completed data analysis deliverables for two client engagements. Developed automated reporting templates that reduced manual effort by 60%.",
+         "managerAssessment": null,
+         "goals": [],
+         "employeeName": "Anna Petrov",
+         "employeeTitle": "Consultant",
+         "reviewerName": "James Morgan"
+        }
+       ]
+      },
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "0a7618f1-c443-4b41-9226-9246e531c2c9",
+      "seq": 4,
+      "itemKey": null,
+      "tokenId": 1,
+      "elementId": "NoSuchEmployee",
+      "name": "No such employee",
+      "status": "cancelled",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T00:38:27.564Z",
+      "endedAt": "2026-12-05T00:38:27.581Z",
+      "type": "bpmn:BoundaryEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "7618f1c4-432b-4192-a692-46e531c2c990",
+      "seq": 5,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "toAdd",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "18f1c443-2b41-4226-9246-e531c2c99059",
+      "seq": 6,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "AddAssignment",
+      "name": "Add the assignment",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T00:38:27.581Z",
+      "endedAt": "2026-12-05T00:38:27.591Z",
+      "type": "bpmn:ServiceTask",
+      "timeDue": null,
+      "vars": {},
+      "output": {
+       "assignmentId": "ASG-013",
+       "employeeId": "EMP-009",
+       "projectId": "PRJ-001",
+       "role": "Analyst",
+       "allocation": 50,
+       "startDate": "2026-12-01",
+       "endDate": "2026-12-31",
+       "status": "Active",
+       "employeeName": "Anna Petrov",
+       "projectName": "Core Banking Platform Modernization"
+      },
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "f1c4432b-4192-4692-86e5-31c2c9905911",
+      "seq": 7,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "toDone",
+      "name": null,
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": null,
+      "endedAt": null,
+      "type": "bpmn:SequenceFlow",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     },
+     {
+      "id": "c4432b41-9226-4246-a531-c2c99059118a",
+      "seq": 8,
+      "itemKey": null,
+      "tokenId": 0,
+      "elementId": "Done",
+      "name": "Done",
+      "status": "end",
+      "statusDetails": null,
+      "userName": "admin",
+      "startedAt": "2026-12-05T00:38:27.591Z",
+      "endedAt": "2026-12-05T00:38:27.594Z",
+      "type": "bpmn:EndEvent",
+      "timeDue": null,
+      "vars": {},
+      "output": {},
+      "instanceId": null,
+      "messageId": null,
+      "signalId": null,
+      "assignee": null,
+      "candidateGroups": null,
+      "candidateUsers": null,
+      "dueDate": null,
+      "followUpDate": null,
+      "timerCount": null,
+      "timerRepeat": null,
+      "priority": null
+     }
+    ],
+    "loop": [],
+    "tokens": [
+     {
+      "id": 0,
+      "type": "Primary",
+      "status": "end",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": null,
+      "originItem": null,
+      "startNodeId": "Asked",
+      "currentNode": "Done",
+      "itemsKey": null
+     },
+     {
+      "id": 1,
+      "type": "BoundaryEvent",
+      "status": "terminated",
+      "dataPath": "",
+      "loopId": null,
+      "parentToken": 0,
+      "originItem": "430a7618-f1c4-432b-8192-269246e531c2",
+      "startNodeId": "NoSuchEmployee",
+      "currentNode": "NoSuchEmployee",
+      "itemsKey": null
+     }
+    ],
+    "data": {
+     "employeeId": "EMP-009",
+     "projectId": "PRJ-001",
+     "role": "Analyst",
+     "allocation": "50",
+     "startDate": "2026-12-01",
+     "endDate": "2026-12-31",
+     "firstName": "Anna",
+     "lastName": "Petrov",
+     "jobTitle": "Consultant",
+     "assignmentId": "ASG-013",
+     "projectName": "Core Banking Platform Modernization"
+    }
+   }
+  },
+  "id": "test-520c1643-cc7f-4a21-805f-85479e6649e4",
+  "tag": {
+   "process": "Assign Employee",
+   "scenario": "Path to Done (2)",
+   "run": {
+    "at": "2026-12-05T00:38:27.354Z",
+    "how": "dashboard",
+    "ok": true,
+    "error": null,
+    "checks": [],
+    "steps": [],
+    "reached": [
+     "Asked",
+     "toGet",
+     "GetEmployee",
+     "toAdd",
+     "AddAssignment",
+     "toDone",
+     "Done"
+    ]
+   }
+  }
+ },
+ "source": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" id=\"assign-employee-definitions\" targetNamespace=\"http://bpmn.io/schema/bpmn\">\n  <bpmn:error id=\"NotFoundError\" name=\"Not found\" errorCode=\"HTTP_404\" />\n  <bpmn:process id=\"AssignEmployee\" name=\"Assign Employee\" isExecutable=\"true\">\n    <bpmn:startEvent id=\"Asked\" camunda:formKey=\"/forms/assignment\">\n      <bpmn:extensionElements>\n        <camunda:formData>\n          <camunda:formField id=\"employeeId\" label=\"Employee ID\" type=\"string\" defaultValue=\"EMP-009\" />\n          <camunda:formField id=\"projectId\" label=\"Project ID\" type=\"string\" defaultValue=\"PRJ-001\" />\n          <camunda:formField id=\"role\" label=\"Role\" type=\"string\" defaultValue=\"Analyst\" />\n          <camunda:formField id=\"allocation\" label=\"Allocation %\" type=\"long\" defaultValue=\"50\" />\n          <camunda:formField id=\"startDate\" label=\"Start date\" type=\"string\" defaultValue=\"2026-12-01\" />\n          <camunda:formField id=\"endDate\" label=\"End date\" type=\"string\" defaultValue=\"2026-12-31\" />\n        </camunda:formData>\n      </bpmn:extensionElements>\n      <bpmn:outgoing>toGet</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:serviceTask id=\"GetEmployee\" name=\"Read the employee\">\n      <bpmn:extensionElements>\n        <camunda:connector>\n          <camunda:inputOutput>\n            <camunda:inputParameter name=\"id\">${data.employeeId}</camunda:inputParameter>\n            <camunda:outputParameter name=\"firstName\">${output.firstName}</camunda:outputParameter>\n            <camunda:outputParameter name=\"lastName\">${output.lastName}</camunda:outputParameter>\n            <camunda:outputParameter name=\"jobTitle\">${output.jobTitle}</camunda:outputParameter>\n          </camunda:inputOutput>\n          <camunda:connectorId>hr/getEmployee</camunda:connectorId>\n        </camunda:connector>\n      </bpmn:extensionElements>\n      <bpmn:incoming>toGet</bpmn:incoming>\n      <bpmn:outgoing>toAdd</bpmn:outgoing>\n    </bpmn:serviceTask>\n    <bpmn:serviceTask id=\"AddAssignment\" name=\"Add the assignment\">\n      <bpmn:extensionElements>\n        <camunda:connector>\n          <camunda:inputOutput>\n            <camunda:inputParameter name=\"body.employeeId\">${data.employeeId}</camunda:inputParameter>\n            <camunda:inputParameter name=\"body.projectId\">${data.projectId}</camunda:inputParameter>\n            <camunda:inputParameter name=\"body.role\">${data.role}</camunda:inputParameter>\n            <camunda:inputParameter name=\"body.allocation\">${Number(data.allocation)}</camunda:inputParameter>\n            <camunda:inputParameter name=\"body.startDate\">${data.startDate}</camunda:inputParameter>\n            <camunda:inputParameter name=\"body.endDate\">${data.endDate}</camunda:inputParameter>\n            <camunda:inputParameter name=\"body.status\">Active</camunda:inputParameter>\n            <camunda:outputParameter name=\"assignmentId\">${output.assignmentId}</camunda:outputParameter>\n            <camunda:outputParameter name=\"projectName\">${output.projectName}</camunda:outputParameter>\n          </camunda:inputOutput>\n          <camunda:connectorId>hr/createAssignment</camunda:connectorId>\n        </camunda:connector>\n      </bpmn:extensionElements>\n      <bpmn:incoming>toAdd</bpmn:incoming>\n      <bpmn:outgoing>toDone</bpmn:outgoing>\n    </bpmn:serviceTask>\n    <bpmn:endEvent id=\"Done\" name=\"Done\">\n      <bpmn:incoming>toDone</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:boundaryEvent id=\"NoSuchEmployee\" name=\"No such employee\" attachedToRef=\"GetEmployee\">\n      <bpmn:outgoing>toNotFound</bpmn:outgoing>\n      <bpmn:errorEventDefinition errorRef=\"NotFoundError\" />\n    </bpmn:boundaryEvent>\n    <bpmn:endEvent id=\"NotFound\" name=\"Not found\">\n      <bpmn:incoming>toNotFound</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:sequenceFlow id=\"toGet\" sourceRef=\"Asked\" targetRef=\"GetEmployee\" />\n    <bpmn:sequenceFlow id=\"toAdd\" sourceRef=\"GetEmployee\" targetRef=\"AddAssignment\" />\n    <bpmn:sequenceFlow id=\"toDone\" sourceRef=\"AddAssignment\" targetRef=\"Done\" />\n    <bpmn:sequenceFlow id=\"toNotFound\" sourceRef=\"NoSuchEmployee\" targetRef=\"NotFound\" />\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_AssignEmployee\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_AssignEmployee\" bpmnElement=\"AssignEmployee\">\n      <bpmndi:BPMNShape id=\"Asked_di\" bpmnElement=\"Asked\">\n        <dc:Bounds x=\"57\" y=\"52\" width=\"36\" height=\"36\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"GetEmployee_di\" bpmnElement=\"GetEmployee\">\n        <dc:Bounds x=\"175\" y=\"30\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"AddAssignment_di\" bpmnElement=\"AddAssignment\">\n        <dc:Bounds x=\"345\" y=\"30\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Done_di\" bpmnElement=\"Done\">\n        <dc:Bounds x=\"522\" y=\"52\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"518\" y=\"88\" width=\"43\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"NotFound_di\" bpmnElement=\"NotFound\">\n        <dc:Bounds x=\"292\" y=\"162\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"286\" y=\"198\" width=\"48\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"NoSuchEmployee_di\" bpmnElement=\"NoSuchEmployee\">\n        <dc:Bounds x=\"207\" y=\"92\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"170\" y=\"128\" width=\"49\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"toGet_di\" bpmnElement=\"toGet\">\n        <di:waypoint x=\"93\" y=\"70\" />\n        <di:waypoint x=\"175\" y=\"70\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toAdd_di\" bpmnElement=\"toAdd\">\n        <di:waypoint x=\"275\" y=\"70\" />\n        <di:waypoint x=\"345\" y=\"70\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toDone_di\" bpmnElement=\"toDone\">\n        <di:waypoint x=\"445\" y=\"70\" />\n        <di:waypoint x=\"522\" y=\"70\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"toNotFound_di\" bpmnElement=\"toNotFound\">\n        <di:waypoint x=\"225\" y=\"128\" />\n        <di:waypoint x=\"225\" y=\"180\" />\n        <di:waypoint x=\"292\" y=\"180\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n"
+}

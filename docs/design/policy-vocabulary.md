@@ -166,6 +166,7 @@ to change when this is taken up.
 ## 8. Open
 
 - Events (`on <task created>`): back as terms, with the same roles, when this is taken up.
-- `${…}` as any JavaScript expression (agreed 2026-12-01): kept as an escape hatch, shown to a reviewer as code.
+- `${…}` as an expression: kept as an escape hatch, shown to a reviewer as code. JavaScript until 3.8; CEL from 3.9
+  (decided 2026-12-24, as MDEX's rules), checked when the policy is read.
 - Business objects: where a process declares its data objects and their attributes (with OKF, next release).
 - Currency: one per amount, or converted by the application (a service the contract would name).

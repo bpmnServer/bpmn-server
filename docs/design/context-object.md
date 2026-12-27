@@ -61,7 +61,7 @@ Every context says where it was made, its **`source`** (today's `evaluatingSourc
 |---|---|---|---|
 | 1 | `item` | an item that exists: its scripts, a service it calls, an event about it, an action on it | `user`, `instance`, `element`, `item`, `data`, `input` |
 | 2 | `element` | an element with no item yet: a flow's condition, a start event's permission (`canStart`), a timer's expression | `user`, `element`, `input`; `instance` when there is one (a flow's condition has one, `canStart` doesn't) |
-| 3 | `dmn` | a decision: a policy (assignment, security, notification) or a business-rule task | the decision, `input`; the `item` or the `instance` it was called from |
+| 3 | `dmn` | a decision: a policy (assignment, security, notification) or a business-rule task; a service a cell calls reads it by `currentContext()` (3.9: the cell's arguments stay as written) | the decision, `input`; the `item` or the `instance` it was called from |
 | 4 | `query` | a read: the API's `pre-query` | `user`, the kind (`instances`, `items`, `models`), the `query` |
 | 5 | `form` | a form field's rules and choices | `user`, the field, `input` (the form's values); the `item`, or the `element` and the `instance` |
 
@@ -115,7 +115,7 @@ release is 3.6.1; what follows is against it.
 | `serviceCalled(input, execution, item)` | the execution and the item | the same, then the context |
 | `messageThrown`, `signalThrown`, `loadDataObject` | an item | the item, then the context |
 | Scripts, expressions, decisions | names built in two places | the context's fields, the same in both |
-| What is evaluating | `evaluatingSource` | `source` |
+| What is evaluating | `evaluatingSource` (appVars' only: removed with them before any release) | `source` |
 | Actors | worked out by the policies | `instance.actors` |
 
 ### What an install sees
@@ -124,10 +124,9 @@ release is 3.6.1; what follows is against it.
 |---|---|
 | Reads `context.item`, `context.instance` in a service | works: they are the live objects |
 | Reads `context.item.token.execution` | works |
-| Uses `context` as the execution (`context.tokens`, `context.save()`, `context.getNodeById(...)`) | works, deprecated: the context forwards the execution's members, and logs once that it's used so |
+| Uses `context` as the execution (`context.tokens`, `context.save()`, `context.getNodeById(...)`) | works, deprecated: the context forwards the execution's members (a write to a name only the execution has is the execution's), and logs each name once, in the server's log |
 | Overrides a delegate hook | works: its arguments are as before, the context added at the end |
 | Reads `execution.item` in a listener | works, deprecated: `context.item` is the event's own item |
-| Reads `evaluatingSource` | works, deprecated: `source` |
 | Stored instances, with no `actors` | work: `instance.actors` is worked out when missing; no migration |
 | Overrides `SecureUser`'s `qualify*` or `can*` | works: an override is still called, beside `pre-query` / `pre-action`, and the start warns it's deprecated |
 

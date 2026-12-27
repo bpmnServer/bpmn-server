@@ -14,7 +14,7 @@ const FRAMED = { 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-origin' };
 const hasMenu = html => /<nav class="navbar navbar-default"/.test(html);
 
 test('a page framed by this site: no menu bar, the body marked framed', async () => {
-  for (const url of ['/dashboard', '/', '/tasks']) {
+  for (const url of ['/dashboard', '/dashboard/design', '/tasks']) {
     const page = await admin.get(url, { headers: FRAMED });
     assert.equal(page.status, 200, `${url}: ${why(page)}`);
     assert.equal(hasMenu(page.text), false, `${url}: no menu bar`);

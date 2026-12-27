@@ -10,6 +10,8 @@ own workflows.
 | You cannot | Change anything: the site is read-only | Keep anything private: there are no accounts yet |
 | Good for | Seeing what an integrated application looks like | Trying the modeling and testing yourself |
 
+To watch before you try, [the videos](https://omniworkflow.com/videos/) show each tutorial and each feature being used.
+
 ## demo.omniworkflow.com: a finished application
 
 An HR application, with its own screens, its own people and its own records. OmniWorkflow runs its processes behind
@@ -45,7 +47,7 @@ everything you make is visible to other visitors, and they can change it. Accoun
 
 To build a process:
 
-1. Open **Design**, then **New model**, or open one that is already there.
+1. Open **Dashboard > Design**, then **New model**, or open one that is already there.
 2. In the model editor, draw a start event, a user task and an end event. Give the task a name, and the people or
    group it goes to.
 3. Open **Problems**: it lists what is wrong or missing as you draw, and what to do about it.

@@ -222,7 +222,10 @@ async function report() {
 const round = value => Math.round(value * 10) / 10;
 
 /** The summaries kept in the repository: the latest as a page, and a line of totals for each full run. */
-function keepSummaries(code, full) {
+// ran: the suites this run ran (null: --report, from the last run's data). The scenarios' section says when they ran: a run
+// that did not rerun them shows the last results, said to be older (they once showed November's, from before the scenarios
+// ran in the engine, under a December date).
+function keepSummaries(code, full, ran) {
     const scenarios = fs.existsSync(scenarioFile) ? JSON.parse(fs.readFileSync(scenarioFile, 'utf8')) : { models: [] };
     const tested = scenarios.models.filter(m => m.scenarios);
     const sum = (list, group, key) => list.reduce((all, m) => all + m[group][key], 0);
@@ -235,18 +238,26 @@ function keepSummaries(code, full) {
     const commit = spawnSync('git rev-parse --short HEAD', { cwd: root, shell: true, encoding: 'utf8' }).stdout.trim();
     const at = new Date().toISOString();
     const row = (...cells) => `| ${cells.join(' | ')} |`;
+    const all = Object.keys(SUITES);
+    const measured = !ran ? 'from the last run\'s data (`--report`), whichever suites it ran'
+        : ran.length === all.length ? 'from all the suites'
+        : `from the suites ${ran.join(', ')} only (a partial run: the others' code counts as not run)`;
+    const scenariosWhen = !scenarios.at ? 'They have never run.'
+        : ran?.includes('scenario-coverage') ? `They ran with this report (${scenarios.at}).`
+        : `**Not run this time:** these are the results of ${scenarios.at}, from an earlier run; \`npm run test:coverage -- --only=scenario-coverage\` runs them again.`;
     const page = [
         '# Test coverage', '',
         `Written by \`npm run test:coverage\`: ${at}, at commit ${commit}. Tested lines ran during the tests; that does not say the tests checked them.`, '',
         '## The code', '',
-        'The server side of each package, from all the suites. The editor\'s browser code is not measured. The browsable report is in `coverage/` after a run.', '',
+        `The server side of each package, ${measured}. The editor's browser code is not measured. The browsable report is in \`coverage/\` after a run.`, '',
         row('Package', 'Files', 'Lines', 'Functions', 'Branches'), row('---', '---:', '---:', '---:', '---:'),
         ...Object.entries(code).map(([name, c]) => row(name, c.files, `${c.lines}%`, `${c.functions}%`, `${c.branches}%`)), '',
         '## The scenarios', '',
-        `What each model's saved scenarios reach, by the Test tab's rules: an element counts when a scenario that passed reached it. ${tested.length} of ${scenarios.models.length} models have scenarios.`, '',
+        `What each model's saved scenarios reach, by the Test tab's rules: an element counts when a scenario that passed reached it. ${tested.length} of ${scenarios.models.length} models have scenarios. ${scenariosWhen}`, '',
         row('Model', 'Scenarios', 'Failed', 'Nodes', 'Flows', 'Not covered'), row('---', '---:', '---:', '---:', '---:', '---'),
         ...tested.map(m => row(m.model, m.scenarios, m.failed.length, `${m.nodes.tested} of ${m.nodes.total}`, `${m.flows.tested} of ${m.flows.total}`, m.notCovered.join(', ') || '')), '',
         ...(tested.some(m => m.failed.length) ? ['### Scenarios that failed', '', ...tested.flatMap(m => m.failed.map(f => `- **${m.model}**, ${f.name}: ${String(f.error).replace(/\s+/g, ' ')}`)), ''] : []),
+        ...(scenarios.models.some(m => m.skipped?.length) ? [`Skipped, @integration (they need what is not here: a connector added on the server, the network): ${scenarios.models.flatMap(m => (m.skipped ?? []).map(name => `${m.model}, ${name}`)).join('; ')}.`, ''] : []),
         `Models with no scenarios: ${scenarios.models.filter(m => !m.scenarios).map(m => m.model).join(', ') || 'none'}.`, '',
     ].join('\n');
     fs.mkdirSync(kept, { recursive: true });
@@ -261,7 +272,7 @@ const reportOnly = process.argv.includes('--report');
 const failed = reportOnly ? [] : runSuites(only ?? Object.keys(SUITES));
 normalize();
 const { code, under } = await report();
-keepSummaries(code, !reportOnly && !only && !failed.length);
+keepSummaries(code, !reportOnly && !only && !failed.length, reportOnly ? null : (only ?? Object.keys(SUITES)));
 for (const name of failed) console.error(`The suite ${name} failed`);
 for (const message of under) console.error(message);
 process.exit(failed.length || under.length ? 1 : 0);

@@ -1,7 +1,7 @@
 # Try a feature
 
 Each page here is a short walkthrough of one feature: what to set up, what to do, and what you should see. Start
-with [Your First Workflow](first-workflow.md) if you have not run a model yet. The element-by-element pages are in
+with [Build an application](build.md) if you have not run a model yet. The element-by-element pages are in
 [BPMN by example](examples.md).
 
 | Walkthrough | What you try |

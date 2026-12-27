@@ -154,12 +154,14 @@ test("today: BPMNAPI's security narrows to the item: a user with no part in a ta
     assert.equal((await savedItem(id, 'Approve')).status, 'end');
 });
 
-test("today: BPMNAPI lets another candidate complete a task assigned to someone", async () => {
+test("BPMNAPI refuses another candidate a task assigned to someone; the assignee completes it", async () => {
     const id = await waitingForApproval();
     await new BPMNAPI(web.bpmnServer).engine.assign({ id, 'items.elementId': 'Approve' }, {}, { assignee: 'mia' }, person('mia', 'manager'));
     assert.equal((await savedItem(id, 'Approve')).assignee, 'mia');
     assert.equal(person('max', 'manager').canInvoke(await savedItem(id, 'Approve')), false, "the item's own rule says no");
-    await invokeApprove(id, person('max', 'manager'));
+    await assert.rejects(invokeApprove(id, person('max', 'manager')), (e) => e.code === 'NOT_ASSIGNEE');
+    assert.equal((await savedItem(id, 'Approve')).status, 'wait');
+    await invokeApprove(id, person('mia', 'manager'));
     assert.equal((await savedItem(id, 'Approve')).status, 'end');
 });
 

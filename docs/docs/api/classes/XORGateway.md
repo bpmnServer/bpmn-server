@@ -43,6 +43,8 @@ ExclusiveGatway:
 
 ### Accessors
 
+- [joinFlows](XORGateway.md#joinflows)
+- [converges](XORGateway.md#converges)
 - [processId](XORGateway.md#processid)
 - [requiresWait](XORGateway.md#requireswait)
 - [canBeInvoked](XORGateway.md#canbeinvoked)
@@ -57,14 +59,19 @@ ExclusiveGatway:
 - [hasBehaviour](XORGateway.md#hasbehaviour)
 - [getBehaviour](XORGateway.md#getbehaviour)
 - [addBehaviour](XORGateway.md#addbehaviour)
-- [getOutbounds](XORGateway.md#getoutbounds)
 - [explain](XORGateway.md#explain)
 - [flowsThatHold](XORGateway.md#flowsthathold)
 - [getPotentialPath](XORGateway.md#getpotentialpath)
 - [canReach](XORGateway.md#canreach)
+- [inboundsReachable](XORGateway.md#inboundsreachable)
+- [arrivedBy](XORGateway.md#arrivedby)
 - [getRelatedTokens](XORGateway.md#getrelatedtokens)
 - [analyzeConvergingTokens](XORGateway.md#analyzeconvergingtokens)
+- [readyToJoin](XORGateway.md#readytojoin)
 - [start](XORGateway.md#start)
+- [goOn](XORGateway.md#goon)
+- [run](XORGateway.md#run)
+- [getOutbounds](XORGateway.md#getoutbounds)
 - [choose](XORGateway.md#choose)
 - [validate](XORGateway.md#validate)
 - [doEvent](XORGateway.md#doevent)
@@ -77,7 +84,7 @@ ExclusiveGatway:
 - [perform](XORGateway.md#perform)
 - [failed](XORGateway.md#failed)
 - [continue](XORGateway.md#continue)
-- [run](XORGateway.md#run)
+- [interrupted](XORGateway.md#interrupted)
 - [cancelEBG](XORGateway.md#cancelebg)
 - [cancelBoundaryEvents](XORGateway.md#cancelboundaryevents)
 - [getBoundaryEventItems](XORGateway.md#getboundaryeventitems)
@@ -112,7 +119,7 @@ ExclusiveGatway:
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:37](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L37)
+[packages/bpmn-server/src/elements/Node.ts:40](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L40)
 
 ## Properties
 
@@ -126,7 +133,7 @@ ExclusiveGatway:
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:13](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L13)
+[packages/bpmn-server/src/elements/Element.ts:13](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L13)
 
 ___
 
@@ -140,7 +147,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:14](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L14)
+[packages/bpmn-server/src/elements/Element.ts:14](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L14)
 
 ___
 
@@ -154,7 +161,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:15](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L15)
+[packages/bpmn-server/src/elements/Element.ts:15](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L15)
 
 ___
 
@@ -168,7 +175,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:17](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L17)
+[packages/bpmn-server/src/elements/Element.ts:17](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L17)
 
 ___
 
@@ -182,7 +189,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L18)
+[packages/bpmn-server/src/elements/Element.ts:18](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L18)
 
 ___
 
@@ -196,7 +203,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:19](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L19)
+[packages/bpmn-server/src/elements/Element.ts:19](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L19)
 
 ___
 
@@ -210,7 +217,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:18](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L18)
+[packages/bpmn-server/src/elements/Node.ts:21](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L21)
 
 ___
 
@@ -224,7 +231,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:19](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L19)
+[packages/bpmn-server/src/elements/Node.ts:22](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L22)
 
 ___
 
@@ -238,7 +245,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:20](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L20)
+[packages/bpmn-server/src/elements/Node.ts:23](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L23)
 
 ___
 
@@ -252,7 +259,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:21](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L21)
+[packages/bpmn-server/src/elements/Node.ts:24](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L24)
 
 ___
 
@@ -266,7 +273,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:22](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L22)
+[packages/bpmn-server/src/elements/Node.ts:25](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L25)
 
 ___
 
@@ -280,7 +287,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:23](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L23)
+[packages/bpmn-server/src/elements/Node.ts:26](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L26)
 
 ___
 
@@ -294,7 +301,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:24](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L24)
+[packages/bpmn-server/src/elements/Node.ts:27](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L27)
 
 ___
 
@@ -308,7 +315,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:25](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L25)
+[packages/bpmn-server/src/elements/Node.ts:28](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L28)
 
 ___
 
@@ -322,7 +329,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:26](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L26)
+[packages/bpmn-server/src/elements/Node.ts:29](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L29)
 
 ___
 
@@ -336,7 +343,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:27](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L27)
+[packages/bpmn-server/src/elements/Node.ts:30](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L30)
 
 ___
 
@@ -350,7 +357,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:28](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L28)
+[packages/bpmn-server/src/elements/Node.ts:31](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L31)
 
 ___
 
@@ -364,7 +371,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:29](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L29)
+[packages/bpmn-server/src/elements/Node.ts:32](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L32)
 
 ___
 
@@ -378,7 +385,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:30](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L30)
+[packages/bpmn-server/src/elements/Node.ts:33](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L33)
 
 ___
 
@@ -392,9 +399,49 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:31](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L31)
+[packages/bpmn-server/src/elements/Node.ts:34](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L34)
 
 ## Accessors
+
+### joinFlows
+
+• `get` **joinFlows**(): [`Flow`](Flow.md)[]
+
+Its incoming sequence flows: the flows a join counts (a message flow brings a message, not a branch).
+
+#### Returns
+
+[`Flow`](Flow.md)[]
+
+#### Inherited from
+
+Gateway.joinFlows
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Gateway.ts:126](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L126)
+
+___
+
+### converges
+
+• `get` **converges**(): `boolean`
+
+Whether it joins or merges: more than one sequence flow in. An event-based gateway never does: its flows merge.
+
+#### Returns
+
+`boolean`
+
+#### Inherited from
+
+Gateway.converges
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Gateway.ts:130](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L130)
+
+___
 
 ### processId
 
@@ -410,7 +457,7 @@ Gateway.processId
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:32](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L32)
+[packages/bpmn-server/src/elements/Node.ts:35](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L35)
 
 ___
 
@@ -428,7 +475,7 @@ Gateway.requiresWait
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:161](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L161)
+[packages/bpmn-server/src/elements/Node.ts:164](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L164)
 
 ___
 
@@ -446,7 +493,7 @@ Gateway.canBeInvoked
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:166](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L166)
+[packages/bpmn-server/src/elements/Node.ts:169](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L169)
 
 ___
 
@@ -464,7 +511,7 @@ Gateway.loopDefinition
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:168](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L168)
+[packages/bpmn-server/src/elements/Node.ts:171](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L171)
 
 ___
 
@@ -482,7 +529,7 @@ Gateway.isCatching
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:172](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L172)
+[packages/bpmn-server/src/elements/Node.ts:175](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L175)
 
 ___
 
@@ -503,7 +550,7 @@ Gateway.dataObjectNames
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:186](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L186)
+[packages/bpmn-server/src/elements/Node.ts:189](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L189)
 
 ___
 
@@ -523,7 +570,7 @@ Gateway.exceptionsAsErrors
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:321](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L321)
+[packages/bpmn-server/src/elements/Node.ts:358](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L358)
 
 ## Methods
 
@@ -547,7 +594,7 @@ Gateway.exceptionsAsErrors
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:24](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L24)
+[packages/bpmn-server/src/elements/Element.ts:24](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L24)
 
 ___
 
@@ -574,7 +621,7 @@ respond by providing behaviour attributes beyond item and node information
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:34](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L34)
+[packages/bpmn-server/src/elements/Element.ts:34](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L34)
 
 ___
 
@@ -598,7 +645,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:38](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L38)
+[packages/bpmn-server/src/elements/Element.ts:38](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L38)
 
 ___
 
@@ -623,31 +670,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Element.ts:41](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Element.ts#L41)
-
-___
-
-### getOutbounds
-
-▸ **getOutbounds**(`item`): `Promise`\<[`Item`](Item.md)[]\>
-
-#### Parameters
-
-| Name | Type |
-| :------ | :------ |
-| `item` | [`Item`](Item.md) |
-
-#### Returns
-
-`Promise`\<[`Item`](Item.md)[]\>
-
-#### Inherited from
-
-[Gateway](Gateway.md).[getOutbounds](Gateway.md#getoutbounds)
-
-#### Defined in
-
-[packages/bpmn-server/src/elements/Gateway.ts:36](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L36)
+[packages/bpmn-server/src/elements/Element.ts:41](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Element.ts#L41)
 
 ___
 
@@ -675,7 +698,7 @@ The decision in words, for the instance's log: the flows taken and why, for a ga
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Gateway.ts:49](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L49)
+[packages/bpmn-server/src/elements/Gateway.ts:49](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L49)
 
 ___
 
@@ -701,7 +724,7 @@ The outgoing flows whose conditions hold; the default flow when none does.
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Gateway.ts:71](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L71)
+[packages/bpmn-server/src/elements/Gateway.ts:71](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L71)
 
 ___
 
@@ -726,7 +749,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Gateway.ts:101](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L101)
+[packages/bpmn-server/src/elements/Gateway.ts:101](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L101)
 
 ___
 
@@ -751,13 +774,73 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Gateway.ts:115](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L115)
+[packages/bpmn-server/src/elements/Gateway.ts:115](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L115)
+
+___
+
+### inboundsReachable
+
+▸ **inboundsReachable**(`node`): `Set`\<`string`\>
+
+The incoming flows of this gateway that a node can reach without passing through it (BPMN 13.3: a path that does
+not visit the gateway). The walk follows sequence flows, and from an activity the flows of its boundary events
+too, since a boundary event's flow is a sequence-flow path. The graph does not change once loaded, so each node's
+answer is kept.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `node` | `any` |
+
+#### Returns
+
+`Set`\<`string`\>
+
+#### Inherited from
+
+[Gateway](Gateway.md).[inboundsReachable](Gateway.md#inboundsreachable)
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Gateway.ts:141](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L141)
+
+___
+
+### arrivedBy
+
+▸ **arrivedBy**(`t`): `string`
+
+The incoming flow a token arrived at this gateway by (its id), or null. Recorded on the token as it moves
+(Token.via) and saved with it. A token saved before 3.8 has none: it is worked out from the token's path, the
+last flow into this gateway, or the flow from the node it split from.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `t` | [`Token`](Token.md) |
+
+#### Returns
+
+`string`
+
+#### Inherited from
+
+[Gateway](Gateway.md).[arrivedBy](Gateway.md#arrivedby)
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Gateway.ts:169](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L169)
 
 ___
 
 ### getRelatedTokens
 
 ▸ **getRelatedTokens**(`item`): `any`[]
+
+The other live tokens that bear on this join: those waiting at it, and those on their way that can still reach
+one of its incoming flows (inboundsReachable). Tokens of the same loop pass only, when in a loop (#233).
 
 #### Parameters
 
@@ -775,13 +858,22 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Gateway.ts:125](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L125)
+[packages/bpmn-server/src/elements/Gateway.ts:187](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L187)
 
 ___
 
 ### analyzeConvergingTokens
 
 ▸ **analyzeConvergingTokens**(`item`): `Object`
+
+Where a join stands as `item`'s token arrives at it, or is looked at again (Execution.checkJoins), by BPMN's rules:
+- which incoming flows have a token (`occupied`: the arriving token's, and those of the tokens waiting here);
+- parallel (BPMN 13.3.2): it fires once every incoming flow has a token;
+- inclusive (BPMN 13.3, table 13.3): it waits for a branch (`pendingTokens`) only while that branch can reach an
+  incoming flow with no token yet and none that has one; a branch that can only come back round a loop onto a
+  flow that already has a token is not waited for;
+- firing, it takes one token from each flow that has one (`consumed`, besides the arriving token); a second token
+  on the same flow stays, and fires the join again (Execution.checkJoins).
 
 #### Parameters
 
@@ -797,6 +889,10 @@ ___
 | :------ | :------ |
 | `pendingTokens` | [`Token`](Token.md)[] |
 | `waitingTokens` | [`Token`](Token.md)[] |
+| `occupied` | `Map`\<`string`, [`Token`](Token.md)[]\> |
+| `empty` | `any`[] |
+| `ready` | `boolean` |
+| `consumed` | [`Token`](Token.md)[] |
 
 #### Inherited from
 
@@ -804,7 +900,33 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Gateway.ts:170](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L170)
+[packages/bpmn-server/src/elements/Gateway.ts:247](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L247)
+
+___
+
+### readyToJoin
+
+▸ **readyToJoin**(`item`): `Promise`\<`boolean`\>
+
+Whether a join waiting at this gateway can go on now (Execution.checkJoins).
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `item` | [`Item`](Item.md) |
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
+#### Inherited from
+
+[Gateway](Gateway.md).[readyToJoin](Gateway.md#readytojoin)
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Gateway.ts:287](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L287)
 
 ___
 
@@ -828,7 +950,91 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Gateway.ts:199](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L199)
+[packages/bpmn-server/src/elements/Gateway.ts:291](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L291)
+
+___
+
+### goOn
+
+▸ **goOn**(`item`, `consumed`, `why?`): `Promise`\<[`NODE_ACTION`](../enums/NODE_ACTION.md)\>
+
+Goes on from a converging gateway, after ending the tokens it took from its flows (`consumed`). When the arriving
+token is a branch of a split and no other branch of that split is still live (the join its last branch reaches),
+the branches' parent token goes on from here, as one item. While another branch is still live (it may reach
+another join, or this one on a later pass), the arriving token goes on by itself, and the parent waits for the
+join that the last of them reaches.
+
+#### Parameters
+
+| Name | Type | Default value |
+| :------ | :------ | :------ |
+| `item` | [`Item`](Item.md) | `undefined` |
+| `consumed` | [`Token`](Token.md)[] | `undefined` |
+| `why` | `string`[] | `null` |
+
+#### Returns
+
+`Promise`\<[`NODE_ACTION`](../enums/NODE_ACTION.md)\>
+
+#### Inherited from
+
+[Gateway](Gateway.md).[goOn](Gateway.md#goon)
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Gateway.ts:371](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L371)
+
+___
+
+### run
+
+▸ **run**(`item`): `Promise`\<[`NODE_ACTION`](../enums/NODE_ACTION.md)\>
+
+No flow that holds and no default: the gateway fails as a step does (spec exclusive-no-way-out): its item is
+`error`, the call fails with the reason, and a retry (after the data is fixed) looks again. The flows that held
+are kept for getOutbounds, not evaluated twice.
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `item` | [`Item`](Item.md) |
+
+#### Returns
+
+`Promise`\<[`NODE_ACTION`](../enums/NODE_ACTION.md)\>
+
+#### Overrides
+
+[Gateway](Gateway.md).[run](Gateway.md#run)
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Gateway.ts:433](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L433)
+
+___
+
+### getOutbounds
+
+▸ **getOutbounds**(`item`): `Promise`\<[`Item`](Item.md)[]\>
+
+#### Parameters
+
+| Name | Type |
+| :------ | :------ |
+| `item` | [`Item`](Item.md) |
+
+#### Returns
+
+`Promise`\<[`Item`](Item.md)[]\>
+
+#### Overrides
+
+[Gateway](Gateway.md).[getOutbounds](Gateway.md#getoutbounds)
+
+#### Defined in
+
+[packages/bpmn-server/src/elements/Gateway.ts:449](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L449)
 
 ___
 
@@ -855,7 +1061,7 @@ Which of its flows the gateway takes, of those that hold (an exclusive gateway: 
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Gateway.ts:335](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Gateway.ts#L335)
+[packages/bpmn-server/src/elements/Gateway.ts:458](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Gateway.ts#L458)
 
 ___
 
@@ -887,13 +1093,13 @@ execution error, as it always was.
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:57](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L57)
+[packages/bpmn-server/src/elements/Node.ts:60](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L60)
 
 ___
 
 ### doEvent
 
-▸ **doEvent**(`item`, `event`, `newStatus?`, `eventDetails?`): `Promise`\<`any`[]\>
+▸ **doEvent**(`item`, `event`, `newStatus?`, `eventDetails?`, `runScripts?`): `Promise`\<`any`[]\>
 
 #### Parameters
 
@@ -903,6 +1109,7 @@ ___
 | `event` | [`EXECUTION_EVENT`](../enums/EXECUTION_EVENT.md) | `undefined` |
 | `newStatus` | [`ITEM_STATUS`](../enums/ITEM_STATUS.md) | `null` |
 | `eventDetails` | `Object` | `{}` |
+| `runScripts` | `boolean` | `true` |
 
 #### Returns
 
@@ -914,7 +1121,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:86](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L86)
+[packages/bpmn-server/src/elements/Node.ts:89](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L89)
 
 ___
 
@@ -943,7 +1150,7 @@ todo
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:124](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L124)
+[packages/bpmn-server/src/elements/Node.ts:127](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L127)
 
 ___
 
@@ -968,7 +1175,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:134](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L134)
+[packages/bpmn-server/src/elements/Node.ts:137](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L137)
 
 ___
 
@@ -995,7 +1202,7 @@ todo
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:148](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L148)
+[packages/bpmn-server/src/elements/Node.ts:151](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L151)
 
 ___
 
@@ -1019,7 +1226,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:152](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L152)
+[packages/bpmn-server/src/elements/Node.ts:155](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L155)
 
 ___
 
@@ -1046,7 +1253,7 @@ with the instance: `data.client` for a data object 'client'. They load each time
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:203](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L203)
+[packages/bpmn-server/src/elements/Node.ts:206](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L206)
 
 ___
 
@@ -1070,7 +1277,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:219](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L219)
+[packages/bpmn-server/src/elements/Node.ts:222](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L222)
 
 ___
 
@@ -1096,13 +1303,13 @@ Steps 4 and 5 of execute: the work (run), then on. Also a failed item's retry (T
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:285](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L285)
+[packages/bpmn-server/src/elements/Node.ts:311](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L311)
 
 ___
 
 ### failed
 
-▸ **failed**(`item`, `error`): `Promise`\<[`NODE_ACTION`](../enums/NODE_ACTION.md)\>
+▸ **failed**(`item`, `error`, `phase?`): `Promise`\<[`NODE_ACTION`](../enums/NODE_ACTION.md)\>
 
 The task's work threw. With exceptionsAsErrors and an error event that catches it (by the exception's code,
 else its name; an error event with no code catches any), it is raised there as a BPMN error and the task
@@ -1115,6 +1322,7 @@ can be retried (engine.retry), and the exception is thrown to the caller as befo
 | :------ | :------ |
 | `item` | [`Item`](Item.md) |
 | `error` | `any` |
+| `phase?` | ``"start"`` |
 
 #### Returns
 
@@ -1126,7 +1334,7 @@ can be retried (engine.retry), and the exception is thrown to the caller as befo
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:330](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L330)
+[packages/bpmn-server/src/elements/Node.ts:367](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L367)
 
 ___
 
@@ -1150,13 +1358,15 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:359](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L359)
+[packages/bpmn-server/src/elements/Node.ts:409](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L409)
 
 ___
 
-### run
+### interrupted
 
-▸ **run**(`item`): `Promise`\<[`NODE_ACTION`](../enums/NODE_ACTION.md)\>
+▸ **interrupted**(`item`): `Promise`\<`void`\>
+
+Cut short by an interrupting boundary event (Event.terminate): what it started elsewhere is stopped (a call activity's case).
 
 #### Parameters
 
@@ -1166,15 +1376,15 @@ ___
 
 #### Returns
 
-`Promise`\<[`NODE_ACTION`](../enums/NODE_ACTION.md)\>
+`Promise`\<`void`\>
 
 #### Inherited from
 
-[Gateway](Gateway.md).[run](Gateway.md#run)
+[Gateway](Gateway.md).[interrupted](Gateway.md#interrupted)
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:374](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L374)
+[packages/bpmn-server/src/elements/Node.ts:429](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L429)
 
 ___
 
@@ -1198,7 +1408,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:378](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L378)
+[packages/bpmn-server/src/elements/Node.ts:430](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L430)
 
 ___
 
@@ -1222,7 +1432,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:386](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L386)
+[packages/bpmn-server/src/elements/Node.ts:438](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L438)
 
 ___
 
@@ -1246,7 +1456,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:424](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L424)
+[packages/bpmn-server/src/elements/Node.ts:477](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L477)
 
 ___
 
@@ -1271,7 +1481,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:462](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L462)
+[packages/bpmn-server/src/elements/Node.ts:515](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L515)
 
 ___
 
@@ -1298,7 +1508,7 @@ different than init, which is called for all items
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:511](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L511)
+[packages/bpmn-server/src/elements/Node.ts:580](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L580)
 
 ___
 
@@ -1322,7 +1532,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:514](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L514)
+[packages/bpmn-server/src/elements/Node.ts:583](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L583)
 
 ___
 
@@ -1347,7 +1557,7 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:552](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L552)
+[packages/bpmn-server/src/elements/Node.ts:621](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L621)
 
 ___
 
@@ -1365,4 +1575,4 @@ ___
 
 #### Defined in
 
-[packages/bpmn-server/src/elements/Node.ts:571](https://github.com/bpmnServer/bpmn-server/blob/c8e51315c75e44af0601374b1fc8baad86fd4779/packages/bpmn-server/src/elements/Node.ts#L571)
+[packages/bpmn-server/src/elements/Node.ts:640](https://github.com/bpmnServer/bpmn-server/blob/3ded4ec1df306f7a29d3b6bbc52acd0435c2c0ca/packages/bpmn-server/src/elements/Node.ts#L640)

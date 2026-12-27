@@ -76,6 +76,8 @@ block dash
 				|
 				a.btn.btn-default.btn-sm(href='/model/import') Import
 				|
+				a.btn.btn-default.btn-sm(href='/model/export') Export
+				|
 				a.btn.btn-default.btn-sm(href='/model/decision/new-decision') New decision
 				if models.some(m => m.tests) || decisions.some(d => d.tests)
 					|
@@ -86,262 +88,269 @@ block dash
 				//- |
 				//- a.btn.btn-default.btn-sm(href='/dashboard/catalog') Browse the catalog
 
-		section.dash-card#recent
-			h2 Recently changed
-			if recent.length
-				table
-					tr
-						th Model
-						th Changed
-						th Checks
-					each m in recent
-						tr
-							td: a(href=`/model/edit/${encodeURIComponent(m.name)}`)= m.name
-							td= m.fromNow
-							td: +checks(m)
-			else
-				p.dash-empty No models yet.
-
-		section.dash-card#decisions
-			h2 Decisions
-				span.count= decisions.length
-			if decisions.length
-				table
-					each d in decisions
-						tr
-							td: a(href=`/model/decision/${encodeURIComponent(d.name)}`)= d.name
-							td
-								if d.tests
-									a(href=`/model/decision/${encodeURIComponent(d.name)}#tests`) #{d.tests} test#{d.tests === 1 ? '' : 's'}
-							td
-								+run(runs.decisions[d.name])
-							td
-								if d.tests
-									+runButton('decision', d.name)
-			else
-				p.dash-empty No decision tables (.dmn) in the models folder.
-			if typeof addOnOn === 'undefined' || addOnOn('policies')
-				//- the policies (docs/docs/add-ons/policies.md): policies/<Name>.rules, attached with owf:policy; each read here
-				//- (View), opened in its editor with its tests, its tests run; the decision tables of before 3.8 below
-				h2#policies(style='margin-top:18px') Policies
-					span.count= (policies.rules || []).length
-				.policy-new
-					form.inline#policy-new(onsubmit="event.preventDefault(); const n = this.elements.name.value.trim(); if (n) location.href = '/model/rules-policy/' + encodeURIComponent(n);")
-						input.form-control.input-sm(name='name', placeholder='New policy name', style='width:200px;display:inline-block')
-						button.btn.btn-default.btn-xs(type='submit') New policy
-				if (policies.rules || []).length
-					table.policies
-						each p in (policies.rules || [])
-							tr(data-policy=p.name)
-								td: a(href=`/model/rules-policy/${encodeURIComponent(p.name)}`, title='Open it in its editor, with its tests')= p.name
-								td.dash-muted
-									| #{p.rules} rule#{p.rules === 1 ? '' : 's'}
-									if p.definitions
-										| , #{p.definitions} definition#{p.definitions === 1 ? '' : 's'}
+		//- Models, Decisions and Policies as tabs; the address's #models, #decisions, #policies (#tests: Models) opens one
+		- const policiesOn = typeof addOnOn === 'undefined' || addOnOn('policies')
+		section.dash-card.wide#design-tabs
+			ul.nav.nav-tabs.design-tabs(role='tablist' style='margin-bottom:12px')
+				li.active(role='presentation'): a(href='#models' data-tab='models' role='tab') Models #[span.count #{models.length}]
+				li(role='presentation'): a(href='#decisions' data-tab='decisions' role='tab') Decisions #[span.count #{decisions.length}]
+				if policiesOn
+					li(role='presentation'): a(href='#policies' data-tab='policies' role='tab') Policies #[span.count #{(policies.rules || []).length + policies.assignment.length + policies.security.length + policies.notification.length}]
+			.design-pane#models(role='tabpanel')
+				a#tests
+				p.dash-muted Models with errors first; search, choose a feature to see the models that use it and where, or click a heading to sort. Run a model's tests here, or open it to see its Problems list and its tests (the Test tab).
+				if models.length
+					//- search by name or description; click a heading to sort by it, again to reverse
+					.model-filters(style='display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px')
+						input#model-search.form-control.input-sm(type='search', placeholder='Search models', aria-label='Search models', style='max-width:280px')
+						//- the features the models use (docs/features.yaml's markers): the models that use one, and where
+						select#feature-filter.form-control.input-sm(aria-label='Models that use a feature', style='max-width:280px')
+							option(value='') Any feature
+							each f in (featureUse || [])
+								option(value=f.id)= `${f.name} (${f.models})`
+					table#models-table
+						tr.sort-head
+							th(data-sort='name') Model
+							th(data-sort='checks') Checks
+							th(data-sort='tests') Tests
+							th(data-sort='coverage') Coverage
+							th(data-sort='run') Last run
+							th
+							th(data-sort='versions') Versions
+							th(data-sort='changed') Changed
+						each m in models
+							- const r = runs.models[m.name]
+							tr.model-row(data-name=m.name.toLowerCase(), data-text=(m.name + ' ' + (m.description || '')).toLowerCase(),
+								data-checks=(m.errors || 0) * 1000 + (m.warnings || 0), data-tests=m.tests || 0,
+								data-coverage=m.coverage ? m.coverage.percent : -1, data-run=r ? (r.failed ? -r.failed : r.passed) : -1000,
+								data-versions=m.versions || 0, data-changed=m.saved ? new Date(m.saved).getTime() : 0,
+								data-where=JSON.stringify(Object.fromEntries((m.features || []).map(f => [f.id, f.at]))))
 								td
-									each d in p.decides
-										span.dash-badge.policy-decides= d
-								td
-									if p.errors
-										span.dash-badge.is-error(title=p.problems.map(x => `line ${x.line}: ${x.message}`).join('\n')) #{p.errors} error#{p.errors === 1 ? '' : 's'}
-									else if p.warnings
-										span.dash-badge(title=p.problems.map(x => `line ${x.line}: ${x.message}`).join('\n')) #{p.warnings} warning#{p.warnings === 1 ? '' : 's'}
-								td
-									if p.tests
-										a(href=`/model/rules-policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
-									else
-										span.dash-muted no tests
-								td
-									+run(runs && runs.policies && runs.policies[p.name])
-								td
-									if p.tests
-										+runButton('policy', p.name)
-								td.dash-muted
-									if p.models.length
-										| used by #{p.models.map(m => `${m.model} (${m.where.join(', ')})`).join('; ')}
-									else
-										| not attached
-							tr.policy-view-row(data-policy-view=p.name)
-								td(colspan='8')
-									details
-										summary View
-										p.policy-legend
-											span.pv-kw When
-											span.pv-dsl  connectives
-											span.pv-construct constructs (events, actions, criteria)
-											span.pv-var variables and expressions
-											span.pv-prop resource terms
-											span.pv-concept concepts
-											span.pv-value values
-										pre.policy-view
-											each l in p.lines
-												| #{l.indent}
-												each x in l.pieces
-													span(class=`pv-${x.cls}`, title=x.title)= x.text
-												| #{'\n'}
-										if p.problems.length
-											ul.policy-problems
-												each x in p.problems
-													li(class=x.severity === 'error' ? 'text-danger' : 'dash-muted') line #{x.line}: #{x.message}
+									a(href=`/model/edit/${encodeURIComponent(m.name)}`)= m.name
+									if m.description
+										.dash-muted.model-description(title=m.description)= m.description
+									.model-feature-where.dash-muted(hidden)
+								td: +checks(m)
+								td= m.tests ? m.tests + ' scenario' + (m.tests === 1 ? '' : 's') : ''
+								td: +coverage(m)
+								td: +run(runs.models[m.name])
+								td.model-actions
+									if m.tests
+										+runButton('model', m.name)
+									|
+									a.btn.btn-link.btn-xs(href=`/model/rename/${encodeURIComponent(m.name)}` title=`Rename ${m.name}`) Rename
+									a.btn.btn-link.btn-xs.text-danger(href=`/model/delete/${encodeURIComponent(m.name)}` title=`Delete ${m.name}`) Delete
+								td= m.versions || ''
+								td= m.fromNow
+					p#model-search-none.dash-empty(hidden) No model matches.
+					script.
+						(function () {
+							var table = document.getElementById('models-table'), search = document.getElementById('model-search');
+							var feature = document.getElementById('feature-filter');
+							var rows = function () { return Array.prototype.slice.call(table.querySelectorAll('tr.model-row')); };
+							// the words searched, and the feature chosen: a model that uses it shows where, each a link into the editor
+							var filter = function () {
+								var words = search.value.toLowerCase().split(/\s+/).filter(Boolean), chosen = feature.value, shown = 0;
+								rows().forEach(function (row) {
+									var where = JSON.parse(row.dataset.where || '{}')[chosen];
+									var match = words.every(function (w) { return row.dataset.text.indexOf(w) >= 0; }) && (!chosen || !!where);
+									row.hidden = !match;
+									if (match) shown++;
+									var box = row.querySelector('.model-feature-where');
+									box.textContent = '';
+									box.hidden = !chosen || !where;
+									if (!chosen || !where) return;
+									var name = row.querySelector('a').getAttribute('href');
+									box.appendChild(document.createTextNode('At: '));
+									where.forEach(function (id, i) {
+										if (i) box.appendChild(document.createTextNode(', '));
+										var link = document.createElement('a');
+										link.href = name + '#element=' + encodeURIComponent(id);
+										link.textContent = id;
+										link.title = 'Open the model at ' + id;
+										box.appendChild(link);
+									});
+								});
+								document.getElementById('model-search-none').hidden = shown > 0;
+							};
+							search.addEventListener('input', filter);
+							feature.addEventListener('change', filter);
+							var current = null, ascending = true;
+							table.querySelectorAll('th[data-sort]').forEach(function (th) {
+								th.style.cursor = 'pointer';
+								th.title = 'Sort by ' + th.textContent.toLowerCase();
+								th.addEventListener('click', function () {
+									var key = th.dataset.sort;
+									ascending = current === key ? !ascending : key === 'name';
+									current = key;
+									var sorted = rows().sort(function (a, b) {
+										var x = a.dataset[key], y = b.dataset[key];
+										var order = key === 'name' ? x.localeCompare(y) : Number(x) - Number(y);
+										return (ascending ? order : -order) || a.dataset.name.localeCompare(b.dataset.name);
+									});
+									sorted.forEach(function (row) { table.appendChild(row); });
+									table.querySelectorAll('th[data-sort]').forEach(function (h) { h.textContent = h.textContent.replace(/ [▲▼]$/, ''); });
+									th.textContent += ascending ? ' ▲' : ' ▼';
+								});
+							});
+						})();
 				else
-					p.dash-empty No policies yet (policies/<Name>.rules in the models folder): make one above, and attach it to a task or a process in the editor's Policies.
-				//- the decision tables of before 3.8 (docs/docs/assignment-policies.md, docs/design/security-policies.md, docs/docs/notification-policies.md)
-				if policies.assignment.length || policies.security.length || policies.notification.length
-					h3.policy-subhead Decision tables of before 3.8
-						span.dash-muted  owf:assignmentPolicy, owf:securityPolicy, owf:notificationPolicy: still read
+					p.dash-empty No models in the models folder.
+				if templatesOn
+					h2(style='margin-top:18px') Task templates
+						span.count= templates.length
+					if templates.length
+						table
+							each t in templates
+								tr
+									td= t.name
+									td.dash-muted= (t.appliesTo || []).join(', ').replace(/bpmn:/g, '')
+					else
+						p.dash-empty No element templates.
+					if rejectedTemplates.length
+						p.dash-muted #{rejectedTemplates.length} template file(s) left out: #{rejectedTemplates.map(r => r.file).join(', ')}
+			.design-pane#decisions(role='tabpanel' hidden)
+				if decisions.length
 					table
-						each p in policies.assignment
-							tr(data-policy=`assignment/${p.name}`)
-								td: a(href=`/model/policy/${encodeURIComponent(p.name)}`)= p.name
-								td.dash-muted assignment
-								td
-									if p.tests
-										a(href=`/model/policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
-								td.dash-muted
-									if p.models.length
-										| used by #{p.models.join(', ')}
-									else
-										| not used
-						each p in policies.security
-							tr(data-policy=`security/${p.name}`)
-								td: a(href=`/model/security-policy/${encodeURIComponent(p.name)}`)= p.name
-								td.dash-muted security
-								td
-									if p.tests
-										a(href=`/model/security-policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
-								td.dash-muted
-									if p.isDefault
-										| the default: every process that names none
-										if p.models.length
-											| ; named by #{p.models.join(', ')}
-									else if p.models.length
-										| used by #{p.models.join(', ')}
-									else
-										| not used
-						each p in policies.notification
-							tr(data-policy=`notification/${p.name}`)
-								td: a(href=`/model/notification-policy/${encodeURIComponent(p.name)}`)= p.name
-								td.dash-muted notification
-								td
-									if p.tests
-										a(href=`/model/notification-policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
-								td.dash-muted
-									if p.models.length
-										| used by #{p.models.join(', ')}
-									else
-										| not used
-					if policies.security.length && !policies.securityOn
-						p.dash-muted Security policies are off (SECURITY_POLICY=off).
-			if templatesOn
-				h2(style='margin-top:18px') Task templates
-					span.count= templates.length
-				if templates.length
-					table
-						each t in templates
+						each d in decisions
 							tr
-								td= t.name
-								td.dash-muted= (t.appliesTo || []).join(', ').replace(/bpmn:/g, '')
+								td: a(href=`/model/decision/${encodeURIComponent(d.name)}`)= d.name
+								td
+									if d.tests
+										a(href=`/model/decision/${encodeURIComponent(d.name)}#tests`) #{d.tests} test#{d.tests === 1 ? '' : 's'}
+								td
+									+run(runs.decisions[d.name])
+								td
+									if d.tests
+										+runButton('decision', d.name)
 				else
-					p.dash-empty No element templates.
-				if rejectedTemplates.length
-					p.dash-muted #{rejectedTemplates.length} template file(s) left out: #{rejectedTemplates.map(r => r.file).join(', ')}
-
-		section.dash-card.wide#models
-			a#tests
-			h2 Models
-				span.count= models.length
-			p.dash-muted Models with errors first; search, choose a feature to see the models that use it and where, or click a heading to sort. Run a model's tests here, or open it to see its Problems list and its tests (the Test tab).
-			if models.length
-				//- search by name or description; click a heading to sort by it, again to reverse
-				.model-filters(style='display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px')
-					input#model-search.form-control.input-sm(type='search', placeholder='Search models', aria-label='Search models', style='max-width:280px')
-					//- the features the models use (docs/features.yaml's markers): the models that use one, and where
-					select#feature-filter.form-control.input-sm(aria-label='Models that use a feature', style='max-width:280px')
-						option(value='') Any feature
-						each f in (featureUse || [])
-							option(value=f.id)= `${f.name} (${f.models})`
-				table#models-table
-					tr.sort-head
-						th(data-sort='name') Model
-						th(data-sort='checks') Checks
-						th(data-sort='tests') Tests
-						th(data-sort='coverage') Coverage
-						th(data-sort='run') Last run
-						th
-						th(data-sort='versions') Versions
-						th(data-sort='changed') Changed
-					each m in models
-						- const r = runs.models[m.name]
-						tr.model-row(data-name=m.name.toLowerCase(), data-text=(m.name + ' ' + (m.description || '')).toLowerCase(),
-							data-checks=(m.errors || 0) * 1000 + (m.warnings || 0), data-tests=m.tests || 0,
-							data-coverage=m.coverage ? m.coverage.percent : -1, data-run=r ? (r.failed ? -r.failed : r.passed) : -1000,
-							data-versions=m.versions || 0, data-changed=m.saved ? new Date(m.saved).getTime() : 0,
-							data-where=JSON.stringify(Object.fromEntries((m.features || []).map(f => [f.id, f.at]))))
-							td
-								a(href=`/model/edit/${encodeURIComponent(m.name)}`)= m.name
-								if m.description
-									.dash-muted.model-description(title=m.description)= m.description
-								.model-feature-where.dash-muted(hidden)
-							td: +checks(m)
-							td= m.tests ? m.tests + ' scenario' + (m.tests === 1 ? '' : 's') : ''
-							td: +coverage(m)
-							td: +run(runs.models[m.name])
-							td
-								if m.tests
-									+runButton('model', m.name)
-							td= m.versions || ''
-							td= m.fromNow
-				p#model-search-none.dash-empty(hidden) No model matches.
-				script.
-					(function () {
-						var table = document.getElementById('models-table'), search = document.getElementById('model-search');
-						var feature = document.getElementById('feature-filter');
-						var rows = function () { return Array.prototype.slice.call(table.querySelectorAll('tr.model-row')); };
-						// the words searched, and the feature chosen: a model that uses it shows where, each a link into the editor
-						var filter = function () {
-							var words = search.value.toLowerCase().split(/\s+/).filter(Boolean), chosen = feature.value, shown = 0;
-							rows().forEach(function (row) {
-								var where = JSON.parse(row.dataset.where || '{}')[chosen];
-								var match = words.every(function (w) { return row.dataset.text.indexOf(w) >= 0; }) && (!chosen || !!where);
-								row.hidden = !match;
-								if (match) shown++;
-								var box = row.querySelector('.model-feature-where');
-								box.textContent = '';
-								box.hidden = !chosen || !where;
-								if (!chosen || !where) return;
-								var name = row.querySelector('a').getAttribute('href');
-								box.appendChild(document.createTextNode('At: '));
-								where.forEach(function (id, i) {
-									if (i) box.appendChild(document.createTextNode(', '));
-									var link = document.createElement('a');
-									link.href = name + '#element=' + encodeURIComponent(id);
-									link.textContent = id;
-									link.title = 'Open the model at ' + id;
-									box.appendChild(link);
-								});
-							});
-							document.getElementById('model-search-none').hidden = shown > 0;
-						};
-						search.addEventListener('input', filter);
-						feature.addEventListener('change', filter);
-						var current = null, ascending = true;
-						table.querySelectorAll('th[data-sort]').forEach(function (th) {
-							th.style.cursor = 'pointer';
-							th.title = 'Sort by ' + th.textContent.toLowerCase();
-							th.addEventListener('click', function () {
-								var key = th.dataset.sort;
-								ascending = current === key ? !ascending : key === 'name';
-								current = key;
-								var sorted = rows().sort(function (a, b) {
-									var x = a.dataset[key], y = b.dataset[key];
-									var order = key === 'name' ? x.localeCompare(y) : Number(x) - Number(y);
-									return (ascending ? order : -order) || a.dataset.name.localeCompare(b.dataset.name);
-								});
-								sorted.forEach(function (row) { table.appendChild(row); });
-								table.querySelectorAll('th[data-sort]').forEach(function (h) { h.textContent = h.textContent.replace(/ [▲▼]$/, ''); });
-								th.textContent += ascending ? ' ▲' : ' ▼';
-							});
+					p.dash-empty No decision tables (.dmn) in the models folder.
+			if policiesOn
+				.design-pane#policies(role='tabpanel' hidden)
+					//- the policies (docs/docs/add-ons/policies.md): policies/<Name>.rules, attached with owf:policy; each read here
+					//- (View), opened in its editor with its tests, its tests run; the decision tables of before 3.8 below
+					.policy-new
+						form.inline#policy-new(onsubmit="event.preventDefault(); const n = this.elements.name.value.trim(); if (n) location.href = '/model/rules-policy/' + encodeURIComponent(n);")
+							input.form-control.input-sm(name='name', placeholder='New policy name', style='width:200px;display:inline-block')
+							button.btn.btn-default.btn-xs(type='submit') New policy
+					if (policies.rules || []).length
+						table.policies
+							each p in (policies.rules || [])
+								tr(data-policy=p.name)
+									td: a(href=`/model/rules-policy/${encodeURIComponent(p.name)}`, title='Open it in its editor, with its tests')= p.name
+									td.dash-muted
+										| #{p.rules} rule#{p.rules === 1 ? '' : 's'}
+										if p.definitions
+											| , #{p.definitions} definition#{p.definitions === 1 ? '' : 's'}
+									td
+										each d in p.decides
+											span.dash-badge.policy-decides= d
+									td
+										if p.errors
+											span.dash-badge.is-error(title=p.problems.map(x => `line ${x.line}: ${x.message}`).join('\n')) #{p.errors} error#{p.errors === 1 ? '' : 's'}
+										else if p.warnings
+											span.dash-badge(title=p.problems.map(x => `line ${x.line}: ${x.message}`).join('\n')) #{p.warnings} warning#{p.warnings === 1 ? '' : 's'}
+									td
+										if p.tests
+											a(href=`/model/rules-policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
+										else
+											span.dash-muted no tests
+									td
+										+run(runs && runs.policies && runs.policies[p.name])
+									td
+										if p.tests
+											+runButton('policy', p.name)
+									td.dash-muted
+										if p.models.length
+											| used by #{p.models.map(m => `${m.model} (${m.where.join(', ')})`).join('; ')}
+										else
+											| not attached
+								tr.policy-view-row(data-policy-view=p.name)
+									td(colspan='8')
+										details
+											summary View
+											p.policy-legend
+												span.pv-kw When
+												span.pv-dsl  connectives
+												span.pv-construct constructs (events, actions, criteria)
+												span.pv-var variables and expressions
+												span.pv-prop resource terms
+												span.pv-concept concepts
+												span.pv-value values
+											pre.policy-view
+												each l in p.lines
+													| #{l.indent}
+													each x in l.pieces
+														span(class=`pv-${x.cls}`, title=x.title)= x.text
+													| #{'\n'}
+											if p.problems.length
+												ul.policy-problems
+													each x in p.problems
+														li(class=x.severity === 'error' ? 'text-danger' : 'dash-muted') line #{x.line}: #{x.message}
+					else
+						p.dash-empty No policies yet (policies/<Name>.rules in the models folder): make one above, and attach it to a task or a process in the editor's Policies.
+					//- the decision tables of before 3.8 (docs/docs/assignment-policies.md, docs/design/security-policies.md, docs/docs/notification-policies.md)
+					if policies.assignment.length || policies.security.length || policies.notification.length
+						h3.policy-subhead Decision tables of before 3.8
+							span.dash-muted  owf:assignmentPolicy, owf:securityPolicy, owf:notificationPolicy: still read
+						table
+							each p in policies.assignment
+								tr(data-policy=`assignment/${p.name}`)
+									td: a(href=`/model/policy/${encodeURIComponent(p.name)}`)= p.name
+									td.dash-muted assignment
+									td
+										if p.tests
+											a(href=`/model/policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
+									td.dash-muted
+										if p.models.length
+											| used by #{p.models.join(', ')}
+										else
+											| not used
+							each p in policies.security
+								tr(data-policy=`security/${p.name}`)
+									td: a(href=`/model/security-policy/${encodeURIComponent(p.name)}`)= p.name
+									td.dash-muted security
+									td
+										if p.tests
+											a(href=`/model/security-policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
+									td.dash-muted
+										if p.isDefault
+											| the default: every process that names none
+											if p.models.length
+												| ; named by #{p.models.join(', ')}
+										else if p.models.length
+											| used by #{p.models.join(', ')}
+										else
+											| not used
+							each p in policies.notification
+								tr(data-policy=`notification/${p.name}`)
+									td: a(href=`/model/notification-policy/${encodeURIComponent(p.name)}`)= p.name
+									td.dash-muted notification
+									td
+										if p.tests
+											a(href=`/model/notification-policy/${encodeURIComponent(p.name)}#tests`) #{p.tests} test#{p.tests === 1 ? '' : 's'}
+									td.dash-muted
+										if p.models.length
+											| used by #{p.models.join(', ')}
+										else
+											| not used
+						if policies.security.length && !policies.securityOn
+							p.dash-muted Security policies are off (SECURITY_POLICY=off).
+			script.
+				(function () {
+					var tabs = Array.prototype.slice.call(document.querySelectorAll('.design-tabs a[data-tab]'));
+					var show = function (name) {
+						var found = tabs.some(function (a) { return a.dataset.tab === name; });
+						if (!found) name = 'models';
+						tabs.forEach(function (a) {
+							var on = a.dataset.tab === name;
+							a.parentNode.classList.toggle('active', on);
+							a.setAttribute('aria-selected', on ? 'true' : 'false');
+							document.getElementById(a.dataset.tab).hidden = !on;
 						});
-					})();
-			else
-				p.dash-empty No models in the models folder.
+					};
+					var fromAddress = function () { var h = location.hash.slice(1); show(h === 'tests' ? 'models' : h); };
+					tabs.forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', '#' + a.dataset.tab); show(a.dataset.tab); }); });
+					window.addEventListener('hashchange', fromAddress);
+					fromAddress();
+				})();

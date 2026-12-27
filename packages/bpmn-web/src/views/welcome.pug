@@ -1,0 +1,32 @@
+extends base
+
+//- The site's address (/): the application's welcome.md, made safe (routes/welcome.ts), then where each person goes.
+//- res.locals (userAccess/pages.ts): account, signInOff, canDesign, canAdminister, canSignup.
+block nav
+  include includes/menu.pug
+
+block content
+  link(rel='stylesheet', href=asset("/stylesheets/dashboards.css"))
+  main.dash.welcome
+    section.dash-card.wide.welcome-text!= welcome
+    section.dash-card.wide.welcome-places
+      h2 Where to go
+      ul
+        if account || signInOff
+          if canDesign
+            li
+              a(href='/dashboard/design') Design
+              span.dash-muted : models, decisions and their tests
+          if canAdminister
+            li
+              a(href='/dashboard/admin') Administration
+              span.dash-muted : cases, users and the server
+          li
+            a(href='/dashboard') My work
+            span.dash-muted : the tasks waiting for you
+        else
+          li
+            a(href='/login') Sign in
+            span.dash-muted : to see your work
+          if canSignup
+            li: a(href='/signup') Create an account
