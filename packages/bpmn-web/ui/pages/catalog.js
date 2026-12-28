@@ -112,7 +112,7 @@ function detail(m, f) {
       <div class="catalog-title"><h2>${esc(m.title)}</h2>${m.category ? `<button class="chip" data-act="category" data-id="${esc(m.category)}">${esc(m.category)}</button>` : ''}
         <span class="catalog-actions">
           ${fixtureMode ? '' : `<button class="btn primary ${take === 'download' ? 'on' : ''}" data-act="take" data-id="download">Download</button>`}
-          ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener">Try it</a>` : ''}
+          ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener" title="Open it on the try site: change it, run it, save it as yours">Modify and run in Try</a>` : ''}
           ${fixtureMode ? '' : `<button class="btn ${take === 'install' ? 'on' : ''}" data-act="take" data-id="install">Install</button>
           <button class="btn ${take === 'contribute' ? 'on' : ''}" data-act="take" data-id="contribute">Contribute</button>`}</span></div>
       ${take && !fixtureMode ? `<div class="catalog-take"><div class="row"><span class="muted small">${esc(take)}</span><button class="btn small" data-act="take" data-id="">Close</button></div>
@@ -133,7 +133,7 @@ function legacyDetail(m, f) {
       <div class="catalog-title"><h2>${esc(m.title)}</h2>${m.category ? `<button class="chip" data-act="category" data-id="${esc(m.category)}">${esc(m.category)}</button>` : ''}
         <span class="catalog-actions">
           ${fixtureMode ? '' : `<button class="btn primary ${take === 'download' ? 'on' : ''}" data-act="take" data-id="download" title="For an OWF install you have (its package), or a new one">Download</button>`}
-          ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener" title="Open it on the try site, to run and change it">Try it ↗</a>` : ''}
+          ${data.tryUrl ? `<a class="btn" href="${esc(data.tryUrl)}/model/from-catalog?name=${encodeURIComponent(m.name)}" target="_blank" rel="noopener" title="Open it on the try site: change it, run it, save it as yours">Modify and run in Try ↗</a>` : ''}
           ${fixtureMode ? '' : `<button class="btn ${take === 'install' ? 'on' : ''}" data-act="take" data-id="install" title="Install OWF on your machine and run this model">Install</button>
           <button class="btn ${take === 'contribute' ? 'on' : ''}" data-act="take" data-id="contribute" title="Add a new model to the catalog, or change this one: a pull request on its repository">Contribute</button>`}</span></div>
       ${take && !fixtureMode ? `<div class="catalog-take"><div class="row"><span class="muted small">${take === 'download' ? 'Download' : take === 'install' ? 'Install' : 'Contribute'}</span><button class="btn small" data-act="take" data-id="" title="Close">✕ Close</button></div>

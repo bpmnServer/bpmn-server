@@ -367,7 +367,7 @@ export class Ui extends Common {
             const full = path.join(folder(), sub, file);
             const kinds = sub ? /\.rules(\.feature)?$/ : /\.(bpmn|feature|svg)$/;
             if (!m || file.startsWith('.') || !kinds.test(file) || !FS.existsSync(full)) return res.status(404).json({ error: 'No such file' });
-            res.download(full, file);
+            res.download(full, file, { dotfiles: 'allow' });     // the catalog app serves from .served/: a dot folder
         }));
         // a model as an OWF package (.zip: the model, what it needs, its tests and diagram), for Import on any OWF site
         router.get('/data/catalog/package/:name', catalogReaders, handler(async (req: any, res) => {

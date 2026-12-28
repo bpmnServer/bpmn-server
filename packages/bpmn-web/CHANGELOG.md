@@ -38,6 +38,8 @@ and here
   model as it was (`GET /ui/data/catalog/history/:name/:version`). A catalog site (apps/catalog) keeps one each time a
   release changes a model, by `catalog <release>`. It read the models folder's git, which a catalog site's copy has not.
 ### Fixed
+- **The catalog's files (`/ui/data/catalog/file/`) answered 404 on the catalog app**, whose models are in `.served/`: a
+  file in a dot folder was refused. The catalog's Try took nothing from it. A model's "Try it" is "Modify and run in Try".
 - **Catalog page: no description, category or tags for the catalog repository's models.** It read them only from the
   model (its documentation, `owf:category`, `owf:keywords`); the catalog repository keeps them in each process's page,
   the front matter of `<name>.md` (`description`, `category`, `tags`). A model's own still win.
