@@ -502,6 +502,9 @@ class Node extends Element {
             if (childrenTokens) {
                 for (t = 0; t < childrenTokens.length; t++) {
                     let token = childrenTokens[t];
+                    // a child with no item of its own: a branch that ran only a join (the parent took its item),
+                    // read back from the store; it is not a boundary event's token
+                    if (!token.currentItem) continue;
                     item.token.log('     childToken:'+token.id+' startnode:'+token.startNodeId+' status:'+token.currentItem.status);
                     if (token.startNodeId == boundaryEvent.id) {
                         boundaryItems.push(token.currentItem);
