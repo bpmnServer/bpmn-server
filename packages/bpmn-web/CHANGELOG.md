@@ -15,6 +15,9 @@ and here
   item or the instance it was asked about.
 - **API v3: `GET /instances/stuck-joins`** (`?name=<model>`): the running instances held at a join nothing can reach any more, each with its waiting joins and since when, as bpmn-server's `engine.stuckJoins` finds them (#313). Read across cases, so the service key and administrators only (`ADMIN_REQUIRED` otherwise); within the user's tenant; not paged.
 ### Fixed
+- **Catalog page: no description, category or tags for the catalog repository's models.** It read them only from the
+  model (its documentation, `owf:category`, `owf:keywords`); the catalog repository keeps them in each process's page,
+  the front matter of `<name>.md` (`description`, `category`, `tags`). A model's own still win.
 - **Messages page, Retry:** an entry given up stays in its case until Retry or Discard (the engine's outbox took it out
   at its next pass, and Retry said it would be delivered when nothing was left to send); Retry of a discarded one says why
   there is nothing to retry.

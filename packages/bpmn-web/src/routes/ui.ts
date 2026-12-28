@@ -241,10 +241,34 @@ export class Ui extends Common {
 
         /**
          * The catalog (pages/catalog.js): every model of the folder, read only. Its name (the file's), its process's name and
-         * documentation, its owf:category and owf:keywords, the BPMN features it uses (the feature catalog's), its tests'
+         * documentation, its owf:category and owf:keywords (else its page's front matter: <name>.md), the BPMN features it uses (the feature catalog's), its tests'
          * scenarios (<name>.feature) and its files. Read again when a file changed. Who may read it: designers, and a guest
          * of a site that offers guests the catalog (GUEST_ACCESS: common.ts lets a guest reach the catalog's data only).
          */
+        /**
+         * A model's page (<name>.md beside it, as the catalog repository keeps one): its front matter's description, category
+         * and tags, for what the model does not say itself. A value is a string, quoted ("…", as JSON) or not, or a list
+         * ([a, "b c"]). No page, or none of these: nothing.
+         */
+        const pageFacts = (file: string): { description?: string; category?: string; tags?: string[] } => {
+            let text: string;
+            try { text = FS.readFileSync(path.join(folder(), file), 'utf8'); } catch { return {}; }
+            const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1];
+            if (!head) return {};
+            const one = (v: string) => { v = v.trim(); if (v.startsWith('"')) try { return String(JSON.parse(v)); } catch { /* as written */ } return v.replace(/^'(.*)'$/, '$1'); };
+            const facts: any = {};
+            for (const line of head.split(/\r?\n/)) {
+                const m = /^(description|category|tags):\s*(.*)$/.exec(line);
+                if (!m || !m[2].trim()) continue;
+                const v = m[2].trim();
+                if (m[1] === 'tags') {
+                    const inner = /^\[(.*)\]$/.exec(v)?.[1] ?? v;
+                    facts.tags = [...new Set((inner.match(/"(?:[^"\\]|\\.)*"|[^,]+/g) ?? []).map(one).filter(Boolean))];
+                }
+                else facts[m[1]] = one(v);
+            }
+            return facts;
+        };
         const catalogReaders = (req, res, next) => may(req).catalog ? next() : res.status(403).json({ error: 'For designers' });
         const summaries = new Map<string, { at: number; entry: any }>();
         const catalog = () => {
@@ -256,12 +280,16 @@ export class Ui extends Common {
             const mtime = (f: string) => { try { return FS.statSync(path.join(dir, f)).mtimeMs; } catch { return 0; } };
             const models = files.filter(f => f.endsWith('.bpmn')).map(file => {
                 const name = file.slice(0, -'.bpmn'.length), feature = `${name}.feature`;
-                const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0) + policiesAt + mtime(path.join('test-cases', name))
+                const page = `${name}.md`;
+                const at = mtime(file) + (has.has(feature) ? mtime(feature) : 0) + (has.has(page) ? mtime(page) : 0) + policiesAt + mtime(path.join('test-cases', name))
                     + (() => { try { return FS.readdirSync(path.join(dir, 'test-cases', name)).reduce((t, f) => t + mtime(path.join('test-cases', name, f)), 0); } catch { return 0; } })();
                 const known = summaries.get(name);
                 if (known?.at === at) return known.entry;
                 const source = FS.readFileSync(path.join(dir, file), 'utf8');
-                const summary = modelSummary(source);
+                // what the model says of itself, else what its page says
+                const own = modelSummary(source), facts = has.has(page) ? pageFacts(page) : {};
+                const summary = { ...own, description: own.description || facts.description || '', category: own.category ?? facts.category ?? null,
+                    keywords: own.keywords.length ? own.keywords : facts.tags ?? [] };
                 const scenarios = has.has(feature) ? featureScenarios(FS.readFileSync(path.join(dir, feature), 'utf8')) : [];
                 let features: string[] = [];
                 try { features = modelFeatures(source, MODEL_FEATURES).map((f: any) => f.name); } catch { /* not readable: none */ }

@@ -34,6 +34,4 @@ model in the catalog repository, by pull request.
 
 ## Not yet
 
-- The catalog page shows no category or keywords: it reads them from the model's `owf:category`/`owf:keywords`, and
-  the catalog keeps them in each process's Markdown front matter (`<name>.md`).
 - The History tab shows no commits: it reads git in the models folder, and `.served/processes/` is a copy.

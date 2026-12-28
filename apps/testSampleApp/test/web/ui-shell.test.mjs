@@ -178,6 +178,28 @@ test("the catalog: designers only; each model's name, category, keywords, descri
   const { features, ...rest } = m;
   assert.deepEqual(rest, { name: 'Catalogued', title: 'A catalogued model', description: 'What it does.', category: 'Finance',
     keywords: ['invoices', 'approval'], scenarios: ['It ends'], policies: [], tested: {}, files: ['Catalogued.bpmn', 'Catalogued.feature'] });
+  // the catalog repository keeps a model's description, category and tags in its page's front matter (<name>.md): read
+  // there when the model does not say them itself; the model's own win
+  fs.writeFileSync(path.join(web.definitionsPath, 'FromPage.bpmn'), `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D3" targetNamespace="t">
+  <bpmn:process id="FromPage" name="From its page" isExecutable="true"><bpmn:startEvent id="S" /></bpmn:process></bpmn:definitions>`);
+  fs.writeFileSync(path.join(web.definitionsPath, 'FromPage.md'), `---
+type: workflow
+title: "From its page"
+description: "Says what it does: \\"quoted\\" too."
+tags: ["access management", IAM, "approval"]
+category: "IT"
+objects: [model/subjects/request/request/request.md]
+---
+
+# From its page
+`);
+  fs.writeFileSync(path.join(web.definitionsPath, 'Catalogued.md'), '---\ndescription: "Not this"\ncategory: Other\ntags: [other]\n---\n');
+  const read = JSON.parse((await designer.get('/ui/data/catalog')).text).models;
+  const fromPage = read.find(x => x.name === 'FromPage');
+  assert.deepEqual([fromPage.description, fromPage.category, fromPage.keywords], ['Says what it does: "quoted" too.', 'IT', ['access management', 'IAM', 'approval']]);
+  const own = read.find(x => x.name === 'Catalogued');
+  assert.deepEqual([own.description, own.category, own.keywords], ['What it does.', 'Finance', ['invoices', 'approval']], 'the model\'s own win');
   // a model that attaches a policy (owf:policy): it, and its files with its tests
   fs.mkdirSync(path.join(web.definitionsPath, 'policies'), { recursive: true });
   fs.writeFileSync(path.join(web.definitionsPath, 'policies', 'Catalog check.rules'), 'Policy: Catalog check\n\nRule: Who\n  on <task created>\n  then <assign> to role \"HR\"\n');
