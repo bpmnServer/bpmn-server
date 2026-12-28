@@ -26,6 +26,8 @@
  *   GET  /ui/data/catalog/report/:name    a model's report (the editor's Report tab's)
  *   GET  /ui/data/catalog/history/:name   a model's kept versions (the engine's model history, .history/<name>/)
  *   GET  /ui/data/catalog/history/:name/:version   one of them: the model as it was
+ *   GET  /ui/data/catalog/policy/:name    a policy: what it is, its rules, its tests run here, the models that attach it
+ *   GET  /ui/data/catalog/policy-history/:name[/:version]   a policy's kept versions (policies/.history/<name>/); one of them
  *   GET  /ui/data/catalog/take/:name?part=download|install|contribute   taking a model: its package, installing OWF, the catalog's PR
  *   GET  /ui/data/cases?status=&after=   the cases the person may see, newest first, a page at a time (the case itself:
  *                                   its page, /instanceDetails, framed)
@@ -40,7 +42,9 @@ import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
 import { listSuite, runSuite, type SuiteTest, type Which } from '../testing/suite.js';
 import { listTestCases, readTestCase, caseFileName } from '../testing/testCases.js';
-import { policySummaries } from './policyView.js';
+import { policySummaries, runPolicyTests } from './policyView.js';
+import { rulePolicyNames, policyFileOf } from '../index.js';
+import { ModelHistory } from 'bpmn-server';
 import { adminDisabled, canDesign, isAdminGroups } from '../userAccess/roles.js';
 import { ownUsers } from '../userAccess/UserManager.js';
 import { outboxCounts, listOutbox, retryOutbox, discardOutbox, SecureUser } from '../index.js';
@@ -269,6 +273,26 @@ export class Ui extends Common {
             }
             return facts;
         };
+        /** A policy's file, by its name: policies/<Name>.rules in the models folder, or null. */
+        const policyFile = (name: string): string | null => {
+            const n = String(name);
+            if (!n || n !== path.basename(n) || n.startsWith('.') || !rulePolicyNames(folder()).includes(n)) return null;
+            const file = policyFileOf(folder(), n);
+            return file && FS.existsSync(file) ? file : null;
+        };
+        /** What a policy says it is: its comment above `Policy:`, as one paragraph. */
+        const policyDescription = (name: string): string => {
+            const file = policyFile(name);
+            if (!file) return '';
+            const lines: string[] = [];
+            for (const line of FS.readFileSync(file, 'utf8').split(/\r?\n/)) {
+                if (/^\s*#/.test(line)) lines.push(line.replace(/^\s*#\s?/, '').trim());
+                else if (line.trim()) break;
+            }
+            return lines.join(' ').replace(/\s+/g, ' ').trim();
+        };
+        /** A policy's tests' last run here, kept while its files are as they were. */
+        const policyRuns = new Map<string, { at: number; scenarios: { name: string; passed: boolean; failures: string[] }[] }>();
         const catalogReaders = (req, res, next) => may(req).catalog ? next() : res.status(403).json({ error: 'For designers' });
         const summaries = new Map<string, { at: number; entry: any }>();
         const catalog = () => {
@@ -307,7 +331,10 @@ export class Ui extends Common {
                 return entry;
             }).sort((a, b) => a.title.localeCompare(b.title));
             // the try site (TRY_URL): a model's "Try" opens it there, which fetches it from here (its CATALOG_SITE_URL)
-            return { models, tryUrl: /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null };
+            // the policies (policies/<Name>.rules): each with what it says it is and the models that attach it
+            const policies = rulePolicyNames(dir).map(name => ({ name, description: policyDescription(name),
+                models: models.filter((m: any) => m.policies.includes(name)).map((m: any) => m.name) }));
+            return { models, policies, tryUrl: /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null };
         };
         const modelFile = (name: string) => {
             const file = `${path.basename(String(name))}.bpmn`;
@@ -445,6 +472,40 @@ export class Ui extends Common {
             const file = modelFile(String(req.params.name));
             if (!file) return res.status(404).json({ error: 'No such model' });
             res.json({ versions: await server.definitions.history?.(file.slice(0, -5)) ?? [] });
+        }));
+        /**
+         * A policy, for the catalog's policy page: what it says it is, its rules (its text), its tests run here (each scenario
+         * passed or not, and why), the models that attach it, its files.
+         */
+        router.get('/data/catalog/policy/:name', catalogReaders, handler(async (req: any, res) => {
+            const name = String(req.params.name), file = policyFile(name);
+            if (!file) return res.status(404).json({ error: 'No such policy' });
+            const feature = file.replace(/\.rules$/, '.rules.feature'), common = path.join(folder(), 'common.rules');
+            const mtime = (f: string) => { try { return FS.statSync(f).mtimeMs; } catch { return 0; } };
+            const at = mtime(file) + mtime(feature) + mtime(common);
+            let run = policyRuns.get(name);
+            if (run?.at !== at) {
+                const scenarios = (await runPolicyTests(folder(), name)).map(x => ({ name: x.name, passed: x.ok, failures: x.ok ? [] : String(x.error ?? '').split('; ').filter(Boolean) }));
+                policyRuns.set(name, run = { at, scenarios });
+            }
+            const models = catalog().models.filter((m: any) => m.policies.includes(name)).map((m: any) => ({ name: m.name, title: m.title }));
+            res.json({ name, description: policyDescription(name), source: FS.readFileSync(file, 'utf8'), models,
+                tests: { scenarios: run.scenarios, ranAt: new Date().toISOString() },
+                files: [`policies/${name}.rules`, ...(FS.existsSync(feature) ? [`policies/${name}.rules.feature`] : [])] });
+        }));
+        /** A policy's history: its kept versions (policies/.history/<name>/, as a model's), newest first; and one of them. */
+        const policyHistory = () => new ModelHistory(path.join(folder(), 'policies'));
+        router.get('/data/catalog/policy-history/:name', catalogReaders, handler(async (req: any, res) => {
+            const name = String(req.params.name);
+            if (!policyFile(name)) return res.status(404).json({ error: 'No such policy' });
+            res.json({ versions: await policyHistory().list(name) });
+        }));
+        router.get('/data/catalog/policy-history/:name/:version', catalogReaders, handler(async (req: any, res) => {
+            const name = String(req.params.name);
+            const version = /^\d+$/.test(String(req.params.version)) ? Number(req.params.version) : NaN;
+            const source = policyFile(name) && !Number.isNaN(version) ? await policyHistory().source(name, version) : null;
+            if (source == null) return res.status(404).send('No such version');
+            res.type('text/plain').send(source);
         }));
         router.get('/data/catalog/history/:name/:version', catalogReaders, handler(async (req: any, res) => {
             const file = modelFile(String(req.params.name));

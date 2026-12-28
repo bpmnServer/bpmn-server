@@ -210,6 +210,34 @@ objects: [model/subjects/request/request/request.md]
     <bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="T" /><bpmn:sequenceFlow id="f2" sourceRef="T" targetRef="E" /></bpmn:process></bpmn:definitions>`);
   const withPolicy = JSON.parse((await designer.get('/ui/data/catalog')).text).models.find(x => x.name === 'CatalogPolicy');
   assert.deepEqual(withPolicy.policies, ['Catalog check'], 'the ones there');
+  // the policies, each with what it says it is (the comment above "Policy:") and the models that attach it
+  fs.writeFileSync(path.join(web.definitionsPath, 'policies', 'Catalog check.rules'),
+    '# Who checks the catalog: HR.\n# Attached to CatalogPolicy.\nPolicy: Catalog check\n\nRule: Who\n  on <task created>\n  then <assign> to role "HR"\n');
+  fs.writeFileSync(path.join(web.definitionsPath, 'policies', 'Catalog check.rules.feature'),
+    'Feature: Catalog check\n  Scenario: HR has it\n    Given a task with "x" = 1\n    When the task is created\n    Then it is assigned to "HR"\n\n'
+    + '  Scenario: Not someone else\n    Given a task with "x" = 1\n    When the task is created\n    Then it is assigned to "Ops"\n');
+  const listed = JSON.parse((await designer.get('/ui/data/catalog')).text).policies.find(x => x.name === 'Catalog check');
+  assert.deepEqual(listed, { name: 'Catalog check', description: 'Who checks the catalog: HR. Attached to CatalogPolicy.', models: ['CatalogPolicy'] });
+  // one policy: its rules, its tests run here (each scenario passed or not, why), the models that attach it, its files
+  const policy = JSON.parse((await designer.get('/ui/data/catalog/policy/' + encodeURIComponent('Catalog check'))).text);
+  assert.equal(policy.name, 'Catalog check');
+  assert.match(policy.source, /Rule: Who/);
+  assert.deepEqual(policy.models, [{ name: 'CatalogPolicy', title: 'CatalogPolicy' }]);
+  assert.deepEqual(policy.tests.scenarios.map(x => [x.name, x.passed]), [['HR has it', true], ['Not someone else', false]]);
+  assert.match(policy.tests.scenarios[1].failures.join(' '), /Ops/);
+  assert.deepEqual(policy.files, ['policies/Catalog check.rules', 'policies/Catalog check.rules.feature']);
+  assert.equal((await designer.get('/ui/data/catalog/policy/Nothing')).status, 404);
+  assert.equal((await designer.get('/ui/data/catalog/policy/' + encodeURIComponent('../Catalogued'))).status, 404);
+  // its history: its kept versions, as a model's (policies/.history/<name>/)
+  assert.deepEqual(JSON.parse((await designer.get('/ui/data/catalog/policy-history/' + encodeURIComponent('Catalog check'))).text).versions, []);
+  const keptPolicy = path.join(web.definitionsPath, 'policies', '.history', 'Catalog check');
+  fs.mkdirSync(keptPolicy, { recursive: true });
+  fs.writeFileSync(path.join(keptPolicy, '0001.catalog%20abc1234.bpmn'), 'Policy: Catalog check (first)');
+  assert.deepEqual(JSON.parse((await designer.get('/ui/data/catalog/policy-history/' + encodeURIComponent('Catalog check'))).text).versions.map(v => [v.version, v.savedBy]), [[1, 'catalog abc1234']]);
+  assert.equal((await designer.get('/ui/data/catalog/policy-history/' + encodeURIComponent('Catalog check') + '/1')).text, 'Policy: Catalog check (first)');
+  assert.equal((await designer.get('/ui/data/catalog/policy-history/' + encodeURIComponent('Catalog check') + '/2')).status, 404);
+  assert.equal((await designer.get('/ui/data/catalog/policy-history/Nothing')).status, 404);
+  fs.rmSync(path.join(web.definitionsPath, 'policies', '.history'), { recursive: true, force: true });
   assert.deepEqual(withPolicy.files, ['CatalogPolicy.bpmn', 'policies/Catalog check.rules', 'policies/Catalog check.rules.feature']);
   const rules = await designer.get('/ui/data/catalog/file/' + encodeURIComponent('policies/Catalog check.rules'));
   assert.equal(rules.status, 200);

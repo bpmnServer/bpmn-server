@@ -170,6 +170,10 @@ iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); bo
 .catalog-run > .row .btn { margin-left: auto; }
 .catalog-history { width: 100%; border-collapse: collapse; font-size: 13px; }
 .catalog-history th, .catalog-history td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.catalog-rules { background: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; overflow-x: auto; white-space: pre; }
+.catalog-policy .catalog-scenarios li { flex-wrap: wrap; }
+.catalog-policy .catalog-scenarios li .note { flex-basis: 100%; margin: 2px 0 6px; }
+.catalog-policy h3 { margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
 .catalog-history .nowrap { white-space: nowrap; }
 /* the model taken (pages/catalog.js): Download, Install, Contribute, as the server's page says (views/takeModel.pug) */
 .catalog-take { margin: 10px 0 14px; }

@@ -18,7 +18,7 @@ test('each release that changes a model keeps a version of it, by "catalog <rele
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-sync-')), catalog = path.join(dir, 'catalog'), into = path.join(dir, 'served');
     try {
         release(catalog, 'aaaaaaa1111', { 'processes/hr/a/a.bpmn': model('one'), 'processes/hr/a/a.md': '---\ntags: [x]\n---\n', 'processes/it/b/b.bpmn': model('b') });
-        assert.deepEqual(await sync(catalog, into), { models: 2, policies: 0, testCases: 0, kept: 2 });
+        assert.deepEqual(await sync(catalog, into), { models: 2, policies: 0, testCases: 0, kept: 2, keptPolicies: 0 });
         assert.ok(fs.existsSync(path.join(into, 'a.md')), 'its page beside it');
 
         release(catalog, 'bbbbbbb2222', { 'processes/hr/a/a.bpmn': model('two') });
@@ -29,6 +29,21 @@ test('each release that changes a model keeps a version of it, by "catalog <rele
         assert.deepEqual((await history.list('a')).map(v => [v.version, v.savedBy]), [[2, 'catalog bbbbbbb'], [1, 'catalog aaaaaaa']]);
         assert.match(await history.source('a', 1) ?? '', /one/);
         assert.deepEqual((await history.list('b')).map(v => v.version), [1]);
+    }
+    finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the policies\' history too: a version of each policy a release changed (policies/.history/<name>/)', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-sync-')), catalog = path.join(dir, 'catalog'), into = path.join(dir, 'served');
+    try {
+        release(catalog, 'aaaaaaa1111', { 'processes/hr/a/a.bpmn': model('one'), 'policies/Who approves.rules': 'Policy: Who approves\n', 'policies/Who approves.rules.feature': 'Feature: x\n' });
+        assert.equal((await sync(catalog, into)).keptPolicies, 1, 'the rules, not their tests');
+        release(catalog, 'bbbbbbb2222', { 'policies/Who approves.rules': 'Policy: Who approves\n# changed\n' });
+        assert.equal((await sync(catalog, into)).keptPolicies, 1);
+        assert.equal((await sync(catalog, into)).keptPolicies, 0);
+        const history = new ModelHistory(path.join(into, 'policies'));
+        assert.deepEqual((await history.list('Who approves')).map(v => [v.version, v.savedBy]), [[2, 'catalog bbbbbbb'], [1, 'catalog aaaaaaa']]);
+        assert.ok(fs.existsSync(path.join(into, 'policies', 'Who approves.rules')), 'the policy itself still there');
     }
     finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

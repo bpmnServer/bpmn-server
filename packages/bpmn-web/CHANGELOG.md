@@ -14,6 +14,12 @@ and here
   notification policy's cell calls reads `currentContext()` (bpmn-server), kind `dmn`, with the policy and the task's
   item or the instance it was asked about.
 - **API v3: `GET /instances/stuck-joins`** (`?name=<model>`): the running instances held at a join nothing can reach any more, each with its waiting joins and since when, as bpmn-server's `engine.stuckJoins` finds them (#313). Read across cases, so the service key and administrators only (`ADMIN_REQUIRED` otherwise); within the user's tenant; not paged.
+### Added
+- **Catalog page: the policies, each a page of its own.** A row of the policies across the top, and a model's policy
+  chips, open it: what it says it is (its comment above `Policy:`), the models that attach it, its rules, its tests run on
+  the server (each scenario passed or not, and why), its kept versions and its files. `GET /ui/data/catalog` lists the
+  policies; `GET /ui/data/catalog/policy/:name`, `GET /ui/data/catalog/policy-history/:name[/:version]`. A catalog site
+  (apps/catalog) keeps a version of each policy a release changes, in `policies/.history/<name>/`.
 ### Changed
 - **Catalog page, History tab: the model's kept versions, not git commits.** It lists the versions the engine keeps
   (`.history/<name>/`, the model editor's History tab's), newest first, each with when, who kept it and a link to the

@@ -33,9 +33,9 @@ if (!process.env.SESSION_SECRET) {
 
 const catalog = catalogPath();
 const copied = await sync(catalog);
-console.log(`catalog: ${copied.models} models and ${copied.policies} policies${copied.testCases ? `, ${copied.testCases} test cases` : ""} from ${catalog}; ${copied.kept} new versions kept`);
+console.log(`catalog: ${copied.models} models and ${copied.policies} policies${copied.testCases ? `, ${copied.testCases} test cases` : ""} from ${catalog}; versions kept: ${copied.kept} of models, ${copied.keptPolicies} of policies`);
 if (process.env.CATALOG_WATCH !== 'false')
-    watch(catalog, r => console.log(`catalog: copied again, ${r.models} models and ${r.policies} policies${r.testCases ? `, ${r.testCases} test cases` : ""}; ${r.kept} new versions kept`));
+    watch(catalog, r => console.log(`catalog: copied again, ${r.models} models and ${r.policies} policies${r.testCases ? `, ${r.testCases} test cases` : ""}; versions kept: ${r.kept} of models, ${r.keptPolicies} of policies`));
 
 await start({
     config: { definitionsPath: servedPath + path.sep },

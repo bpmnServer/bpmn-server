@@ -33,12 +33,13 @@ export function releaseOf(catalog: string): string | null {
     try { return execFileSync('git', ['-C', catalog, 'rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
 }
 
-export type Copied = { models: number; policies: number; testCases: number; kept: number };
+export type Copied = { models: number; policies: number; testCases: number; kept: number; keptPolicies: number };
 
 /**
  * Copies the catalog into `into` (servedPath), replacing what was there. Two processes' files of the same name are refused.
  * The models' history is kept: the engine's  (.history/<name>/ in it, what the catalog's History tab lists),
- * carried over from the copy before, and a version more of each model this copy changed, kept by "catalog <release>".
+ * carried over from the copy before, and a version more of each model this copy changed, kept by "catalog <release>";
+ * the policies' the same, in policies/.history/<name>/.
  */
 export async function sync(catalog = catalogPath(), into = servedPath): Promise<Copied> {
     const processes = path.join(catalog, 'processes');
@@ -80,9 +81,12 @@ export async function sync(catalog = catalogPath(), into = servedPath): Promise<
             if (f.endsWith('.rules')) policies++;
         }
 
-    // the history so far, from the copy before
-    const kept = path.join(into, '.history');
-    if (fs.existsSync(kept)) fs.renameSync(kept, path.join(next, '.history'));
+    // the history so far, the models' and the policies', from the copy before
+    for (const kept of ['.history', path.join('policies', '.history')])
+        if (fs.existsSync(path.join(into, kept))) {
+            fs.mkdirSync(path.dirname(path.join(next, kept)), { recursive: true });
+            fs.renameSync(path.join(into, kept), path.join(next, kept));
+        }
 
     fs.rmSync(into, { recursive: true, force: true });
     fs.renameSync(next, into);
@@ -93,7 +97,12 @@ export async function sync(catalog = catalogPath(), into = servedPath): Promise<
     let versions = 0;
     for (const name of models)
         if (await history.keep(name, fs.readFileSync(path.join(into, `${name}.bpmn`), 'utf8'), release ? `catalog ${release}` : 'catalog')) versions++;
-    return { models: models.length, policies, testCases, kept: versions };
+    // and of each policy this copy changed (its rules: policies/<Name>.rules)
+    const policyHistory = new ModelHistory(path.join(into, 'policies'));
+    let policyVersions = 0;
+    for (const f of fs.existsSync(path.join(into, 'policies')) ? fs.readdirSync(path.join(into, 'policies')).filter(f => f.endsWith('.rules')) : [])
+        if (await policyHistory.keep(f.slice(0, -'.rules'.length), fs.readFileSync(path.join(into, 'policies', f), 'utf8'), release ? `catalog ${release}` : 'catalog')) policyVersions++;
+    return { models: models.length, policies, testCases, kept: versions, keptPolicies: policyVersions };
 }
 
 /** Copies again when the catalog changes (a pull, an edit), a second after the last change. */
@@ -111,5 +120,5 @@ export function watch(catalog = catalogPath(), onCopied: (r: Copied) => void = (
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(ROOT, 'sync.ts')) {
     const r = await sync();
-    console.log(`catalog: ${r.models} models and ${r.policies} policies, ${r.testCases} test cases from ${catalogPath()} into ${servedPath}; ${r.kept} new versions kept`);
+    console.log(`catalog: ${r.models} models and ${r.policies} policies, ${r.testCases} test cases from ${catalogPath()} into ${servedPath}; versions kept: ${r.kept} of models, ${r.keptPolicies} of policies`);
 }

@@ -5,8 +5,9 @@
 // scenarios, each to Simulate: run in an engine of its own on the server, nothing kept, then shown as a case's page shows
 // a run, its Simulate and a step's details the same), Report (the editor's) and History (its kept versions, the engine's model history);
 // Download (an OWF package any site imports; or a file), and Try (on the try site, when this one names it). Kept in the
-// address (#catalog?q=&category=&keyword=&feature=&model=&tab=). Its data: GET /ui/data/catalog (fixtures/catalog.json
-// with ?fixture).
+// address (#catalog?q=&category=&keyword=&feature=&model=&tab=&policy=). The policies too, each a page of its own (a chip
+// across the top or on a model): what it is, the models that attach it, its rules, its tests run on the server, its
+// history, its files. Its data: GET /ui/data/catalog (fixtures/catalog.json with ?fixture), /ui/data/catalog/policy/:name.
 import { esc, load, post, fixtureMode } from '../lib.js';
 import { go, route } from '../route.js';
 import { normalizeModelView, renderModelView } from '../model-view.js';
@@ -32,6 +33,7 @@ export async function render(el, params) {
   main = el;
   if (!data) data = (await load('catalog')) ?? { models: [] };
   data.models.forEach(m => { m.features ??= []; m.keywords ??= []; m.scenarios ??= []; m.policies ??= []; });
+  data.policies ??= [];
   draw(params);
 }
 
@@ -39,7 +41,8 @@ function draw(params = route().params) {
   closeElementDetails();
   const f = filtersOf(params);
   const shown = shownOf(f);
-  const chosen = shown.find(m => m.name === f.model) ?? shown[0] ?? null;
+  const policy = data.policies.find(p => p.name === params.policy) ?? null;
+  const chosen = policy ? null : shown.find(m => m.name === f.model) ?? shown[0] ?? null;
   if (sim && sim.model !== chosen?.name) sim = null;
   const models = data.models;
   const categories = [...new Set(models.map(categoryOf))].sort((a, b) => a === 'Other' ? 1 : b === 'Other' ? -1 : a.localeCompare(b));
@@ -66,6 +69,8 @@ function draw(params = route().params) {
         ${top.length || f.keyword ? `<div class="row chips-row keywords" role="group" aria-label="Keywords"><span class="muted small">Keywords</span>
           ${f.keyword && !used.has(f.keyword) ? `<button class="chip kw on" data-act="keyword" data-id="${esc(f.keyword)}">${esc(f.keyword)} ✕</button>` : ''}
           ${top.map(([k, n]) => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}" title="${n} model${n === 1 ? '' : 's'}">${esc(k)}${f.keyword === k ? ' ✕' : ''}</button>`).join('')}</div>` : ''}
+        ${data.policies.length ? `<div class="row chips-row catalog-policy-list" role="group" aria-label="Policies"><span class="muted small">Policies</span>
+          ${data.policies.map(p => `<button class="chip policy ${policy?.name === p.name ? 'on' : ''}" data-act="policy" data-id="${esc(p.name)}" title="${esc(p.description)}">${esc(p.name)} <span class="n">${p.models.length}</span></button>`).join('')}</div>` : ''}
       </div>
       <div class="catalog-split">
         <div class="panel catalog-list" aria-label="The models">
@@ -75,7 +80,7 @@ function draw(params = route().params) {
               <b>${esc(m.title)}</b><span class="muted small">${esc(m.keywords.slice(0, 4).join(' · '))}</span></button>`).join('')}</div>`).join('')
             || `<p class="pad muted">No model ${any ? 'matches these filters' : 'here'}.</p>`}
         </div>
-        <div class="panel catalog-detail">${chosen ? detail(chosen, f) : '<div class="pad muted">Choose a model.</div>'}</div>
+        <div class="panel catalog-detail">${policy ? policyDetail(policy) : chosen ? detail(chosen, f) : '<div class="pad muted">Choose a model.</div>'}</div>
       </div>
     </div>`;
 
@@ -87,6 +92,7 @@ function draw(params = route().params) {
       if (key === 'q') requestAnimationFrame(() => { const b = main.querySelector('[data-filter="q"]'); b?.focus(); b?.setSelectionRange(at, at); });
     });
   });
+  if (policy) policyPage(policy);
   if (chosen) {
     diagram(chosen);
     if (tabOf(params) === 'history') history(chosen);
@@ -387,6 +393,47 @@ async function history(m) {
       <td><a href="${esc(at(v))}" target="_blank" rel="noopener">The model</a></td></tr>`).join('')}</tbody></table>`;
 }
 
+/** A policy's page: what it says it is and the models that attach it at once; its rules, tests, history and files read. */
+function policyDetail(p) {
+  const title = name => data.models.find(m => m.name === name)?.title ?? name;
+  return `<div class="pad catalog-policy">
+      <div class="catalog-title"><h2>${esc(p.name)}</h2><span class="chip">Policy</span></div>
+      ${p.description ? `<p class="catalog-text">${esc(p.description)}</p>` : '<p class="muted">No description.</p>'}
+      <div class="row chips-row"><span class="muted small">Used by</span>${p.models.map(m => `<button class="chip" data-act="model" data-id="${esc(m)}">${esc(title(m))}</button>`).join('') || '<span class="muted small">no model</span>'}</div>
+      <div id="catalog-policy-body"><p class="muted">Reading its rules and running its tests…</p></div>
+    </div>`;
+}
+
+const policies = new Map();
+/** Its rules, its tests (run on the server), its history and its files, into the policy's page. */
+async function policyPage(p) {
+  const box = () => main.querySelector('#catalog-policy-body');
+  if (fixtureMode) { if (box()) box().innerHTML = '<p class="note">Sample data: the policy is read here from the server.</p>'; return; }
+  let read = policies.get(p.name);
+  if (!read) {
+    const json = async url => { try { const res = await fetch(url, { credentials: 'same-origin' }); return res.ok ? await res.json() : null; } catch { return null; } };
+    const at = encodeURIComponent(p.name);
+    read = Promise.all([json(`data/catalog/policy/${at}`), json(`data/catalog/policy-history/${at}`)]);
+    policies.set(p.name, read);
+  }
+  const [policy, history] = await read;
+  const el = box();
+  if (!el) return;
+  if (!policy) { el.innerHTML = '<p class="muted">The policy could not be read.</p>'; policies.delete(p.name); return; }
+  const tests = policy.tests?.scenarios ?? [];
+  const passed = tests.filter(t => t.passed).length;
+  const versions = history?.versions ?? [];
+  el.innerHTML = `<h3>Rules</h3><pre class="catalog-rules">${esc(policy.source)}</pre>
+    <h3>Tests <span class="chip ${tests.length && passed === tests.length ? 'ok' : tests.length ? 'bad' : ''}">${tests.length ? `${passed}/${tests.length} passed` : 'none'}</span></h3>
+    ${tests.length ? `<ol class="catalog-scenarios">${tests.map(t => `<li><span>${esc(t.name)}</span><span class="chip ${t.passed ? 'ok' : 'bad'}">${t.passed ? 'passed' : 'failed'}</span>
+      ${t.passed ? '' : `<div class="note small">${t.failures.map(esc).join('<br>')}</div>`}</li>`).join('')}</ol>` : '<p class="muted">No tests.</p>'}
+    <h3>History</h3>${versions.length ? `<table class="catalog-history"><thead><tr><th>Version</th><th>When</th><th>Who</th><th></th></tr></thead><tbody>
+      ${versions.map(v => `<tr><td>${v.version}</td><td class="nowrap">${esc(new Date(v.savedAt).toLocaleString())}</td><td>${esc(v.savedBy ?? '')}</td>
+        <td><a href="data/catalog/policy-history/${encodeURIComponent(p.name)}/${v.version}" target="_blank" rel="noopener">The policy</a></td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted">No history: no version of this policy has been kept here yet.</p>'}
+    <h3>Files</h3><ul class="catalog-files">${policy.files.map(x => `<li><a href="${file(x)}" download>${esc(x.replace(/^policies\//, ''))}</a> <span class="muted small">${x.endsWith('.feature') ? 'its tests (Gherkin)' : 'the policy'}</span></li>`).join('')}</ul>`;
+}
+
 /** A framed page as tall as what it shows (same site): no scroll inside the catalog's. */
 function fit(frame) {
   const size = () => { try { const d = frame.contentDocument; if (d?.body) frame.style.height = `${Math.max(240, d.documentElement.scrollHeight)}px`; } catch { /* not ours */ } };
@@ -447,7 +494,7 @@ export function act(name, el) {
   const id = el.dataset.id ?? '';
   const f = filtersOf(route().params);
   if (name === 'model') {
-    set({ model: id, tab: '', take: '' });
+    set({ model: id, tab: '', take: '', policy: '' });
     // a phone: the list is above the model; the model chosen, into view
     if (window.matchMedia?.('(max-width: 900px)').matches) requestAnimationFrame(() => main.querySelector('.catalog-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
@@ -462,7 +509,7 @@ export function act(name, el) {
     if (sim) { if (id === 'details') sim.details = el.checked; if (id === 'close-up') sim.closeUp = el.checked; draw(); }
   }
   else if (name === 'take') set({ take: route().params.take === id ? '' : id });
-  else if (name === 'policy') go('catalog', { q: id });
+  else if (name === 'policy') set({ policy: route().params.policy === id ? '' : id, take: '' });
   else if (name === 'close-run') { clearInterval(sim?.timer); sim = null; draw(); }
   else if (name === 'clear') go('catalog', {});
 }
