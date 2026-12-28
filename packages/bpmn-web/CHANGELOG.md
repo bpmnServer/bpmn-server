@@ -10,6 +10,9 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **The catalog's Try, for a visitor of a try site (GUEST_ACCESS=viewer):** `/model/from-catalog` saves nothing; the
+  editor opens the catalog's model unsaved (`/model/edit/<name>?from=catalog`), and its Save asks them to sign in. A
+  designer signed in still takes it into the site, its tests too.
 - **The editor's Save, refused for a visitor (a try site, GUEST_ACCESS=viewer):** the model is kept in the browser and
   they are asked to create an account or sign in (signed in, not verified: to verify their email); back at the editor,
   their change is there, unsaved, to save. `/login`, `/signup` and `/account/verify-code` take `?next=` an editor's page.

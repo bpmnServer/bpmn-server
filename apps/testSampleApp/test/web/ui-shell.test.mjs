@@ -440,6 +440,22 @@ test("Try: a site that names a catalog (CATALOG_SITE_URL) takes a model from it 
     process.env.CATALOG_SITE_URL = web.client().base;
     assert.equal((await designer.get('/model/from-catalog?name=..%2Fx')).status, 400);
     assert.equal((await designer.get('/model/from-catalog?name=NotThere')).status, 404);
+    // a visitor of a try site (GUEST_ACCESS=viewer): the catalog's model in the editor, saved nowhere; saving asks them to
+    // sign in (the editor keeps their change meanwhile)
+    process.env.GUEST_ACCESS = 'viewer';
+    const visitor = web.client();
+    const file = path.join(web.definitionsPath, 'Catalogued2.bpmn');
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('What it does.', 'What it does, as the catalog has it.'));
+    const at = fs.statSync(file).mtimeMs;
+    const taken = await visitor.get('/model/from-catalog?name=Catalogued2');
+    assert.equal(taken.status, 302, why(taken));
+    assert.equal(taken.location.replace(/^https?:\/\/[^/]+/, ''), '/model/edit/Catalogued2?from=catalog');
+    assert.equal(fs.statSync(file).mtimeMs, at, 'nothing saved');
+    const page = await visitor.get('/model/edit/Catalogued2?from=catalog');
+    assert.equal(page.status, 200, why(page));
+    assert.match(page.text, /as the catalog has it/, "the catalog's model");
+    const save = await visitor.request('POST', '/model/edit/Catalogued2', { json: { processId: 'Catalogued2', bpmn: '<x/>', svg: '<svg/>' } });
+    assert.equal(save.status, 401, 'saving: sign in first');
   }
   finally {
     for (const [k, v] of [['CATALOG_SITE_URL', before.catalog], ['GUEST_ACCESS', before.guests]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;

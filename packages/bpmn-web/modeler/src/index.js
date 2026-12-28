@@ -365,6 +365,11 @@ async function open() {
             changed = true;
             showStatus('Your unsaved changes are back: save to keep them.');
         }
+        // the catalog's model, opened here unsaved (from-catalog, for a visitor): theirs once they save it
+        else if (new URLSearchParams(window.location.search).get('from') === 'catalog') {
+            changed = true;
+            showStatus('From the catalog, not saved here yet: change it, then save to keep it (saving asks you to sign in).');
+        }
         fitDiagram();
         showElementOfAddress();
     } catch (err) {

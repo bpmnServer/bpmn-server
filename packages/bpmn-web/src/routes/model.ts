@@ -195,22 +195,28 @@ export class Model extends Common {
             await models.save(name, source, svg, user);
         };
 
+        /** One of a model's files in the catalog this site names (CATALOG_SITE_URL), or null. */
+        const catalogFile = async (name: string, ext: string): Promise<string | null> => {
+            const base = String(process.env.CATALOG_SITE_URL ?? '').replace(/\/+$/, '');
+            if (!/^https?:\/\//.test(base) || !name || /[\/\\]|\.\./.test(name)) return null;
+            try { const r = await fetch(`${base}/ui/data/catalog/file/${encodeURIComponent(name + ext)}`); return r.ok ? await r.text() : null; }
+            catch { return null; }
+        };
         /**
          * A model from the model catalog (the catalog site's Try): fetched from the catalog this site names (CATALOG_SITE_URL),
-         * its tests and diagram too, saved here (as the catalog has it), and opened in the model editor. A site with no
-         * CATALOG_SITE_URL takes none.
+         * its tests and diagram too, saved here (as the catalog has it), and opened in the model editor. A visitor not signed
+         * in (GUEST_ACCESS=viewer) saves nothing: the editor opens the catalog's model unsaved (?from=catalog), and its Save
+         * asks them to sign in. A site with no CATALOG_SITE_URL takes none.
          */
         router.get('/from-catalog', awaitHandlerFactory(async (req, res) => {
             const base = String(process.env.CATALOG_SITE_URL ?? '').replace(/\/+$/, '');
             if (!/^https?:\/\//.test(base)) return res.status(404).send('This site takes no models from a catalog (CATALOG_SITE_URL is not set)');
             const name = String(req.query.name ?? '').trim();
             if (!name || /[\/\\]|\.\./.test(name)) return res.status(400).send('Which model?');
-            const get = async (ext: string) => {
-                try { const r = await fetch(`${base}/ui/data/catalog/file/${encodeURIComponent(name + ext)}`); return r.ok ? await r.text() : null; }
-                catch { return null; }
-            };
+            const get = (ext: string) => catalogFile(name, ext);
             const source = await get('.bpmn');
             if (!source || !/<(\w+:)?definitions[\s>]/.test(source)) return res.status(404).send(`"${name}" is not in the catalog at ${base}`);
+            if (req.user?.viewer === true) return res.redirect('/model/edit/' + encodeURIComponent(name) + '?from=catalog');
             const [feature, svg] = [await get('.feature'), await get('.svg')];
             await saveImportedModel(name, source, svg, req.user?.userName);
             if (feature) FS.writeFileSync(path.join(bpmnServer.configuration.definitionsPath, `${name}.feature`), feature);
@@ -373,8 +379,10 @@ export class Model extends Common {
             // a model's name is without its extension: /edit/<name>.bpmn is the model <name> (its tests were saved as <name>.bpmn.feature)
             if (/\.bpmn$/i.test(processName)) return response.redirect(301, '/model/edit/' + encodeURIComponent(processName.replace(/\.bpmn$/i, '')));
             request.session.processName = processName;
+            // the catalog's model, not saved here (a visitor's, from-catalog): shown as the catalog has it
+            const fromCatalog = request.query.from === 'catalog' ? await catalogFile(processName, '.bpmn') : null;
             try {
-                xml = await definitions.getSource(processName);
+                xml = fromCatalog ?? await definitions.getSource(processName);
                 // a model without diagram information (written by hand or by another tool) is laid out to be
                 // drawn; it is saved with the layout only when the designer saves it
                 if (!/<(\w+:)?BPMNDiagram[\s>]/.test(xml)) {
