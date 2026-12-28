@@ -14,6 +14,11 @@ and here
   notification policy's cell calls reads `currentContext()` (bpmn-server), kind `dmn`, with the policy and the task's
   item or the instance it was asked about.
 - **API v3: `GET /instances/stuck-joins`** (`?name=<model>`): the running instances held at a join nothing can reach any more, each with its waiting joins and since when, as bpmn-server's `engine.stuckJoins` finds them (#313). Read across cases, so the service key and administrators only (`ADMIN_REQUIRED` otherwise); within the user's tenant; not paged.
+### Changed
+- **Catalog page, History tab: the model's kept versions, not git commits.** It lists the versions the engine keeps
+  (`.history/<name>/`, the model editor's History tab's), newest first, each with when, who kept it and a link to the
+  model as it was (`GET /ui/data/catalog/history/:name/:version`). A catalog site (apps/catalog) keeps one each time a
+  release changes a model, by `catalog <release>`. It read the models folder's git, which a catalog site's copy has not.
 ### Fixed
 - **Catalog page: no description, category or tags for the catalog repository's models.** It read them only from the
   model (its documentation, `owf:category`, `owf:keywords`); the catalog repository keeps them in each process's page,

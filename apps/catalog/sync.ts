@@ -4,8 +4,10 @@
 // process's files are copied into SERVED, flat, and policies/ beside them. The catalog itself is never written.
 //
 //   npm run sync        copy once and say what was copied
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ModelHistory } from 'bpmn-server';
 
 const ROOT = import.meta.dirname;
 
@@ -22,8 +24,23 @@ const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: tru
     .filter(e => !e.name.startsWith('.'))
     .flatMap(e => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
 
-/** Copies the catalog into servedPath, replacing what was there. Two processes' files of the same name are refused. */
-export function sync(catalog = catalogPath()): { models: number; policies: number; testCases: number } {
+/**
+ * The catalog's release: the commit a release bundle was made from (its test-results.json), else the checkout's; none
+ * when neither says. A kept version says it.
+ */
+export function releaseOf(catalog: string): string | null {
+    try { return JSON.parse(fs.readFileSync(path.join(catalog, 'test-results.json'), 'utf8')).catalog.commit.slice(0, 7); } catch { /* not a bundle */ }
+    try { return execFileSync('git', ['-C', catalog, 'rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
+}
+
+export type Copied = { models: number; policies: number; testCases: number; kept: number };
+
+/**
+ * Copies the catalog into `into` (servedPath), replacing what was there. Two processes' files of the same name are refused.
+ * The models' history is kept: the engine's  (.history/<name>/ in it, what the catalog's History tab lists),
+ * carried over from the copy before, and a version more of each model this copy changed, kept by "catalog <release>".
+ */
+export async function sync(catalog = catalogPath(), into = servedPath): Promise<Copied> {
     const processes = path.join(catalog, 'processes');
     if (!fs.existsSync(processes))
         throw new Error(`No catalog at ${catalog} (no processes/ in it): set CATALOG_PATH to a checkout of the catalog repository`);
@@ -37,7 +54,7 @@ export function sync(catalog = catalogPath()): { models: number; policies: numbe
     }
 
     // built beside, then swapped in, so a running server never reads half a copy
-    const next = `${servedPath}.next`;
+    const next = `${into}.next`;
     fs.rmSync(next, { recursive: true, force: true });
     fs.mkdirSync(next, { recursive: true });
     for (const [name, f] of from) fs.copyFileSync(f, path.join(next, name));
@@ -63,19 +80,29 @@ export function sync(catalog = catalogPath()): { models: number; policies: numbe
             if (f.endsWith('.rules')) policies++;
         }
 
-    fs.rmSync(servedPath, { recursive: true, force: true });
-    fs.renameSync(next, servedPath);
-    return { models: [...from.keys()].filter(n => n.endsWith('.bpmn')).length, policies, testCases };
+    // the history so far, from the copy before
+    const kept = path.join(into, '.history');
+    if (fs.existsSync(kept)) fs.renameSync(kept, path.join(next, '.history'));
+
+    fs.rmSync(into, { recursive: true, force: true });
+    fs.renameSync(next, into);
+
+    // a version of each model this copy changed (the first copy: each model's first version)
+    const history = new ModelHistory(into), release = releaseOf(catalog);
+    const models = [...from.keys()].filter(n => n.endsWith('.bpmn')).map(n => n.slice(0, -'.bpmn'.length));
+    let versions = 0;
+    for (const name of models)
+        if (await history.keep(name, fs.readFileSync(path.join(into, `${name}.bpmn`), 'utf8'), release ? `catalog ${release}` : 'catalog')) versions++;
+    return { models: models.length, policies, testCases, kept: versions };
 }
 
 /** Copies again when the catalog changes (a pull, an edit), a second after the last change. */
-export function watch(catalog = catalogPath(), onCopied: (r: { models: number; policies: number; testCases: number }) => void = () => {}) {
+export function watch(catalog = catalogPath(), onCopied: (r: Copied) => void = () => {}) {
     let timer: NodeJS.Timeout | undefined;
     const again = () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
-            try { onCopied(sync(catalog)); }
-            catch (e) { console.error(`catalog: not copied: ${e?.message ?? e}`); }
+            sync(catalog).then(onCopied, e => console.error(`catalog: not copied: ${e?.message ?? e}`));
         }, 1000);
     };
     for (const d of ['processes', 'policies'].map(d => path.join(catalog, d)).filter(d => fs.existsSync(d)))
@@ -83,6 +110,6 @@ export function watch(catalog = catalogPath(), onCopied: (r: { models: number; p
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.join(ROOT, 'sync.ts')) {
-    const r = sync();
-    console.log(`catalog: ${r.models} models and ${r.policies} policies, ${r.testCases} test cases from ${catalogPath()} into ${servedPath}`);
+    const r = await sync();
+    console.log(`catalog: ${r.models} models and ${r.policies} policies, ${r.testCases} test cases from ${catalogPath()} into ${servedPath}; ${r.kept} new versions kept`);
 }

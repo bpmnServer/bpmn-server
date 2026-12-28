@@ -23,15 +23,11 @@ package. Everything else asks for a sign-in.
 
 | | |
 |---|---|
-| `sync.ts` | Copies the catalog into `.served/processes/`, the one folder the engine reads: each process's files flat, `policies/` beside them. `npm run sync` copies once. |
+| `sync.ts` | Copies the catalog into `.served/processes/`, the one folder the engine reads: each process's files flat, `policies/` beside them. `npm run sync` copies once. Keeps the models' history (the History tab's): a version of each model a copy changed, by `catalog <release>`, in `.served/processes/.history/`. `npm test` tests it. |
 | `index.ts` | The catalog site's settings (each with a default, `.env` wins), the copy, then bpmn-web: the web pages only. |
 | `ui-shell.json` | The shell: the catalog as the home page, no menu for a visitor. |
-| `.served/` | Generated, not committed: the copied models, the database (`catalog.db`), the session secret. |
+| `.served/` | Generated, not committed: the copied models and their history, the database (`catalog.db`), the session secret. Keep it between deploys: the history is there. |
 | `.env` | Settings for this machine (`.env.example`). Not committed. |
 
 `.served/processes/` is a copy: a change made there, in the model editor for one, is gone at the next copy. Change a
 model in the catalog repository, by pull request.
-
-## Not yet
-
-- The History tab shows no commits: it reads git in the models folder, and `.served/processes/` is a copy.

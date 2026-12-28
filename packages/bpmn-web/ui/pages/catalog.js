@@ -3,7 +3,7 @@
 // keyword; a BPMN feature the model uses), the models as a list by category, the one chosen beside it: its diagram, what
 // it does, its keywords and features (each a filter); under it, as the model editor's dock has them, Scenarios (its tests'
 // scenarios, each to Simulate: run in an engine of its own on the server, nothing kept, then shown as a case's page shows
-// a run, its Simulate and a step's details the same), Report (the editor's) and History (the commits that changed it);
+// a run, its Simulate and a step's details the same), Report (the editor's) and History (its kept versions, the engine's model history);
 // Download (an OWF package any site imports; or a file), and Try (on the try site, when this one names it). Kept in the
 // address (#catalog?q=&category=&keyword=&feature=&model=&tab=). Its data: GET /ui/data/catalog (fixtures/catalog.json
 // with ?fixture).
@@ -373,18 +373,18 @@ async function showElementDetails(name, id) {
   backdrop.querySelector('[data-close]')?.focus();
 }
 
-/** The History tab: the commits that changed the model or its tests (the catalog repository's), newest first. */
+/** The History tab: the model's kept versions (the engine's model history: one each time a release changed it), newest first. */
 async function history(m) {
   const box = main.querySelector('#catalog-history');
   if (!box || fixtureMode) { if (box) box.innerHTML = '<p class="note">Sample data: the model\'s history is read here from the server.</p>'; return; }
   let h = null;
   try { const res = await fetch(`data/catalog/history/${encodeURIComponent(m.name)}`, { credentials: 'same-origin' }); h = res.ok ? await res.json() : null; } catch { h = null; }
   if (!main.contains(box)) return;
-  if (!h?.commits?.length) { box.innerHTML = '<p class="muted">No history: the models here are not kept in a git repository.</p>'; return; }
-  box.innerHTML = `<table class="catalog-history"><thead><tr><th>When</th><th>Who</th><th>Change</th></tr></thead><tbody>
-    ${h.commits.map(c => `<tr><td class="nowrap">${esc(new Date(c.at).toLocaleString())}</td><td>${esc(c.author)}</td>
-      <td>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.subject)}</a>` : esc(c.subject)} <span class="muted small">${esc(c.sha.slice(0, 7))}</span></td></tr>`).join('')}</tbody></table>
-    ${h.repository ? `<p class="muted small">From <a href="${esc(h.repository)}" target="_blank" rel="noopener">${esc(h.repository.replace('https://', ''))}</a>: a model comes by pull request.</p>` : ''}`;
+  if (!h?.versions?.length) { box.innerHTML = '<p class="muted">No history: no version of this model has been kept here yet.</p>'; return; }
+  const at = v => `data/catalog/history/${encodeURIComponent(m.name)}/${v.version}`;
+  box.innerHTML = `<table class="catalog-history"><thead><tr><th>Version</th><th>When</th><th>Who</th><th></th></tr></thead><tbody>
+    ${h.versions.map(v => `<tr><td>${v.version}</td><td class="nowrap">${esc(new Date(v.savedAt).toLocaleString())}</td><td>${esc(v.savedBy ?? '')}</td>
+      <td><a href="${esc(at(v))}" target="_blank" rel="noopener">The model</a></td></tr>`).join('')}</tbody></table>`;
 }
 
 /** A framed page as tall as what it shows (same site): no scroll inside the catalog's. */

@@ -24,7 +24,8 @@
  *   GET  /ui/data/catalog/run/:id   that run, as a case's page shows one (Simulate, a step's details), read-only
  *                                   `?format=json` returns the Model View's normalized selected-run data
  *   GET  /ui/data/catalog/report/:name    a model's report (the editor's Report tab's)
- *   GET  /ui/data/catalog/history/:name   the commits that changed a model or its tests (the models folder's git)
+ *   GET  /ui/data/catalog/history/:name   a model's kept versions (the engine's model history, .history/<name>/)
+ *   GET  /ui/data/catalog/history/:name/:version   one of them: the model as it was
  *   GET  /ui/data/catalog/take/:name?part=download|install|contribute   taking a model: its package, installing OWF, the catalog's PR
  *   GET  /ui/data/cases?status=&after=   the cases the person may see, newest first, a page at a time (the case itself:
  *                                   its page, /instanceDetails, framed)
@@ -34,7 +35,6 @@ import FS from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { execFile } from 'node:child_process';
 import { Common } from './common.js';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
@@ -437,30 +437,21 @@ export class Ui extends Common {
                 tryUrl: /^https?:\/\//.test(process.env.TRY_URL ?? '') ? process.env.TRY_URL.replace(/\/+$/, '') : null });
         }));
         /**
-         * A model's history, for the catalog's History tab: the commits that changed its files (the model, its tests), newest
-         * first, when the models folder is a git repository (the catalog repository: models come by pull request); each
-         * with a link to it on GitHub when that is where the repository is. None otherwise.
+         * A model's history, for the catalog's History tab: its versions as the engine keeps them (.history/<name>/ in the
+         * models folder, the editor's History tab's), newest first; a catalog site keeps one each time a release changes the
+         * model (apps/catalog's sync). And a version, to read: the model as it was.
          */
         router.get('/data/catalog/history/:name', catalogReaders, handler(async (req: any, res) => {
             const file = modelFile(String(req.params.name));
             if (!file) return res.status(404).json({ error: 'No such model' });
-            const name = file.slice(0, -5);
-            const git = (args: string[]) => new Promise<string>((ok, fail) =>
-                execFile('git', ['-C', folder(), ...args], { timeout: 10000, maxBuffer: 4 << 20 }, (error, out) => error ? fail(error) : ok(String(out))));
-            let log = '';
-            try { log = await git(['log', '-n', '100', '--format=%H%x1f%an%x1f%aI%x1f%s', '--', file, `${name}.feature`]); }
-            catch { return res.json({ repository: null, commits: [] }); }
-            let web: string | null = null;
-            try {
-                const origin = (await git(['remote', 'get-url', 'origin'])).trim();
-                const m = /github\.com[:/]([^/]+)\/([^/]+?)(\.git)?$/.exec(origin);
-                if (m) web = `https://github.com/${m[1]}/${m[2]}`;
-            } catch { /* no remote */ }
-            const commits = log.split('\n').filter(Boolean).map(line => {
-                const [sha, author, at, subject] = line.split('\x1f');
-                return { sha, author, at, subject, url: web ? `${web}/commit/${sha}` : null };
-            });
-            res.json({ repository: web, commits });
+            res.json({ versions: await server.definitions.history?.(file.slice(0, -5)) ?? [] });
+        }));
+        router.get('/data/catalog/history/:name/:version', catalogReaders, handler(async (req: any, res) => {
+            const file = modelFile(String(req.params.name));
+            const version = /^\d+$/.test(String(req.params.version)) ? Number(req.params.version) : NaN;
+            const source = file && !Number.isNaN(version) ? await server.definitions.historySource?.(file.slice(0, -5), version) : null;
+            if (source == null) return res.status(404).send('No such version');
+            res.type('application/xml').send(source);
         }));
         const simulate = async (name: string, scenario: string, featureSource: string) => {
             const web: any = await import('../index.js');

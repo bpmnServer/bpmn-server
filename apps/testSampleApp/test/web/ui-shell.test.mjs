@@ -284,7 +284,7 @@ test("the catalog's files, a model as an OWF package, and Simulate: one scenario
   assert.equal(modelViewRun.kind, 'simulation');
   assert.ok(Array.isArray(modelViewRun.selectedRun.items));
   assert.equal((await designer.get('/ui/data/catalog/run/not-a-run')).status, 404);
-  // the Report tab: the editor's report of the model; the History tab: its commits (none here: not a git folder of its own)
+  // the Report tab: the editor's report of the model
   const report = await designer.get('/ui/data/catalog/report/Catalogued');
   assert.equal(report.status, 200);
   assert.match(report.text, /data-report-source="model-report"/);
@@ -306,10 +306,23 @@ test("the catalog's files, a model as an OWF package, and Simulate: one scenario
   assert.match(contribute, /A change to A catalogued model/, 'or a change to this one');
   assert.match(contribute, /edit\/main\/models\/Catalogued\.feature/, 'its tests changed on GitHub itself');
   assert.equal((await designer.get('/ui/data/catalog/take/Nothing')).status, 404);
-  const history = await designer.get('/ui/data/catalog/history/Catalogued');
-  assert.equal(history.status, 200);
-  assert.ok(Array.isArray(JSON.parse(history.text).commits));
+  // the History tab: the model's versions, as the engine keeps them (.history/<name>/, the editor's History tab's), not git
+  assert.deepEqual(JSON.parse((await designer.get('/ui/data/catalog/history/Catalogued')).text).versions, [], 'none kept yet');
+  const kept = path.join(web.definitionsPath, '.history', 'Catalogued');
+  fs.mkdirSync(kept, { recursive: true });
+  fs.writeFileSync(path.join(kept, '0001.catalog%20abc1234.bpmn'), '<first/>');
+  fs.writeFileSync(path.join(kept, '0002.bpmn'), '<second/>');
+  const { versions } = JSON.parse((await designer.get('/ui/data/catalog/history/Catalogued')).text);
+  assert.deepEqual(versions.map(v => [v.version, v.savedBy]), [[2, undefined], [1, 'catalog abc1234']], 'newest first, with who kept it');
+  assert.ok(versions.every(v => !Number.isNaN(Date.parse(v.savedAt))));
+  // a version, to read: the model as it was
+  const first = await designer.get('/ui/data/catalog/history/Catalogued/1');
+  assert.equal(first.status, 200);
+  assert.equal(first.text, '<first/>');
+  assert.equal((await designer.get('/ui/data/catalog/history/Catalogued/9')).status, 404);
+  assert.equal((await designer.get('/ui/data/catalog/history/Catalogued/x')).status, 404);
   assert.equal((await designer.get('/ui/data/catalog/history/Nothing')).status, 404);
+  fs.rmSync(kept, { recursive: true, force: true });
 });
 
 test("a shipped catalog's test cases: Simulate shows the recorded run while its model is unchanged, and runs it again when it is not", async () => {
