@@ -56,7 +56,7 @@ export class UserManager implements IUserManager {
 			legacyHeaders: false,
 			message: { error: 'Too many attempts, please try again later.' },
 		});
-		app.use(['/login', '/signup', '/forgot', '/reset', '/account/verify'], authLimiter);
+		app.use(['/login', '/signup', '/forgot', '/reset', '/account/verify', '/account/verify-code'], authLimiter);
 		app.use('/', (new Account(this)).config());
 	}
 

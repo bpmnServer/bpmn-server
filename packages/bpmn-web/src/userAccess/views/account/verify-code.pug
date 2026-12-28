@@ -1,0 +1,18 @@
+extends ../../../views/layout
+
+block content
+  .pb-2.mt-2.mb-4.border-bottom
+    h3 Verify your email address
+  form(method='POST', action='/account/verify-code')
+    input(type='hidden', name='_csrf', value=_csrf)
+    p.pb-2 We sent a 6-digit code to #[b= email]. Type it here to verify the address; it lasts #{minutes} minutes.
+    .form-group.row
+      label.col-md-3.col-form-label.font-weight-bold.text-right(for='code') Code
+      .col-md-4
+        input.form-control(type='text', name='code', id='code', inputmode='numeric', autocomplete='one-time-code', pattern='[0-9 ]{6,9}', maxlength='9', placeholder='123456', autofocus, required)
+    .form-group.offset-sm-3.col-md-7.pl-2
+      button.btn.btn-primary(type='submit') Verify
+  form.mt-4(method='POST', action='/account/verify-code/send')
+    input(type='hidden', name='_csrf', value=_csrf)
+    p.text-muted No email, or the code is too old?
+      button.btn.btn-link.p-0.ml-1(type='submit') Send a new code

@@ -28,7 +28,7 @@ block content
         else
           .text-danger.font-italic
             | Unverified: &nbsp;
-            a(href='/account/verify') Send verification email
+            a(href='/account/verify') Send a verification code
      td
         input.form-control(type='email', name='email', id='email', value=user.email, autocomplete='email', required)
     tr

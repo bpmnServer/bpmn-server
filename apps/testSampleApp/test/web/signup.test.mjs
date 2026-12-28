@@ -1,13 +1,15 @@
 // @features: users
-// SIGNUP_VERIFY_EMAIL, SIGNUP_GROUPS: signing up sends a verification email; once verified, the account has its groups.
+// SIGNUP_VERIFY_EMAIL, SIGNUP_GROUPS: signing up sends a verification email, with a code to type and a link; once
+// verified, the account has its groups.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startWebApp, why, FIXTURES, PASSWORD, exitIfAlone } from '../support/webApp.mjs';
+import { startSmtpSink } from '../support/smtpSink.mjs';
 
 const SETTINGS = { SIGNUP_VERIFY_EMAIL: 'true', SIGNUP_GROUPS: 'DESIGNER', SITE_URL: 'https://site.example' };
-let web, User;
+let web, User, sink;
 
 const source = fs.readFileSync(path.join(FIXTURES, 'leave-request.bpmn'), 'utf8');
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
@@ -21,17 +23,25 @@ async function signedUp(name) {
   await client.get(url);
   const res = await client.post(url, { userName: name, email: `${name}@gmail.com`, password: PASSWORD, confirmPassword: PASSWORD });
   assert.equal(res.status, 302, why(res));
-  assert.match(res.headers.get('location'), /\/account$/);
+  assert.match(res.headers.get('location'), /\/account\/verify-code$/, 'on to typing the code');
   return client;
 }
+/** The code in the last email to that address. */
+const codeSentTo = email => {
+  const mail = sink.mails.filter(m => m.to.includes(email)).at(-1);
+  return mail && (/\b(\d{6})\b/.exec(mail.text) ?? [])[1];
+};
 
 test.before(async () => {
+  sink = await startSmtpSink();
+  Object.assign(SETTINGS, { SMTP_HOST: '127.0.0.1', SMTP_PORT: String(sink.port), SMTP_SECURE: 'false', EMAIL_FROM: 'site@site.example' });
   web = await startWebApp({ env: SETTINGS });
   ({ default: User } = await import(new URL('../../../../packages/bpmn-web/dist/userAccess/models/User.js', import.meta.url).href));
 });
 test.after(async () => {
   for (const key of Object.keys(SETTINGS)) delete process.env[key];
   await web?.stop();
+  await sink?.stop();
   exitIfAlone();
 });
 
@@ -116,4 +126,49 @@ test('a disposable address is refused', async () => {
   const res = await client.post('/signup', { userName: 'throwaway', email: 'x@mailinator.com', password: PASSWORD, confirmPassword: PASSWORD });
   assert.match(res.headers.get('location'), /\/signup$/, why(res));
   assert.equal(await User.countDocuments({ userName: 'throwaway' }), 0);
+});
+
+test('the email has a 6-digit code: typed in, it verifies the address and goes back to the model; a wrong one does not', async () => {
+  const client = await signedUp('by-code');
+  const code = codeSentTo('by-code@gmail.com');
+  assert.match(code ?? '', /^\d{6}$/, 'a code in the email');
+  const page = await client.get('/account/verify-code');
+  assert.equal(page.status, 200, why(page));
+  assert.match(page.text, /by-code@gmail\.com/, 'it says where the code went');
+  assert.notEqual((await save(client, 'not-yet')).status, 200, 'not verified: no saving');
+
+  const wrong = await client.post('/account/verify-code', { code: code === '000000' ? '111111' : '000000' });
+  assert.match(wrong.headers.get('location'), /\/account\/verify-code$/);
+  assert.ok(!(await account('by-code')).emailVerified);
+  assert.ok(!JSON.stringify(await account('by-code')).includes(code), 'the code is not kept as it is');
+
+  const right = await client.post('/account/verify-code', { code: ` ${code.slice(0, 3)} ${code.slice(3)} ` });
+  assert.equal(right.headers.get('location'), '/model/add/mine', 'back at the model: spaces in it do not matter');
+  const after = await account('by-code');
+  assert.equal(after.emailVerified, true);
+  assert.deepEqual([...after.userGroups], ['DESIGNER']);
+  assert.equal((await save(client, 'by-code-model')).status, 200);
+});
+
+test('a code is tried 5 times at most, and lasts 15 minutes; a new one can be sent', async () => {
+  const client = await signedUp('guessing');
+  const code = codeSentTo('guessing@gmail.com');
+  const other = code === '000000' ? '111111' : '000000';
+  await client.get('/account/verify-code');
+  for (let i = 0; i < 5; i++) await client.post('/account/verify-code', { code: other });
+  assert.equal((await account('guessing')).emailVerificationTries, 5);
+  await client.post('/account/verify-code', { code });
+  assert.ok(!(await account('guessing')).emailVerified, 'after 5 wrong tries even the right code is refused');
+  // a new code: the old one no longer works, the new one does
+  const resent = await client.post('/account/verify-code/send', {});
+  assert.match(resent.headers.get('location'), /\/account\/verify-code$/);
+  const fresh = codeSentTo('guessing@gmail.com');
+  assert.match(fresh ?? '', /^\d{6}$/);
+  // an old code: no longer
+  await User.updateOne({ userName: 'guessing' }, { emailVerificationExpires: Date.now() - 1000 });
+  await client.post('/account/verify-code', { code: fresh });
+  assert.ok(!(await account('guessing')).emailVerified, 'expired');
+  await client.post('/account/verify-code/send', {});
+  await client.post('/account/verify-code', { code: codeSentTo('guessing@gmail.com') });
+  assert.equal((await account('guessing')).emailVerified, true);
 });

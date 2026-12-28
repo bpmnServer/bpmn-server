@@ -10,6 +10,9 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **Sign-up verifies the email address by a code** (SIGNUP_VERIFY_EMAIL=true): the email has a 6-digit code to type on
+  `/account/verify-code`, lasting 15 minutes and tried 5 times at most (kept hashed, never as it is), and its link as
+  before; "Send a new code" replaces it. Verified, the visitor is back where they were (an editor, at its unsaved model).
 - **A site's home page (ui-shell.json `welcome`):** what the site is for (a title, paragraphs, points, links: the other
   site's too), shown at a visitor's first visit and each visit after until they tick "Don't remind me next time" (kept in
   the browser); "About this site" opens it again. `#welcome` in the shell.

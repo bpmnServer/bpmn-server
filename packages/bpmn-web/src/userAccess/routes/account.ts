@@ -51,6 +51,9 @@ export class Account extends Common{
 		router.post('/signup', signupEnabled, userController.postSignup);
 		router.get('/account/edit/:id', this.isAuthenticated, this.isAdmin, userController.getEdit);
 		router.post('/account/edit', this.isAuthenticated, this.isAdmin, userController.postEdit);
+		router.get('/account/verify-code', this.isAuthenticated, userController.getVerifyCode);
+		router.post('/account/verify-code', this.isAuthenticated, userController.postVerifyCode);
+		router.post('/account/verify-code/send', this.isAuthenticated, userController.postSendCode);
 		router.get('/account/verify', this.isAuthenticated, userController.getVerifyEmail);
 		router.get('/account/verify/:token', this.isAuthenticated, userController.getVerifyEmailToken);
 		router.get('/account', this.isAuthenticated, userController.getAccount);

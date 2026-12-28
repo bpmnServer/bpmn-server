@@ -16,17 +16,41 @@ const randomBytesAsync = promisify(crypto.randomBytes);
 /** The address links in emails use: SITE_URL, else the request's. */
 const siteUrl = (req) => (process.env.SITE_URL || `${req.protocol}://${req.headers.host}`).replace(/\/$/, '');
 
-/** A new verification token for the user, and the email with its link. */
+/** How long a code sent by email lasts, and how many times one may be tried. */
+export const CODE_MINUTES = 15, CODE_TRIES = 5;
+/** A code as kept: never the code itself, its hash with the account's id (a code read from the store verifies nothing). */
+const codeHash = (user, code: string) => crypto.createHash('sha256').update(`${user._id}:${code}`).digest('hex');
+
+/**
+ * A new verification for the user, and the email with it: a 6-digit code to type in (/account/verify-code), lasting
+ * CODE_MINUTES, tried CODE_TRIES times at most; and a link, for one who would rather click.
+ */
 async function sendVerification(req, user) {
     const token = (await randomBytesAsync(16)).toString('hex');
-    await User.updateOne({ _id: user._id }, { emailVerificationToken: token });
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+    await User.updateOne({ _id: user._id }, { emailVerificationToken: token, emailVerificationCode: codeHash(user, code),
+        emailVerificationExpires: Date.now() + CODE_MINUTES * 60_000, emailVerificationTries: 0 });
     const site = process.env.SITE_NAME || 'bpmn-server';
     return Mailer.sendMail({
         to: user.email,
         from: process.env.EMAIL_FROM,
-        subject: `Please verify your email address on ${site}`,
-        text: `Thank you for signing up to ${site}.\n\nTo verify your email address, click on the following link, or paste it into your browser:\n\n${siteUrl(req)}/account/verify/${token}\n\nThank you!`,
+        subject: `${code} is your code for ${site}`,
+        text: `Thank you for signing up to ${site}.\n\nYour code: ${code}\n\nType it on the page that asked for it, within ${CODE_MINUTES} minutes. Or click on the following link, or paste it into your browser:\n\n${siteUrl(req)}/account/verify/${token}\n\nIf you did not sign up, you can ignore this email.\n`,
     });
+}
+
+/** The account's address verified: its sign-up groups given, then back where the visitor was (an editor), else the account. */
+async function verified(req, res, user) {
+    user.emailVerificationToken = '';
+    user.emailVerificationCode = '';
+    user.emailVerified = true;
+    if (signupVerifiesEmail())
+        user.userGroups = [...new Set([...(user.userGroups ?? []), ...signupGroups()])];
+    await user.save();
+    req.flash('info', { msg: 'Thank you for verifying your email address.' });
+    const back = req.session.afterVerify;
+    delete req.session.afterVerify;
+    return res.redirect(back ?? '/account');
 }
 
 const viewPath = '../userAccess/views/account/';
@@ -250,13 +274,13 @@ export class UserController {
                     req.session.afterVerify = String(req.query.next);
                 try {
                     await sendVerification(req, user);
-                    req.flash('info', { msg: `Almost there: we sent an email to ${user.email}. Open its link to start saving.` });
+                    req.flash('info', { msg: `Almost there: we sent a code to ${user.email}. Type it here to start saving.` });
                 }
                 catch (error) {
                     console.error('Could not send the verification email:', error.message);
-                    req.flash('errors', { msg: 'Your account is made, but the verification email could not be sent. Try again from this page.' });
+                    req.flash('errors', { msg: 'Your account is made, but the email with its code could not be sent. Send it again from this page.' });
                 }
-                res.redirect('/account');
+                res.redirect('/account/verify-code');
             });
         }).catch(next);
     }
@@ -429,16 +453,7 @@ export class UserController {
                         req.flash('errors', { msg: 'There was an error in loading your profile.' });
                         return res.redirect(req.get('Referrer') || '/');
                     }
-                    user.emailVerificationToken = '';
-                    user.emailVerified = true;
-                    if (signupVerifiesEmail())
-                        user.userGroups = [...new Set([...(user.userGroups ?? []), ...signupGroups()])];
-                    return user.save().then(() => {
-                        req.flash('info', { msg: 'Thank you for verifying your email address.' });
-                        const back = req.session.afterVerify;
-                        delete req.session.afterVerify;
-                        return res.redirect(back ?? '/account');
-                    });
+                    return verified(req, res, user);
                 })
                 .catch((error) => {
                     console.log('Error saving the user profile to the database after email verification', error);
@@ -450,6 +465,55 @@ export class UserController {
             req.flash('errors', { msg: 'The verification link was invalid, or is for a different account.' });
             return res.redirect('/account');
         }
+    }
+    /**
+     * GET /account/verify-code
+     * The page to type the code sent by email in (or have another sent).
+     */
+    static getVerifyCode(req, res) {
+        if (req.user.emailVerified) {
+            req.flash('info', { msg: 'The email address has been verified.' });
+            return res.redirect(req.session.afterVerify ?? '/account');
+        }
+        res.render(viewPath + 'verify-code', { title: 'Verify your email address', email: req.user.email, minutes: CODE_MINUTES });
+    }
+    /**
+     * POST /account/verify-code
+     * The code typed in: right, not expired, and not tried CODE_TRIES times already, it verifies the address.
+     */
+    static async postVerifyCode(req, res, next) {
+        try {
+            const user = await User.findOne({ _id: req.user._id });
+            if (!user) return res.redirect('/login');
+            if (user.emailVerified) return res.redirect(req.session.afterVerify ?? '/account');
+            const code = String(req.body.code ?? '').replace(/\s+/g, '');
+            const again = (msg: string) => { req.flash('errors', { msg }); return res.redirect('/account/verify-code'); };
+            if (!user.emailVerificationCode) return again('No code has been sent yet: send one.');
+            if ((user.emailVerificationTries ?? 0) >= CODE_TRIES) return again('That code was tried too many times: send a new one.');
+            if (!(Number(user.emailVerificationExpires) > Date.now())) return again(`That code is more than ${CODE_MINUTES} minutes old: send a new one.`);
+            if (!/^\d{6}$/.test(code) || codeHash(user, code) !== user.emailVerificationCode) {
+                await User.updateOne({ _id: user._id }, { emailVerificationTries: (user.emailVerificationTries ?? 0) + 1 });
+                return again('That is not the code we sent. Check the email, and type its 6 digits.');
+            }
+            return verified(req, res, user);
+        }
+        catch (error) { next(error); }
+    }
+    /**
+     * POST /account/verify-code/send
+     * A new code (and link) by email; the one before no longer works.
+     */
+    static async postSendCode(req, res) {
+        if (req.user.emailVerified) return res.redirect('/account');
+        try {
+            await sendVerification(req, req.user);
+            req.flash('info', { msg: `A new code is on its way to ${req.user.email}.` });
+        }
+        catch (error) {
+            console.error('Could not send the verification email:', error.message);
+            req.flash('errors', { msg: 'The email could not be sent: is mail set up on this server?' });
+        }
+        res.redirect('/account/verify-code');
     }
     /**
      * GET /account/verify
@@ -466,8 +530,8 @@ export class UserController {
         }
         sendVerification(req, req.user)
             .then(() => {
-                req.flash('info', { msg: `An e-mail has been sent to ${req.user.email} with further instructions.` });
-                res.redirect('/account');
+                req.flash('info', { msg: `We sent a code to ${req.user.email}: type it here.` });
+                res.redirect('/account/verify-code');
             })
             .catch((error) => {
                 // the usual reason: this server has no mail settings (SMTP_USER, SMTP_PASSWORD)
