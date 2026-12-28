@@ -314,8 +314,41 @@ async function loadTemplates() {
     }
 }
 
+// ---- a model not saved because the visitor must sign in first (a try site): kept in this browser, offered back here
+const UNSAVED_KEY = `owf.unsaved:${window.location.pathname}`;
+const unsaved = {
+    get() { try { return localStorage.getItem(UNSAVED_KEY); } catch { return null; } },
+    keep(xml) { try { localStorage.setItem(UNSAVED_KEY, xml); return true; } catch { return false; } },
+    drop() { try { localStorage.removeItem(UNSAVED_KEY); } catch { /* none */ } },
+};
+/** Saving was refused: not signed in (401), or signed in without the right to (403: an address not yet verified). */
+function askToSignIn(status, xml) {
+    const kept = unsaved.keep(xml);
+    const next = encodeURIComponent(window.location.pathname);
+    document.getElementById('owf-sign-in')?.remove();
+    const box = document.createElement('div');
+    box.id = 'owf-sign-in';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', 'Sign in to save');
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;z-index:1000';
+    const links = status === 401
+        ? `<a class="btn btn-primary" href="/signup?next=${next}">Create an account</a> <a class="btn btn-outline-secondary" href="/login?next=${next}">Sign in</a>`
+        : `<a class="btn btn-primary" href="/account/verify-code?next=${next}">Verify your email address</a>`;
+    box.innerHTML = `<div style="background:#fff;border-radius:8px;padding:22px 24px;max-width:460px;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:15px;line-height:1.5">
+        <h4 style="margin:0 0 8px">${status === 401 ? 'Sign in to save your model' : 'Verify your email address to save'}</h4>
+        <p style="margin:0 0 14px">${status === 401
+            ? 'Models here are saved with your email address. Create an account (we send a code to your email to verify it) or sign in.'
+            : 'We sent a code to your email address when you signed up: type it in to start saving.'}
+        ${kept ? 'Your changes are kept in this browser: they come back when you return to this page.' : 'This browser can not keep your changes: download the model first.'}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${links} <button class="btn btn-link" type="button" data-close>Not now</button></div></div>`;
+    box.querySelector('[data-close]').addEventListener('click', () => box.remove());
+    document.body.append(box);
+}
+
 async function open() {
-    const xml = JSON.parse(document.getElementById('model-source').textContent);
+    // the visitor's own changes, kept when saving asked them to sign in first: back in the editor, unsaved
+    const kept = unsaved.get();
+    const xml = kept ?? JSON.parse(document.getElementById('model-source').textContent);
     await loadTemplates();    // before the model: tasks made from a template show it
     applyPanelState();
     applyDockState();
@@ -328,9 +361,14 @@ async function open() {
             changed = true;
             showStatus('Its OmniWorkflow attributes are now owf: (they were camunda:); saved with the model.');
         }
+        if (kept) {
+            changed = true;
+            showStatus('Your unsaved changes are back: save to keep them.');
+        }
         fitDiagram();
         showElementOfAddress();
     } catch (err) {
+        if (kept) unsaved.drop();
         showStatus('Could not open the model: ' + err.message, true);
         console.error(err);
     }
@@ -366,9 +404,14 @@ async function saveDiagram(option) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ processId: processName, bpmn: xml, svg })
         });
+        if (response.status === 401 || response.status === 403) {
+            showStatus('Not saved: sign in to save', true);
+            return askToSignIn(response.status, xml);
+        }
         if (!response.ok)
             throw new Error(`${response.status} ${response.statusText}`);
         changed = false;
+        unsaved.drop();
         showStatus('Saved');
         modeler.get('eventBus').fire('model.saved', { processName });
         if (option === 'run')

@@ -172,3 +172,25 @@ test('a code is tried 5 times at most, and lasts 15 minutes; a new one can be se
   await client.post('/account/verify-code', { code: codeSentTo('guessing@gmail.com') });
   assert.equal((await account('guessing')).emailVerified, true);
 });
+
+test('?next= an editor: signing in, or the code typed in, goes back to it; another address is not followed', async () => {
+  const back = encodeURIComponent('/model/edit/leave-request');
+  // signing in on the way back to an editor
+  await signedUp('returns');
+  const client = web.client();
+  await client.get(`/login?next=${back}`);
+  const res = await client.post(`/login?next=${back}`, { userName: 'returns', password: PASSWORD });
+  assert.equal(res.headers.get('location'), '/model/edit/leave-request', why(res));
+  // not another site, nor another kind of page
+  for (const next of ['https://evil.example/x', '//evil.example', '/admin', '/model/edit/a/../../x']) {
+    const other = web.client();
+    await other.get(`/login?next=${encodeURIComponent(next)}`);
+    const to = (await other.post('/login', { userName: 'returns', password: PASSWORD })).headers.get('location');
+    assert.notEqual(to, next, next);
+  }
+  // the code page given where to go back to
+  const verifying = await signedUp('returns-by-code');
+  await verifying.get(`/account/verify-code?next=${back}`);
+  const done = await verifying.post('/account/verify-code', { code: codeSentTo('returns-by-code@gmail.com') });
+  assert.equal(done.headers.get('location'), '/model/edit/leave-request');
+});

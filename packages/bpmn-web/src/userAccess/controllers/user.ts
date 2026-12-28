@@ -54,6 +54,8 @@ async function verified(req, res, user) {
 }
 
 const viewPath = '../userAccess/views/account/';
+/** A page of the editor to go back to (?next=): only an editor's address, never another site's. */
+const editorPage = (next: any): string | null => /^\/model\/(add|edit)\/[^/?#\\]+$/.test(String(next ?? '')) ? String(next) : null;
 export class UserController {
     static admin(req, res) {
         if (!req.user || !req.user.isAdmin) {
@@ -146,9 +148,12 @@ export class UserController {
      * Login page.
      */
     static getLogin(req, res) {
+        // on the way back to an editor (its Save asked to sign in): there after signing in
+        const next = editorPage(req.query.next);
         if (req.user) {
-            return res.redirect('/');
+            return res.redirect(next ?? '/');
         }
+        if (next && req.session) req.session.returnTo = next;
         res.render(viewPath + 'login', {
             title: 'Login'
         });
@@ -267,11 +272,12 @@ export class UserController {
             req.logIn(user, async (err) => {
                 if (err)
                     return next(err);
-                if (!verifies)
-                    return res.redirect('/');
                 // where the visitor was: an editor, back at its unsaved model
-                if (/^\/model\/(add|edit)\/[^/]+$/.test(String(req.query.next)))
-                    req.session.afterVerify = String(req.query.next);
+                const back = editorPage(req.query.next);
+                if (!verifies)
+                    return res.redirect(back ?? '/');
+                if (back)
+                    req.session.afterVerify = back;
                 try {
                     await sendVerification(req, user);
                     req.flash('info', { msg: `Almost there: we sent a code to ${user.email}. Type it here to start saving.` });
@@ -471,6 +477,8 @@ export class UserController {
      * The page to type the code sent by email in (or have another sent).
      */
     static getVerifyCode(req, res) {
+        const next = editorPage(req.query.next);
+        if (next) req.session.afterVerify = next;
         if (req.user.emailVerified) {
             req.flash('info', { msg: 'The email address has been verified.' });
             return res.redirect(req.session.afterVerify ?? '/account');

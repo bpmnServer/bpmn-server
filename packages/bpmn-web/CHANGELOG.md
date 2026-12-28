@@ -10,6 +10,9 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **The editor's Save, refused for a visitor (a try site, GUEST_ACCESS=viewer):** the model is kept in the browser and
+  they are asked to create an account or sign in (signed in, not verified: to verify their email); back at the editor,
+  their change is there, unsaved, to save. `/login`, `/signup` and `/account/verify-code` take `?next=` an editor's page.
 - **Sign-up verifies the email address by a code** (SIGNUP_VERIFY_EMAIL=true): the email has a 6-digit code to type on
   `/account/verify-code`, lasting 15 minutes and tried 5 times at most (kept hashed, never as it is), and its link as
   before; "Send a new code" replaces it. Verified, the visitor is back where they were (an editor, at its unsaved model).
