@@ -140,6 +140,27 @@ test("an application's place in the shell (ui-shell.json): its brand, home, sect
   finally { if (before === undefined) delete process.env.UI_SHELL; else process.env.UI_SHELL = before; }
 });
 
+test("a site's home page (ui-shell.json welcome): what the site is for, its points, its links (the other site too)", async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shell-')), 'ui-shell.json');
+  const before = process.env.UI_SHELL;
+  process.env.UI_SHELL = file;
+  try {
+    fs.writeFileSync(file, JSON.stringify({ home: '#catalog', welcome: {
+      title: 'The model catalog', text: ['Models with their tests.', 'Read them, run them.'], points: ['Find a model', 'Simulate it'],
+      links: [{ label: 'Try a model', href: 'https://try.example.com/' }, { label: 'The catalog', href: '#catalog' }, { label: 'bad', href: 'javascript:alert(1)' }, { label: 'none' }],
+      start: 'Open the catalog' } }));
+    const me = JSON.parse((await designer.get('/ui/data/me')).text);
+    assert.deepEqual(me.shell.welcome, { title: 'The model catalog', text: ['Models with their tests.', 'Read them, run them.'], points: ['Find a model', 'Simulate it'],
+      links: [{ label: 'Try a model', href: 'https://try.example.com/' }, { label: 'The catalog', href: '#catalog' }], start: 'Open the catalog' }, 'links to web addresses or pages of the shell only');
+    // none: no home page
+    fs.writeFileSync(file, JSON.stringify({ home: '#catalog' }));
+    assert.equal(JSON.parse((await designer.get('/ui/data/me')).text).shell.welcome, null);
+    fs.writeFileSync(file, JSON.stringify({ home: '#catalog', welcome: { text: 'one paragraph' } }));
+    assert.deepEqual(JSON.parse((await designer.get('/ui/data/me')).text).shell.welcome, { title: null, text: ['one paragraph'], points: [], links: [], start: null });
+  }
+  finally { if (before === undefined) delete process.env.UI_SHELL; else process.env.UI_SHELL = before; }
+});
+
 test("a site that is only a catalog (ui-shell.json): its home a page of the shell's, only the places it names", async () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ui-shell-')), 'ui-shell.json');
   fs.writeFileSync(file, JSON.stringify({ brand: 'Catalog', home: '#catalog', classic: false, places: ['catalog', 'nowhere'] }));

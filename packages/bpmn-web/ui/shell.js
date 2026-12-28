@@ -8,8 +8,9 @@ import * as admin from './pages/admin.js';
 import * as frame from './pages/frame.js';
 import * as cases from './pages/cases.js';
 import * as catalog from './pages/catalog.js';
+import * as welcome from './pages/welcome.js';
 
-const PAGES = { workbench, admin, frame, cases, catalog };
+const PAGES = { workbench, admin, frame, cases, catalog, welcome };
 /** A place still on today's page: shown framed in the shell (pages/frame.js). */
 const within = (to, base) => base === '/' || base === '/dashboard' ? to === base : to === base || to.startsWith(base + '/');
 const framed = (to, label, needs) => [`#frame?${new URLSearchParams({ to, title: label })}`, label, 'frame', p => within((p.to ?? '').split(/[?#]/)[0], to.split(/[?#]/)[0]), needs];
@@ -65,20 +66,23 @@ async function render() {
   const sections = nav(me.shell).map(([env, items]) => [env, items.map(link).join('')]).filter(([, html]) => html);
   // no menu for a guest where ui-shell.json says so (a catalog site): the page alone; sign-in is /login, typed
   const noMenu = me.guest && me.shell?.menu === false;
+  // the site's home page (ui-shell.json welcome): its text given; "About this site" opens it again
+  const about = me.shell?.welcome && name !== 'welcome' ? `<a href="#welcome?${esc(new URLSearchParams({ next: location.hash.slice(1) }).toString())}">About this site</a>` : '';
+  const show = el => page.render(el, params, name === 'welcome' ? me.shell?.welcome : undefined);
   if (noMenu) {
-    app.innerHTML = `<div class="shell no-menu"><div class="main" id="main"><div class="body muted">Loading…</div></div></div>`;
-    try { await page.render(document.getElementById('main'), params); }
+    app.innerHTML = `<div class="shell no-menu">${about ? `<div class="about-site">${about}</div>` : ''}<div class="main" id="main"><div class="body muted">Loading…</div></div></div>`;
+    try { await show(document.getElementById('main')); }
     catch (error) { document.getElementById('main').innerHTML = `<div class="body"><p class="note">${esc(error.message)}</p></div>`; }
     return;
   }
   app.innerHTML = `<div class="shell"><nav class="nav"><div class="brand">${esc(me.shell?.brand ?? 'OWF')}<span>${me.shell?.brand ? 'with OWF' : esc(me.version ?? '')}${fixtureMode ? ' · sample data' : ''}</span></div>
       ${sections.map(([env, html]) => `<h4>${esc(env)}</h4>${html}`).join('')}
-      <div class="aside">${more(me.shell).map(link).join('')}
+      <div class="aside">${about}${more(me.shell).map(link).join('')}
         ${me.shell?.account ? `<a href="#frame?${esc(new URLSearchParams({ to: me.shell.account, title: 'My account' }).toString())}">My account</a>` : ''}
         ${me.guest ? `<a href="/login">Sign in</a>` : me.shell?.signOut ? `<a href="${esc(me.shell.signOut)}">Sign out</a>` : ''}
         <div class="who">${me.guest ? 'Guest' : esc(me.userName ?? '')}${me.environment ? ` · ${esc(me.environment)}` : ''}</div></div></nav>
     <div class="main" id="main"><div class="body muted">Loading…</div></div></div>`;
-  try { await page.render(document.getElementById('main'), params); }
+  try { await show(document.getElementById('main')); }
   catch (error) { document.getElementById('main').innerHTML = `<div class="body"><p class="note">${esc(error.message)}</p></div>`; }
 }
 
@@ -90,5 +94,6 @@ app.addEventListener('click', e => {
 });
 addEventListener('hashchange', render);
 me = (fixtureMode ? { userName: 'designer', may: { design: true, administer: true }, version: 'sample' } : await load('me').catch(() => ({ may: {} }))) ?? { may: {} };
-if (!location.hash) history.replaceState(null, '', '#' + home());
+// a first visit (or one who has not said not to be reminded): the site's home page first, then where the site opens
+if (!location.hash) history.replaceState(null, '', '#' + (me.shell?.welcome && !welcome.dismissed() ? `welcome?${new URLSearchParams({ next: home() })}` : home()));
 render();

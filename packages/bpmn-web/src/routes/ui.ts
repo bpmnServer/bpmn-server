@@ -153,7 +153,14 @@ export class Ui extends Common {
             // home: an address, or one of the shell's own pages (#catalog); places: only these of OWF's places in the menu
             const home = typeof config.home === 'string' && /^#[a-z]+(\?.*)?$/.test(config.home) ? config.home : path_(config.home);
             const places = Array.isArray(config.places) && !mayHere.administer ? config.places.filter((p: any) => typeof p === 'string' && SHELL_PLACES.includes(p)) : null;
-            return { brand: typeof config.brand === 'string' ? config.brand : null, home, account: path_(config.account), signOut: path_(config.signOut),
+            // the site's home page (pages/welcome.js): what it is for, shown at a first visit until the visitor says not to
+            const strings = (v: any): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v : []).filter((x: any) => typeof x === 'string' && x.trim());
+            const w = config.welcome && typeof config.welcome === 'object' ? config.welcome : null;
+            const welcome = w ? { title: typeof w.title === 'string' ? w.title : null, text: strings(w.text), points: strings(w.points),
+                links: (Array.isArray(w.links) ? w.links : []).filter((l: any) => typeof l?.label === 'string' && typeof l.href === 'string'
+                    && (/^https?:\/\/[^\s"'<>]+$/.test(l.href) || /^#[a-z]+(\?[^\s"'<>]*)?$/.test(l.href) || path_(l.href))).map((l: any) => ({ label: l.label, href: l.href })),
+                start: typeof w.start === 'string' ? w.start : null } : null;
+            return { brand: typeof config.brand === 'string' ? config.brand : null, home, account: path_(config.account), signOut: path_(config.signOut), welcome,
                 classic: config.classic !== false,
                 // menu: false (a catalog site): a guest has no menu; one signs in at /login, typed
                 menu: config.menu !== false, sections, ...(scope ? { scope } : {}), ...(places ? { places } : {}) };

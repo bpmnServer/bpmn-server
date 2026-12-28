@@ -10,6 +10,9 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **A site's home page (ui-shell.json `welcome`):** what the site is for (a title, paragraphs, points, links: the other
+  site's too), shown at a visitor's first visit and each visit after until they tick "Don't remind me next time" (kept in
+  the browser); "About this site" opens it again. `#welcome` in the shell.
 - **The policies' services read the decision's context** (specs round 15): a service an assignment, security or
   notification policy's cell calls reads `currentContext()` (bpmn-server), kind `dmn`, with the policy and the task's
   item or the instance it was asked about.
