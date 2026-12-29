@@ -188,9 +188,9 @@ test('each add-on its own area: on or off, what it has; its manifest\'s settings
     assert.ok(!here.includes('data-setting="AI_ACCESS"'), 'AI_ACCESS once, on Sign-in and security');
     assert.ok(here.includes('data-setting="AI_GUIDE"'));
     // email is this environment's (Email); SECURITY_POLICY is no longer offered (it still works in .env)
-    for (const name of ['EMAIL_ENABLE', 'SECURITY_POLICY'])
+    for (const name of ['EMAIL', 'SECURITY_POLICY'])
         assert.ok(!policies.text.includes(`data-setting="${name}"`), `not on Policies: ${name}`);
-    assert.ok((await admin.get('/dashboard/settings/email')).text.includes('data-setting="EMAIL_ENABLE"'), 'email: its own area');
+    assert.ok((await admin.get('/dashboard/settings/email')).text.includes('data-setting="EMAIL"'), 'email: its own area');
     assert.match(policies.text, />on</);
     // the policies are Design's: a link there, not a list
     assert.ok(policies.text.includes('href="/dashboard/design#policies"'), 'its policies: in Design');
@@ -232,7 +232,7 @@ test('this environment: sign-in, keys and what runs here, each its area, with a 
         assert.ok(!secure.includes(`data-setting="${name}"`), `${name}: not offered`);
     assert.ok(!(await admin.get('/dashboard/settings/api')).text.includes('data-setting="API_SERVICE_TENANT_ID"'), 'the tenant: not offered');
     await has('keys', ['API_KEY', 'SECRETS_KEY', 'API_RATE_LIMIT']);
-    await has('runs', ['SCRIPT_SANDBOX', 'TIMERS', 'DEMO_MODE']);
+    await has('runs', ['SCRIPT_SANDBOX', 'TIMERS']);
     await has('environment', ['APP_ENV', 'SERVE', 'SITE_NAME']);
     await has('advanced', ['ENGINE_TIMEOUT_MS', 'LOCK_STALE_AFTER_MS', 'API_TRACE', 'BODY_LIMIT']);
     // these take a right from everyone (the roles' table says what is left): shown, changed in .env only
@@ -267,14 +267,20 @@ test('this environment: sign-in, keys and what runs here, each its area, with a 
 test('Database, HTTPS and Security policies: one row each, saved as their variables; All settings on one page', async () => {
     const { compositeFields, compositeView } = await import('bpmn-web');
     // the fields, as the variables
+    // DATABASE, whatever the kind; MONGO_DB_URL and MONGO_DB_NAME, its old names, cleared
+    const old = { MONGO_DB_URL: '', MONGO_DB_NAME: '' };
     assert.deepEqual(compositeFields({ 'database:kind': 'sqlite', 'database:file': './data/x.sqlite', MONGO_DB_URL: 'mongodb://h/db' }).body,
-        { 'database:kind': 'sqlite', 'database:file': './data/x.sqlite', DATABASE: 'sqlite:./data/x.sqlite' }, 'SQLite: the address left as it is');
-    assert.deepEqual(compositeFields({ 'database:kind': 'memory' }).body, { 'database:kind': 'memory', DATABASE: '', MONGO_DB_URL: 'memory' });
-    assert.deepEqual(compositeFields({ 'database:kind': 'mongodb', MONGO_DB_URL: 'mongodb://h/db' }).body, { 'database:kind': 'mongodb', MONGO_DB_URL: 'mongodb://h/db', DATABASE: '' });
+        { 'database:kind': 'sqlite', 'database:file': './data/x.sqlite', DATABASE: 'sqlite:./data/x.sqlite', ...old });
+    assert.deepEqual(compositeFields({ 'database:kind': 'memory' }).body, { 'database:kind': 'memory', DATABASE: 'memory', ...old });
+    assert.deepEqual(compositeFields({ 'database:kind': 'mongodb', MONGO_DB_URL: 'mongodb://h/db' }).body, { 'database:kind': 'mongodb', DATABASE: 'mongodb://h/db', ...old });
+    assert.equal(compositeFields({ 'database:kind': 'mongodb', MONGO_DB_URL: 'mongodb://h:27017', MONGO_DB_NAME: 'app' }).body.DATABASE, 'mongodb://h:27017/app', 'its name, in the address');
     assert.match(compositeFields({ 'database:kind': 'mongodb', MONGO_DB_URL: '' }, { DATABASE: 'sqlite:./x' }).problems[0], /MongoDB needs its address/);
     assert.deepEqual(compositeFields({ 'database:kind': 'mongodb', MONGO_DB_URL: '' }).problems, [], 'none in .env, none given: nothing changes');
     assert.match(compositeFields({ 'database:kind': 'sqlite', 'database:file': '' }).problems[0], /SQLite needs its file/);
-    assert.deepEqual(compositeFields({ 'https:shown': '1', SSL_CERT_PATH: 'c', SSL_KEY_PATH: 'k' }).body, { 'https:shown': '1', HTTPS: '' }, 'off: its files kept');
+    assert.deepEqual(compositeFields({ 'https:shown': '1', SSL_CERT_PATH: 'c', SSL_KEY_PATH: 'k' }).body, { 'https:shown': '1', HTTPS: '', SSL_CERT_PATH: '', SSL_KEY_PATH: '' },
+        'off: its files cleared (set, they are HTTPS on)');
+    assert.deepEqual(compositeFields({ 'https:shown': '1', HTTPS: 'true', SSL_CERT_PATH: 'c', SSL_KEY_PATH: 'k' }).body, { 'https:shown': '1', HTTPS: '', SSL_CERT_PATH: 'c', SSL_KEY_PATH: 'k' },
+        'on: the files, HTTPS=true (its old way) cleared');
     assert.match(compositeFields({ 'https:shown': '1', HTTPS: 'true', SSL_CERT_PATH: 'c' }).problems[0], /certificate file and its key file/);
     assert.equal(compositeFields({ 'security:kind': 'default' }).body.SECURITY_POLICY, 'default');
     assert.equal(compositeFields({ 'security:kind': 'none' }).body.SECURITY_POLICY, 'off');
@@ -299,14 +305,13 @@ test('Database, HTTPS and Security policies: one row each, saved as their variab
     assert.match(secure, /data-setting="security"[\s\S]*?name="security:kind" value="models" checked/);
     // saved as the variables
     let res = await admin.post('/dashboard/settings/environment', { 'https:shown': '1', HTTPS: 'true', SSL_CERT_PATH: '/etc/ssl/a.pem', SSL_KEY_PATH: '/etc/ssl/a.key' });
-    assert.match(messageOf(res), /Saved to \.env: .*HTTPS/);
-    assert.match(envText(), /^HTTPS=true$/m);
+    assert.match(messageOf(res), /Saved to \.env: .*SSL_CERT_PATH/);
+    assert.doesNotMatch(envText(), /^HTTPS=/m, 'the files say it is on');
     assert.match(envText(), /^SSL_CERT_PATH=\/etc\/ssl\/a\.pem$/m);
     res = await admin.post('/dashboard/settings/environment', { 'https:shown': '1', HTTPS: 'true', SSL_CERT_PATH: '', SSL_KEY_PATH: '' });
     assert.match(messageOf(res), /Nothing saved\. HTTPS: on, it needs its certificate file and its key file/);
     res = await admin.post('/dashboard/settings/environment', { 'https:shown': '1' });
-    assert.doesNotMatch(envText(), /^HTTPS=/m, 'off: back to its default');
-    assert.match(envText(), /^SSL_CERT_PATH=/m, 'its files kept');
+    assert.doesNotMatch(envText(), /^(HTTPS|SSL_CERT_PATH)=/m, 'off: its files cleared');
     res = await admin.post('/dashboard/settings/secure', { 'security:kind': 'default' });
     assert.match(envText(), /^SECURITY_POLICY=default$/m);
     res = await admin.post('/dashboard/settings/secure', { 'security:kind': 'models' });
@@ -317,7 +322,7 @@ test('Database, HTTPS and Security policies: one row each, saved as their variab
     assert.equal(all.status, 200, why(all));
     for (const area of ['Environment', 'Database', 'Sign-in and security', 'Keys', 'Email', 'Advanced', 'Add-ons here › Policies'])
         assert.ok(all.text.includes(`<section class="integration-section" data-section="${area}">`), `All settings: ${area}`);
-    for (const name of ['APP_ENV', 'API_KEY', 'SMTP_HOST', 'LOCK_MAX_TRIES', 'NOTIFICATIONS']) assert.ok(all.text.includes(`data-setting="${name}"`), `All settings: ${name}`);
+    for (const name of ['SITE_PROFILE', 'APP_ENV', 'API_KEY', 'SMTP_URL', 'LOCK_MAX_TRIES', 'NOTIFICATIONS']) assert.ok(all.text.includes(`data-setting="${name}"`), `All settings: ${name}`);
     assert.ok(!all.text.includes('data-setting="DISABLE_SIGNUP"'), 'not offered: not on All settings either');
     assert.match(all.text, /<button class="integration-chip is-on" type="button" data-show="all" aria-pressed="true">All<\/button>/);
     assert.match(all.text, /class="form-control input-sm integration-filter-text" type="search" value="port"/, 'the search asked for, in its field');
@@ -439,4 +444,25 @@ test('Settings\' areas as a tree (ui/tree.js, B54): each group, its areas, an ar
   assert.match(page.text, /mountTree/);
   assert.match(page.text, /class="settings-nav-item"/, 'the links without the tree');
   assert.equal((await admin.get('/ui/tree.js')).status, 200);
+});
+
+// Fewer settings (runtime/siteSettings.ts): an old name the site still sets is shown, read only, with what replaces it;
+// setting the new one takes the old one out of .env.
+test('an old name in .env: shown with its new name, read only; the new name saved takes it out', async () => {
+    const before = envText();
+    try {
+        fs.writeFileSync(web.envFile, before + 'EMAIL_ENABLE=false\nSMTP_HOST=mail.example\n');
+        const page = (await admin.get('/dashboard/settings/email')).text;
+        assert.match(page, /data-setting="EMAIL"/);
+        assert.match(page, /data-setting="EMAIL_ENABLE"[\s\S]*?EMAIL_ENABLE: its old name, still read/);
+        assert.match(page, /data-setting="SMTP_HOST"/, 'each old name set: shown');
+        assert.ok(!page.includes('data-setting="SMTP_PORT"'), 'one not set: not shown');
+        assert.ok(!/name="EMAIL_ENABLE"/.test(page), 'read only: no field');
+        const res = await admin.post('/dashboard/settings/email', { EMAIL: 'log' });
+        assert.match(messageOf(res), /Saved to \.env: .*EMAIL/);
+        assert.match(envText(), /^EMAIL=log$/m);
+        assert.doesNotMatch(envText(), /^EMAIL_ENABLE=/m, 'its old name taken out');
+        assert.match(envText(), /^SMTP_HOST=mail\.example$/m, "another setting's old name: kept");
+    }
+    finally { fs.writeFileSync(web.envFile, before); }
 });

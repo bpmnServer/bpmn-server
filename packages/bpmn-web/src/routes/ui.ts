@@ -337,7 +337,7 @@ export class Ui extends Common {
                 summaries.set(name, { at, entry });
                 return entry;
             }).sort((a, b) => a.title.localeCompare(b.title));
-            // the try site (TRY_URL): a model's "Try" opens it there, which fetches it from here (its CATALOG_SITE_URL)
+            // the try site (TRY_URL): a model's "Try" opens it there, which reads it from here (its CATALOG_URL: /catalog.json)
             // the policies (policies/<Name>.rules): each with what it says it is and the models that attach it
             const policies = rulePolicyNames(dir).map(name => ({ name, description: policyDescription(name),
                 models: models.filter((m: any) => m.policies.includes(name)).map((m: any) => m.name) }));
@@ -361,6 +361,20 @@ export class Ui extends Common {
         }));
         // one of a model's files (its .bpmn, .feature, .svg; a policy it attaches, policies/<Name>.rules and its tests): to
         // download, or for the try site to fetch
+        /**
+         * This server's models as a model catalog (catalog.json, format bpmn-server-catalog): what another server's CATALOG_URL
+         * reads, to browse and import them (Design ▸ Catalog) and to open one (a try site's from-catalog). Each model under its
+         * file's name, its files by this catalog's file route.
+         */
+        router.get('/catalog.json', catalogReaders, handler(async (req: any, res) => {
+            const file = (f: string) => `ui/data/catalog/file/${encodeURIComponent(f)}`;
+            const { models } = catalog();
+            res.json({ format: 'bpmn-server-catalog', version: 1, updated: new Date().toISOString(),
+                entries: models.map((m: any) => ({ id: m.name, name: m.name, title: m.title, description: m.description, tags: m.keywords,
+                    category: m.category, bpmn: file(`${m.name}.bpmn`),
+                    svg: m.files.includes(`${m.name}.svg`) ? file(`${m.name}.svg`) : null,
+                    feature: m.files.includes(`${m.name}.feature`) ? file(`${m.name}.feature`) : null })) });
+        }));
         router.get('/data/catalog/file/:file', catalogReaders, handler(async (req: any, res) => {
             const m = /^(policies\/)?([^/\\]+)$/.exec(String(req.params.file));
             const file = m?.[2] ?? '', sub = m?.[1] ? 'policies' : '';

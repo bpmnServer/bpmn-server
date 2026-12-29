@@ -46,9 +46,9 @@ export function checkBootConfig(env: Env = process.env, parts: BootParts = {}): 
 		else
 			warnings.push('REQUIRE_AUTHENTICATION=false: UI authentication is DISABLED (dev only).');
 	}
-	if (production && ui && env.DISABLE_DESIGN !== 'true' && !isTrue(env.SCRIPT_SANDBOX) && !isTrue(env.DEMO_MODE))
+	if (production && ui && env.DISABLE_DESIGN !== 'true' && !/^(true|on|with-services)$/i.test(env.SCRIPT_SANDBOX ?? '') && !isTrue(env.DEMO_MODE))
 		warnings.push('Model design is on with no SCRIPT_SANDBOX: what designers write in models and tests runs with this server\'s rights. '
-			+ 'Set DISABLE_DESIGN=true on a production server, or SCRIPT_SANDBOX=true if people you do not trust can design.');
+			+ 'Set DISABLE_DESIGN=true on a production server, or SCRIPT_SANDBOX=on if people you do not trust can design.');
 	return { errors, warnings };
 }
 

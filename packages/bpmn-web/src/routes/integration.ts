@@ -18,6 +18,7 @@ import type { IModelNeeds } from 'bpmn-server';
 import { settingsSchema } from './api/settings.js';
 import { stepsOf, type Step } from './integrationSteps.js';
 import { DEFAULT_SERVICE_USER_NAME, DEFAULT_SERVICE_USER_GROUPS } from '../runtime/hostSettings.js';
+import { givenBy } from '../runtime/siteSettings.js';
 
 export type Editor = 'admin' | 'designer';
 
@@ -119,6 +120,7 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         id: 'environment', title: "Environment", brief: "Which environment this is, and its address.",
         about: "This server's environment (development, test or production), its address, and whether it only reads.",
         settings: [
+            { name: 'SITE_PROFILE', label: 'Kind of site (its settings follow, unless set)', main: true },
             { name: 'APP_ENV', label: 'Environment', main: true },
             { name: 'APP_ENV_LABEL', label: 'Label shown on every page' },
             { name: 'SITE_URL', label: 'Site address', main: true },
@@ -146,12 +148,11 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         about: "Sign-in, sessions, self-registration and AI access on this server. What each role may do is the project's: Roles and permissions.",
         settings: [
             { name: 'SESSION_SECRET', label: 'Session secret', main: true },
-            { name: 'SECURE_COOKIES', label: 'Cookies only over HTTPS' },
             { name: 'AUTH_RATE_LIMIT', label: 'Sign-in attempts a minute per address' },
             { name: 'ADMIN_PASSWORD', label: "The first administrator's password" },
             { name: 'AI_ACCESS', label: 'What an AI agent may do' },
             { name: 'AI_KEY_TTL_GROUPS', label: 'How long an AI link lasts, by group' },
-            { name: 'REQUIRE_AUTHENTICATION', label: 'Sign-in required' },
+            { name: 'AUTH', label: 'Sign-in: on, off or off-insecure' },
             { name: 'ITSM_HOST', label: 'Browser origin allowed to call (CORS)' },
             { name: 'SECURITY_POLICY', label: 'Security policies on' },
             // these take a permission from everyone (the roles' table says what is left): shown, changed in .env only
@@ -172,7 +173,6 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
             { name: 'API_IMPERSONATION', label: 'Impersonation (the frozen /api)' },
             { name: 'API_RATE_LIMIT', label: 'API calls a minute per address' },
             { name: 'ENGINE_KEY', label: 'Engine key (a separate engine)' },
-            { name: 'CONNECTORS_KEY', label: "SECRETS_KEY's name before 3.7.5" },
         ],
     },
     {
@@ -189,9 +189,7 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         settings: [
             { name: 'TIMERS', label: 'Timers run', main: true },
             { name: 'SERVICE_TASKS', label: 'Service tasks run', main: true },
-            { name: 'SCRIPT_SANDBOX', label: 'Scripts run in a sandbox', main: true },
-            { name: 'SCRIPT_SANDBOX_SERVICES', label: 'Sandboxed scripts may call appServices' },
-            { name: 'DEMO_MODE', label: 'Public demo: sandboxed scripts, no timers, no service tasks' },
+            { name: 'SCRIPT_SANDBOX', label: 'Scripts in a sandbox: off, on or with-services', main: true },
             { name: 'ENGINE_AT', label: 'Engine address (a separate engine)' },
             { name: 'PYTHON_CMD', label: 'Command that runs Python scripts' },
         ],
@@ -200,14 +198,11 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         id: 'email', title: "Email", brief: "How this server sends sign-up and account emails.",
         about: "The mail server and account this server sends email through: sign-up and account emails, and the application's sendEmail. No server named: Gmail. A policy's notifications go through your application (its notify), not here.",
         settings: [
-            { name: 'EMAIL_ENABLE', label: 'Email sent', main: true },
+            { name: 'EMAIL', label: 'Email: off, log or send', main: true },
             { name: 'EMAIL_FROM', label: 'From address', main: true },
-            { name: 'SMTP_HOST', label: 'Mail server (empty: Gmail)', main: true },
-            { name: 'SMTP_PORT', label: 'Port (587 or 465)', main: true },
-            { name: 'SMTP_USER', label: 'Account', main: true },
+            { name: 'SMTP_URL', label: 'Mail server and account (empty: Gmail)', main: true },
             { name: 'SMTP_PASSWORD', label: 'Password', main: true },
-            { name: 'SMTP_SECURE', label: 'TLS from the start (port 465)' },
-            { name: 'EMAIL_LOG', label: 'Also write each email to this file' },
+            { name: 'EMAIL_LOG', label: 'The file EMAIL=log writes to (emails.log)' },
             { name: 'ADMIN_EMAIL', label: "The administrator's email" },
         ],
     },
@@ -217,7 +212,7 @@ export const INTEGRATION_POINTS: IntegrationPoint[] = [
         settings: [
             { name: 'FORM_RULES', label: 'Form rules checked', editor: 'designer', main: true },
             { name: 'VERIFY_MODELS_ON_IMPORT', label: 'Models checked when saved through the APIs', editor: 'designer', main: true },
-            { name: 'CATALOG_URL', label: 'Model catalog' },
+            { name: 'CATALOG_URL', label: 'Model catalog (set: this is a try site)' },
             { name: 'CONNECTOR_CATALOG_URL', label: 'Connector catalog' },
             { name: 'CONNECTORS_ALLOW_HOSTS', label: 'Hosts connectors may call' },
         ],
@@ -325,14 +320,17 @@ export function compositeView(id: string, settings: any[]) {
     const sourceOf = (n: string) => by(n)?.source ?? 'default';
     const base = { id, label: c.label, names: c.names, pending: members.some(s => s.pending), source: sourceOf(c.names[0]) };
     if (id === 'database') {
-        const kind = v('DATABASE').startsWith('sqlite:') ? 'sqlite' : v('MONGO_DB_URL') === 'memory' ? 'memory' : 'mongodb';
-        const now = kind === 'sqlite' ? `SQLite · ${v('DATABASE').slice(7)}` : kind === 'memory' ? 'Memory: nothing is kept after a restart'
-            : `MongoDB · ${v('MONGO_DB_URL') || 'not set'}${v('MONGO_DB_NAME') ? ` · ${v('MONGO_DB_NAME')}` : ''}`;
-        return { ...base, source: sourceOf(kind === 'sqlite' ? 'DATABASE' : 'MONGO_DB_URL'), kind, now, file: kind === 'sqlite' ? v('DATABASE').slice(7) : '', url: v('MONGO_DB_URL') === 'memory' ? '' : v('MONGO_DB_URL'), dbName: v('MONGO_DB_NAME'),
+        // DATABASE, any kind; else MONGO_DB_URL, its old name for MongoDB (and memory)
+        const database = v('DATABASE') || v('MONGO_DB_URL');
+        const kind = database.startsWith('sqlite:') ? 'sqlite' : database === 'memory' ? 'memory' : 'mongodb';
+        const now = kind === 'sqlite' ? `SQLite · ${database.slice(7)}` : kind === 'memory' ? 'Memory: nothing is kept after a restart'
+            : `MongoDB · ${database || 'not set'}${v('MONGO_DB_NAME') ? ` · ${v('MONGO_DB_NAME')}` : ''}`;
+        return { ...base, source: sourceOf(v('DATABASE') ? 'DATABASE' : 'MONGO_DB_URL'), kind, now, file: kind === 'sqlite' ? database.slice(7) : '', url: kind === 'mongodb' ? database : '', dbName: v('MONGO_DB_NAME'),
             editable: members.every(s => s.editable) };
     }
     if (id === 'https') {
-        const on = TRUE.test(v('HTTPS'));
+        // on: HTTPS=true (its old way), or the certificate and its key, set
+        const on = TRUE.test(v('HTTPS')) || (!!v('SSL_CERT_PATH') && !!v('SSL_KEY_PATH'));
         return { ...base, kind: on ? 'on' : 'off', now: on ? `on · ${v('SSL_CERT_PATH') || 'no certificate yet'}` : 'off (default): a proxy in front serves HTTPS, or none',
             cert: v('SSL_CERT_PATH'), key: v('SSL_KEY_PATH'), editable: members.every(s => s.editable) };
     }
@@ -372,28 +370,38 @@ export function compositeFields(posted: Record<string, any>, inFile: Record<stri
     const problems: string[] = [];
     const kind = body['database:kind'];
     if (kind !== undefined) {
+        // DATABASE, whatever the kind; MONGO_DB_URL and MONGO_DB_NAME, its old names, cleared
+        const clearOld = () => { body.MONGO_DB_URL = ''; body.MONGO_DB_NAME = ''; };
         if (kind === 'sqlite') {
             const file = String(body['database:file'] ?? '').trim();
             if (!file) problems.push('Database: SQLite needs its file (such as ./data/bpmn.sqlite)');
             body.DATABASE = 'sqlite:' + file;
-            delete body.MONGO_DB_URL; delete body.MONGO_DB_NAME;
+            clearOld();
         }
-        else if (kind === 'memory') { body.DATABASE = ''; body.MONGO_DB_URL = 'memory'; delete body.MONGO_DB_NAME; }
+        else if (kind === 'memory') { body.DATABASE = 'memory'; clearOld(); }
         else if (kind === 'mongodb') {
-            body.DATABASE = '';
-            const url = String(body.MONGO_DB_URL ?? '').trim();
-            // none given: a problem when it would leave the server with none (SQLite or memory in .env before), else nothing changes
-            if (!url && !inFile.MONGO_DB_URL && !String(inFile.DATABASE ?? '').startsWith('sqlite:')) delete body.MONGO_DB_URL;
+            let url = String(body.MONGO_DB_URL ?? '').trim();
+            const name = String(body.MONGO_DB_NAME ?? '').trim();
+            const was = inFile.DATABASE || inFile.MONGO_DB_URL || '';
+            // none given: a problem when it would leave the server with none (SQLite or memory before), else nothing changes
+            if (!url && !/^(sqlite:|memory$)/.test(was)) { delete body.MONGO_DB_URL; delete body.MONGO_DB_NAME; }
             else if (!url || url === 'memory') problems.push('Database: MongoDB needs its address (mongodb://...)');
+            else {
+                // the database's name, given apart: in the address, where it has none
+                if (name && !/^mongodb(\+srv)?:\/\/[^/]+\/[^/?]+/.test(url)) url = url.replace(/^(mongodb(\+srv)?:\/\/[^/?]+)\/?/, `$1/${name}`);
+                body.DATABASE = url;
+                clearOld();
+            }
         }
         else problems.push('Database: MongoDB, SQLite or memory');
     }
     if (body['https:shown'] !== undefined) {
+        // the certificate and its key, set, are HTTPS on (HTTPS=true, its old way, cleared); off, they are cleared
         const on = TRUE.test(String(body.HTTPS ?? ''));
-        body.HTTPS = on ? 'true' : '';
+        body.HTTPS = '';
         if (on && (!String(body.SSL_CERT_PATH ?? '').trim() || !String(body.SSL_KEY_PATH ?? '').trim()))
             problems.push('HTTPS: on, it needs its certificate file and its key file');
-        if (!on) { delete body.SSL_CERT_PATH; delete body.SSL_KEY_PATH; }
+        if (!on) { body.SSL_CERT_PATH = ''; body.SSL_KEY_PATH = ''; }
     }
     const security = body['security:kind'];
     if (security !== undefined) {
@@ -728,16 +736,18 @@ export function summaryOf(id: string, info: any, settings: any[]): { lines: stri
             const on = (name: string) => String(process.env[name] ?? '').trim().toLowerCase() !== 'false';
             const engine = String(process.env.ENGINE_AT ?? '');
             return { lines: [`Timers: ${on('TIMERS') ? 'on' : 'off'} · Service tasks: ${on('SERVICE_TASKS') ? 'on' : 'off'}`,
-                `Scripts: ${valueOf(settings, 'SCRIPT_SANDBOX') === 'true' ? 'sandboxed' : 'not sandboxed'}`,
+                `Scripts: ${/^(true|on|with-services)$/.test(valueOf(settings, 'SCRIPT_SANDBOX')) ? 'sandboxed' : 'not sandboxed'}`,
                 `Engine: ${engine && engine !== 'local' ? engine : 'in this server'}`] };
         }
         case 'email': {
-            const sent = valueOf(settings, 'EMAIL_ENABLE') === 'true';
-            const host = valueOf(settings, 'SMTP_HOST'), port = valueOf(settings, 'SMTP_PORT');
-            const via = host && host !== 'not set' ? `${host}:${port && port !== 'not set' ? port : 587}` : 'Gmail';
-            const account = valueOf(settings, 'SMTP_USER');
-            return { lines: [sent ? `Email: sent via ${via}` : 'Email: off', ...(sent ? [`From: ${valueOf(settings, 'EMAIL_FROM')}`] : [])],
-                attention: sent && via === 'Gmail' && (!account || account === 'not set') ? 'Email is on, but no account is set' : undefined };
+            // as the server reads them: EMAIL and SMTP_URL, or their old names (runtime/siteSettings.ts)
+            const sent = process.env.EMAIL_ENABLE === 'true';
+            const logged = !sent && !!process.env.EMAIL_LOG;
+            const host = process.env.SMTP_HOST, port = process.env.SMTP_PORT;
+            const via = host ? `${host}:${port || 587}` : 'Gmail';
+            const account = process.env.SMTP_USER;
+            return { lines: [sent ? `Email: sent via ${via}` : logged ? `Email: not sent, written to ${process.env.EMAIL_LOG}` : 'Email: off', ...(sent ? [`From: ${valueOf(settings, 'EMAIL_FROM')}`] : [])],
+                attention: sent && via === 'Gmail' && !account ? 'Email is on, but no account is set' : undefined };
         }
         case 'contract': {
             const card = info as ContractCard;
@@ -812,16 +822,19 @@ const mayChange = (viewer: Viewer, editor: Editor = 'admin') => viewer.isAdmin |
 export function settingsOf(point: IntegrationPoint, viewer: Viewer, env: EnvFile, appHostSettings: boolean) {
     const schema = settingsSchema().properties;
     const inFile = env.read();
-    return withComposites(point.settings.map(({ name, label, editor, main, readonly, section }) => {
+    return withComposites(withOldNames(point.settings, schema, inFile).map(({ name, label, editor, main, readonly, section }) => {
         const entry = schema[name] ?? {};
         const secret = !!entry['x-secret'];
         const running = process.env[name];
         const file = inFile[name];
-        const fromEnvironment = env.fromEnvironment(name);
+        // a value the site did not set: its profile's, an old name's or one that follows from another (runtime/siteSettings.ts)
+        const given = file === undefined ? givenBy(name) : undefined;
+        const fromEnvironment = !given && env.fromEnvironment(name);
         const byApplication = appHostSettings && HOST_SETTINGS.has(name);
         // what runs now, and whether .env holds something else that a restart will bring
         const pending = !fromEnvironment && (file ?? '') !== (env.started()[name] ?? '');
-        const source = byApplication ? 'the application' : fromEnvironment ? 'the environment' : running !== undefined && running !== '' ? '.env' : 'default';
+        const source = byApplication ? 'the application' : given ?? (fromEnvironment ? 'the environment' : running !== undefined && running !== '' ? '.env' : 'default');
+        const replacedBy: string | undefined = entry['x-replaced-by'];
         return {
             name, label, secret, editor: editor ?? 'admin', main: !!main, readonly: !!readonly, section,
             description: plain(entry.description),
@@ -833,9 +846,41 @@ export function settingsOf(point: IntegrationPoint, viewer: Viewer, env: EnvFile
             set: !!running,
             fileValue: secret ? undefined : file,
             source, pending,
-            editable: mayChange(viewer, editor) && !fromEnvironment && !byApplication && !readonly,
+            // an old name (still read until 4.0): what replaces it; shown, changed by setting its new name
+            ...(replacedBy ? { replacedBy } : {}),
+            // (a member of a composite, such as HTTPS, stays editable: its row clears it)
+            editable: mayChange(viewer, editor) && !fromEnvironment && !byApplication && !readonly
+                && (!replacedBy || COMPOSITES.some(c => c.names.includes(name))),
         };
     }));
+}
+
+/**
+ * An area's settings, with each old name (x-replaced-by) the site still sets after the setting that replaces it: shown,
+ * read only, so what it does is in sight. One the site does not set is not shown.
+ */
+export function withOldNames(settings: IntegrationPoint['settings'], schema: Record<string, any>, inFile: Record<string, string>): IntegrationPoint['settings'] {
+    const listed = new Set(settings.map(s => s.name));
+    const out: IntegrationPoint['settings'] = [];
+    for (const s of settings) {
+        out.push(s);
+        for (const [old, entry] of Object.entries(schema))
+            if (entry['x-replaced-by'] === s.name && !listed.has(old) && (inFile[old] !== undefined || (process.env[old] && !givenBy(old)))) {
+                listed.add(old);
+                out.push({ name: old, label: `${old}: its old name, still read`, readonly: true, ...(s.section ? { section: s.section } : {}) });
+            }
+    }
+    return out;
+}
+
+/**
+ * When a setting is changed, its old names in .env (x-replaced-by) are taken out: the new one is what the site sets.
+ */
+export function withoutOldNames(changes: Record<string, string | null>, schema: Record<string, any>, inFile: Record<string, string>) {
+    for (const name of Object.keys(changes))
+        for (const [old, entry] of Object.entries(schema))
+            if (entry['x-replaced-by'] === name && inFile[old] !== undefined && !(old in changes)) changes[old] = null;
+    return changes;
 }
 
 /**
@@ -871,6 +916,7 @@ export function changesFrom(point: IntegrationPoint, posted, viewer: Viewer, env
         if (problem) { problems.push(`${s.label} (${s.name}): ${problem}`); continue; }
         changes[s.name] = value;
     }
+    withoutOldNames(changes, schema, inFile);
     // the task API's key must not be the service key (the start's checks refuse it)
     const after = { ...inFile, ...changes };
     if ('API_ACTING_USER_KEY' in changes && after.API_ACTING_USER_KEY && after.API_ACTING_USER_KEY === (after.API_KEY ?? process.env.API_KEY))

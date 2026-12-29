@@ -10,6 +10,18 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **Fewer settings to write** (docs/docs/settings.md, *Site profiles* and *Fewer to write*; runtime/siteSettings.ts):
+  - `SITE_PROFILE` = `production`, `development`, `try`, `demo` or `catalog`: the settings each kind of site needs, unless
+    `.env` sets them (a try site: from some 25 lines to about 10). The catalog app is `SITE_PROFILE=catalog`.
+  - One setting for several: `AUTH` (`on`, `off`, `off-insecure`), `SIGNUP` (`off`, `open`, `verify`), `EMAIL` (`off`,
+    `log`, `send`), `SCRIPT_SANDBOX` (`off`, `on`, `with-services`), `DATABASE` (a `mongodb://` address and `memory`
+    too) and `SMTP_URL` (the mail server and account; the password stays `SMTP_PASSWORD`).
+  - Worked out: `NODE_ENV=production` from `APP_ENV=production`; `HTTPS` from `SSL_CERT_PATH` and `SSL_KEY_PATH`;
+    `SECURE_COOKIES` from an `https://` `SITE_URL` on a production or test server.
+  - The names they replace are still read until 4.0 (schema `x-replaced-by`): the start says which ones `.env` sets; the
+    Settings page shows each, read only, beside its new name, and saving the new name takes the old line out.
+- **A site's models as a catalog** (`/catalog.json`, format bpmn-server-catalog): another server's `CATALOG_URL` reads it.
+  `CATALOG_URL` is now a try site's catalog too: its from-catalog reads the catalog's `catalog.json`.
 - **The catalog's Try, for a visitor of a try site (GUEST_ACCESS=viewer):** `/model/from-catalog` saves nothing; the
   editor opens the catalog's model unsaved (`/model/edit/<name>?from=catalog`), and its Save asks them to sign in. A
   designer signed in still takes it into the site, its tests too.
@@ -449,6 +461,15 @@ With bpmn-server 3.8.1 (the model check reads every diagram page, #311); no chan
 
 ### Changed
 -->
+### Deprecated
+- `REQUIRE_AUTHENTICATION`, `ALLOW_INSECURE_NO_AUTH`, `DISABLE_SIGNUP`, `SIGNUP_VERIFY_EMAIL`, `EMAIL_ENABLE`,
+  `SCRIPT_SANDBOX_SERVICES`, `MONGO_DB_URL`, `MONGO_DB_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`,
+  `SECURE_COOKIES`, `HTTPS`, `DEMO_MODE`, `CONNECTORS_KEY` and `CATALOG_SITE_URL` (this release's, now `CATALOG_URL`):
+  still read until 4.0, each with what replaces it.
+
+### Removed
+- `OPENSHIFT_NODEJS_IP` and `OPENSHIFT_NODEJS_PORT`: the server listens on all addresses, at `PORT`.
+
 ## [Unreleased]
 ### Changed
 - **Pages: the layout logic is in one module, `ui/page/layout.js`, apart from the DOM** (docs/design/pages-decisions.md B58): where a block goes, what is over what, splitting, moving, swapping, a person's places and boundaries, undo and redo, as plain functions on the page's JSON, tested alone. The pages and the designer behave as before.

@@ -26,6 +26,7 @@ import { loadDecisionTests, saveDecisionTests, checkDecisionTests, runDecisionTe
 import { loadScenarios, saveScenarios, withRuns, saveRuns, loadFeatureText, saveFeatureText, checkScenarios, runScenarioInEngine, startTest, completeTest, findTest, summarize, expectChecks, checksAt, restartTest, withNotifications } from '../testing/scenarios.js';
 import { withReached, idsByName } from '../testing/modelCoverage.js';
 import { appServiceNames } from './integration.js';
+import { catalogModelFile, catalogLocation } from './catalog.js';
 
 
 const awaitHandlerFactory = (middleware) => {
@@ -195,27 +196,21 @@ export class Model extends Common {
             await models.save(name, source, svg, user);
         };
 
-        /** One of a model's files in the catalog this site names (CATALOG_SITE_URL), or null. */
-        const catalogFile = async (name: string, ext: string): Promise<string | null> => {
-            const base = String(process.env.CATALOG_SITE_URL ?? '').replace(/\/+$/, '');
-            if (!/^https?:\/\//.test(base) || !name || /[\/\\]|\.\./.test(name)) return null;
-            try { const r = await fetch(`${base}/ui/data/catalog/file/${encodeURIComponent(name + ext)}`); return r.ok ? await r.text() : null; }
-            catch { return null; }
-        };
+        /** One of a model's files in the catalog (CATALOG_URL), or null. */
+        const catalogFile = (name: string, ext: '.bpmn' | '.feature' | '.svg') =>
+            !name || /[\/\\]|\.\./.test(name) ? Promise.resolve(null) : catalogModelFile(name, ext);
         /**
-         * A model from the model catalog (the catalog site's Try): fetched from the catalog this site names (CATALOG_SITE_URL),
-         * its tests and diagram too, saved here (as the catalog has it), and opened in the model editor. A visitor not signed
-         * in (GUEST_ACCESS=viewer) saves nothing: the editor opens the catalog's model unsaved (?from=catalog), and its Save
-         * asks them to sign in. A site with no CATALOG_SITE_URL takes none.
+         * A model from the model catalog (the catalog site's Try): read from the catalog (CATALOG_URL), its tests and diagram
+         * too, saved here (as the catalog has it), and opened in the model editor. A visitor not signed in
+         * (GUEST_ACCESS=viewer) saves nothing: the editor opens the catalog's model unsaved (?from=catalog), and its Save asks
+         * them to sign in.
          */
         router.get('/from-catalog', awaitHandlerFactory(async (req, res) => {
-            const base = String(process.env.CATALOG_SITE_URL ?? '').replace(/\/+$/, '');
-            if (!/^https?:\/\//.test(base)) return res.status(404).send('This site takes no models from a catalog (CATALOG_SITE_URL is not set)');
             const name = String(req.query.name ?? '').trim();
             if (!name || /[\/\\]|\.\./.test(name)) return res.status(400).send('Which model?');
-            const get = (ext: string) => catalogFile(name, ext);
+            const get = (ext: '.bpmn' | '.feature' | '.svg') => catalogFile(name, ext);
             const source = await get('.bpmn');
-            if (!source || !/<(\w+:)?definitions[\s>]/.test(source)) return res.status(404).send(`"${name}" is not in the catalog at ${base}`);
+            if (!source || !/<(\w+:)?definitions[\s>]/.test(source)) return res.status(404).send(`"${name}" is not in the catalog at ${catalogLocation()}`);
             if (req.user?.viewer === true) return res.redirect('/model/edit/' + encodeURIComponent(name) + '?from=catalog');
             const [feature, svg] = [await get('.feature'), await get('.svg')];
             await saveImportedModel(name, source, svg, req.user?.userName);

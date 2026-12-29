@@ -12,14 +12,13 @@ import { catalogPath, servedPath, sync, watch } from './sync.js';
 
 const ROOT = import.meta.dirname;
 
-// a catalog site: a visitor not signed in reads the catalog (and nothing else); a designer or administrator signs in
-process.env.GUEST_ACCESS ??= 'true';
+// a catalog site (SITE_PROFILE=catalog, runtime/siteSettings.ts): a visitor not signed in reads the catalog and nothing
+// else; nothing runs or changes, and there is no administration. A setting in .env wins over the profile's
+process.env.SITE_PROFILE ??= 'catalog';
 // the shell: the catalog is the home page, and a guest has no menu
 process.env.UI_SHELL ??= path.join(ROOT, 'ui-shell.json');
 // no database server needed: the site keeps its users and sessions in a file
 process.env.DATABASE ??= `sqlite:${path.join('.served', 'catalog.db')}`;
-// where Contribute opens a pull request
-process.env.CATALOG_REPO_URL ??= 'https://github.com/omniWorkflow/catalog';
 process.env.PORT ??= '3110';
 // the sessions' secret: SESSION_SECRET in .env, else one made here at the first start and kept (.served/, not committed)
 if (!process.env.SESSION_SECRET) {

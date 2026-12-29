@@ -44,12 +44,12 @@ export type Profile = 'production' | 'development';
 /** What a profile suggests (setup-wizard.md §3, Profiles); null: not set. */
 export const PROFILES: Record<Profile, Record<string, string | null>> = {
     production: {
-        APP_ENV: 'production', REQUIRE_AUTHENTICATION: 'true', ENFORCE_SECURITY: 'true', DISABLE_SIGNUP: 'true',
+        APP_ENV: 'production', AUTH: 'on', ENFORCE_SECURITY: 'true', SIGNUP: 'off',
         DISABLE_DESIGN: 'false', API_TRACE: null,
     },
     development: {
-        APP_ENV: 'test', MONGO_DB_URL: 'memory', REQUIRE_AUTHENTICATION: 'true', ENFORCE_SECURITY: 'true',
-        DISABLE_SIGNUP: 'false', DISABLE_DESIGN: 'false', API_TRACE: 'api-trace.jsonl',
+        APP_ENV: 'test', DATABASE: 'memory', AUTH: 'on', ENFORCE_SECURITY: 'true',
+        SIGNUP: 'open', DISABLE_DESIGN: 'false', API_TRACE: 'api-trace.jsonl',
     },
 };
 
@@ -181,8 +181,9 @@ const current = (c: Context, name: string) => name in c.changes ? c.changes[name
 /** A question is asked at most this many times; then its default is taken, so the dialog can never spin. */
 const TRIES = 3;
 
-async function ask(c: Context, name: string, proposed: string | undefined, label?: string): Promise<string> {
-    const entry = c.schema.properties[name];
+/** `checked` false: the step checks the answer itself (the database's: a choice's number, or an address). */
+async function ask(c: Context, name: string, proposed: string | undefined, label?: string, checked = true): Promise<string> {
+    const entry = checked ? c.schema.properties[name] : undefined;
     if (c.auto) return proposed ?? '';
     for (let left = TRIES; ; left--) {
         const answer = (await c.io.question(`  ${label ?? name}${proposed !== undefined && proposed !== '' ? ` [${proposed}]` : ''}: `)).trim();
@@ -242,10 +243,10 @@ function heading(c: Context, title: string, ...names: string[]) {
 
 const STEPS: Array<(c: Context) => Promise<void>> = [
     async function database(c) {
-        heading(c, '1. The database', 'MONGO_DB_URL', 'DATABASE');
-        // DATABASE=sqlite:<file> wins over MONGO_DB_URL
-        const now = current(c, 'DATABASE')?.startsWith('sqlite:') ? current(c, 'DATABASE') : current(c, 'MONGO_DB_URL');
-        const suggested = (c.created ? undefined : now) || PROFILES[c.profile].MONGO_DB_URL || `mongodb://localhost:27017/${c.name}`;
+        heading(c, '1. The database', 'DATABASE');
+        // DATABASE (any kind) wins over MONGO_DB_URL, its old name for MongoDB
+        const now = current(c, 'DATABASE') || current(c, 'MONGO_DB_URL');
+        const suggested = (c.created ? undefined : now) || PROFILES[c.profile].DATABASE || `mongodb://localhost:27017/${c.name}`;
         // the three kinds, numbered: a URL can still be typed, but nobody has to know sqlite:<file>
         const CHOICES = [
             { pick: '1', url: `mongodb://localhost:27017/${c.name}`, title: 'MongoDB    a server you run; docker compose up -d brings one up' },
@@ -260,7 +261,7 @@ const STEPS: Array<(c: Context) => Promise<void>> = [
         for (let left = TRIES; ; left--) {
             const giveUp = left <= 1;
             const wanted = c.profile === 'production' && suggested === 'memory' ? `mongodb://localhost:27017/${c.name}` : suggested;
-            const said = await ask(c, 'MONGO_DB_URL', of(wanted), '1, 2, 3 or an address');
+            const said = await ask(c, 'DATABASE', of(wanted), '1, 2, 3 or an address', false);
             const url = CHOICES.find(choice => choice.pick === said)?.url ?? said;
             if (c.profile === 'production' && url === 'memory') {
                 c.io.print('    production needs a database that keeps its data: a mongodb:// URL, or sqlite:<file>');
@@ -278,15 +279,10 @@ const STEPS: Array<(c: Context) => Promise<void>> = [
                 if (!result.ok && !c.auto && !giveUp && !(await confirm(c, 'Keep it anyway?', false)))
                     continue;
             }
-            if (url.startsWith('sqlite:')) {
-                set(c, 'DATABASE', url);
-                // the file is the database: a MONGO_DB_URL beside it (init's template wrote one) only misleads
-                if (current(c, 'MONGO_DB_URL')) set(c, 'MONGO_DB_URL', null);
-            }
-            else {
-                set(c, 'MONGO_DB_URL', url);
-                set(c, 'DATABASE', null);
-            }
+            // DATABASE, whatever the kind: MONGO_DB_URL and MONGO_DB_NAME, its old names, only mislead beside it
+            set(c, 'DATABASE', url);
+            for (const old of ['MONGO_DB_URL', 'MONGO_DB_NAME'])
+                if (current(c, old)) set(c, old, null);
             return;
         }
     },
@@ -317,8 +313,9 @@ const STEPS: Array<(c: Context) => Promise<void>> = [
         // Sign-in and the security rules: on, and not a question. Everything else a profile used to set — who may
         // design, who may sign themselves up, whether API calls are recorded — is left out of .env entirely: the
         // defaults are right, and the Security page changes them on the running server.
-        for (const name of ['REQUIRE_AUTHENTICATION', 'ENFORCE_SECURITY'])
-            if (current(c, name) === undefined) set(c, name, 'true');
+        // AUTH=on (its old name REQUIRE_AUTHENTICATION, set, is left as it is)
+        if (current(c, 'AUTH') === undefined && current(c, 'REQUIRE_AUTHENTICATION') === undefined) set(c, 'AUTH', 'on');
+        if (current(c, 'ENFORCE_SECURITY') === undefined) set(c, 'ENFORCE_SECURITY', 'true');
         if (c.auto) return;
         c.io.print('');
         c.io.print('  Sign-in is required, and the security rules enforced.');
@@ -362,7 +359,7 @@ export async function configure(dir: string, options: ConfigureOptions): Promise
     const env = parseEnv(before);
     let profile = options.profile;
     if (!profile) {
-        const guess: Profile = env.APP_ENV === 'test' || env.MONGO_DB_URL === 'memory' ? 'development' : 'production';
+        const guess: Profile = env.APP_ENV === 'test' || (env.DATABASE ?? env.MONGO_DB_URL) === 'memory' ? 'development' : 'production';
         profile = guess;
         // init makes a development server and does not ask: production comes after integration, and belongs to the
         // application the workflows run inside (docs/design/setup-dialog.md). setup on an existing one still asks.
@@ -408,7 +405,7 @@ export async function configure(dir: string, options: ConfigureOptions): Promise
         fs.writeFileSync(envFile + '.bak', before);
     const text = renderEnv(before, c.changes);
     fs.writeFileSync(envFile, text);
-    if (c.changes.MONGO_DB_URL === 'memory' && !parseEnv(text).DATABASE?.startsWith('sqlite:')) addMemoryServer(dir);
+    if (c.changes.DATABASE === 'memory') addMemoryServer(dir);
     io.print(`\nWrote ${envFile}${backup ? ' (the one before: .env.bak)' : ''}.`);
     return { code: 0, env: parseEnv(text) };
 }
@@ -451,7 +448,7 @@ export async function setup(argv: string[], io?: SetupIO): Promise<number> {
             io, schema, profile: profileFlag as Profile | undefined, auto: flags.has('--yes'), check: !flags.has('--no-check'), created, explain,
         });
         if (code !== 0) return code;
-        const install = !fs.existsSync(path.join(dir, 'node_modules')) || (env.MONGO_DB_URL === 'memory' && !fs.existsSync(path.join(dir, 'node_modules', 'mongodb-memory-server')));
+        const install = !fs.existsSync(path.join(dir, 'node_modules')) || ((env.DATABASE ?? env.MONGO_DB_URL) === 'memory' && !fs.existsSync(path.join(dir, 'node_modules', 'mongodb-memory-server')));
         io.print(`\nNext, in ${dir}:${install ? '\n  npm install' : ''}\n  npm start               # http://localhost:${env.PORT ?? 3000}`);
         return 0;
     }

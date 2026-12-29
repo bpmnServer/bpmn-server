@@ -123,8 +123,8 @@ export class WebApp {
 		/**
 		 * Express configuration.
 		 */
-		app.set('host', process.env.OPENSHIFT_NODEJS_IP || '0.0.0.0');
-		app.set('port', process.env.PORT || process.env.OPENSHIFT_NODEJS_PORT || 3000);
+		app.set('host', '0.0.0.0');
+		app.set('port', process.env.PORT || 3000);
 		app.set('views', path.join(__dirname, '../src/views'));
 		app.set('view engine', 'pug');
 		// the editors' bundles are cached for a year (public/): their URLs carry their build time, so a new build is
@@ -447,6 +447,8 @@ export class WebApp {
 		// pages as JSON, built by one builder in the browser (routes/pages.ts, ui/page): before /ui, whose static files they are not
 		this.app.use('/ui/page', (new Pages(this)).config());
 		this.app.use('/ui', (new Ui(this)).config());
+		// a catalog site's catalog.json at its address, where another server's CATALOG_URL reads it (routes/ui.ts)
+		this.app.get('/catalog.json', (req, res) => res.redirect(307, '/ui/catalog.json'));
 		// /user was a second copy of the workflow pages (routes/endUser.ts, gone in 3.7: the Fable Review, M2): its
 		// addresses go to the one set; a form posted there is sent on as it was (307)
 		this.app.use('/user', (req, res) => {

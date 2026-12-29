@@ -2,6 +2,7 @@ import path from 'node:path';
 import { enabledAddOns, addOnManifests } from './addons/index.js';
 import fs from 'node:fs';
 import dotenv from 'dotenv';
+import { applySiteSettings, oldNamesInUse } from './runtime/siteSettings.js';
 import { Configuration, Logger, ModelsDatastore, DataStore, ScriptHandler, SandboxScriptHandler, NoCacheManager, SqliteDocumentStore, settingsProblems } from 'bpmn-server';
 import type { IAppDelegate, BPMNServer } from 'bpmn-server';
 import type { WorkflowApplication } from './runtime/WorkflowApplication.js';
@@ -213,6 +214,14 @@ export async function start(options: StartOptions = {}) {
 	// which build is running, and where it was loaded from: an application with its own copy in node_modules runs that
 	// one, not a linked checkout, and the two are easy to confuse
 	console.log(`bpmn-web ${packageVersion()} from ${PACKAGE_ROOT}`);
+	// the site's settings as the server reads them: its profile, old names, what follows from others (runtime/siteSettings.ts)
+	for (const problem of applySiteSettings())
+		console.warn('[config] ' + problem);
+	if (process.env.SITE_PROFILE)
+		console.log(`[config] SITE_PROFILE=${process.env.SITE_PROFILE}: the settings it gives, unless .env sets them`);
+	const old = Object.entries(oldNamesInUse());
+	if (old.length)
+		console.warn(`[config] old names, still read until 4.0: ${old.map(([o, n]) => `${o} (now ${n})`).join(', ')}`);
 	// each setting's value against the settings schema, and a name in .env that is close to a setting: one line each
 	try {
 		const envFile = path.resolve('.env');

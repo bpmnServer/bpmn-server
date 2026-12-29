@@ -168,31 +168,34 @@ stays read for a release or two, with a warning at start naming the new one (`se
 
 | # | Today | Instead | Fewer | Decision |
 |---|---|---|---|---|
-| 1 | `DATABASE`, `MONGO_DB_URL`, `MONGO_DB_NAME` | `DATABASE` = `mongodb://…/name` \| `sqlite:<file>` \| `memory` | 2 | agreed (2026-11-22) |
+| 1 | `DATABASE`, `MONGO_DB_URL`, `MONGO_DB_NAME` | `DATABASE` = `mongodb://…/name` \| `sqlite:<file>` \| `memory` | 2 | done (2026-12-29): `DATABASE` takes a MongoDB address and `memory`; the old names still read (runtime/siteSettings.ts) |
 | 2 | `SITE_NAME`, `SITE_URL` (the same description) | `SITE_URL` | 1 | agreed (2026-11-22) |
-| 3 | `HTTPS`, `SSL_CERT_PATH`, `SSL_KEY_PATH` | the two paths: set, HTTPS | 1 | agreed (2026-11-22) |
-| 4 | `SECURE_COOKIES` | from `SITE_URL` being `https:` | 1 | agreed (2026-11-22) |
-| 5 | `NODE_ENV`, `APP_ENV`, `APP_ENV_LABEL` | `APP_ENV` (`NODE_ENV` is Node's, still read) | 2 | agreed (2026-11-22) |
-| 6 | `DEMO_MODE` (deprecated) | `TIMERS`, `SERVICE_TASKS`; out of the samples' `.env` too (2026-11-27) | 1 | agreed (2026-11-22) |
+| 3 | `HTTPS`, `SSL_CERT_PATH`, `SSL_KEY_PATH` | the two paths: set, HTTPS | 1 | done (2026-12-29): the two paths, set, are HTTPS on; `HTTPS` still read |
+| 4 | `SECURE_COOKIES` | from `SITE_URL` being `https:` | 1 | done (2026-12-29): on a production or test server (`APP_ENV`); a development one may be reached over http |
+| 5 | `NODE_ENV`, `APP_ENV`, `APP_ENV_LABEL` | `APP_ENV` (`NODE_ENV` is Node's, still read) | 2 | done (2026-12-29): `NODE_ENV=production` from `APP_ENV=production`, unless set |
+| 6 | `DEMO_MODE` (deprecated) | `TIMERS`, `SERVICE_TASKS`; out of the samples' `.env` too (2026-11-27) | 1 | done (2026-12-29): an old name, said at start; `SITE_PROFILE=demo` or `TIMERS` and `SERVICE_TASKS` |
 | 7 | `ENGINE_AT`, `ENGINE_LISTEN`, `ENGINE_PORT`, `ENGINE_KEY`, `ENGINE_TIMEOUT_MS`, `ENGINE_SHUTDOWN_TIMEOUT_MS` | `ENGINE_AT` (with its port), `ENGINE_KEY`; the timeouts defaults | 4 | agreed (2026-11-22) |
 | 8 | `LOCK_MAX_TRIES`, `LOCK_RETRY_DELAY_MS`, `LOCK_STALE_AFTER_MS`, `SERVER_ID` | defaults; `locks` in code to tune | 4 | agreed (2026-11-22) |
-| 9 | `EMAIL_ENABLE`, `EMAIL_LOG` | `EMAIL` = `off` \| `log` \| `send` | 1 | agreed (2026-11-22) |
-| 10 | `SCRIPT_SANDBOX`, `SCRIPT_SANDBOX_SERVICES` | `SCRIPT_SANDBOX` = `off` \| `on` \| `with-services` | 1 | agreed (2026-11-22) |
-| 11 | `DISABLE_SIGNUP`, `SIGNUP_GROUPS`, `SIGNUP_VERIFY_EMAIL` | `SIGNUP` = `off` \| `open` \| `verify`; its groups in `owf-config.json` | 2 | agreed (2026-11-22) |
-| 12 | `REQUIRE_AUTHENTICATION`, `ALLOW_INSECURE_NO_AUTH` | `AUTH` = `on` \| `off-insecure` | 1 | agreed (2026-11-22) |
+| 9 | `EMAIL_ENABLE`, `EMAIL_LOG` | `EMAIL` = `off` \| `log` \| `send` | 1 | done (2026-12-29): `EMAIL`; `EMAIL_LOG` stays as the file `log` writes to (default `emails.log`) |
+| 10 | `SCRIPT_SANDBOX`, `SCRIPT_SANDBOX_SERVICES` | `SCRIPT_SANDBOX` = `off` \| `on` \| `with-services` | 1 | done (2026-12-29); `true` and `false` still read |
+| 11 | `DISABLE_SIGNUP`, `SIGNUP_GROUPS`, `SIGNUP_VERIFY_EMAIL` | `SIGNUP` = `off` \| `open` \| `verify`; its groups in `owf-config.json` | 2 | done (2026-12-29): `SIGNUP`; `SIGNUP_GROUPS` stays in `.env` until `owf-config.json` |
+| 12 | `REQUIRE_AUTHENTICATION`, `ALLOW_INSECURE_NO_AUTH` | `AUTH` = `on` \| `off-insecure` | 1 | done (2026-12-29): `AUTH` = `on` \| `off` \| `off-insecure` (`off` for development, refused in production) |
 | 13 | `API_SERVICE_USER_NAME`, `API_SERVICE_USER_GROUPS`, `API_SERVICE_TENANT_ID`, `API_SERVICE_MODELS_OWNER` | `serviceAccount` in `owf-config.json` | 3 | agreed (2026-11-22) |
 | 14 | `ENFORCE_SECURITY`, `SECURITY_POLICY`, `NOTIFICATIONS` | the add-ons' on/off, and their own settings | 2–3 | agreed (2026-11-22) |
 | 15 | `API_TRACE_MAX`, `ENABLE_PROFILER`, `MODELER`, `AI_KEY_TTL_GROUPS`, `RESTART_ON_EXIT` (detected) | defaults, not settings | 5 | agreed (2026-11-22); `AI_KEY_TTL_GROUPS`: row 20 |
 | 16 | `HOST`, `BPMN_ENV_FILE` (`bpmn-mcp`'s) | the clients' own docs, not the server's | 2 | agreed (2026-11-22) |
 | 17 | `DEFINITIONS_PATH` | `paths` in `owf-config.json` (the variable stays, the tests' override) | 1 | agreed (2026-11-22) |
 | 18 | engine fields `servicesFile`, `serviceNames`, `demo`, `apiKey` | gone (dead, runtime state, deprecated, `API_KEY`'s twin) | 4 | agreed (2026-11-22) |
-| 19 | `OPENSHIFT_NODEJS_IP`, `OPENSHIFT_NODEJS_PORT` | gone; `LISTEN_HOST` if wanted | 2 | agreed (2026-11-22) |
+| 19 | `OPENSHIFT_NODEJS_IP`, `OPENSHIFT_NODEJS_PORT` | gone; `LISTEN_HOST` if wanted | 2 | done (2026-12-29): gone |
 | 20 | `AI_ACCESS`, `AI_GUIDE`, `AI_KEY_TTL_GROUPS` | the AI Agents add-on's own settings in `owf-config.json` (`addOns.ai`: `levels`, `guide`, `linkMinutes`) | 3 (out of `.env`) | proposed |
 | 21 | `CONNECTORS_KEY` (it encrypts each connector's own key at rest; it is no connector's credential) | `SECRETS_KEY`: the server's key for every secret it stores encrypted, the connectors' keys now, the webhooks' secrets later | 0 (a clearer name) | done (3.7.5): `CONNECTORS_KEY` still read, with a warning |
 | 22 | `SERVE` | gone from `.env`: bpmn-web does not read it; only the samples' `index.ts` does (and `init` wrote it). A host starts the API and the pages by what it calls | 1 | agreed (2026-11-27); out of `init` and the sample examples, the samples' own code still reads it |
 | 23 | `API_SERVICE_USER_NAME`, `API_SERVICE_USER_GROUPS` | defaults in code, `integration` and `SYSTEM`, so neither `.env` nor `owf-config.json` carries them unless the service account is to be another (then row 13: `serviceAccount`). The person's token never reads them; a key used alone, `/api` and `/api2` do | 2 | done (2026-11-27): `hostSettings.ts` defaults, `init` no longer writes them |
 
-About 40 fewer: some 55 settings left.
+| 24 | the settings each kind of site needs, written out by each (a try site: some 25 lines) | `SITE_PROFILE` = `production` \| `development` \| `try` \| `demo` \| `catalog`: their values, unless set | per site | done (2026-12-29) |
+| 25 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` | `SMTP_URL` (`smtps://<account>@<host>:465`); the password stays `SMTP_PASSWORD`, a secret | 3 | done (2026-12-29) |
+| 26 | `CATALOG_URL` (Design ▸ Catalog) and `CATALOG_SITE_URL` (a try site's catalog): one catalog either way | `CATALOG_URL`: a catalog site serves `catalog.json`; set, the site is a try site | 1 | done (2026-12-29); `CATALOG_SITE_URL` still read |
+About 40 fewer: some 55 settings left. Rows 24 to 26 (2026-12-29) were added after: a site's own `.env` shrinks most by its profile.
 
 ### Three tiers
 

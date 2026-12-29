@@ -418,14 +418,21 @@ test('oneScenario: the lines before the first scenario, and the one named', asyn
   assert.equal(oneScenario(tagged, 'Two'), 'Feature: F\n\n  @generated\n  Scenario: Two\n    When b\n');
 });
 
-test("Try: a site that names a catalog (CATALOG_SITE_URL) takes a model from it into its own, its tests too, and opens it", async () => {
-  const before = { catalog: process.env.CATALOG_SITE_URL, guests: process.env.GUEST_ACCESS };
+test("Try: a site that names a catalog (CATALOG_URL) takes a model from it into its own, its tests too, and opens it", async () => {
+  const before = { catalog: process.env.CATALOG_URL, guests: process.env.GUEST_ACCESS };
   try {
-    delete process.env.CATALOG_SITE_URL;
-    assert.equal((await designer.get('/model/from-catalog?name=Catalogued')).status, 404, 'no catalog named: none taken');
-    // this server is the catalog too: its catalog's files are open to guests
-    process.env.CATALOG_SITE_URL = web.client().base;
+    process.env.CATALOG_URL = path.join(os.tmpdir(), 'no-catalog-here') + path.sep;
+    assert.equal((await designer.get('/model/from-catalog?name=Catalogued')).status, 404, 'a catalog not there: none taken');
+    // this server is the catalog too (its catalog.json): its catalog's files are open to guests
+    process.env.CATALOG_URL = web.client().base;
     process.env.GUEST_ACCESS = 'true';
+    const json = await web.client().get('/catalog.json');
+    assert.equal(json.status, 307);
+    assert.match(json.location, /\/ui\/catalog\.json$/);
+    const listed = JSON.parse((await web.client().get('/ui/catalog.json')).text);
+    assert.equal(listed.format, 'bpmn-server-catalog');
+    const entry = listed.entries.find(e => e.name === 'Catalogued');
+    assert.deepEqual([entry?.bpmn, entry?.feature], ['ui/data/catalog/file/Catalogued.bpmn', 'ui/data/catalog/file/Catalogued.feature']);
     fs.renameSync(path.join(web.definitionsPath, 'Catalogued.bpmn'), path.join(web.definitionsPath, 'Catalogued2.bpmn'));
     fs.renameSync(path.join(web.definitionsPath, 'Catalogued.feature'), path.join(web.definitionsPath, 'Catalogued2.feature'));
     const res = await designer.get('/model/from-catalog?name=Catalogued2');
@@ -435,9 +442,9 @@ test("Try: a site that names a catalog (CATALOG_SITE_URL) takes a model from it 
     const editor = (await designer.get('/model/edit/Catalogued')).text;
     assert.match(editor, /href="\/ui\/data\/catalog\/take\/Catalogued\?part=contribute"[^>]*>Add to catalog</);
     assert.match(editor, /href="\/ui\/data\/catalog\/take\/Catalogued\?part=install"/);
-    delete process.env.CATALOG_SITE_URL;
+    delete process.env.CATALOG_URL;
     assert.doesNotMatch((await designer.get('/model/edit/Catalogued')).text, />Add to catalog</);
-    process.env.CATALOG_SITE_URL = web.client().base;
+    process.env.CATALOG_URL = web.client().base;
     assert.equal((await designer.get('/model/from-catalog?name=..%2Fx')).status, 400);
     assert.equal((await designer.get('/model/from-catalog?name=NotThere')).status, 404);
     // a visitor of a try site (GUEST_ACCESS=viewer): the catalog's model in the editor, saved nowhere; saving asks them to
@@ -458,7 +465,7 @@ test("Try: a site that names a catalog (CATALOG_SITE_URL) takes a model from it 
     assert.equal(save.status, 401, 'saving: sign in first');
   }
   finally {
-    for (const [k, v] of [['CATALOG_SITE_URL', before.catalog], ['GUEST_ACCESS', before.guests]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    for (const [k, v] of [['CATALOG_URL', before.catalog], ['GUEST_ACCESS', before.guests]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
 });
 

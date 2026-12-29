@@ -319,9 +319,9 @@ export function envFile(name: string, options: InitOptions): string {
     return `# ${name}: machine settings and secrets. Not committed (.gitignore).
 PORT=${options.port}
 ${options.sqlite
-        ? `# sqlite: the database is this file, nothing to install; MONGO_DB_URL with a mongodb://... URL instead for a server
+        ? `# sqlite: the database is this file, nothing to install; a mongodb://... URL instead for a server
 DATABASE=sqlite:${options.sqlite}`
-        : `${options.memory ? '# memory: a MongoDB in the process, emptied when it stops; a mongodb://... URL keeps the data\n' : ''}MONGO_DB_URL=${options.memory ? 'memory' : options.mongo}`}
+        : `${options.memory ? '# memory: a MongoDB in the process, emptied when it stops; a mongodb://... URL keeps the data\n' : ''}DATABASE=${options.memory ? 'memory' : options.mongo}`}
 ${options.from === 'hrdemo' ? '# the HR demo lists its accounts and their password; whoever wants one types it on the sign-in page\nHR_DEMO_SIGN_IN_AS=false\n' : ''}# both, api (the REST APIs only) or ui (the web pages only)
 SERVE=${options.api && options.ui ? 'both' : options.api ? 'api' : 'ui'}
 
@@ -332,13 +332,15 @@ ADMIN_API_KEY=${randomKey()}
 SESSION_SECRET=${randomKey()}
 # encrypts the secrets the server stores (a connector's own key). Keep it: a backup needs the same one
 SECRETS_KEY=${randomKey()}
-# false: no sign-in and no security rules, for development only
-REQUIRE_AUTHENTICATION=${options.auth}
+# the kind of site: production, development, try, demo or catalog; its settings' values for it, unless set here
+#SITE_PROFILE=
+# off: no sign-in and no security rules, for development only
+AUTH=${options.auth ? 'on' : 'off'}
 ENFORCE_SECURITY=${options.auth}
 
-# notifications: EMAIL_ENABLE=true sends them through gmail
-EMAIL_ENABLE=false
-#SMTP_USER=
+# email: off, log (to emails.log) or send (through SMTP_URL, smtps://account%40example.com@smtp.example.com:465, or Gmail)
+EMAIL=off
+#SMTP_URL=
 #SMTP_PASSWORD=
 #EMAIL_FROM=
 `;
@@ -414,10 +416,11 @@ Cancelled. Nothing was created: ${dir} does not exist.`);
             }
             // what the steps chose: the next steps say it
             options.sqlite = env.DATABASE?.startsWith('sqlite:') ? env.DATABASE.slice('sqlite:'.length) : undefined;
-            options.memory = !options.sqlite && env.MONGO_DB_URL === 'memory';
-            options.mongo = env.MONGO_DB_URL ?? options.mongo;
+            const database = env.DATABASE ?? env.MONGO_DB_URL;
+            options.memory = !options.sqlite && database === 'memory';
+            options.mongo = !options.sqlite && !options.memory && database ? database : options.mongo;
             options.port = env.PORT ?? options.port;
-            options.auth = env.REQUIRE_AUTHENTICATION !== 'false';
+            options.auth = env.AUTH ? env.AUTH === 'on' : env.REQUIRE_AUTHENTICATION !== 'false';
             if (options.memory || options.sqlite)
                 fs.rmSync(path.join(dir, 'docker-compose.yml'), { force: true });
         }

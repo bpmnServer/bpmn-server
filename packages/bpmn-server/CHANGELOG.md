@@ -10,6 +10,8 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- `init` and `setup` write the new settings' names: `DATABASE` (every kind of database), `AUTH`, `EMAIL`, `SMTP_URL`, and a
+  commented `SITE_PROFILE` (bpmn-web's *Fewer settings to write*). An application's old names are kept, and still read.
 - **A service a decision calls reads its context** (specs round 15, `context-dmn-kind`): `appServices.x(...)` in a DMN
   table's cell, a business rule task's or an assignment, security or notification policy's, is called with the cell's
   arguments as before, and reads the decision's context, kind `dmn` (the decision, the policy, its input, the item or

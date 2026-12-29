@@ -52,13 +52,26 @@
       "x-where": "env",
       "x-group": "access",
       "type": "boolean",
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "AUTH"
     },
     "APP_CONTRACT": {
       "description": "The application's contract file: its roles, functions and pages. Unset, `app-contract.json` in the application's folder",
       "x-where": "env",
       "x-group": "models",
       "type": "string",
+      "x-restart": true
+    },
+    "AUTH": {
+      "description": "Signing in to the pages: `on` (the default), `off` (no sign-in: whoever opens a page is an administrator, for development; refused in production) or `off-insecure` (off in production too). Replaces `REQUIRE_AUTHENTICATION` and `ALLOW_INSECURE_NO_AUTH`",
+      "x-where": "env",
+      "x-group": "access",
+      "type": "string",
+      "enum": [
+        "on",
+        "off",
+        "off-insecure"
+      ],
       "x-restart": true
     },
     "AUTH_RATE_LIMIT": {
@@ -89,6 +102,19 @@
       "x-where": "env",
       "x-group": "access",
       "type": "boolean",
+      "x-restart": true,
+      "x-replaced-by": "SIGNUP"
+    },
+    "EMAIL": {
+      "description": "Email: `off` (none sent: the default), `log` (none sent; each written to `emails.log`, or the file `EMAIL_LOG` names) or `send` (sent through the mail server, `SMTP_URL`, or Gmail). Replaces `EMAIL_ENABLE`",
+      "x-where": "env",
+      "x-group": "email",
+      "type": "string",
+      "enum": [
+        "off",
+        "log",
+        "send"
+      ],
       "x-restart": true
     },
     "ENFORCE_SECURITY": {
@@ -169,7 +195,8 @@
       "x-group": "access",
       "type": "boolean",
       "x-restart": true,
-      "default": true
+      "default": true,
+      "x-replaced-by": "AUTH"
     },
     "SESSION_SECRET": {
       "description": "**A secret, required in production.** Secures sessions and CSRF tokens",
@@ -178,6 +205,18 @@
       "type": "string",
       "x-secret": true,
       "x-generate": "key",
+      "x-restart": true
+    },
+    "SIGNUP": {
+      "description": "Signing up: `off` (no self-registration), `open` (an account at once) or `verify` (a 6-digit code sent to the address: the account gets its groups, `SIGNUP_GROUPS`, once it is typed in). Replaces `DISABLE_SIGNUP` and `SIGNUP_VERIFY_EMAIL`. Unset: open",
+      "x-where": "env",
+      "x-group": "access",
+      "type": "string",
+      "enum": [
+        "off",
+        "open",
+        "verify"
+      ],
       "x-restart": true
     },
     "SIGNUP_GROUPS": {
@@ -198,7 +237,8 @@
       "x-where": "env",
       "x-group": "access",
       "type": "boolean",
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "SIGNUP"
     },
     "ADMIN_API_KEY": {
       "description": "**A secret.** Opens the administration API (`/admin/api`, `/admin/api2`) as an administrator with no security rules: it can also change models",
@@ -290,16 +330,18 @@
       "x-restart": true
     },
     "DATABASE": {
-      "description": "`sqlite:<file>` keeps everything (instances, models, users, sessions) in one SQLite file, such as `sqlite:./data/bpmn.sqlite`: no database server (Node 22.13 or later; 22.5 to 22.12 with --experimental-sqlite). Unset: MongoDB, at `MONGO_DB_URL`",
+      "description": "The database: `mongodb://<host>:27017/<name>` (MongoDB), `sqlite:<file>` (everything, instances, models, users and sessions, in one SQLite file, such as `sqlite:./data/bpmn.sqlite`: no database server; Node 22.13 or later, 22.5 to 22.12 with --experimental-sqlite), or `memory` (MongoDB in memory, to try without one: nothing kept after a restart). **Required.** Replaces `MONGO_DB_URL` and `MONGO_DB_NAME`",
       "x-where": "env",
       "x-group": "database",
       "type": "string",
       "x-restart": true,
       "x-check": "database",
       "examples": [
-        "sqlite:./data/bpmn.sqlite"
+        "mongodb://localhost:27017/bpmn",
+        "sqlite:./data/bpmn.sqlite",
+        "memory"
       ],
-      "pattern": "^sqlite:.+"
+      "pattern": "^(sqlite:.+|mongodb(\\+srv)?://.+|memory)$"
     },
     "DEFINITIONS_PATH": {
       "description": "The models folder, in place of the one in `settings/config.ts`. Used for tests and separate deployments",
@@ -313,10 +355,11 @@
       "x-where": "env",
       "x-group": "database",
       "type": "string",
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "DATABASE"
     },
     "MONGO_DB_URL": {
-      "description": "**Required, unless `DATABASE` is SQLite.** The MongoDB database, or `memory` to try without one",
+      "description": "The MongoDB database, or `memory` to try without one",
       "x-where": "env",
       "x-group": "database",
       "type": "string",
@@ -326,7 +369,8 @@
       "examples": [
         "mongodb://localhost:27017/bpmn",
         "memory"
-      ]
+      ],
+      "x-replaced-by": "DATABASE"
     },
     "API_TRACE": {
       "description": "A file: every API call (`/api`, `/api2`) and its answer, one JSON line each (when, how long, method, path, status, the kind of credential, the bodies cut at `API_TRACE_MAX` characters, default 4000, with passwords, keys and tokens masked). To see what a client, an AI agent, did. Off by default",
@@ -364,7 +408,8 @@
       "x-group": "email",
       "type": "boolean",
       "x-restart": true,
-      "x-check": "email"
+      "x-check": "email",
+      "x-replaced-by": "EMAIL"
     },
     "EMAIL_FROM": {
       "description": "The address emails come from",
@@ -374,10 +419,24 @@
       "x-restart": true
     },
     "EMAIL_LOG": {
-      "description": "A file that also gets each message",
+      "description": "The file `EMAIL=log` writes each message to, instead of `emails.log`",
       "x-where": "env",
       "x-group": "email",
-      "type": "boolean",
+      "type": "string",
+      "x-restart": true
+    },
+    "SITE_PROFILE": {
+      "description": "The kind of site this is, which gives its settings their values for it: `production` (sign-in and the security rules on; no model design, test runs or sign-up), `development` (no sign-in; email written to a file), `try` (visitors look and change; saving asks them to sign up, with a code sent to their email, or sign in; scripts in a sandbox), `demo` (people sign in and use it; nobody changes it), `catalog` (anyone reads the models; nothing runs or changes). A setting set in `.env` wins over its profile's value. Unset: no profile, each setting its default. See [Settings](settings.md#site-profiles)",
+      "x-where": "env",
+      "x-group": "server",
+      "type": "string",
+      "enum": [
+        "production",
+        "development",
+        "try",
+        "demo",
+        "catalog"
+      ],
       "x-restart": true
     },
     "SMTP_PASSWORD": {
@@ -393,7 +452,8 @@
       "x-where": "env",
       "x-group": "email",
       "type": "string",
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "SMTP_URL"
     },
     "SMTP_PORT": {
       "description": "The mail server's port: 587 (STARTTLS) or 465 (TLS). Default 587",
@@ -401,13 +461,26 @@
       "x-group": "email",
       "type": "integer",
       "minimum": 1,
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "SMTP_URL"
     },
     "SMTP_SECURE": {
       "description": "TLS from the start (port 465). Unset: on for port 465, else STARTTLS",
       "x-where": "env",
       "x-group": "email",
       "type": "boolean",
+      "x-restart": true,
+      "x-replaced-by": "SMTP_URL"
+    },
+    "SMTP_URL": {
+      "description": "The mail server and account: `smtp://<account>@<host>:587` (STARTTLS), or `smtps://<account>@<host>:465` (TLS from the start); an `@` in the account written `%40`. The password is `SMTP_PASSWORD`, never in it. Replaces `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` and `SMTP_USER`. Unset: Gmail, with `SMTP_USER`",
+      "x-where": "env",
+      "x-group": "email",
+      "type": "string",
+      "examples": [
+        "smtps://sender%40example.com@smtp.gmail.com:465"
+      ],
+      "pattern": "^smtps?://[^:/@]+@[^/@]+$",
       "x-restart": true
     },
     "SMTP_USER": {
@@ -415,7 +488,8 @@
       "x-where": "env",
       "x-group": "email",
       "type": "string",
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "SMTP_URL"
     },
     "DEMO_MODE": {
       "description": "`true` gives `TIMERS`, `SERVICE_TASKS`, `SCRIPT_SANDBOX` and `SCRIPT_SANDBOX_SERVICES` their public demo values, unless they are set",
@@ -424,7 +498,8 @@
       "x-reads": "engine",
       "type": "boolean",
       "x-restart": true,
-      "default": false
+      "default": false,
+      "x-replaced-by": "SITE_PROFILE"
     },
     "ENGINE_AT": {
       "description": "The engine's address. Unset or `local`: in this process. `none`: no engine",
@@ -519,13 +594,19 @@
       "default": "python"
     },
     "SCRIPT_SANDBOX": {
-      "description": "`true` runs the models' scripts in a sandbox: for a server others put models on",
+      "description": "Scripts in a sandbox, for a server others put models on: `off` (the default), `on` (in a sandbox, without the application's services) or `with-services` (in a sandbox, calling the application's services). `true` and `false`, its values before, are read too. Replaces `SCRIPT_SANDBOX_SERVICES`",
       "x-where": "env",
       "x-group": "engine",
       "x-reads": "engine",
-      "type": "boolean",
+      "type": "string",
       "x-restart": true,
-      "default": false
+      "enum": [
+        "off",
+        "on",
+        "with-services",
+        "true",
+        "false"
+      ]
     },
     "SCRIPT_SANDBOX_SERVICES": {
       "description": "With `SCRIPT_SANDBOX=true`: `true` lets sandboxed scripts call the application's services",
@@ -534,7 +615,8 @@
       "x-reads": "engine",
       "type": "boolean",
       "x-restart": true,
-      "default": true
+      "default": true,
+      "x-replaced-by": "SCRIPT_SANDBOX"
     },
     "SERVER_ID": {
       "description": "This process's name in the locks it takes",
@@ -563,7 +645,7 @@
       "default": true
     },
     "CATALOG_URL": {
-      "description": "The model catalog to browse",
+      "description": "The model catalog: an OWF catalog site (https://catalog.omniworkflow.com, the default), another server's address, or a folder with a `catalog.json`. Design ▸ Catalog browses and imports its models; set, this site is a try site: the catalog's \"Modify and run in Try\" opens a model here, and the model editor has Install and Add to catalog. Was `CATALOG_SITE_URL` for a try site",
       "x-where": "env",
       "x-group": "models",
       "type": "string",
@@ -592,7 +674,8 @@
       "type": "string",
       "x-secret": true,
       "x-generate": "key",
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "SECRETS_KEY"
     },
     "CONNECTOR_CATALOG_URL": {
       "description": "The connector catalog to offer",
@@ -692,11 +775,12 @@
       "x-restart": true
     },
     "HTTPS": {
-      "description": "`true`: this server serves HTTPS itself, with `SSL_CERT_PATH` and `SSL_KEY_PATH` (not needed behind a proxy that does)",
+      "description": "`true`: this server serves HTTPS itself, with `SSL_CERT_PATH` and `SSL_KEY_PATH` (not needed behind a proxy that does). Unset: on when `SSL_CERT_PATH` and `SSL_KEY_PATH` are both set",
       "x-where": "env",
       "x-group": "server",
       "type": "boolean",
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "SSL_CERT_PATH"
     },
     "ITSM_HOST": {
       "description": "The origin allowed to call the server from a browser on another site (CORS), e.g. `https://itsm.example.com`. Unset, none may: only pages of this site call it (before 3.9.3, unset allowed any origin)",
@@ -706,7 +790,7 @@
       "x-restart": true
     },
     "NODE_ENV": {
-      "description": "`production` stops the server from starting with unsafe settings: see [Security](security.md)",
+      "description": "`production` stops the server from starting with unsafe settings: see [Security](security.md). Unset: `production` when `APP_ENV` is",
       "x-where": "env",
       "x-group": "server",
       "type": "string",
@@ -735,11 +819,12 @@
       "x-restart": true
     },
     "SECURE_COOKIES": {
-      "description": "Cookies only over HTTPS, when something in front of the server handles it",
+      "description": "Cookies only over HTTPS, when something in front of the server handles it. Unset: on when `SITE_URL` is `https://` and `APP_ENV` is `production` or `test`",
       "x-where": "env",
       "x-group": "server",
       "type": "boolean",
-      "x-restart": true
+      "x-restart": true,
+      "x-replaced-by": "SITE_URL"
     },
     "SERVE": {
       "description": "`both`, `api` (the REST APIs only) or `ui` (the web pages only)",
@@ -922,7 +1007,11 @@
       "x-where": "env",
       "x-group": "server",
       "type": "string",
-      "enum": ["true", "designer", "viewer"]
+      "enum": [
+        "true",
+        "designer",
+        "viewer"
+      ]
     },
     "TRY_URL": {
       "description": "A catalog site's try site (https://…): a model's Try opens it there, which takes the model from this catalog. Unset: no Try",
@@ -934,7 +1023,8 @@
       "description": "A try site's catalog (https://…): the catalog it takes models from; its model editor then has Install and Add to catalog. Unset: neither",
       "x-where": "env",
       "x-group": "server",
-      "type": "string"
+      "type": "string",
+      "x-replaced-by": "CATALOG_URL"
     },
     "CATALOG_REPO_URL": {
       "description": "The catalog's repository on GitHub (https://github.com/<owner>/<repo>): Contribute opens a pull request there by GitHub's upload page. Unset: Contribute says how without a link",

@@ -22,6 +22,7 @@ const fromEnvironment = (env: NodeJS.ProcessEnv): Record<RunSetting, string | un
 export function runSetting(name: RunSetting, env: NodeJS.ProcessEnv = process.env): boolean {
     const value = fromEnvironment(env)[name];
     if (value)
-        return value.toLowerCase().startsWith('true');
+        // SCRIPT_SANDBOX: on, with-services (and off) as well (runtime/siteSettings.ts)
+        return /^(true|on\b|with-services)/i.test(value);
     return env.DEMO_MODE?.toLowerCase().startsWith('true') ? DEMO_MODE_SETTINGS[name] : DEFAULTS[name];
 }

@@ -35,8 +35,8 @@ test('setup --yes: a new application, the development profile: memory, new keys,
   const r = spawnSync(process.execPath, [CLI, 'setup', dir, '--yes', '--no-install', '--profile', 'development'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const env = readEnv(dir);
-  assert.equal(env.MONGO_DB_URL, 'memory');
-  assert.equal(env.REQUIRE_AUTHENTICATION, 'true');
+  assert.equal(env.DATABASE, 'memory');
+  assert.equal(env.AUTH, 'on');
   for (const key of ['API_KEY', 'ADMIN_API_KEY', 'SESSION_SECRET', 'SECRETS_KEY'])
     assert.ok(env[key]?.length >= 16, key);
   // no password in .env: the server makes the administrator when it first starts, and prints it then
@@ -59,7 +59,7 @@ test('setup: the answers are written; comments and other settings kept; secrets 
   ]);
   assert.equal(await setup([dir, '--no-check'], io), 0, out.join('\n'));
   const env = readEnv(dir);
-  assert.equal(env.MONGO_DB_URL, 'mongodb://db.example:27017/a');
+  assert.equal(env.DATABASE, 'mongodb://db.example:27017/a');
   assert.equal(env.PORT, '3100');
   assert.equal(env.SITE_URL, 'http://localhost:3100');
   assert.equal(env.ADMIN_PASSWORD, undefined, 'the dialog does not write a password');
@@ -87,7 +87,7 @@ test('init, asked: the folder, then the same steps as setup; the next steps foll
   try { assert.equal(await init([dir, '--no-install'], { io }), 0, out.join('\n')); }
   finally { console.log = log; }
   const env = readEnv(dir);
-  assert.equal(env.MONGO_DB_URL, 'memory');
+  assert.equal(env.DATABASE, 'memory');
   assert.equal(env.PORT, '3200');
   assert.equal(env.ADMIN_PASSWORD, undefined, 'no password in .env');
   assert.match(out.join('\n'), /made the first time the server starts/);

@@ -14,6 +14,8 @@ export interface CatalogEntry {
     tags?: string[];
     bpmn: string;
     svg?: string | null;
+    /** Its tests (a .feature), by its path in the catalog */
+    feature?: string | null;
     sha256?: string;
     elements?: Record<string, number>;
     services?: string[];
@@ -74,3 +76,18 @@ export async function findCatalogEntry(id: string): Promise<CatalogEntry> {
         throw new Error(`the catalog has no model '${id}'`);
     return entry;
 }
+
+/**
+ * A model's file from the catalog (CATALOG_URL), by the model's name: its source (`.bpmn`), tests (`.feature`) or diagram
+ * (`.svg`); null when the catalog has no such model or file, or can not be read.
+ */
+export async function catalogModelFile(name: string, ext: '.bpmn' | '.feature' | '.svg'): Promise<string | null> {
+    try {
+        const entry = (await loadCatalog()).entries.find(e => e.id === name || e.name === name);
+        const file = !entry ? null : ext === '.bpmn' ? entry.bpmn : ext === '.svg' ? entry.svg
+            : entry.feature ?? entry.bpmn.replace(/\.bpmn$/i, '.feature');
+        return file ? await readCatalogFile(file) : null;
+    } catch { return null; }
+}
+/** Whether this site names a catalog (CATALOG_URL set): a try site, whose editor then has Install and Add to catalog. */
+export const namesCatalog = () => !!process.env.CATALOG_URL?.trim();

@@ -89,9 +89,9 @@ test('init --sample: the sample application, on MongoDB with sign-in', () => {
   assert.ok(!app.exists('node_modules'), 'no node_modules');
   assert.match(app.read('.gitignore'), /^api-trace\.jsonl$/m, 'the API trace (API_TRACE) is not committed');
   const env = app.read('.env');
-  assert.match(env, /^MONGO_DB_URL=mongodb:\/\/localhost:27017\/app$/m);
+  assert.match(env, /^DATABASE=mongodb:\/\/localhost:27017\/app$/m);
   assert.match(env, /^SERVE=both$/m);
-  assert.match(env, /^REQUIRE_AUTHENTICATION=true$/m);
+  assert.match(env, /^AUTH=on$/m);
   assert.match(env, /^API_KEY=[0-9a-f]{48}$/m);
   assert.match(env, /^SECRETS_KEY=[0-9a-f]{48}$/m, 'the key the server encrypts its stored secrets with');
   assert.match(env, /^PORT=3050$/m);
@@ -117,9 +117,9 @@ test('init --sample: the sample application, on MongoDB with sign-in', () => {
 test('init: --memory, --no-auth and --api-only', () => {
   const app = init('--memory', '--no-auth', '--api-only');
   const env = app.read('.env');
-  assert.match(env, /^MONGO_DB_URL=memory$/m);
+  assert.match(env, /^DATABASE=memory$/m);
   assert.match(env, /^SERVE=api$/m);
-  assert.match(env, /^REQUIRE_AUTHENTICATION=false$/m);
+  assert.match(env, /^AUTH=off$/m);
   assert.match(env, /^ENFORCE_SECURITY=false$/m);
   assert.ok(JSON.parse(app.read('package.json')).dependencies['mongodb-memory-server']);
   assert.ok(!app.exists('docker-compose.yml'), 'no MongoDB to run');

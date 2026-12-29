@@ -44,7 +44,10 @@ const END_LINE = '# --- to here';
 
 /** The tables, from the schema: settings with the same description (and process) share a row. */
 export function settingsTables(schema = JSON.parse(fs.readFileSync(SCHEMA, 'utf8'))) {
-    const env = Object.entries(schema.properties).filter(([, s]) => s['x-where'] === 'env');
+    const all = Object.entries(schema.properties).filter(([, s]) => s['x-where'] === 'env');
+    // an old name (x-replaced-by): in the table of old names, after the others
+    const env = all.filter(([, s]) => !s['x-replaced-by']);
+    const old = all.filter(([, s]) => s['x-replaced-by']);
     const known = new Set(GROUPS.map(g => g[0]));
     const stray = env.filter(([, s]) => !known.has(s['x-group'])).map(([n]) => n);
     if (stray.length)
@@ -69,6 +72,14 @@ export function settingsTables(schema = JSON.parse(fs.readFileSync(SCHEMA, 'utf8
             const means = r.description.replace(/\|/g, '\\|');
             out.push(withReads ? `| ${names} | ${READS[r.reads] ?? ''} | ${means} |` : `| ${names} | ${means} |`);
         }
+        out.push('');
+    }
+    if (old.length) {
+        out.push('### Old names, read until 4.0', '',
+            'A server still reads these, and says at its start which of them its `.env` sets and what replaces each. A new name set wins over its old one.', '',
+            '| Setting | Now | Means |', '|---|---|---|');
+        for (const [name, s] of old.sort((a, b) => a[1]['x-replaced-by'].localeCompare(b[1]['x-replaced-by']) || a[0].localeCompare(b[0])))
+            out.push(`| \`${name}\` | \`${s['x-replaced-by']}\` | ${(s.description ?? '').replace(/\|/g, '\\|')} |`);
         out.push('');
     }
     return out.join('\n');
@@ -114,7 +125,7 @@ export function exampleText(file, schema = JSON.parse(fs.readFileSync(SCHEMA, 'u
     head = strip(head); tail = strip(tail);
     while (head.length && head[head.length - 1] === '') head.pop();
     const known = new Set([...head, ...tail].map(l => l.match(/^#?\s*([A-Z][A-Z0-9_]+)=/)?.[1]).filter(Boolean));
-    const env = Object.entries(schema.properties).filter(([n, s]) => s['x-where'] === 'env' && !known.has(n) && !NOT_IN_EXAMPLE.has(n));
+    const env = Object.entries(schema.properties).filter(([n, s]) => s['x-where'] === 'env' && !known.has(n) && !NOT_IN_EXAMPLE.has(n) && !s['x-replaced-by']);
     const block = [BEGIN];
     for (const [group, title] of GROUPS) {
         const rows = env.filter(([, s]) => s['x-group'] === group);
