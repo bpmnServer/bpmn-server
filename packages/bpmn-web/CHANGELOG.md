@@ -9,6 +9,10 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+
+- **The catalog's keywords, fewer at once**: the 8 most used among the models shown, the rest behind "+N more"
+  (and "Fewer"); a keyword chosen is always among them. Before, up to 24 chips in two rows.
+
 ### Added
 - **Fewer settings to write** (docs/docs/settings.md, *Site profiles* and *Fewer to write*; runtime/siteSettings.ts):
   - `SITE_PROFILE` = `production`, `development`, `try`, `demo` or `catalog`: the settings each kind of site needs, unless
