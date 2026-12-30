@@ -10,6 +10,11 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **The Omnibuilder UI framework, taken as a copy** (`ui/vendor/omnibuilder-ui/0.1.0/`, served at
+  `/ui/vendor/omnibuilder-ui/0.1.0/`): release 0.1.0 of `@omnibuilder/ui`, the UI foundation OWF, the MDE runtime and
+  the MDE Workbench will share, copied by version with its own check (`verify.mjs`). It carries the version only so far.
+  A test (`apps/testSampleApp/test/unit/ui-framework.test.mjs`) holds the copy unchanged and that bpmn-web imports no
+  other product (nothing of MDE).
 - **Fewer settings to write** (docs/docs/settings.md, *Site profiles* and *Fewer to write*; runtime/siteSettings.ts):
   - `SITE_PROFILE` = `production`, `development`, `try`, `demo` or `catalog`: the settings each kind of site needs, unless
     `.env` sets them (a try site: from some 25 lines to about 10). The catalog app is `SITE_PROFILE=catalog`.

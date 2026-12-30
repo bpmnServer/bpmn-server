@@ -1,0 +1,12 @@
+{
+  "name": "@omnibuilder/ui",
+  "version": "0.1.0",
+  "commit": "4a2770b1aac48379ec104426f267acc6ac5539d6",
+  "tag": "v0.1.0",
+  "files": {
+    "README.md": "a6e92d9954f71e37187364b253cd36a29766e787080906774eb7e4f4a99133ee",
+    "package.json": "186d36cee26f9984ad446fc8c63b93ec5c4690e9af58d25ad25c4bfb27dcbc89",
+    "schemas/plugin-manifest.schema.json": "3c5f505c4c8f6c48274be244ae56f6f8c520524d9a26b42b1180ea26eb504145",
+    "src/index.js": "feb2feb9e9f10217b080baadde8e4d86ee669c7c37e043c6444aa713498d53e3"
+  }
+}
