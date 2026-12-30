@@ -9,6 +9,13 @@ your comment goes here
 and here
 -->
 ## [Unreleased]
+
+- **The Omnibuilder UI host app on OWF** (`/ui/app/`): OWF answers the framework's host API at `/ui/host/`
+  (`routes/uiHost.ts`): the flavor (`ui-flavor.json`), the services it has (identity, settings, storage, secrets,
+  events, notify, processes), each plugin's folder (`ui-plugins/`) and its own settings, storage and secrets
+  (`data/ui-host/`), and processes as the person signed in. `/ui/app/` runs the framework's host app (release 0.11.0,
+  copied into `ui/vendor/omnibuilder-ui/0.11.0/`) on it, its changes carrying the CSRF token.
+  `test/web/ui-host.test.mjs`, in Chromium too.
 ### Added
 - **OWF's colours are the design tokens, and every page has a dark theme.** Release 0.2.0 of `@omnibuilder/ui` is the
   copy now (`ui/vendor/omnibuilder-ui/0.2.0/`; 0.1.0 removed): its `tokens.css` (IBM Carbon's values, light and dark).

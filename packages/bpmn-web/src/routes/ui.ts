@@ -38,6 +38,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { Common } from './common.js';
+import { uiHostRouter } from './uiHost.js';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
 import { listSuite, runSuite, type SuiteTest, type Which } from '../testing/suite.js';
@@ -772,6 +773,8 @@ export class Ui extends Common {
         }));
 
         // the shell's files: plain HTML, CSS and ES modules, no build (packages/bpmn-web/ui)
+        // the host API the framework's host app reads (/ui/app/; routes/uiHost.ts)
+        router.use('/host', uiHostRouter(server));
         router.use('/', express.static(path.join(__dirname, '../../ui'), { index: 'index.html', maxAge: 0 }));
         return router;
     }

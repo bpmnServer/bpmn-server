@@ -3,7 +3,7 @@
 // src/tokens/tokens.css (and base.css), src/tools/raw-colors.js; the plugin contract and the host app follow (docs/plan.md).
 
 /** This release's version, the same as package.json's (a test holds them together). */
-export const VERSION = '0.2.0';
+export const VERSION = '0.11.0';
 
 /** The framework's name, as a product or a plugin names it. */
 export const NAME = '@omnibuilder/ui';

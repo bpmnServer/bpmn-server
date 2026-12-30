@@ -1,0 +1,158 @@
+/**
+ * The host API (@omnibuilder/ui docs/host-api.md) at /ui/host/: what the framework's host app reads to run here, as the
+ * person signed in (the /ui router's session). The app itself is the framework's copy (ui/vendor/omnibuilder-ui/<v>/),
+ * served at /ui/app/. OWF implements these services: identity, settings, storage and secrets (each plugin's own, kept
+ * in the site's data folder), events (this server's own bus), notify (shown in the page; `send` refused), and the domain
+ * service processes (TaskOperations and InstanceOperations, as API v3 does). files, http, search, model and workspace:
+ * not here; a plugin requiring them is refused by the host app, saying which.
+ *
+ *   GET  /ui/host/flavor                 ui-flavor.json (the app's folder; UI_FLAVOR names another), else OWF's default
+ *   GET  /ui/host/services, /ui/host/me
+ *   GET  /ui/host/plugins/<id>/<file>    the plugins' folders
+ *   GET|PUT|DELETE /ui/host/settings|storage|secrets/<plugin>[/<key>]
+ *   GET  /ui/host/events (text/event-stream), POST /ui/host/events { topic, data }
+ *   GET  /ui/host/processes/models[/<name>], /processes/cases[/<id>], /processes/tasks; POST /processes/start, /processes/tasks/<id>/complete
+ */
+import express from 'express';
+import FS from 'node:fs';
+import path from 'node:path';
+import { EventEmitter } from 'node:events';
+import { SecureUser } from '../index.js';
+import { TaskOperations } from './api/tasks.js';
+import { InstanceOperations } from './api/instances.js';
+import { canDesign, isAdminGroups } from '../userAccess/roles.js';
+
+export const HOST_SERVICES = { identity: '1.0.0', settings: '1.0.0', storage: '1.0.0', secrets: '1.0.0', events: '1.0.0', notify: '1.0.0', processes: '1.0.0' };
+const DEFAULT_FLAVOR = { id: 'owf', title: 'OmniWorkflow', layout: 'app', layouts: ['app', 'workbench'], brand: { name: 'OmniWorkflow', href: '/ui/app/' }, plugins: [] };
+const ID = /^[a-z0-9][a-z0-9-]*$/;
+const KEY = /^[\w.:-]{1,200}$/;
+
+/** A plugin's records in one JSON file (<data>/<kind>/<plugin>.json), read and written whole: a plugin's own, small. */
+class Store {
+    private file(kind: string, plugin: string) { return path.join(path.resolve(process.env.UI_HOST_DATA || 'data/ui-host'), kind, `${plugin}.json`); }
+    read(kind: string, plugin: string): Record<string, unknown> {
+        try { return JSON.parse(FS.readFileSync(this.file(kind, plugin), 'utf8')); } catch { return {}; }
+    }
+    write(kind: string, plugin: string, all: Record<string, unknown>) {
+        FS.mkdirSync(path.dirname(this.file(kind, plugin)), { recursive: true });
+        const tmp = `${this.file(kind, plugin)}.${process.pid}.tmp`;
+        FS.writeFileSync(tmp, JSON.stringify(all, null, 2)); FS.renameSync(tmp, this.file(kind, plugin));
+    }
+}
+
+export function uiHostRouter(server) {
+    const router = express.Router();
+    const store = new Store();
+    const bus = new EventEmitter(); bus.setMaxListeners(0);
+    const tasks = new TaskOperations(server), instances = new InstanceOperations(server);
+    const userOf = (req) => new SecureUser({ userName: req.user.userName, userGroups: req.user.userGroups ?? [], tenantId: req.user.tenantId });
+    const admin = (req) => process.env.REQUIRE_AUTHENTICATION === 'false' || isAdminGroups(req.user?.userGroups);
+    const pluginsDir = () => path.resolve(process.env.UI_PLUGINS || 'ui-plugins');
+    const answer = (fn) => async (req, res) => {
+        try { const out = await fn(req, res); if (out !== undefined && !res.headersSent) res.json(out); else if (!res.headersSent) res.status(204).end(); }
+        catch (err) { res.status(err.status ?? (err.code === 'NOT_FOUND' ? 404 : 500)).json({ error: err.message }); }
+    };
+    const refuse = (status, message) => Object.assign(new Error(message), { status });
+    const plugin = (req) => { const p = req.params.plugin; if (!ID.test(p)) throw refuse(400, 'not a plugin id'); return p; };
+    const key = (req) => { const k = req.params.key; if (!KEY.test(k)) throw refuse(400, 'not a key'); return k; };
+
+    router.get('/flavor', answer(() => {
+        const file = path.resolve(process.env.UI_FLAVOR || 'ui-flavor.json');
+        if (!FS.existsSync(file)) return DEFAULT_FLAVOR;
+        try { return { ...DEFAULT_FLAVOR, ...JSON.parse(FS.readFileSync(file, 'utf8')) }; }
+        catch (err) { throw refuse(500, `${path.basename(file)}: ${err.message}`); }
+    }));
+    router.get('/services', (req, res) => res.json(HOST_SERVICES));
+    router.get('/me', (req: any, res) => {
+        if (!req.user || req.user.guest) return res.status(401).json({ error: 'not signed in' });
+        const rights = admin(req) ? ['admin'] : canDesign(req.user) ? ['editor'] : ['viewer'];
+        res.json({ id: req.user.userName, name: req.user.name || req.user.userName, roles: req.user.userGroups ?? [], rights });
+    });
+
+    // the plugins' folders: a file inside one, nothing else
+    router.get('/plugins/:plugin/*file', (req: any, res) => {
+        if (!ID.test(req.params.plugin)) return res.status(404).json({ error: 'not found' });
+        const base = path.join(pluginsDir(), req.params.plugin);
+        const parts: string[] = [].concat(req.params.file ?? []);
+        if (!parts.length || parts.some((p) => !p || p.startsWith('.'))) return res.status(404).json({ error: 'not found' });
+        const file = path.resolve(base, ...parts);
+        if (!file.startsWith(base + path.sep) || !FS.existsSync(file) || FS.statSync(file).isDirectory()) return res.status(404).json({ error: 'not found' });
+        res.set('cache-control', 'no-cache').sendFile(file);
+    });
+
+    // settings (an admin sets one), storage, secrets: each plugin's own
+    router.get('/settings/:plugin', answer((req) => store.read('settings', plugin(req))));
+    router.put('/settings/:plugin/:key', answer((req) => {
+        if (!admin(req)) throw refuse(403, 'only an administrator sets a plugin\'s settings');
+        const p = plugin(req), all = store.read('settings', p); all[key(req)] = req.body?.value; store.write('settings', p, all);
+    }));
+    router.get('/storage/:plugin', answer((req) => {
+        const prefix = String(req.query.prefix ?? '');
+        return Object.entries(store.read('storage', plugin(req))).filter(([id]) => id.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)).map(([id, value]) => ({ id, value }));
+    }));
+    for (const kind of ['storage', 'secrets']) {
+        router.get(`/${kind}/:plugin/:key`, answer((req) => {
+            const all = store.read(kind, plugin(req)), k = key(req);
+            if (!(k in all)) throw refuse(404, `no ${kind === 'storage' ? 'record' : 'secret'} ${k}`);
+            return { value: all[k] };
+        }));
+        router.put(`/${kind}/:plugin/:key`, answer((req) => {
+            if (kind === 'secrets' && !admin(req)) throw refuse(403, 'only an administrator sets a secret');
+            const p = plugin(req), all = store.read(kind, p); all[key(req)] = req.body?.value; store.write(kind, p, all);
+        }));
+        router.delete(`/${kind}/:plugin/:key`, answer((req) => {
+            if (kind === 'secrets' && !admin(req)) throw refuse(403, 'only an administrator removes a secret');
+            const p = plugin(req), all = store.read(kind, p); delete all[key(req)]; store.write(kind, p, all);
+        }));
+    }
+
+    // events: this server's bus, to every page open
+    router.get('/events', (req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+        res.write(': open\n\n');
+        const send = (m) => res.write(`data: ${JSON.stringify(m)}\n\n`);
+        bus.on('message', send);
+        const beat = setInterval(() => res.write(': beat\n\n'), 25000);
+        req.on('close', () => { clearInterval(beat); bus.off('message', send); });
+    });
+    router.post('/events', answer((req) => {
+        const topic = String(req.body?.topic ?? '');
+        if (!/^[\w.:-]{1,100}$/.test(topic)) throw refuse(400, 'not a topic');
+        bus.emit('message', { type: topic, data: req.body?.data ?? null, from: req.user?.userName ?? null });
+    }));
+    router.post('/notify', answer(() => { throw refuse(501, 'OWF sends no notifications from a plugin'); }));
+
+    // processes, as the person: what they may start, their cases, their tasks
+    // what the person may start: each process once (its start events are TaskOperations.startable's)
+    router.get('/processes/models', answer(async (req) => {
+        const seen = new Map();
+        for (const s of await tasks.startable(userOf(req)) as any[]) if (!seen.has(s.processName)) seen.set(s.processName, { name: s.processName, title: s.processName, start: s.name });
+        return [...seen.values()];
+    }));
+    router.get('/processes/models/:name', answer(async (req) => {
+        const name = String(req.params.name);
+        if (!/^[\w .-]{1,200}$/.test(name)) throw refuse(400, 'not a model name');
+        const file = path.join(server.configuration.definitionsPath, `${name}.bpmn`);
+        if (!FS.existsSync(file)) throw refuse(404, `no model ${name}`);
+        return { name, title: name, xml: FS.readFileSync(file, 'utf8') };
+    }));
+    const caseOf = (i) => ({ ...i, id: i.id, model: i.name, status: i.status, data: i.data ?? {} });
+    router.get('/processes/cases', answer(async (req) => {
+        const { instances: items } = await instances.list(userOf(req), { status: typeof req.query.status === 'string' ? req.query.status : undefined, name: typeof req.query.model === 'string' ? req.query.model : undefined });
+        return items.map(caseOf);
+    }));
+    router.get('/processes/cases/:id', answer(async (req) => caseOf(await instances.get(userOf(req), String(req.params.id)))));
+    router.post('/processes/start', answer(async (req) => {
+        const { instance, task } = await tasks.start(userOf(req), String(req.body?.model ?? ''), { data: req.body?.data ?? {} });
+        return { ...caseOf(instance), task: task ? { ...task, caseId: task.instanceId } : null };
+    }));
+    const taskOf = (t) => ({ ...t, caseId: t.instanceId, name: t.name ?? t.elementId });
+    router.get('/processes/tasks', answer(async (req) => {
+        const user = userOf(req);
+        if (req.query.status === 'completed') return (await tasks.completed(user, {})).map(taskOf);
+        return (await tasks.list(user, {})).tasks.map(taskOf);
+    }));
+    router.post('/processes/tasks/:id/complete', answer(async (req) => taskOf((await tasks.complete(userOf(req), String(req.params.id), req.body?.data ?? {})).task)));
+
+    return router;
+}

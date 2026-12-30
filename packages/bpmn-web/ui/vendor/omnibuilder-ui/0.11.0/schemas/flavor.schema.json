@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omnibuilder.dev/ui/flavor.schema.json",
+  "title": "Omnibuilder UI flavor (flavor.json)",
+  "description": "A product's configuration of the host app: its layout, brand, home, menu and the plugins it turns on (docs/architecture.md, 2a). A site's adjustments are a flavor over it, merged by the product's server.",
+  "type": "object",
+  "required": ["id", "title", "layout"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+    "title": { "type": "string", "minLength": 1, "description": "The app's name, in the top bar and the tab's title." },
+    "layout": { "enum": ["app", "workbench"], "description": "app: a top menu and pages; workbench: the navigator, document tabs, side panel and dock." },
+    "layouts": { "type": "array", "items": { "enum": ["app", "workbench"] }, "description": "The layouts a person with the right may switch to." },
+    "brand": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "name": { "type": "string" }, "logo": { "type": "string", "description": "An image's address." }, "href": { "type": "string" } }
+    },
+    "home": { "type": "string", "description": "The page shown at the root: a page contribution's id; else the first home contribution, else the first page." },
+    "menu": { "type": "array", "items": { "type": "string" }, "description": "The pages of the top menu, in order (page ids); without it, every page by its order." },
+    "plugins": {
+      "type": "array", "description": "The plugins this flavor turns on: a plugin's id (served at plugins/<id>/), or { id, url } to name its folder.",
+      "items": { "oneOf": [ { "type": "string" }, { "type": "object", "required": ["id"], "additionalProperties": false, "properties": { "id": { "type": "string" }, "url": { "type": "string" } } } ] }
+    },
+    "theme": { "enum": ["system", "light", "dark"], "default": "system" }
+  }
+}

@@ -12,7 +12,7 @@ const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..
 const vendor = path.join(web, 'ui', 'vendor', 'omnibuilder-ui');
 
 /** The copy OWF uses: the one version under ui/vendor/omnibuilder-ui/. */
-const VERSION = '0.2.0';
+const VERSION = '0.11.0';
 const TOKENS = `/ui/vendor/omnibuilder-ui/${VERSION}/src/tokens/tokens.css`;
 const ALIASES = '/ui/theme/owf.css';
 

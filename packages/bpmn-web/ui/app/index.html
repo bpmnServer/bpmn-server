@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OmniWorkflow</title>
+<!-- The framework's host app (@omnibuilder/ui, the copy in ui/vendor/), on OWF's host API (/ui/host/: routes/uiHost.ts):
+     the flavor (ui-flavor.json), the plugins (ui-plugins/), the services OWF has. -->
+<link rel="stylesheet" href="/ui/vendor/omnibuilder-ui/0.11.0/src/tokens/tokens.css">
+<link rel="stylesheet" href="/ui/vendor/omnibuilder-ui/0.11.0/src/tokens/base.css">
+<link rel="stylesheet" href="/ui/vendor/omnibuilder-ui/0.11.0/src/widgets/widgets.css">
+<link rel="stylesheet" href="/ui/vendor/omnibuilder-ui/0.11.0/src/host/host.css">
+<script type="module">
+  import { start } from '/ui/vendor/omnibuilder-ui/0.11.0/src/host/start.js';
+  // OWF's CSRF check: a change carries the token of its _csrf cookie (public/javascripts/csrf.js does the same)
+  const csrf = () => decodeURIComponent((document.cookie.match(/(?:^|;\s*)_csrf=([^;]*)/) || [])[1] || '');
+  window.uiApp = start({ root: document.body, api: '/ui/host/', headers: (method) => (method === 'GET' ? {} : { 'x-csrf-token': csrf() }) }).catch((err) => {
+    document.body.textContent = `The app could not start: ${err.message}`;
+    throw err;
+  });
+</script>
+</head>
+<body></body>
+</html>
