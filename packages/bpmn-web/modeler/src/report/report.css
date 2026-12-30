@@ -11,7 +11,7 @@
 }
 
 .report-summary {
-    color: #52575f;
+    color: var(--ui-color-text-secondary);
     margin: 0 0 16px;
 }
 
@@ -19,14 +19,14 @@
     font-size: 18px;
     margin: 24px 0 8px;
     padding-bottom: 6px;
-    border-bottom: 2px solid #dcdfe4;
+    border-bottom: 2px solid var(--ui-color-border);
 }
 
 .report-type {
     margin-left: 10px;
     font-size: 12px;
     font-weight: normal;
-    color: #6b7079;
+    color: var(--ui-color-text-muted);
 }
 
 /* the outline: `type: id, name`, then `key: value` lines, what an element holds indented under it */
@@ -44,7 +44,7 @@
 }
 
 .report-key {
-    color: #6b4fbb;
+    color: var(--owf-color-purple);
 }
 
 .report-head .report-key {
@@ -52,13 +52,13 @@
 }
 
 .report-name {
-    color: #1d2127;
+    color: var(--ui-color-text);
 }
 
 .report-body {
     margin-left: 26px;
     padding-left: 10px;
-    border-left: 1px dashed #d7dbe1;
+    border-left: 1px dashed var(--ui-color-border);
 }
 
 .report-elements {
@@ -91,17 +91,17 @@
 }
 
 .report-line .report-key {
-    color: #52575f;
+    color: var(--ui-color-text-secondary);
 }
 
 .report-value {
-    color: #0b5d3b;
+    color: var(--ui-color-success);
 }
 
 pre.report-value {
     margin: 2px 0 4px 18px;
     padding: 4px 8px;
-    background: #f6f8fa;
+    background: var(--ui-color-surface-subtle);
     border-radius: 4px;
     white-space: pre-wrap;
     font-size: 12px;
@@ -110,7 +110,7 @@ pre.report-value {
 .report-id,
 .report-element h3 a,
 .report-flows a {
-    color: #1f62c8;
+    color: var(--ui-color-link);
     text-decoration: none;
 }
 
@@ -123,7 +123,7 @@ pre.report-value {
 .report-documentation {
     margin: 4px 0;
     white-space: pre-wrap;
-    color: #33373d;
+    color: var(--ui-color-text-secondary);
 }
 
 .report-issues {
@@ -139,9 +139,9 @@ pre.report-value {
     text-transform: uppercase;
 }
 
-.report-issues .severity-error .severity { color: #b42318; }
-.report-issues .severity-warning .severity { color: #b54708; }
-.report-issues .severity-info .severity { color: #1f62c8; }
+.report-issues .severity-error .severity { color: var(--ui-color-error-strong); }
+.report-issues .severity-warning .severity { color: var(--ui-color-warning-strong); }
+.report-issues .severity-info .severity { color: var(--ui-color-link); }
 
 .report-flows-title {
     font-size: 15px;
@@ -158,7 +158,7 @@ pre.report-value {
 .report-flows td {
     text-align: left;
     padding: 5px 8px;
-    border-bottom: 1px solid #eef0f3;
+    border-bottom: 1px solid var(--ui-color-border-soft);
     vertical-align: top;
 }
 
@@ -175,25 +175,25 @@ pre.report-value {
 .report-decision-table caption {
     text-align: left;
     font-size: 12px;
-    color: #52575f;
+    color: var(--ui-color-text-secondary);
     padding-bottom: 2px;
 }
 
 .report-decision-table th.decision-output,
 .report-decision-table td.decision-output {
-    background: #f3f7fd;
+    background: var(--ui-color-surface-subtle);
 }
 
 
 /* an element's form: a field a row */
 .report-form { margin: 4px 0 8px; }
-.report-form caption { text-align: left; font-size: 12px; color: #52575f; padding-bottom: 2px; }
+.report-form caption { text-align: left; font-size: 12px; color: var(--ui-color-text-secondary); padding-bottom: 2px; }
 .report-form td { vertical-align: top; }
 .report-form td div + div { margin-top: 2px; }
 /* the form's columns are text (the third is not a flow's condition: no code font) but the field's id */
 .report-form td:nth-child(3) { font-family: inherit; font-size: inherit; }
 .report-form td code { font-size: 12px; }
-.report-form th { font-weight: 600; color: #52575f; white-space: nowrap; }
+.report-form th { font-weight: 600; color: var(--ui-color-text-secondary); white-space: nowrap; }
 /* in a diagram's popup: narrower; an id or a type never breaks, a label or the options wrap between words */
 .report-popup .report-form { font-size: 12px; }
 .report-popup .report-form th, .report-popup .report-form td { padding: 3px 6px; text-align: left; overflow-wrap: normal; word-break: normal; }

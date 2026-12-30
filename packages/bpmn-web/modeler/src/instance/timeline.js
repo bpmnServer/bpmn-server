@@ -166,7 +166,7 @@ export function drawTimeline(holder, data) {
                     plotArea.insertBefore(shape, plotArea.querySelector('.tl-who'));
                 }
             }
-            s.append(svg('text', { x: width - RIGHT + 6, y: y + ROW / 2 + 4, class: 'tl-total', fill: '#555' }, span(total)));
+            s.append(svg('text', { x: width - RIGHT + 6, y: y + ROW / 2 + 4, class: 'tl-total' }, span(total)));
         });
         // the marks: timers, reminders, escalations, denials, under the lanes
         const my = AXIS + rows.length * ROW + 18;

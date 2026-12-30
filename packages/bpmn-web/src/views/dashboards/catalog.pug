@@ -23,7 +23,7 @@ block dash
 			each e in entries
 				article.dash-card.catalog-entry(data-search=`${e.name} ${e.description || ''} ${(e.tags || []).join(' ')}`.toLowerCase(), data-tags=(e.tags || []).join(','), id=`catalog-${e.id}`)
 					if e.svg
-						a.catalog-preview(href=`/dashboard/catalog/svg/${e.id}`, target='_blank', title='The diagram at full size')
+						a.catalog-preview(href=`/dashboard/catalog/svg/${e.id}`, target='_blank', title='The diagram at full size', data-theme='light')
 							img(src=`/dashboard/catalog/svg/${e.id}`, alt=`${e.name} diagram`, loading='lazy')
 					h2= e.name
 						each tag in e.tags || []

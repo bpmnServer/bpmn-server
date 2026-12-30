@@ -1,0 +1,18 @@
+{
+  "name": "@omnibuilder/ui",
+  "version": "0.2.0",
+  "commit": "74a7298ed6b2dcdccc409f27da5e6c1eeeb552db",
+  "tag": "v0.2.0",
+  "files": {
+    "CHANGELOG.md": "d98bc83cf1f2d49eab114fab421aa09652062c47bd9915680ca72384b74821a2",
+    "LICENSE": "355f50362e7834174e15b7a32644a82fc2f578ce155de996e8fd98245385f072",
+    "README.md": "a6e92d9954f71e37187364b253cd36a29766e787080906774eb7e4f4a99133ee",
+    "package.json": "969481dc1b72258e2be28ba8df66d67d103410f6a3e0a7f5aa9c7ffc948b0f82",
+    "schemas/plugin-manifest.schema.json": "3c5f505c4c8f6c48274be244ae56f6f8c520524d9a26b42b1180ea26eb504145",
+    "src/index.js": "58b516a5236f07869f890eec6b2498cec6807c0f875c92b9e0bcb83a8bf47547",
+    "src/tokens/base.css": "896d11706a53c8854bbb9764eadbd806c2dbb4ee2a3f52608b49bf6ae88bce12",
+    "src/tokens/tokens.css": "c0325ee223b99007e33f4f53f0049432f2df4858695a27b8a10c430b3d5c2ebc",
+    "src/tokens/tokens.json": "6039628b2b5d172d15b7a37e525b1c5d76bc05e56ec5e349ebc5766023309ccb",
+    "src/tools/raw-colors.js": "fca18623b7c764ca35943f2232c9a4c7608f497d3686cd41e2c3b0c79dd5a7ad"
+  }
+}

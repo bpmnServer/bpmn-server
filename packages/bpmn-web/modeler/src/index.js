@@ -330,11 +330,11 @@ function askToSignIn(status, xml) {
     box.id = 'owf-sign-in';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'Sign in to save');
-    box.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.35);display:flex;align-items:center;justify-content:center;z-index:1000';
+    box.style.cssText = 'position:fixed;inset:0;background:var(--ui-color-overlay);display:flex;align-items:center;justify-content:center;z-index:1000';
     const links = status === 401
         ? `<a class="btn btn-primary" href="/signup?next=${next}">Create an account</a> <a class="btn btn-outline-secondary" href="/login?next=${next}">Sign in</a>`
         : `<a class="btn btn-primary" href="/account/verify-code?next=${next}">Verify your email address</a>`;
-    box.innerHTML = `<div style="background:#fff;border-radius:8px;padding:22px 24px;max-width:460px;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:15px;line-height:1.5">
+    box.innerHTML = `<div style="background:var(--ui-color-surface-raised);color:var(--ui-color-text);border-radius:8px;padding:22px 24px;max-width:460px;box-shadow:var(--ui-shadow-lg);font-size:15px;line-height:1.5">
         <h4 style="margin:0 0 8px">${status === 401 ? 'Sign in to save your model' : 'Verify your email address to save'}</h4>
         <p style="margin:0 0 14px">${status === 401
             ? 'Models here are saved with your email address. Create an account (we send a code to your email to verify it) or sign in.'

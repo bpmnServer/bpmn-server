@@ -1,80 +1,80 @@
 /* The Settings page (views/dashboards/integration.pug): the overview's cards, and a point's page */
-.integration-tag { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 8px; background: #eef2f7; color: #52575f; font-size: 11px; font-weight: 500; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+.integration-tag { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 8px; background: var(--ui-color-surface-subtle); color: var(--ui-color-text-secondary); font-size: 11px; font-weight: 500; vertical-align: middle; text-transform: none; letter-spacing: 0; }
 .integration-group-about { margin: -6px 0 10px; }
-.integration-group { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #52575f; margin: 8px 0 10px; }
+.integration-group { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-color-text-secondary); margin: 8px 0 10px; }
 .integration-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px; }
-.integration-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: #fff; border: 1px solid #dce4ec; border-radius: 10px; color: #1f2937; text-decoration: none; }
-.integration-card:hover, .integration-card:focus { border-color: #1f62c8; box-shadow: 0 2px 8px rgba(31, 98, 200, .12); text-decoration: none; color: #1f2937; }
+.integration-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: var(--ui-color-surface); border: 1px solid var(--ui-color-border); border-radius: 10px; color: var(--ui-color-text); text-decoration: none; }
+.integration-card:hover, .integration-card:focus { border-color: var(--ui-color-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--ui-color-accent) 12%, transparent); text-decoration: none; color: var(--ui-color-text); }
 .integration-card h2 { font-size: 17px; margin: 0 0 4px; }
-.integration-card p { margin: 0; color: #52575f; font-size: 14px; }
+.integration-card p { margin: 0; color: var(--ui-color-text-secondary); font-size: 14px; }
 .integration-card .dash-badge { align-self: flex-start; }
 .integration-card h2 a { color: inherit; }
 .integration-switch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .integration-switch form { margin: 0; }
 .integration-docs { font-size: 13px; }
-.integration-card .integration-brief { color: #1f2937; }
+.integration-card .integration-brief { color: var(--ui-color-text); }
 .integration-card h2 { display: flex; align-items: center; gap: 8px; }
 .integration-state { font-size: 13px; line-height: 1; }
-.integration-state.is-on { color: #1a7f37; }
-.integration-state.is-off { color: #9aa1aa; }
+.integration-state.is-on { color: var(--ui-color-success); }
+.integration-state.is-off { color: var(--ui-color-text-muted); }
 .integration-used { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
-.integration-used-label { font-size: 12px; color: #6b7280; margin-right: 2px; }
-.integration-model { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #eef2f7; color: #1f2937; text-decoration: none; }
-.integration-model:hover { background: #dde6f2; text-decoration: none; }
+.integration-used-label { font-size: 12px; color: var(--ui-color-text-muted); margin-right: 2px; }
+.integration-model { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--ui-color-surface-subtle); color: var(--ui-color-text); text-decoration: none; }
+.integration-model:hover { background: var(--ui-color-surface-selected); text-decoration: none; }
 .integration-card-links { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; }
 .integration-options { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .integration-options li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .integration-options form { margin: 0 0 0 auto; }
 .integration-option-name { min-width: 120px; font-size: 14px; }
 /* something to set up: amber, not red (red is for errors) */
-.integration-attention { color: #8a5a00 !important; }
+.integration-attention { color: var(--ui-color-warning-strong) !important; }
 /* what an area has, in a few words, on its card (summaryOf) */
 .integration-summary { margin: 6px 0 0; padding-left: 18px; list-style: disc; }
-.integration-summary li { color: #555; font-size: 0.92em; line-height: 1.5; }
-.integration-open { margin-top: auto; padding-top: 6px; color: #1f62c8; font-size: 14px; }
+.integration-summary li { color: var(--ui-color-text-secondary); font-size: 0.92em; line-height: 1.5; }
+.integration-open { margin-top: auto; padding-top: 6px; color: var(--ui-color-link); font-size: 14px; }
 .integration-more { margin: 12px 0; }
-.integration-more > summary { cursor: pointer; color: #1f62c8; margin-bottom: 8px; }
-.integration-list > summary { cursor: pointer; color: #1f62c8; }
+.integration-more > summary { cursor: pointer; color: var(--ui-color-link); margin-bottom: 8px; }
+.integration-list > summary { cursor: pointer; color: var(--ui-color-link); }
 .integration-list[open] > summary { margin-bottom: 4px; }
 .integration-points { margin: 8px 0 24px; font-size: 14px; }
 .integration-card-links .integration-open { margin: 0; padding: 0; }
 
 /* what each role may do (the Security area): a table of the roles and their rights */
 .integration-permissions { width: 100%; border-collapse: collapse; margin: 8px 0 4px; }
-.integration-permissions th, .integration-permissions td { border-bottom: 1px solid #e6e6e6; padding: 8px 10px; text-align: left; vertical-align: top; }
-.integration-permissions th { font-weight: 600; color: #444; }
+.integration-permissions th, .integration-permissions td { border-bottom: 1px solid var(--ui-color-border-soft); padding: 8px 10px; text-align: left; vertical-align: top; }
+.integration-permissions th { font-weight: 600; color: var(--ui-color-text-secondary); }
 .integration-permissions td.is-held { text-align: center; font-size: 1.15em; }
 .integration-permissions th.is-off { opacity: 0.65; }
 .integration-permissions th .dash-muted { font-weight: 400; font-size: 0.85em; line-height: 1.4; margin-top: 2px; }
 .integration-restrictions { margin: 6px 0 10px; padding-left: 18px; list-style: disc; }
 .integration-tick { display: inline-flex; align-items: center; gap: 2px; font-size: 0.8em; cursor: pointer; }
 /* the overview: what an area has is the card's main text, what it is a line under its title */
-.integration-overview .integration-brief { font-size: 13px; color: #5f6670; margin: 2px 0 8px; }
-.integration-overview .integration-summary { font-size: 14px; color: #2b2f36; padding-left: 18px; margin: 0 0 6px; }
-.integration-overview .integration-summary li { margin: 2px 0; color: #2b2f36; font-size: 14px; }
+.integration-overview .integration-brief { font-size: 13px; color: var(--ui-color-text-muted); margin: 2px 0 8px; }
+.integration-overview .integration-summary { font-size: 14px; color: var(--ui-color-text); padding-left: 18px; margin: 0 0 6px; }
+.integration-overview .integration-summary li { margin: 2px 0; color: var(--ui-color-text); font-size: 14px; }
 /* the contract card's sections, folded: each a heading to open */
-.integration-fold { border-top: 1px solid #e6ebf0; padding: 8px 0; }
-.integration-fold > summary { cursor: pointer; font-size: 15px; font-weight: 600; color: #2b2f36; list-style: revert; }
+.integration-fold { border-top: 1px solid var(--ui-color-border-soft); padding: 8px 0; }
+.integration-fold > summary { cursor: pointer; font-size: 15px; font-weight: 600; color: var(--ui-color-text); list-style: revert; }
 .integration-fold[open] > summary { margin-bottom: 8px; }
 
 /* every Settings page: the areas on the side (by group, each with its settings set of all), the page beside them */
 .settings-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 900px) { .settings-layout { grid-template-columns: 1fr; } }
-.settings-side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 1px; background: #fff; border: 1px solid #dce4ec; border-radius: 10px; padding: 8px; max-height: calc(100vh - 24px); overflow: auto; }
+.settings-side { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 1px; background: var(--ui-color-surface); border: 1px solid var(--ui-color-border); border-radius: 10px; padding: 8px; max-height: calc(100vh - 24px); overflow: auto; }
 .settings-find { margin: 2px 2px 8px; }
-.settings-nav-group { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; padding: 12px 10px 4px; }
-.settings-nav-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; color: #1f2937; font-size: 14px; text-decoration: none; }
-.settings-nav-item:hover, .settings-nav-item:focus { background: #f0f3f6; color: #1f2937; text-decoration: none; }
-.settings-nav-item.is-on { background: #e3edf7; font-weight: 600; }
-.settings-count { font-size: 11px; font-weight: 400; background: #eef2f7; color: #52575f; border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
-.settings-dot { color: #b45309; font-size: 10px; }
+.settings-nav-group { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ui-color-text-muted); padding: 12px 10px 4px; }
+.settings-nav-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; color: var(--ui-color-text); font-size: 14px; text-decoration: none; }
+.settings-nav-item:hover, .settings-nav-item:focus { background: var(--ui-color-surface-subtle); color: var(--ui-color-text); text-decoration: none; }
+.settings-nav-item.is-on { background: var(--ui-color-accent-soft-bg); font-weight: 600; }
+.settings-count { font-size: 11px; font-weight: 400; background: var(--ui-color-surface-subtle); color: var(--ui-color-text-secondary); border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
+.settings-dot { color: var(--ui-color-warning-strong); font-size: 10px; }
 .settings-main { min-width: 0; }
-.integration-source { font-size: 11px; border-radius: 10px; padding: 1px 8px; background: #e3edf7; color: #0d47a1; white-space: nowrap; }
+.integration-source { font-size: 11px; border-radius: 10px; padding: 1px 8px; background: var(--ui-color-accent-soft-bg); color: var(--ui-color-info); white-space: nowrap; }
 
 /* All settings: what to show, and a search */
 .integration-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
-.integration-chip { border: 1px solid #cbd6e0; background: #fff; border-radius: 16px; padding: 3px 12px; font-size: 13px; cursor: pointer; }
-.integration-chip.is-on { background: #e3edf7; border-color: #1f62c8; font-weight: 600; }
+.integration-chip { border: 1px solid var(--ui-color-accent-soft-border); background: var(--ui-color-surface); border-radius: 16px; padding: 3px 12px; font-size: 13px; cursor: pointer; }
+.integration-chip.is-on { background: var(--ui-color-accent-soft-bg); border-color: var(--ui-color-accent); font-weight: 600; }
 .integration-filter-text { max-width: 320px; margin-left: auto; }
 
 /* a composite: several .env variables as one setting (Database, HTTPS, Security policies) */
@@ -82,14 +82,14 @@
 .integration-seg.is-column { flex-direction: column; }
 .integration-seg label { font-weight: 400; margin: 0; cursor: pointer; }
 .integration-sub { display: flex; flex-direction: column; gap: 6px; }
-.integration-sub label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 400; color: #52575f; margin: 0; }
+.integration-sub label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 400; color: var(--ui-color-text-secondary); margin: 0; }
 
 /* an add-on in parts (its manifest's details), and what it reads in a model */
 .integration-parts { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px 18px; margin: 12px 0 16px; max-width: 980px; }
-.integration-parts dt { font-weight: 600; color: #2b2f36; }
-.integration-parts dd { margin: 0; color: #3b4048; }
+.integration-parts dt { font-weight: 600; color: var(--ui-color-text); }
+.integration-parts dd { margin: 0; color: var(--ui-color-text-secondary); }
 .integration-parts ul { margin: 0; padding-left: 18px; }
 @media (max-width: 700px) { .integration-parts { grid-template-columns: 1fr; } }
-.integration-code { margin: 6px 0 0; background: #f6f8fa; border: 1px solid #e5ebf0; border-radius: 6px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; }
+.integration-code { margin: 6px 0 0; background: var(--ui-color-surface-subtle); border: 1px solid var(--ui-color-border-soft); border-radius: 6px; padding: 8px 10px; font-size: 12px; white-space: pre-wrap; }
 .integration-attributes { display: flex; flex-wrap: wrap; gap: 6px; }
-.integration-attributes code { background: #eef2f7; border-radius: 4px; padding: 2px 8px; color: #1f2937; }
+.integration-attributes code { background: var(--ui-color-surface-subtle); border-radius: 4px; padding: 2px 8px; color: var(--ui-color-text); }

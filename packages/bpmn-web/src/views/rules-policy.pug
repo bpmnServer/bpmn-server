@@ -7,22 +7,22 @@ extends layout
 //- cursor or of a line), and the policy checked as it is typed. Save checks it; Test runs its scenarios (routes/model.ts).
 block content
   style.
-    .rules-policy .pv-kw { color: #6a1b9a; font-weight: 600; }
-    .rules-policy .pv-construct { color: #6b3fb5; background: #f1ebfb; border-radius: 2px; padding: 0 2px; }
-    .rules-policy .pv-var { color: #0b7a75; background: #e3f4f2; border-radius: 2px; padding: 0 2px; }
-    .rules-policy .pv-prop { color: #b35a00; background: #fdf0e1; border-radius: 2px; padding: 0 2px; }
-    .rules-policy .pv-concept { color: #1f5fbf; background: #e7effc; border-radius: 2px; padding: 0 2px; font-weight: 500; }
-    .rules-policy .pv-value { color: #2e7d32; background: #edf7ed; border-radius: 2px; padding: 0 2px; }
+    .rules-policy .pv-kw { color: var(--owf-color-purple); font-weight: 600; }
+    .rules-policy .pv-construct { color: var(--owf-color-purple); background: var(--owf-color-purple-bg); border-radius: 2px; padding: 0 2px; }
+    .rules-policy .pv-var { color: var(--ui-color-link); background: var(--ui-color-accent-soft-bg); border-radius: 2px; padding: 0 2px; }
+    .rules-policy .pv-prop { color: var(--ui-color-warning-strong); background: var(--ui-color-warning-bg); border-radius: 2px; padding: 0 2px; }
+    .rules-policy .pv-concept { color: var(--ui-color-link); background: var(--ui-color-accent-soft-bg); border-radius: 2px; padding: 0 2px; font-weight: 500; }
+    .rules-policy .pv-value { color: var(--ui-color-success); background: var(--ui-color-success-bg); border-radius: 2px; padding: 0 2px; }
     .rules-policy .pv-name { font-weight: 600; }
-    .rules-policy .pv-comment { color: #888; font-style: italic; }
-    .rules-policy .pv-error { color: #b3261e; text-decoration: wavy underline; }
+    .rules-policy .pv-comment { color: var(--ui-color-text-muted); font-style: italic; }
+    .rules-policy .pv-error { color: var(--ui-color-error-strong); text-decoration: wavy underline; }
     .rules-policy { font-size: 14px; }
-    .rules-policy .vocabulary { font-size: 13px; max-height: 640px; overflow: auto; border: 1px solid #eee; padding: 6px 8px; }
-    .rules-policy .vocabulary summary { font-weight: 600; color: #444; cursor: pointer; }
+    .rules-policy .vocabulary { font-size: 13px; max-height: 640px; overflow: auto; border: 1px solid var(--ui-color-border-soft); padding: 6px 8px; }
+    .rules-policy .vocabulary summary { font-weight: 600; color: var(--ui-color-text-secondary); cursor: pointer; }
     .rules-policy .vocabulary details details { margin-left: 10px; }
     .rules-policy .vocabulary details details summary { font-weight: 500; }
     .rules-policy .vocabulary button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 1px 4px 1px 14px; font-size: 13px; }
-    .rules-policy .vocabulary button:hover, .rules-policy .vocabulary button:focus-visible { background: #f1ebfb; }
+    .rules-policy .vocabulary button:hover, .rules-policy .vocabulary button:focus-visible { background: var(--owf-color-purple-bg); }
     .rules-policy #policy-problems li { cursor: pointer; }
     .rules-policy textarea { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
     .rules-policy .legend span { margin-right: 8px; }
@@ -31,35 +31,35 @@ block content
     .rules-policy .pe-bar .pe-grow { flex: 1; }
     .rules-policy .pe-gap { margin-left: 12px; }
     .rules-policy .pe-actions { margin: 12px 0; display: flex; gap: 8px; align-items: center; }
-    .rules-policy dialog { border: 1px solid #ccc; border-radius: 6px; padding: 14px 16px; width: 420px; }
+    .rules-policy dialog { border: 1px solid var(--ui-color-border); border-radius: 6px; padding: 14px 16px; width: 420px; }
     .rules-policy dialog .pe-field { margin-bottom: 8px; }
     .rules-policy #policy-problems, .rules-policy #policy-checked { font-size: 13px; }
     .rules-policy .pe-results { font-size: 14px; }
     .rules-policy #policy-scenarios td { vertical-align: top; }
     .rules-policy #policy-scenarios textarea.sc-text { width: 100%; border: 0; resize: vertical; background: transparent; font-family: ui-monospace, Consolas, monospace; font-size: 13px; line-height: 1.5; padding: 0; overflow: hidden; }
-    .rules-policy #policy-scenarios textarea.sc-text:focus { outline: 1px solid #c9b6ef; background: #fff; }
-    .rules-policy #policy-scenarios tr.sc-shared td { background: #f7f7f9; }
+    .rules-policy #policy-scenarios textarea.sc-text:focus { outline: 1px solid var(--owf-color-purple-border); background: var(--ui-color-surface); }
+    .rules-policy #policy-scenarios tr.sc-shared td { background: var(--ui-color-surface-subtle); }
     .rules-policy #policy-feature[hidden] { display: none; }
-    .rules-policy #policy-scenarios thead th { background: #f3f3f6; font-weight: 600; }
+    .rules-policy #policy-scenarios thead th { background: var(--ui-color-surface-subtle); font-weight: 600; }
     .rules-policy #policy-scenarios thead .pe-bar { margin: 0; }
     .rules-policy #policy-status { font-weight: 400; }
     .rules-policy .sc-head { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
     .rules-policy .sc-name { font-weight: 600; }
-    .rules-policy .sc-example { margin-top: 6px; color: #555; font-weight: 600; }
-    .rules-policy .sc-failure { color: #b3261e; margin: 2px 0; }
+    .rules-policy .sc-example { margin-top: 6px; color: var(--ui-color-text-secondary); font-weight: 600; }
+    .rules-policy .sc-failure { color: var(--ui-color-error-strong); margin: 2px 0; }
     .rules-policy .sc-steps { margin: 4px 0 2px; padding-left: 20px; }
     .rules-policy .sc-steps li { margin: 3px 0; }
-    .rules-policy .sc-rule { color: #6a1b9a; background: #f5eefb; border-radius: 3px; padding: 0 4px; font-weight: 600; margin-right: 6px; }
-    .rules-policy .sc-why { color: #555; margin-left: 2px; }
-    .rules-policy .sc-at { color: #555; font-family: ui-monospace, Consolas, monospace; font-size: 13px; margin-right: 8px; white-space: nowrap; }
-    .rules-policy .sc-message { color: #2e7d32; }
-    .rules-policy .sc-label { margin-top: 6px; font-weight: 600; color: #444; }
+    .rules-policy .sc-rule { color: var(--owf-color-purple); background: var(--owf-color-purple-bg); border-radius: 3px; padding: 0 4px; font-weight: 600; margin-right: 6px; }
+    .rules-policy .sc-why { color: var(--ui-color-text-secondary); margin-left: 2px; }
+    .rules-policy .sc-at { color: var(--ui-color-text-secondary); font-family: ui-monospace, Consolas, monospace; font-size: 13px; margin-right: 8px; white-space: nowrap; }
+    .rules-policy .sc-message { color: var(--ui-color-success); }
+    .rules-policy .sc-label { margin-top: 6px; font-weight: 600; color: var(--ui-color-text-secondary); }
     .rules-policy .sc-checks { list-style: none; padding-left: 4px; margin: 2px 0 4px; }
     .rules-policy .sc-checks li { margin: 2px 0; }
-    .rules-policy .sc-ok { color: #2e7d32; }
-    .rules-policy .sc-proposal { border: 1px solid #c8e6c9; background: #f4fbf4; border-radius: 4px; padding: 6px 8px; margin: 4px 0 8px; }
-    .rules-policy .sc-proposal pre { margin: 4px 0; padding: 4px 6px; font-size: 13px; background: #fff; border: 1px solid #e0e0e0; white-space: pre-wrap; }
-    .rules-policy .sc-bad { color: #b3261e; }
+    .rules-policy .sc-ok { color: var(--ui-color-success); }
+    .rules-policy .sc-proposal { border: 1px solid var(--ui-color-success-border); background: var(--ui-color-surface-subtle); border-radius: 4px; padding: 6px 8px; margin: 4px 0 8px; }
+    .rules-policy .sc-proposal pre { margin: 4px 0; padding: 4px 6px; font-size: 13px; background: var(--ui-color-surface); border: 1px solid var(--ui-color-border); white-space: pre-wrap; }
+    .rules-policy .sc-bad { color: var(--ui-color-error-strong); }
   .container-fluid.rules-policy
     h3 Policy #{name}
       small.text-muted.pe-gap= file

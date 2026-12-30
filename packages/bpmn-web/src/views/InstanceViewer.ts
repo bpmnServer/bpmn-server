@@ -62,6 +62,8 @@ function getHeader() {
 	<script type='text/javascript' src='/javascripts/workflow.js'></script>
 	<script type='text/javascript' src='/javascripts/processEditor.js'></script>
 	<script type='text/javascript' src='/javascripts/caseView.js'></script>
+	<link rel='stylesheet' href='/ui/vendor/omnibuilder-ui/0.2.0/src/tokens/tokens.css' type='text/css'>
+	<link rel='stylesheet' href='/ui/theme/owf.css' type='text/css'>
 	<link rel='stylesheet' href='/stylesheets/bootstrap.min.css' type='text/css'>
 	<link rel='stylesheet' href='/stylesheets/bootstrap-theme.min.css' type='text/css'>
 	<link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css' type='text/css'>
@@ -80,6 +82,7 @@ function getHeader() {
 
 	<link rel='stylesheet' href='/vendor/dhtmlx/codebase/dhtmlx.css' type='text/css'>
 	<link rel='stylesheet' href='/vendor/dhtmlx/skins/skyblue/dhtmlx.css' type='text/css'>
+	<link rel='stylesheet' href='/stylesheets/tokens-override.css' type='text/css'>
 </head>
 <body>
 	<script>

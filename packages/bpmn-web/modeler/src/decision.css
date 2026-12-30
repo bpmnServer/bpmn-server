@@ -7,7 +7,7 @@
 }
 
 .decision-file {
-    color: #52575f;
+    color: var(--ui-color-text-secondary);
     font-size: 13px;
 }
 
@@ -20,15 +20,15 @@
     font: inherit;
     font-size: 13px;
     padding: 4px 10px;
-    border: 1px solid #c4c8cf;
+    border: 1px solid var(--ui-color-border);
     border-radius: 4px;
-    background: #fff;
+    background: var(--ui-color-surface);
     cursor: pointer;
 }
 
 .decision-views button[aria-pressed="true"] {
-    background: #e8effa;
-    border-color: #1f62c8;
+    background: var(--ui-color-accent-soft-bg);
+    border-color: var(--ui-color-accent);
 }
 
 /* the decision above, the dock (the Test tab, modeler.css) under it */
@@ -63,4 +63,4 @@
 }
 
 /* an input column's calculation under its name (decision.js showInputExpressions) */
-.owf-input-expression { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; color: #52575f; margin-top: 2px; overflow-wrap: anywhere; }
+.owf-input-expression { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; color: var(--ui-color-text-secondary); margin-top: 2px; overflow-wrap: anywhere; }

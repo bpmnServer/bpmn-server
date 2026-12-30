@@ -4,6 +4,9 @@ meta(name="viewport" content="width=device-width, initial-scale=1.0")
 meta(name="csrf-token" content=_csrf)
 script(src=asset("/javascripts/csrf.js"))
 script(src=asset("/javascripts/formLookup.js"))
+//- the design tokens (the UI framework's copy) and OWF's aliases of them, before every other sheet
+link(rel="stylesheet" href="/ui/vendor/omnibuilder-ui/0.2.0/src/tokens/tokens.css")
+link(rel="stylesheet" href="/ui/theme/owf.css")
 link(rel="stylesheet" href=asset("/stylesheets/main.css"))
 link(rel="stylesheet" href=asset("/stylesheets/environment.css"))
 script(src=asset("/javascripts/jquery.min.js"))
@@ -26,6 +29,8 @@ link(rel="stylesheet" type="text/css" href=asset("/stylesheets/app.css"))
 link(rel="stylesheet" type="text/css" href=asset("/stylesheets/jquery-ui.css"))
 link(rel="stylesheet" type="text/css" href=asset("/stylesheets/jquery-ui.theme.css"))
 link(rel="stylesheet" href="//code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css")
+//- after the libraries' sheets (Bootstrap, jQuery UI): their colours from the tokens, light and dark
+link(rel="stylesheet" href=asset("/stylesheets/tokens-override.css"))
 //- the pages an application hands a person to (routes/embed.ts): a clean page of their own, after the rest
 if typeof embed !== 'undefined' && embed
   link(rel="stylesheet" href=asset("/stylesheets/embed.css"))

@@ -38,8 +38,9 @@ const S = {
   timelineAcross: (() => { try { return localStorage.getItem('owf-tasklist-timeline') === 'across'; } catch { return false; } })(),
   // the tasks ticked in the list (multi-select), by id
   checked: new Set(),
-  // the theme, the person's own (not a view's): light or dark, kept by the browser
-  theme: (() => { try { return localStorage.getItem('owf-tasklist-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } })(),
+  // the theme, the person's own (not a view's): the system's (light or dark, as the device is set), or light or dark
+  // whatever the device says; kept by the browser. The colours are the design tokens' (data-theme on the page).
+  theme: (() => { try { const t = localStorage.getItem('owf-tasklist-theme'); return t === 'dark' || t === 'light' ? t : 'system'; } catch { return 'system'; } })(),
   // the filter's More (task name, labels and case data, dates): open or not; not saved with the view
   more: false,
   // the attachment shown of each task's several selected (primaryViews), by task id
@@ -1040,7 +1041,7 @@ function renderCaseTab(t) {
   if (svg === undefined) loadSvg(t.processName);
   const diagram = svg === undefined ? '<p class="muted small">Loading the diagram…</p>'
     : svg === null ? '<p class="muted small">This process has no diagram in the sample.</p>'
-    : `<div id="diagram" class="diagram" title="Click a step to read about it">${svg}</div>`;
+    : `<div id="diagram" class="diagram" data-theme="light" title="Click a step to read about it">${svg}</div>`;
   const events = trail.map((e, i) => ({ ...e, i })).filter(e => e.text);
   const at = stepName(t, pos);
   const picked = S.docEl && doc.elements[S.docEl];
@@ -1304,7 +1305,7 @@ function viewShareIcon() {
 
 function viewOptions(dirty) {
   const item = (act, label, extra = '') => `<button type="button" role="menuitem" data-act="${act}" ${extra}>${label}</button>`;
-  const theme = id => item('theme', `<span class="tick">${S.theme === id ? '●' : ''}</span>${id === 'light' ? 'Light' : 'Dark'}`, `data-id="${id}" role="menuitemradio" aria-checked="${S.theme === id}"`);
+  const theme = id => item('theme', `<span class="tick">${S.theme === id ? '●' : ''}</span>${{ system: 'As the system', light: 'Light', dark: 'Dark' }[id]}`, `data-id="${id}" role="menuitemradio" aria-checked="${S.theme === id}"`);
   const shared = isShared(S.viewId), w = watchOf();
   const notify = id => item('watch-notify', `<span class="tick">${w?.notify === id ? '●' : ''}</span>${{ each: 'Each time', daily: 'Daily summary', off: 'Not told (marks only)' }[id]}`, `data-id="${id}" role="menuitemradio" aria-checked="${w?.notify === id}"`);
   return `
@@ -1327,7 +1328,7 @@ function viewOptions(dirty) {
       ${item('guide-open', 'Show the guide')}
       <hr>
       <div class="label menu-label">Theme</div>
-      ${theme('light')}${theme('dark')}
+      ${theme('system')}${theme('light')}${theme('dark')}
       <hr>
       <a href="#" data-act="reset" class="small menu-note">Reset to the sample data</a>
     </div>`;
@@ -1366,7 +1367,8 @@ function render() {
   if (S.focus) layout = [[S.focus]];
   const colors = { ok: 'ok', warn: 'warn', info: 'info' };
   const dirty = changed();
-  document.body.dataset.theme = S.theme;
+  if (S.theme === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = S.theme;
   app.innerHTML = `
     <header class="top">
       <strong class="brand">OWF</strong>

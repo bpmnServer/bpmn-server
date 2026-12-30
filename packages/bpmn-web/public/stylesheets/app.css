@@ -6,29 +6,29 @@
 }
 
 .Completed > .djs-visual > rect, .Completed > .djs-visual > circle, .Completed > .djs-visual > polygon {
-    stroke: green !important;
-    fill:   #e9f1e8 !important;
+    stroke: var(--ui-color-success) !important;
+    fill:   var(--ui-color-success-bg) !important;
 }
 .Completed > .djs-visual > path {
-    stroke: green !important;
+    stroke: var(--ui-color-success) !important;
 }
 
 .Cancelled > .djs-visual > rect, .Cancelled > .djs-visual > circle, .Cancelled > .djs-visual > polygon {
-    stroke: gray !important;
-    fill: #e4e0e0 !important;
+    stroke: var(--ui-color-border-strong) !important;
+    fill: var(--ui-color-border) !important;
 }
 
 .Cancelled > .djs-visual > path {
-    stroke: gray !important;
+    stroke: var(--ui-color-border-strong) !important;
 }
 
 .Pending > .djs-visual > rect, .Pending > .djs-visual > circle, .Pending > .djs-visual > polygon {
-    stroke: orange !important;
-    fill: #dbd9a8 !important; /* #8bc286 !important; */
+    stroke: var(--ui-color-warning) !important;
+    fill: var(--ui-color-warning-border) !important; /* #8bc286 !important; */
 }
 .Pending.bpmn_SubProcess > .djs-visual > rect {
-    stroke: orange !important;
-    fill: #d2dbd2  !important;
+    stroke: var(--ui-color-warning) !important;
+    fill: var(--ui-color-success-border)  !important;
 }
 
 /*                        
@@ -41,16 +41,16 @@
     text-align: center;
     margin: 2px;
     text-decoration: none;
-    background-color: #EEEEEE;
+    background-color: var(--ui-color-surface-subtle);
     padding: 4px;
-    border: 1px solid #181818;
+    border: 1px solid var(--ui-color-text);
     border-radius: 3px;
 }
 
 .CodeMirror {
     font-family: monospace;
     height: 460px !important;
-    color: black;
+    color: var(--ui-color-text);
     direction: ltr;
 }
 
@@ -91,7 +91,7 @@ a:link {
   display: table;
 
   font-size: 16px;
-  color: #111;
+  color: var(--ui-color-text);
 }
 
 .content > .message .note {
@@ -108,8 +108,8 @@ a:link {
 }
 
 .content .error pre {
-  border: solid 1px #CCC;
-  background: #EEE;
+  border: solid 1px var(--ui-color-border);
+  background: var(--ui-color-surface-subtle);
   padding: 10px;
 }
 
@@ -144,8 +144,8 @@ a:link {
   margin-right: 10px;
 }
 .buttons > li > a {
-  background: #DDD;
-  border: solid 1px #666;
+  background: var(--ui-color-border);
+  border: solid 1px var(--ui-color-border-strong);
   display: inline-block;
   padding: 5px;
 }
@@ -166,4 +166,4 @@ a:link {
 }
 
 /* Red is for errors only: names, ids and values shown as code are data, not Bootstrap's pink-red (app.css comes after it) */
-code { color: #1f2937; background-color: #f1f3f6; }
+code { color: var(--ui-color-text); background-color: var(--ui-color-surface-subtle); }

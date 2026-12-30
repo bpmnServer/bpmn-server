@@ -430,6 +430,10 @@ export class WebApp {
 		};
 
 		router.use('/vendor/gsap', express.static(path.join(pkg('gsap'), 'dist'), { maxAge: 31557600000 }));
+		// the design tokens every page loads, signed in or not (the sign-in page too): the UI framework's copy, by
+		// version (ui/vendor/omnibuilder-ui/<version>/, so cached a year), and OWF's aliases of them (ui/theme)
+		router.use('/ui/vendor', express.static(path.join(root, 'ui/vendor'), { maxAge: 31557600000 }));
+		router.use('/ui/theme', express.static(path.join(root, 'ui/theme'), { maxAge: 0 }));
 		router.use('/', express.static(path.join(root, 'public'), { maxAge: 31557600000 }));
 		router.use('/js/lib', express.static(path.join(pkg('chart.js'), 'dist'), { maxAge: 31557600000 }));
 		router.use('/js/lib', express.static(path.join(pkg('popper.js'), 'dist/umd'), { maxAge: 31557600000 }));

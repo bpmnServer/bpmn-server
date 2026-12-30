@@ -10,6 +10,24 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **OWF's colours are the design tokens, and every page has a dark theme.** Release 0.2.0 of `@omnibuilder/ui` is the
+  copy now (`ui/vendor/omnibuilder-ui/0.2.0/`; 0.1.0 removed): its `tokens.css` (IBM Carbon's values, light and dark).
+  - Every page loads it first, then OWF's few aliases of it (`ui/theme/owf.css`: purple, an area dark in both themes,
+    green and red behind white text, and the properties panel's `--bio-*` variables): the `/ui/` shell and its pages,
+    the Task List, the pug pages (`includes/head.pug`), the model and decision editors, the classic editor. Both are
+    served to everyone, signed in or not (`/ui/vendor/`, `/ui/theme/`).
+  - OWF's own style sheets (the shell's, `ui/page`, the Task List's, the editors' chrome and the marks drawn on a
+    diagram (`modeler/src`), the pug pages' `public/stylesheets`) have no raw colour left: each is a token. The pug
+    pages' libraries (Bootstrap 3, jQuery UI) keep their files; `public/stylesheets/tokens-override.css`, loaded after
+    them, gives what shows of them the tokens' colours.
+  - Dark follows the system (`prefers-color-scheme`), or `data-theme="dark"` (or `"light"`) on the page's root. A
+    diagram keeps bpmn-js's colours: its container is kept light (`data-theme="light"`) on a dark page, with our marks
+    (the run, a simulation, coverage, history) on the light tokens there.
+  - The Task List's theme (View options) is the system's unless the person picks Light or Dark, and its own dark
+    colours are gone: the tokens' dark theme instead.
+  - A test (`apps/testSampleApp/test/unit/ui-framework.test.mjs`) lists every style sheet as OWF's own or a third
+    party's (with the reason), fails on a raw colour in one of ours (one exception, named: a person's avatar hue), and
+    holds that every page loads the tokens first.
 - **The Omnibuilder UI framework, taken as a copy** (`ui/vendor/omnibuilder-ui/0.1.0/`, served at
   `/ui/vendor/omnibuilder-ui/0.1.0/`): release 0.1.0 of `@omnibuilder/ui`, the UI foundation OWF, the MDE runtime and
   the MDE Workbench will share, copied by version with its own check (`verify.mjs`). It carries the version only so far.

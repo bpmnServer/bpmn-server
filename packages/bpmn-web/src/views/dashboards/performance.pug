@@ -24,17 +24,17 @@ block dash
 	style.
 		.perf-form { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 4px 0 14px; }
 		.perf-form label { font-weight: normal; display: flex; gap: 6px; align-items: center; margin: 0; }
-		.perf-note { color: #637588; font-size: 12px; margin-left: auto; }
-		.perf-trend { vertical-align: middle; border-bottom: 1px solid #c9d3de; }
+		.perf-note { color: var(--ui-color-text-muted); font-size: 12px; margin-left: auto; }
+		.perf-trend { vertical-align: middle; border-bottom: 1px solid var(--ui-color-border); }
 		#perf-cases th, #perf-steps th, #perf-people th { text-align: left !important; }   /* main.css centres every th, !important */
 		#perf-cases th.num, #perf-steps th.num, #perf-people th.num { text-align: right !important; }
-		.perf-trend rect { fill: #2f6fb3; }
-		.perf-split { display: inline-block; width: 140px; height: 10px; background: #eef1f5; border-radius: 2px; overflow: hidden; vertical-align: middle; }
+		.perf-trend rect { fill: var(--ui-color-accent); }
+		.perf-split { display: inline-block; width: 140px; height: 10px; background: var(--ui-color-surface-subtle); border-radius: 2px; overflow: hidden; vertical-align: middle; }
 		.perf-split span { display: inline-block; height: 100%; }
-		.perf-split .w { background: #d4d9e1; }
-		.perf-split .k { background: #2f6fb3; }
+		.perf-split .w { background: var(--ui-color-border); }
+		.perf-split .k { background: var(--ui-color-accent); }
 		.dash td.perf-model a { font-weight: 600; }
-		.perf-late { color: #b3261e; }
+		.perf-late { color: var(--ui-color-error-strong); }
 	form.perf-form(method='get', action='/dashboard/performance')
 		label
 			| Range

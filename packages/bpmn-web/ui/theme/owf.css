@@ -1,0 +1,92 @@
+/* OWF's colours beyond the framework's: a few aliases, made only from @omnibuilder/ui's tokens (load it after the
+   framework's tokens.css, before OWF's own sheets). No raw colour here: each alias is a token or a mix of tokens.
+
+   - purple: the framework has none (IBM Carbon's status colours are red, yellow, green and blue); OWF marks a few
+     things purple (a simulation's message, a coverage gap, a policy's construct): the info blue mixed with the error red.
+   - dark: an area dark in both themes (the shell's bar, a console's output, a tooltip). Carbon's UI shell header is
+     the same: dark on a light page and on a dark one.
+   - success-solid, error-solid: a green or red badge or button with white text. The tokens' success and error are
+     lighter in the dark theme (to read as text on a dark page); behind white text there they are mixed with the page.
+
+   Every alias is declared again wherever a theme is set, so a part of a page in the other theme (a diagram kept light:
+   data-theme="light" on its container) works them out from its own tokens. */
+:root, [data-theme] {
+  --owf-color-purple: color-mix(in srgb, var(--ui-color-info) 55%, var(--ui-color-error));
+  --owf-color-purple-bg: color-mix(in srgb, var(--owf-color-purple) 10%, var(--ui-color-surface));
+  --owf-color-purple-border: color-mix(in srgb, var(--owf-color-purple) 35%, var(--ui-color-surface));
+}
+:root, [data-theme="light"] {
+  --owf-color-dark: var(--ui-color-text);
+  --owf-color-dark-hover: color-mix(in srgb, var(--ui-color-text) 85%, var(--ui-color-surface));
+  --owf-color-dark-border: color-mix(in srgb, var(--ui-color-text) 72%, var(--ui-color-surface));
+  --owf-color-text-on-dark: var(--ui-color-bg);
+  --owf-color-text-on-dark-muted: var(--ui-color-text-faint);
+  --owf-color-success-solid: var(--ui-color-success);
+  --owf-color-error-solid: var(--ui-color-error);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --owf-color-dark: var(--ui-color-bg);
+    --owf-color-dark-hover: var(--ui-color-surface-hover);
+    --owf-color-dark-border: var(--ui-color-border);
+    --owf-color-text-on-dark: var(--ui-color-text);
+    --owf-color-text-on-dark-muted: var(--ui-color-text-muted);
+    --owf-color-success-solid: color-mix(in srgb, var(--ui-color-success) 65%, var(--ui-color-bg));
+    --owf-color-error-solid: color-mix(in srgb, var(--ui-color-error) 70%, var(--ui-color-bg));
+  }
+}
+[data-theme="dark"] {
+  --owf-color-dark: var(--ui-color-bg);
+  --owf-color-dark-hover: var(--ui-color-surface-hover);
+  --owf-color-dark-border: var(--ui-color-border);
+  --owf-color-text-on-dark: var(--ui-color-text);
+  --owf-color-text-on-dark-muted: var(--ui-color-text-muted);
+  --owf-color-success-solid: color-mix(in srgb, var(--ui-color-success) 65%, var(--ui-color-bg));
+  --owf-color-error-solid: color-mix(in srgb, var(--ui-color-error) 70%, var(--ui-color-bg));
+}
+
+/* bpmn-io's own theme variables (@bpmn-io/properties-panel: the editors' properties panel, its tooltips and pop-ups),
+   set from the tokens so the panel follows the theme. The diagram itself keeps bpmn-js's colours (its container is
+   kept light). `html` makes these win over the library's sheet, whichever loads first. */
+html .bio-theme-parent {
+  --bio-surface: var(--ui-color-surface);
+  --bio-surface-overlay: var(--ui-color-surface-raised);
+  --bio-surface-subtle: var(--ui-color-surface-subtle);
+  --bio-surface-medium: var(--ui-color-surface-subtle);
+  --bio-surface-strong: var(--ui-color-surface-hover);
+  --bio-surface-inverted: var(--owf-color-dark);
+  --bio-text: var(--ui-color-text);
+  --bio-text-subtle: var(--ui-color-text-secondary);
+  --bio-text-subtlest: var(--ui-color-text-muted);
+  --bio-text-on-primary: var(--ui-color-text-on-accent);
+  --bio-text-on-inverted: var(--owf-color-text-on-dark);
+  --bio-border: var(--ui-color-border);
+  --bio-border-subtle: var(--ui-color-border-soft);
+  --bio-border-disabled: var(--ui-color-border-soft);
+  --bio-border-input: var(--ui-color-border-strong);
+  --bio-primary: var(--ui-color-accent);
+  --bio-primary-hover: var(--ui-color-accent-hover);
+  --bio-primary-surface: var(--ui-color-accent-soft-bg);
+  --bio-primary-surface-strong: var(--ui-color-accent-soft-border);
+  --bio-neutral: var(--ui-color-text-secondary);
+  --bio-danger: var(--ui-color-error);
+  --bio-danger-hover: var(--ui-color-error-strong);
+  --bio-danger-surface: var(--ui-color-error-bg);
+  --bio-danger-surface-subtle: var(--ui-color-error-bg);
+  --bio-warning: var(--ui-color-warning);
+  --bio-warning-hover: var(--ui-color-warning);
+  --bio-warning-text: var(--ui-color-warning-strong);
+  --bio-warning-surface: var(--ui-color-warning-bg);
+  --bio-info: var(--ui-color-info);
+  --bio-info-on-inverted: var(--ui-color-accent-border);
+  --bio-focus: var(--ui-color-focus);
+  --bio-focus-ring: color-mix(in srgb, var(--ui-color-focus) 35%, transparent);
+  --bio-focus-ring-danger: color-mix(in srgb, var(--ui-color-error) 35%, transparent);
+  --bio-focus-ring-warning: color-mix(in srgb, var(--ui-color-warning) 35%, transparent);
+  --bio-shadow: color-mix(in srgb, var(--ui-color-overlay) 60%, transparent);
+  --bio-shadow-subtle: color-mix(in srgb, var(--ui-color-overlay) 20%, transparent);
+}
+
+/* A part of a page in a theme of its own (a diagram kept light in a dark page): its own surface and text, so the page's
+   colours do not show through it. */
+:not(:root)[data-theme] { background-color: var(--ui-color-surface); color: var(--ui-color-text); }

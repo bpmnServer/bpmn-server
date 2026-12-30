@@ -5,15 +5,15 @@ body {
 
 
 a {
-    color: #00B7FF;
+    color: var(--ui-color-link);
 }
 tr { vertical-align: top;}
 #docs td { padding:3px !important;}
 #docs { width: fit-content;}
 th { text-align: center !important;}
 
-tr.color-1 { background-color: #fff;}
-tr.color-2 { background-color: #f4f4f5;}
+tr.color-1 { background-color: var(--ui-color-surface);}
+tr.color-2 { background-color: var(--ui-color-surface-subtle);}
 
 .docs  { vertical-align: top ; border:0 !important; width: fit-content;}
 
@@ -24,10 +24,10 @@ tr.color-2 { background-color: #f4f4f5;}
     padding: 1px 4px 1px 4px !important; 
   }
 #tasks tr:nth-child(even) {
-    background-color: #f4f4f5;
+    background-color: var(--ui-color-surface-subtle);
   }
 #instances tr:nth-child(even) {
-    background-color: #f4f4f5;
+    background-color: var(--ui-color-surface-subtle);
   }
 
   body {
@@ -43,7 +43,7 @@ tr.color-2 { background-color: #f4f4f5;}
 .form-container {
     margin-top: 20px;
     padding: 15px;
-    background: #f9f9f9;
+    background: var(--ui-color-surface-subtle);
     border-radius: 5px;
 }
 

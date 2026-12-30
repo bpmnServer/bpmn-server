@@ -1,0 +1,195 @@
+/* The pug pages' libraries on the design tokens: Bootstrap 3 (bootstrap.min.css, bootstrap-theme.min.css) and
+   jQuery UI (jquery-ui.css, jquery-ui.theme.css). Their files are theirs and stay as they ship; this sheet, loaded
+   after them (includes/head.pug, modeler-classic.pug, InstanceViewer.ts), gives what shows through the tokens'
+   colours, so the pages follow the theme (light, or dark by the system or by [data-theme="dark"]) without editing
+   each page. Colours only: sizes, spacing and layout stay the libraries'. Needs the framework's tokens.css first. */
+
+html, body { background-color: var(--ui-color-surface); color: var(--ui-color-text); }
+a { color: var(--ui-color-link); }
+a:hover, a:focus { color: var(--ui-color-link); }
+hr { border-top-color: var(--ui-color-border); }
+code { background-color: var(--ui-color-surface-subtle); color: var(--ui-color-text); }
+kbd { background-color: var(--owf-color-dark); color: var(--owf-color-text-on-dark); }
+pre { background-color: var(--ui-color-surface-code); color: var(--ui-color-text); border-color: var(--ui-color-border); }
+mark, .mark { background-color: var(--ui-color-warning-bg); color: var(--ui-color-text); }
+blockquote { border-left-color: var(--ui-color-border); }
+legend { color: var(--ui-color-text); border-bottom-color: var(--ui-color-border); }
+::selection { background: var(--ui-color-surface-selected); }
+:focus-visible { outline-color: var(--ui-color-focus); }
+
+/* text helpers */
+.text-muted, .help-block { color: var(--ui-color-text-muted); }
+.text-primary { color: var(--ui-color-link); }
+.text-success { color: var(--ui-color-success); }
+.text-info { color: var(--ui-color-info); }
+.text-warning { color: var(--ui-color-warning-strong); }
+.text-danger { color: var(--ui-color-error-strong); }
+.bg-primary { background-color: var(--ui-color-accent); color: var(--ui-color-text-on-accent); }
+.bg-success { background-color: var(--ui-color-success-bg); }
+.bg-info { background-color: var(--ui-color-info-bg); }
+.bg-warning { background-color: var(--ui-color-warning-bg); }
+.bg-danger { background-color: var(--ui-color-error-bg); }
+
+/* the menu bar (bootstrap-theme's gradient taken off) */
+.navbar-default { background-color: var(--ui-color-surface-subtle); background-image: none; border-color: var(--ui-color-border); box-shadow: none; }
+.navbar-default .navbar-brand, .navbar-default .navbar-text, .navbar-default .navbar-nav > li > a { color: var(--ui-color-text-secondary); text-shadow: none; }
+.navbar-default .navbar-brand:hover, .navbar-default .navbar-nav > li > a:hover, .navbar-default .navbar-nav > li > a:focus { color: var(--ui-color-text-strong); background-color: transparent; }
+.navbar-default .navbar-nav > .active > a, .navbar-default .navbar-nav > .open > a,
+.navbar-default .navbar-nav > .active > a:hover, .navbar-default .navbar-nav > .open > a:hover,
+.navbar-default .navbar-nav > .active > a:focus, .navbar-default .navbar-nav > .open > a:focus { color: var(--ui-color-text-strong); background-color: var(--ui-color-surface-hover); background-image: none; box-shadow: none; }
+.navbar-default .navbar-toggle { border-color: var(--ui-color-border); }
+.navbar-default .navbar-toggle:hover, .navbar-default .navbar-toggle:focus { background-color: var(--ui-color-surface-hover); }
+.navbar-default .navbar-toggle .icon-bar { background-color: var(--ui-color-text-secondary); }
+.navbar-default .navbar-collapse, .navbar-default .navbar-form { border-color: var(--ui-color-border); }
+.navbar-inverse { background-color: var(--owf-color-dark); background-image: none; border-color: var(--owf-color-dark-border); }
+
+/* menus */
+.dropdown-menu { background-color: var(--ui-color-surface-raised); border-color: var(--ui-color-border); box-shadow: var(--ui-shadow-md); }
+.dropdown-menu > li > a { color: var(--ui-color-text); }
+.dropdown-menu > li > a:hover, .dropdown-menu > li > a:focus { color: var(--ui-color-text-strong); background-color: var(--ui-color-surface-hover); background-image: none; }
+.dropdown-menu > .active > a, .dropdown-menu > .active > a:hover, .dropdown-menu > .active > a:focus { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-accent); background-image: none; }
+.dropdown-menu > .disabled > a, .dropdown-menu > .disabled > a:hover { color: var(--ui-color-text-faint); }
+.dropdown-menu .divider { background-color: var(--ui-color-border); }
+.dropdown-header { color: var(--ui-color-text-muted); }
+
+/* buttons (bootstrap-theme's gradients and inset shadows taken off) */
+.btn-default, .btn-primary, .btn-success, .btn-info, .btn-warning, .btn-danger { background-image: none; text-shadow: none; box-shadow: none; }
+.btn-default { color: var(--ui-color-text); background-color: var(--ui-color-surface); border-color: var(--ui-color-border-strong); }
+.btn-default:hover, .btn-default:focus, .btn-default.focus, .btn-default:active, .btn-default.active, .open > .dropdown-toggle.btn-default { color: var(--ui-color-text-strong); background-color: var(--ui-color-surface-hover); border-color: var(--ui-color-border-strong); }
+.btn-default.disabled, .btn-default[disabled], fieldset[disabled] .btn-default { background-color: var(--ui-color-surface-subtle); border-color: var(--ui-color-border); color: var(--ui-color-text-faint); }
+.btn-primary { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-accent); border-color: var(--ui-color-accent); }
+.btn-primary:hover, .btn-primary:focus, .btn-primary.focus, .btn-primary:active, .btn-primary.active, .open > .dropdown-toggle.btn-primary { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-accent-hover); border-color: var(--ui-color-accent-hover); }
+.btn-success { color: var(--ui-color-text-on-accent); background-color: var(--owf-color-success-solid); border-color: var(--owf-color-success-solid); }
+.btn-success:hover, .btn-success:focus, .btn-success:active, .btn-success.active { color: var(--ui-color-text-on-accent); background-color: color-mix(in srgb, var(--owf-color-success-solid) 85%, var(--owf-color-dark)); border-color: var(--owf-color-success-solid); }
+.btn-info { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-info); border-color: var(--ui-color-info); }
+.btn-info:hover, .btn-info:focus, .btn-info:active, .btn-info.active { color: var(--ui-color-text-on-accent); background-color: color-mix(in srgb, var(--ui-color-info) 85%, var(--ui-color-text)); border-color: var(--ui-color-info); }
+.btn-warning { color: var(--owf-color-dark); background-color: var(--ui-color-warning); border-color: var(--ui-color-warning); }
+.btn-warning:hover, .btn-warning:focus, .btn-warning:active, .btn-warning.active { color: var(--owf-color-dark); background-color: color-mix(in srgb, var(--ui-color-warning) 85%, var(--owf-color-dark)); border-color: var(--ui-color-warning); }
+.btn-danger { color: var(--ui-color-text-on-accent); background-color: var(--owf-color-error-solid); border-color: var(--owf-color-error-solid); }
+.btn-danger:hover, .btn-danger:focus, .btn-danger:active, .btn-danger.active { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-error-strong); border-color: var(--ui-color-error-strong); }
+.btn-link { color: var(--ui-color-link); }
+.btn-link:hover, .btn-link:focus { color: var(--ui-color-link); }
+.btn-link[disabled]:hover, .btn-link[disabled]:focus { color: var(--ui-color-text-faint); }
+.close { color: var(--ui-color-text); text-shadow: none; }
+.close:hover, .close:focus { color: var(--ui-color-text-strong); }
+.caret { color: inherit; }
+
+/* forms */
+.form-control, input, select, textarea { color: var(--ui-color-text); background-color: var(--ui-color-surface); border-color: var(--ui-color-border-strong); }
+input[type=checkbox], input[type=radio], input[type=range], input[type=color] { background-color: transparent; }
+.form-control:focus { border-color: var(--ui-color-focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-color-focus) 30%, transparent); }
+.form-control::placeholder, input::placeholder, textarea::placeholder { color: var(--ui-color-text-faint); }
+.form-control[disabled], .form-control[readonly], fieldset[disabled] .form-control { background-color: var(--ui-color-surface-subtle); color: var(--ui-color-text-muted); }
+.input-group-addon { color: var(--ui-color-text-secondary); background-color: var(--ui-color-surface-subtle); border-color: var(--ui-color-border-strong); }
+.has-error .form-control { border-color: var(--ui-color-error); }
+.has-error .help-block, .has-error .control-label { color: var(--ui-color-error-strong); }
+.has-success .form-control { border-color: var(--ui-color-success); }
+.has-warning .form-control { border-color: var(--ui-color-warning-strong); }
+
+/* tables */
+.table > thead > tr > th, .table > tbody > tr > th, .table > tfoot > tr > th,
+.table > thead > tr > td, .table > tbody > tr > td, .table > tfoot > tr > td { border-color: var(--ui-color-border-soft); }
+.table > thead > tr > th { border-bottom-color: var(--ui-color-border); }
+.table-bordered, .table-bordered > thead > tr > th, .table-bordered > tbody > tr > th, .table-bordered > thead > tr > td, .table-bordered > tbody > tr > td { border-color: var(--ui-color-border); }
+.table-striped > tbody > tr:nth-of-type(odd) { background-color: var(--ui-color-surface-subtle); }
+.table-hover > tbody > tr:hover { background-color: var(--ui-color-surface-hover); }
+.table > tbody > tr.active > td, .table > tbody > tr > td.active, .table > tbody > tr.info > td { background-color: var(--ui-color-surface-selected); }
+.table > tbody > tr.success > td, .table > tbody > tr > td.success { background-color: var(--ui-color-success-bg); }
+.table > tbody > tr.warning > td, .table > tbody > tr > td.warning { background-color: var(--ui-color-warning-bg); }
+.table > tbody > tr.danger > td, .table > tbody > tr > td.danger { background-color: var(--ui-color-error-bg); }
+caption { color: var(--ui-color-text-muted); }
+
+/* panels, wells, lists */
+.panel { background-color: var(--ui-color-surface); border-color: var(--ui-color-border); box-shadow: none; }
+.panel-default { border-color: var(--ui-color-border); }
+.panel-default > .panel-heading, .panel-heading { color: var(--ui-color-text); background-color: var(--ui-color-surface-subtle); background-image: none; border-color: var(--ui-color-border); }
+.panel-footer { background-color: var(--ui-color-surface-subtle); border-top-color: var(--ui-color-border); }
+.panel-primary { border-color: var(--ui-color-accent); }
+.panel-primary > .panel-heading { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-accent); border-color: var(--ui-color-accent); }
+.panel-success > .panel-heading { color: var(--ui-color-success); background-color: var(--ui-color-success-bg); border-color: var(--ui-color-success-border); }
+.panel-info > .panel-heading { color: var(--ui-color-info); background-color: var(--ui-color-info-bg); border-color: var(--ui-color-info-border); }
+.panel-warning > .panel-heading { color: var(--ui-color-warning-strong); background-color: var(--ui-color-warning-bg); border-color: var(--ui-color-warning-border); }
+.panel-danger > .panel-heading { color: var(--ui-color-error-strong); background-color: var(--ui-color-error-bg); border-color: var(--ui-color-error-border); }
+.well { background-color: var(--ui-color-surface-subtle); background-image: none; border-color: var(--ui-color-border); box-shadow: none; }
+.list-group-item { background-color: var(--ui-color-surface); border-color: var(--ui-color-border); color: var(--ui-color-text); }
+a.list-group-item, button.list-group-item { color: var(--ui-color-text); }
+a.list-group-item:hover, a.list-group-item:focus, button.list-group-item:hover { background-color: var(--ui-color-surface-hover); color: var(--ui-color-text-strong); }
+.list-group-item.active, .list-group-item.active:hover, .list-group-item.active:focus { background-color: var(--ui-color-accent); background-image: none; border-color: var(--ui-color-accent); color: var(--ui-color-text-on-accent); text-shadow: none; }
+.thumbnail { background-color: var(--ui-color-surface); border-color: var(--ui-color-border); }
+.jumbotron { background-color: var(--ui-color-surface-subtle); color: inherit; }
+
+/* tabs, pills, breadcrumbs, pages */
+.nav > li > a:hover, .nav > li > a:focus { background-color: var(--ui-color-surface-hover); }
+.nav-tabs { border-bottom-color: var(--ui-color-border); }
+.nav-tabs > li > a:hover { border-color: var(--ui-color-border-soft) var(--ui-color-border-soft) var(--ui-color-border); }
+.nav-tabs > li.active > a, .nav-tabs > li.active > a:hover, .nav-tabs > li.active > a:focus { color: var(--ui-color-text-strong); background-color: var(--ui-color-surface); border-color: var(--ui-color-border) var(--ui-color-border) transparent; }
+.nav-pills > li.active > a, .nav-pills > li.active > a:hover, .nav-pills > li.active > a:focus { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-accent); }
+.nav .open > a, .nav .open > a:hover, .nav .open > a:focus { background-color: var(--ui-color-surface-hover); border-color: var(--ui-color-link); }
+.breadcrumb { background-color: var(--ui-color-surface-subtle); background-image: none; }
+.breadcrumb > .active { color: var(--ui-color-text-muted); }
+.pagination > li > a, .pagination > li > span { color: var(--ui-color-link); background-color: var(--ui-color-surface); border-color: var(--ui-color-border); }
+.pagination > li > a:hover, .pagination > li > span:hover { background-color: var(--ui-color-surface-hover); border-color: var(--ui-color-border); }
+.pagination > .active > a, .pagination > .active > span, .pagination > .active > a:hover, .pagination > .active > span:hover { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-accent); border-color: var(--ui-color-accent); }
+.pagination > .disabled > a, .pagination > .disabled > span { color: var(--ui-color-text-faint); background-color: var(--ui-color-surface); border-color: var(--ui-color-border); }
+
+/* alerts, labels, badges, progress */
+.alert { background-image: none; box-shadow: none; text-shadow: none; }
+.alert-success { color: var(--ui-color-text); background-color: var(--ui-color-success-bg); border-color: var(--ui-color-success-border); }
+.alert-info { color: var(--ui-color-text); background-color: var(--ui-color-info-bg); border-color: var(--ui-color-info-border); }
+.alert-warning { color: var(--ui-color-text); background-color: var(--ui-color-warning-bg); border-color: var(--ui-color-warning-border); }
+.alert-danger { color: var(--ui-color-text); background-color: var(--ui-color-error-bg); border-color: var(--ui-color-error-border); }
+.alert .alert-link { color: var(--ui-color-link); }
+.label { color: var(--ui-color-text-on-accent); }
+.label-default { background-color: var(--ui-color-text-muted); }
+.label-primary { background-color: var(--ui-color-accent); }
+.label-success { background-color: var(--owf-color-success-solid); }
+.label-info { background-color: var(--ui-color-info); }
+.label-warning { background-color: var(--ui-color-warning); color: var(--owf-color-dark); }
+.label-danger { background-color: var(--owf-color-error-solid); }
+.badge { color: var(--ui-color-text-on-accent); background-color: var(--ui-color-text-muted); }
+.list-group-item.active > .badge, .nav-pills > .active > a > .badge { color: var(--ui-color-link); background-color: var(--ui-color-surface); }
+.progress { background-color: var(--ui-color-surface-hover); background-image: none; box-shadow: none; }
+.progress-bar { background-color: var(--ui-color-accent); background-image: none; color: var(--ui-color-text-on-accent); }
+.progress-bar-success { background-color: var(--ui-color-success); }
+.progress-bar-info { background-color: var(--ui-color-info); }
+.progress-bar-warning { background-color: var(--ui-color-warning); }
+.progress-bar-danger { background-color: var(--ui-color-error); }
+
+/* dialogs, pop-overs, tool tips */
+.modal-backdrop { background-color: var(--owf-color-dark); }
+.modal-content { background-color: var(--ui-color-surface-raised); border-color: var(--ui-color-border); box-shadow: var(--ui-shadow-lg); color: var(--ui-color-text); }
+.modal-header { border-bottom-color: var(--ui-color-border); }
+.modal-footer { border-top-color: var(--ui-color-border); }
+.popover { background-color: var(--ui-color-surface-raised); border-color: var(--ui-color-border); box-shadow: var(--ui-shadow-md); color: var(--ui-color-text); }
+.popover-title { background-color: var(--ui-color-surface-subtle); border-bottom-color: var(--ui-color-border); }
+.popover.top > .arrow::after { border-top-color: var(--ui-color-surface-raised); }
+.popover.bottom > .arrow::after { border-bottom-color: var(--ui-color-surface-raised); }
+.popover.left > .arrow::after { border-left-color: var(--ui-color-surface-raised); }
+.popover.right > .arrow::after { border-right-color: var(--ui-color-surface-raised); }
+.tooltip-inner { background-color: var(--owf-color-dark); color: var(--owf-color-text-on-dark); }
+.tooltip.top .tooltip-arrow { border-top-color: var(--owf-color-dark); }
+.tooltip.bottom .tooltip-arrow { border-bottom-color: var(--owf-color-dark); }
+.tooltip.left .tooltip-arrow { border-left-color: var(--owf-color-dark); }
+.tooltip.right .tooltip-arrow { border-right-color: var(--owf-color-dark); }
+
+/* jQuery UI (its theme sheet's greys and blues) */
+.ui-widget, .ui-widget input, .ui-widget select, .ui-widget textarea, .ui-widget button { color: var(--ui-color-text); }
+.ui-widget-content { background: var(--ui-color-surface); border-color: var(--ui-color-border); color: var(--ui-color-text); }
+.ui-widget-content a { color: var(--ui-color-link); }
+.ui-widget-header { background: var(--ui-color-surface-subtle); border-color: var(--ui-color-border); color: var(--ui-color-text-strong); }
+.ui-widget-header a { color: var(--ui-color-text-strong); }
+.ui-state-default, .ui-widget-content .ui-state-default, .ui-widget-header .ui-state-default, .ui-button, html .ui-button.ui-state-disabled:hover, html .ui-button.ui-state-disabled:active { background: var(--ui-color-surface-subtle); border-color: var(--ui-color-border-strong); color: var(--ui-color-text); }
+.ui-state-default a, .ui-state-default a:link, .ui-state-default a:visited, a.ui-button, a:link.ui-button, a:visited.ui-button, .ui-button { color: var(--ui-color-text); }
+.ui-state-hover, .ui-widget-content .ui-state-hover, .ui-widget-header .ui-state-hover, .ui-state-focus, .ui-widget-content .ui-state-focus, .ui-widget-header .ui-state-focus, .ui-button:hover, .ui-button:focus { background: var(--ui-color-surface-hover); border-color: var(--ui-color-border-strong); color: var(--ui-color-text-strong); }
+.ui-state-hover a, .ui-state-hover a:hover, .ui-state-focus a, .ui-state-focus a:hover { color: var(--ui-color-text-strong); }
+.ui-state-active, .ui-widget-content .ui-state-active, .ui-widget-header .ui-state-active, a.ui-button:active, .ui-button:active, .ui-button.ui-state-active:hover { background: var(--ui-color-accent); border-color: var(--ui-color-accent); color: var(--ui-color-text-on-accent); }
+.ui-state-active a, .ui-state-active a:link, .ui-state-active a:visited { color: var(--ui-color-text-on-accent); }
+.ui-state-highlight, .ui-widget-content .ui-state-highlight, .ui-widget-header .ui-state-highlight { background: var(--ui-color-warning-bg); border-color: var(--ui-color-warning-border); color: var(--ui-color-text); }
+.ui-state-error, .ui-widget-content .ui-state-error, .ui-widget-header .ui-state-error { background: var(--ui-color-error-bg); border-color: var(--ui-color-error-border); color: var(--ui-color-error-strong); }
+.ui-state-error-text, .ui-widget-content .ui-state-error-text { color: var(--ui-color-error-strong); }
+.ui-priority-secondary, .ui-widget-content .ui-priority-secondary { color: var(--ui-color-text-muted); }
+.ui-widget-overlay { background: var(--owf-color-dark); }
+.ui-widget-shadow { box-shadow: var(--ui-shadow-lg); }
+.ui-menu .ui-menu-item-wrapper.ui-state-active { background: var(--ui-color-accent); color: var(--ui-color-text-on-accent); }
+.ui-tooltip { background: var(--ui-color-surface-raised); color: var(--ui-color-text); border-color: var(--ui-color-border); box-shadow: var(--ui-shadow-md); }
+.ui-datepicker .ui-datepicker-header { background: var(--ui-color-surface-subtle); }

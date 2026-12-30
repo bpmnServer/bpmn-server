@@ -141,7 +141,7 @@ function legacyDetail(m, f) {
       ${m.description ? `<p class="catalog-text">${esc(m.description)}</p>` : '<p class="muted">No description.</p>'}
       ${m.policies.length ? `<div class="row chips-row catalog-policies"><span class="muted small" title="Who works on its tasks, by when, who is told, who may see and complete: its rules (policies/), with their tests">Policies</span>${m.policies.map(x => `<button class="chip policy" data-act="policy" data-id="${esc(x)}" title="The models that use ${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
       ${m.keywords.length ? `<div class="row chips-row">${m.keywords.map(k => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
-      ${running ? runView(running) : `<div class="catalog-figure" id="catalog-figure">${fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : '<p class="muted">Drawing…</p>'}</div>`}
+      ${running ? runView(running) : `<div class="catalog-figure" id="catalog-figure" data-theme="light">${fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : '<p class="muted">Drawing…</p>'}</div>`}
       <div class="catalog-tabs" role="tablist">${TABS.map(([t, label]) => `<button role="tab" aria-selected="${tab === t}" class="${tab === t ? 'on' : ''}" data-act="tab" data-id="${t}">${label}${t === 'scenarios' ? ` <span class="muted">${m.scenarios.length}</span>` : ''}</button>`).join('')}</div>
       <div class="catalog-tab" role="tabpanel">${tab === 'report' ? report(m) : tab === 'history' ? '<div id="catalog-history"><p class="muted">Reading its history…</p></div>' : scenarios(m)}</div>
       ${m.features.length ? `<div class="row chips-row catalog-features"><span class="muted small">Uses</span>${m.features.map(x => `<button class="chip ${f.feature === x ? 'on' : ''}" data-act="feature" data-id="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
@@ -169,7 +169,7 @@ function catalogView(m, f, running, tab) {
   // the diagram already read is put in at once: a redraw (each step Play takes) never empties it and never reads it again
   const diagramText = fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : diagrams.get(m.name) ?? '<p class="muted">Drawing...</p>';
   return renderModelView({ view, tab: tab === 'scenarios' ? 'runs' : tab, runLabel: 'Scenarios', showSummary: false,
-    diagram: `<div class="catalog-figure" id="catalog-figure">${diagramText}</div>`, runList, selected,
+    diagram: `<div class="catalog-figure" id="catalog-figure" data-theme="light">${diagramText}</div>`, runList, selected,
     report: report(m), history: '<div id="catalog-history"><p class="muted">Reading its history...</p></div>' });
 }
 

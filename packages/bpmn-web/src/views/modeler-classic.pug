@@ -14,6 +14,8 @@ html(lang="en-CA" class="no-js")
     script(type="text/javascript" src=asset("/javascripts/jquery.isloading.min.js"))
     script(type="text/javascript" src=asset("/javascripts/workflow.js"))
     script(type="text/javascript" src=asset("/javascripts/processEditor.js"))
+    link(rel="stylesheet" href="/ui/vendor/omnibuilder-ui/0.2.0/src/tokens/tokens.css")
+    link(rel="stylesheet" href="/ui/theme/owf.css")
     link(rel="stylesheet" type="text/css" href=asset("/stylesheets/bootstrap.min.css"))
     link(rel="stylesheet" type="text/css" href=asset("/stylesheets/bootstrap-theme.min.css"))
     link(rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css")
@@ -23,9 +25,10 @@ html(lang="en-CA" class="no-js")
     link(rel="stylesheet" href="/vendor/css/app.css")
     link(rel="stylesheet" type="text/css" href=asset("/stylesheets/jquery-ui.css"))
     link(rel="stylesheet" type="text/css" href=asset("/stylesheets/jquery-ui.theme.css"))
+    link(rel="stylesheet" type="text/css" href=asset("/stylesheets/tokens-override.css"))
     if withProps
       style.
-        .label { color: blue; }
+        .label { color: var(--ui-color-link); }
   body
     script.
       var ajax_object = null;
@@ -64,7 +67,7 @@ html(lang="en-CA" class="no-js")
             .details
               span cause of the problem
               pre
-        #js-canvas.canvas(style="height:800px")
+        #js-canvas.canvas(style="height:800px" data-theme="light")
           //- panel container is required by the bundle's modeler init in both modes
           #js-properties-panel.properties-panel-parent
       ul.buttons

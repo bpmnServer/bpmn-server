@@ -385,7 +385,7 @@ function drawCases(f) {
 function wireCaseRows() { app.querySelectorAll('tr[data-case]').forEach(r => r.onclick = () => { stopSim(); go({ case: r.dataset.case }); }); }
 
 const diagramHtml = () => `<div class="diagram"><div class="zoom"><button data-zoom="-1" title="Smaller">−</button><button data-zoom="0" title="Fit">Fit</button><button data-zoom="1" title="Larger">+</button></div>
-      <div id="canvas"></div><div id="details" class="details" hidden></div></div>`;
+      <div id="canvas" data-theme="light"></div><div id="details" class="details" hidden></div></div>`;
 
 /** BPMN features, each found in a model's XML by a pattern (a stand-in for OWF's feature catalog). */
 const FEATURES = [
@@ -986,7 +986,7 @@ function editSummaryHtml(p) {
 /** The model editor with its properties (the Editor's modeler panel; modelProperties inside it). */
 function modelerHtml() {
     const v = vw();
-    return `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} "><div id="canvas"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`;
+    return `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} "><div id="canvas" data-theme="light"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`;
 }
 function editView(p, f) {
     const tab = f.tab ?? 'runs';
@@ -1008,7 +1008,7 @@ function editView(p, f) {
       <div class="row"><span class="lbl">Business objects</span><span id="e-objs">${objChips(p.objects)}</span>
         <select id="e-addobj"><option value="">+ add a business object…</option>${concepts.map(([k, c]) => `<option value="${esc(k)}">${esc(c.title)} (${esc(nice(c.subject))})</option>`).join('')}</select></div>
     </div></div>`,
-    editor: `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} "><div id="canvas"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`,
+    editor: `<div class="diagram editor"><div class="editcols ${v.propsAt === 'below' ? 'below' : ''} "><div id="canvas" data-theme="light"></div><div id="props" class="props"></div></div><div id="details" class="details" hidden></div></div>`,
     tabs: v.tabs === false ? '' : `<div class="tabs">${[['runs', `Scenarios <span class="n">${(p.feature.match(/^\s*Scenario/gm) ?? []).length}</span>`], ['report', 'Report'], ['history', `History <span class="n">${p.history.length}</span>`]]
         .map(([t, l]) => `<button class="${tab === t ? 'on' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>
     <div class="tab">${tab === 'report' ? report(p) : tab === 'history' ? history(p) : scenEditor(p, f)}</div>`,

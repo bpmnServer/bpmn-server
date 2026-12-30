@@ -13,7 +13,7 @@
 }
 
 #omni_content {
-  border: 1px dotted grey;
+  border: 1px dotted var(--ui-color-border-strong);
   flex: 1 1 auto;
 }
 
@@ -47,7 +47,7 @@
 .docs > tr > td { vertical-align: top ; border:0 !important;}
 /* forms */
 .form-section {
-   border: 1px dotted green;
+   border: 1px dotted var(--ui-color-success);
    }
 
 .form-group {
@@ -128,16 +128,16 @@ font: 100% "Trebuchet MS", sans-serif;
 }
 #menu-bar {
     float:left;width:100%;
-    background-color: rgb(238, 220, 239); 
+    background-color: var(--owf-color-purple-bg);
 }
 #omni_menus {
     float:left;
-    background-color: rgb(238, 220, 239); 
+    background-color: var(--owf-color-purple-bg);
 }
 #omni_menus_local {
     
 float:right;
-background-color: rgb(238, 220, 239); 
+background-color: var(--owf-color-purple-bg);
 }
 
 .maxScreen
@@ -151,7 +151,7 @@ background-color: rgb(238, 220, 239);
     overflow-y: scroll;
     height: 100%;
     background-color: whilte;
-    background-color: white;
+    background-color: var(--ui-color-surface);
     background-image: none;
 }
 .hide { display: none;}

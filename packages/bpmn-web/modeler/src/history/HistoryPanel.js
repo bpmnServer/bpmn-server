@@ -155,7 +155,7 @@ export default class HistoryPanel {
     /** A version's diagram; compared, the newer one's elements marked: + added, M changed or moved, − removed (where they were). */
     async drawDiagram({ xml, diagram }) {
         if (!this._viewer) {
-            this._diagramHost = el('div', { class: 'history-diagram' });
+            this._diagramHost = el('div', { class: 'history-diagram', 'data-theme': 'light' });
             this._viewer = new NavigatedViewer({ container: this._diagramHost, moddleExtensions });
         }
         this.render();
