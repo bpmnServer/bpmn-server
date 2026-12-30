@@ -6,6 +6,7 @@
 // The MDE Workbench's own frame is the fuller form of this layout (plan, D8); this one is on the contract alone.
 import { renderLayout } from '../pages/render.js';
 import { parseAddress, addressOf } from './app-layout.js';
+import { placed, homeOf } from './placement.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -38,39 +39,44 @@ export function workbenchLayout(root, { host, flavor, me, doc = root.ownerDocume
 
   function sides() {
     root.classList.toggle('ui-wb-nav-off', !state.nav);
-    root.classList.toggle('ui-wb-side-off', !state.side || !list('panel').length);
+    root.classList.toggle('ui-wb-side-off', !state.side || !placed(host.registry, flavor, 'panel', 'workbench', context()).length);
     for (const b of root.querySelectorAll('[data-toggle]')) b.setAttribute('aria-expanded', String(state[b.dataset.toggle]));
   }
   root.addEventListener('click', (ev) => { const b = ev.target.closest('[data-toggle]'); if (b) { state[b.dataset.toggle] = !state[b.dataset.toggle]; keep(); sides(); } });
   doc.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b') { state.nav = !state.nav; keep(); sides(); ev.preventDefault(); } });
 
-  /** A strip of tabs over a body: the contributions of `kind`, the chosen one drawn (once; kept while it is chosen). */
-  function strip(kind, stripEl, bodyEl, which) {
-    const items = list(kind);
+  /** A strip of tabs over a body: what the flavor places in `region` (placement.js), the chosen one drawn (once; kept while it is chosen). */
+  function strip(region, stripEl, bodyEl, which) {
+    const entries = placed(host.registry, flavor, region, 'workbench', context());
+    const items = entries.map((e) => e.item), labels = new Map(entries.map((e) => [e.item, e.label]));
     // the one chosen, or the first while it is not (yet) there: the choice is kept for when it is
     const chosen = items.find((c) => c.id === state[which]) ?? items[0];
     // one tab is shown too: it names what the side holds
     stripEl.hidden = !items.length;
-    stripEl.innerHTML = items.map((c) => `<button type="button" class="ui-tab" role="tab" data-id="${esc(c.id)}" aria-selected="${c === chosen}">${esc(c.label ?? c.id)}</button>`).join('');
-    stripEl.onclick = (ev) => { const t = ev.target.closest('[data-id]'); if (t) { state[which] = t.dataset.id; keep(); strip(kind, stripEl, bodyEl, which); } };
+    stripEl.innerHTML = items.map((c) => `<button type="button" class="ui-tab" role="tab" data-id="${esc(c.id)}" aria-selected="${c === chosen}">${esc(labels.get(c))}</button>`).join('');
+    stripEl.onclick = (ev) => { const t = ev.target.closest('[data-id]'); if (t) { state[which] = t.dataset.id; keep(); strip(region, stripEl, bodyEl, which); } };
     if (bodyEl.dataset.drawn === (chosen?.id ?? '')) return;
     bodyEl.dataset.drawn = chosen?.id ?? '';
     bodyEl.replaceChildren();
-    if (chosen) { try { chosen.render?.(bodyEl, context()); } catch (err) { console.error(`${kind} ${chosen.id}`, err); bodyEl.textContent = `${chosen.label ?? chosen.id} failed: ${err.message}`; } }
+    if (chosen) { try { chosen.render?.(bodyEl, context()); } catch (err) { console.error(`${chosen.kind} ${chosen.id}`, err); bodyEl.textContent = `${chosen.label ?? chosen.id} failed: ${err.message}`; } }
   }
 
   function chrome() {
     $('.ui-me').textContent = me ? me.name : '';
-    $('.ui-actions').replaceChildren(...list('headerAction').map((a) => {
-      const b = doc.createElement('button'); b.type = 'button'; b.className = 'ui-action'; b.textContent = a.label ?? a.id; b.dataset.action = a.id;
+    $('.ui-actions').replaceChildren(...placed(host.registry, flavor, 'header', 'workbench', context()).map(({ item: a, label }) => {
+      const b = doc.createElement('button'); b.type = 'button'; b.className = 'ui-action'; b.textContent = label; b.dataset.action = a.id;
       b.addEventListener('click', () => a.run?.(context())); return b;
     }));
-    const pages = list('page').filter((p) => p.menu !== false);
-    const bottoms = list('bottomItem');
-    $('.ui-wb-bottom').innerHTML = [...pages.map((p) => `<a class="ui-wb-link" href="#/${esc(addressOf(p))}" data-page="${esc(p.id)}">${esc(p.label ?? p.id)}</a>`),
-      ...bottoms.map((b) => `<button type="button" class="ui-wb-link" data-bottom="${esc(b.id)}">${esc(b.label ?? b.id)}</button>`)].join('');
-    $('.ui-wb-bottom').onclick = (ev) => { const b = ev.target.closest('[data-bottom]'); if (b) bottoms.find((x) => x.id === b.dataset.bottom)?.run?.(context()); };
-    strip('tab', $('.ui-wb-nav .ui-tab-strip'), $('.ui-wb-nav-body'), 'tab');
+    // the navigator's foot: the flavor's `regions.bottom` (pages, bottom items, commands), else every page then every bottom item
+    const flat = (es) => es.flatMap((e) => (e.group ? flat(e.items) : [e]));
+    const given = !!(flavor.regions?.bottom || flavor.menu);
+    const bottom = given ? flat(placed(host.registry, flavor, 'bottom', 'workbench', context()))
+      : [...placed(host.registry, flavor, 'bottom', 'workbench', context()), ...list('bottomItem').map((item) => ({ kind: 'bottomItem', item, label: item.label ?? item.id }))];
+    $('.ui-wb-bottom').innerHTML = bottom.map((e) => (e.kind === 'page'
+      ? `<a class="ui-wb-link" href="#/${esc(addressOf(e.item))}" data-page="${esc(e.item.id)}">${esc(e.label)}</a>`
+      : `<button type="button" class="ui-wb-link" data-bottom="${esc(e.item.id)}">${esc(e.label)}</button>`)).join('');
+    $('.ui-wb-bottom').onclick = (ev) => { const b = ev.target.closest('[data-bottom]'); if (b) bottom.find((x) => x.kind !== 'page' && x.item.id === b.dataset.bottom)?.item.run?.(context()); };
+    strip('tabs', $('.ui-wb-nav .ui-tab-strip'), $('.ui-wb-nav-body'), 'tab');
     strip('panel', $('.ui-wb-side .ui-tab-strip'), $('.ui-wb-side-body'), 'panel');
     const { address } = parseAddress(win.location.hash);
     for (const a of root.querySelectorAll('.ui-wb-bottom [data-page]')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${address}`);
@@ -82,7 +88,8 @@ export function workbenchLayout(root, { host, flavor, me, doc = root.ownerDocume
     chrome();
     const { address, params } = parseAddress(win.location.hash);
     const all = list('page');
-    const page = address ? all.find((p) => addressOf(p) === address) : (flavor.home && all.find((p) => p.id === flavor.home)) || list('home')[0] || null;
+    const home = homeOf(flavor, me);
+    const page = address ? all.find((p) => addressOf(p) === address) : (home && all.find((p) => p.id === home)) || list('home')[0] || null;
     if (typeof stop === 'function') { try { stop(); } catch (err) { console.error(err); } }
     stop = null;
     const main = $('.ui-main'); main.replaceChildren();

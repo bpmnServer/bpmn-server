@@ -39,6 +39,9 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { Common } from './common.js';
 import { uiHostRouter } from './uiHost.js';
+
+/** The release of @omnibuilder/ui this server's copy is (ui/vendor/omnibuilder-ui/<it>/): its pages and its host app. */
+export const UI_FRAMEWORK = '0.12.0';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
 import { listSuite, runSuite, type SuiteTest, type Which } from '../testing/suite.js';
@@ -773,8 +776,15 @@ export class Ui extends Common {
         }));
 
         // the shell's files: plain HTML, CSS and ES modules, no build (packages/bpmn-web/ui)
-        // the host API the framework's host app reads (/ui/app/; routes/uiHost.ts)
-        router.use('/host', uiHostRouter(server));
+        // the framework's host app, as @omnibuilder/ui serves it (its docs/host-api.md, "Serving the host app"): its one
+        // page unchanged at /ui/app/, the copy's src/ at /ui/app/ui/, OWF's host API at /ui/app/host/ (routes/uiHost.ts)
+        const framework = path.join(__dirname, '../../ui/vendor/omnibuilder-ui', UI_FRAMEWORK, 'src');
+        // its addresses are relative to the page: /ui/app without the slash goes to /ui/app/
+        router.get('/app', (req, res) => req.originalUrl.split('?')[0].endsWith('/')
+            ? res.sendFile(path.join(framework, 'host', 'index.html'), { headers: { 'cache-control': 'no-store' } })
+            : res.redirect(301, req.originalUrl.replace(/^([^?]*)/, '$1/')));
+        router.use('/app/ui', express.static(framework, { index: false, maxAge: 0, dotfiles: 'deny' }));
+        router.use('/app/host', uiHostRouter(server));
         router.use('/', express.static(path.join(__dirname, '../../ui'), { index: 'index.html', maxAge: 0 }));
         return router;
     }

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The host app's one page. Every product serves this file unchanged, from its copy of the framework, at the place it
+     chooses (<P>/): the copy's src/ at <P>/ui/, its host API at <P>/host/ (docs/host-api.md, "Serving the host app").
+     What differs between products is in the flavor (GET host/flavor) and the session (GET host/session), never here. -->
+<title>…</title>
+<link rel="stylesheet" href="ui/tokens/tokens.css">
+<link rel="stylesheet" href="ui/tokens/base.css">
+<link rel="stylesheet" href="ui/widgets/widgets.css">
+<link rel="stylesheet" href="ui/host/host.css">
+<script type="module">
+  import { start } from './ui/host/start.js';
+  window.uiApp = start({ root: document.body, api: 'host/' }).catch((err) => {
+    document.body.innerHTML = `<p class="ui-error" role="alert">The app could not start: ${String(err.message).replace(/</g, '&lt;')}</p>`;
+    throw err;
+  });
+</script>
+</head>
+<body></body>
+</html>

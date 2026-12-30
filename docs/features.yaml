@@ -685,11 +685,11 @@ features:
     tests: [apps/testSampleApp/test/web/ui-shell.test.mjs, apps/testSampleApp/test/web/ui-tasks.test.mjs]
   - id: ui-host
     area: pages
-    name: "The Omnibuilder UI host app on OWF (/ui/app/), and the host API it reads (/ui/host/)"
+    name: "The Omnibuilder UI host app on OWF (/ui/app/): the framework's one page, OWF's flavor and host API"
     status: partial
-    what: "OWF answers the host API of @omnibuilder/ui (the framework's docs/host-api.md) at /ui/host/, as the person signed in: the flavor (ui-flavor.json, UI_FLAVOR), the services OWF has (identity, settings, storage, secrets, events, notify, processes), the person and their rights, each plugin's folder (ui-plugins/, UI_PLUGINS), each plugin's settings (an administrator's), storage and secrets (an administrator's), kept in data/ui-host/ (UI_HOST_DATA), the events of the pages open, and processes: what the person may start, their cases and tasks, starting and completing. /ui/app/ is the framework's host app (its copy in ui/vendor/omnibuilder-ui/0.11.0/) on it: the flavor's layout, its plugins loaded, one that cannot load refused and said. Changes carry the session's CSRF token. Not yet: files, http, search, model and workspace (a plugin requiring them is refused); OWF's own pages as plugins."
-    docs: [packages/bpmn-web/ui/vendor/omnibuilder-ui/0.11.0/README.md]
-    code: [packages/bpmn-web/src/routes/uiHost.ts, packages/bpmn-web/src/routes/ui.ts, packages/bpmn-web/ui/app/index.html]
+    what: "/ui/app/ is @omnibuilder/ui's one page, served unchanged from OWF's copy (ui/vendor/omnibuilder-ui/0.12.0/; its src/ at /ui/app/ui/): no page or code of OWF's. What is OWF's is configuration and its server: the flavor (ui-flavor.json, UI_FLAVOR: the layout, brand, home, the menus and where each component goes, by role) and the host API at /ui/app/host/, as the person signed in: the session (signed in, where to sign in, the CSRF cookie and header a change carries), the services OWF has (identity, settings, storage, secrets, events, notify, processes), the person and their rights, each plugin's folder (ui-plugins/, UI_PLUGINS), each plugin's settings (an administrator's), storage and secrets (an administrator's), kept in data/ui-host/ (UI_HOST_DATA), the events of the pages open, and processes: what the person may start, their cases and tasks, starting and completing. Not yet: files, http, search, model and workspace (a plugin requiring them is refused); OWF's own pages as plugins."
+    docs: [packages/bpmn-web/ui/vendor/omnibuilder-ui/0.12.0/README.md]
+    code: [packages/bpmn-web/src/routes/uiHost.ts, packages/bpmn-web/src/routes/ui.ts]
     tests: [apps/testSampleApp/test/web/ui-host.test.mjs]
   - id: page-json
     area: pages

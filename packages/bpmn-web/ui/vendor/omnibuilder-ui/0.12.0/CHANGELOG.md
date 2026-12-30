@@ -1,5 +1,21 @@
 # Changelog: @omnibuilder/ui
 
+## 0.12.0 (2026-12-30)
+
+The host app is configuration only: every product serves the one page, unchanged.
+
+- `src/host/index.html` is the page of every product: served at `<P>/`, the copy's `src/` at `<P>/ui/`, the host API
+  at `<P>/host/` (docs/host-api.md, "Serving the host app"). A product writes no page and no code for the host app.
+- `GET session` (host API), read first: signed in or not, where to sign in (`signIn`, `{return}` the page's address),
+  and the header a change carries (`csrf: { cookie, header }`). Signed out, the page says where to sign in. The tab's
+  title is the flavor's.
+- The flavor places the components (`regions`, src/host/placement.js): each region of the layout (app: `menu`,
+  `header`; workbench: `tabs`, `panel`, `bottom`, `header`) lists what it shows, in order, each entry for the roles it
+  names, with its label; a contribution of any kind the region takes (a panel in the navigator, a command in the
+  header); groups in a menu (a menu button over its pages). `home` may be entries by role. `menu` stays, as
+  regions.menu. A region left out shows what plugins contribute, as before.
+- The stand-in server serves the page as a product does.
+
 ## 0.11.0 (2026-12-30)
 
 The host app's client of the host API takes `headers` (an object, or a function of the method giving them each

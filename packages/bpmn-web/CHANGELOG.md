@@ -10,6 +10,11 @@ and here
 -->
 ## [Unreleased]
 
+- **The host app is the framework's one page**: `/ui/app/` serves @omnibuilder/ui 0.12.0's `src/host/index.html`
+  unchanged (the copy's `src/` at `/ui/app/ui/`); OWF's own `ui/app/index.html` is gone. The host API moves to
+  `/ui/app/host/` and answers `session` (signed in, `/login`, the CSRF cookie and header). The flavor can place each
+  component and give menus by role (`regions`). The framework copy moves to 0.12.0 (the same tokens), every page with it.
+
 - **The catalog's keywords, fewer at once**: the 8 most used among the models shown, the rest behind "+N more"
   (and "Fewer"); a keyword chosen is always among them. Before, up to 24 chips in two rows.
 

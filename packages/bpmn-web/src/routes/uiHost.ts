@@ -1,17 +1,18 @@
 /**
- * The host API (@omnibuilder/ui docs/host-api.md) at /ui/host/: what the framework's host app reads to run here, as the
- * person signed in (the /ui router's session). The app itself is the framework's copy (ui/vendor/omnibuilder-ui/<v>/),
- * served at /ui/app/. OWF implements these services: identity, settings, storage and secrets (each plugin's own, kept
+ * The host API (@omnibuilder/ui docs/host-api.md) at /ui/app/host/: what the framework's host app reads to run here, as
+ * the person signed in (the /ui router's session). The app is the framework's one page, served unchanged at /ui/app/
+ * from its copy (ui/vendor/omnibuilder-ui/<v>/; routes/ui.ts): what is OWF's is the flavor and the session here. OWF implements these services: identity, settings, storage and secrets (each plugin's own, kept
  * in the site's data folder), events (this server's own bus), notify (shown in the page; `send` refused), and the domain
  * service processes (TaskOperations and InstanceOperations, as API v3 does). files, http, search, model and workspace:
  * not here; a plugin requiring them is refused by the host app, saying which.
  *
- *   GET  /ui/host/flavor                 ui-flavor.json (the app's folder; UI_FLAVOR names another), else OWF's default
- *   GET  /ui/host/services, /ui/host/me
- *   GET  /ui/host/plugins/<id>/<file>    the plugins' folders
- *   GET|PUT|DELETE /ui/host/settings|storage|secrets/<plugin>[/<key>]
- *   GET  /ui/host/events (text/event-stream), POST /ui/host/events { topic, data }
- *   GET  /ui/host/processes/models[/<name>], /processes/cases[/<id>], /processes/tasks; POST /processes/start, /processes/tasks/<id>/complete
+ *   GET  /ui/app/host/session              signed in, where to sign in, the CSRF cookie and header a change carries
+ *   GET  /ui/app/host/flavor                 ui-flavor.json (the app's folder; UI_FLAVOR names another), else OWF's default
+ *   GET  /ui/app/host/services, /ui/app/host/me
+ *   GET  /ui/app/host/plugins/<id>/<file>    the plugins' folders
+ *   GET|PUT|DELETE /ui/app/host/settings|storage|secrets/<plugin>[/<key>]
+ *   GET  /ui/app/host/events (text/event-stream), POST /ui/app/host/events { topic, data }
+ *   GET  /ui/app/host/processes/models[/<name>], /processes/cases[/<id>], /processes/tasks; POST /processes/start, /processes/tasks/<id>/complete
  */
 import express from 'express';
 import FS from 'node:fs';
@@ -23,7 +24,7 @@ import { InstanceOperations } from './api/instances.js';
 import { canDesign, isAdminGroups } from '../userAccess/roles.js';
 
 export const HOST_SERVICES = { identity: '1.0.0', settings: '1.0.0', storage: '1.0.0', secrets: '1.0.0', events: '1.0.0', notify: '1.0.0', processes: '1.0.0' };
-const DEFAULT_FLAVOR = { id: 'owf', title: 'OmniWorkflow', layout: 'app', layouts: ['app', 'workbench'], brand: { name: 'OmniWorkflow', href: '/ui/app/' }, plugins: [] };
+const DEFAULT_FLAVOR = { id: 'owf', title: 'OmniWorkflow', layout: 'app', layouts: ['app', 'workbench'], brand: { name: 'OmniWorkflow', href: '#/' }, plugins: [] };
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 const KEY = /^[\w.:-]{1,200}$/;
 
@@ -56,11 +57,17 @@ export function uiHostRouter(server) {
     const plugin = (req) => { const p = req.params.plugin; if (!ID.test(p)) throw refuse(400, 'not a plugin id'); return p; };
     const key = (req) => { const k = req.params.key; if (!KEY.test(k)) throw refuse(400, 'not a key'); return k; };
 
-    router.get('/flavor', answer(() => {
+    const flavorOf = () => {
         const file = path.resolve(process.env.UI_FLAVOR || 'ui-flavor.json');
         if (!FS.existsSync(file)) return DEFAULT_FLAVOR;
         try { return { ...DEFAULT_FLAVOR, ...JSON.parse(FS.readFileSync(file, 'utf8')) }; }
         catch (err) { throw refuse(500, `${path.basename(file)}: ${err.message}`); }
+    };
+    router.get('/flavor', answer(flavorOf));
+    // the session: the page reads it first; a change carries the session's CSRF token (userAccess/pages.ts, lusca)
+    router.get('/session', (req: any, res) => res.json({
+        signedIn: !!req.user && !req.user.guest, title: flavorOf().title, signIn: '/login',
+        csrf: { cookie: '_csrf', header: 'x-csrf-token' },
     }));
     router.get('/services', (req, res) => res.json(HOST_SERVICES));
     router.get('/me', (req: any, res) => {
