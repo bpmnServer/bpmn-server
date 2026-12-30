@@ -278,7 +278,8 @@ function runView(r) {
     <p class="model-view-status" role="status">${cursor ? `${cursor} of ${items.length}: ${esc(current?.name || current?.elementId || 'Step')}` : 'Paused before the first step.'}</p>
     <ol class="model-view-items" aria-label="Items">${shown || '<li class="muted">No items.</li>'}</ol>
     ${instanceSummary(r)}
-    ${r.details ? `<details open><summary>Rationale and timeline</summary><pre class="model-view-data">${esc(JSON.stringify({ rationale: r.selectedRun.rationale, timeline: r.selectedRun.timeline }, null, 2))}</pre></details>` : ''}
+    ${r.details ? stepDetails(r, cursor) : ''}
+    ${r.details ? `<details><summary>Rationale and timeline (raw)</summary><pre class="model-view-data">${esc(JSON.stringify({ rationale: r.selectedRun.rationale, timeline: r.selectedRun.timeline }, null, 2))}</pre></details>` : ''}
     ${r.selectedRun.logs?.length ? `<details><summary>Logs (${r.selectedRun.logs.length})</summary><pre class="model-view-data">${esc(JSON.stringify(r.selectedRun.logs, null, 2))}</pre></details>` : ''}</div>`;
 }
 
@@ -348,6 +349,68 @@ function markRun(svg, m) {
     const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('cx', '0'); c.setAttribute('cy', '0'); c.setAttribute('r', '9');
     const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', '0'); t.setAttribute('y', '3.5'); t.setAttribute('text-anchor', 'middle'); t.textContent = item.seq ?? k + 1;
     b.append(c, t); g.append(b);
+  });
+  closeUp(svg, items, cursor, shape);
+}
+
+/** The step a change is about, up to the cursor: a flow taken leaves the step before it shown. */
+function stepAt(items, cursor) {
+  for (let k = cursor - 1; k >= 0; k--) if (!/Flow/.test(items[k]?.type ?? '')) return items[k];
+  return null;
+}
+const shortType = type => String(type ?? '').replace(/^bpmn:/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
+const valueText = v => v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+
+/** What the Rationale says of a step: who did it with what data, what happened and why. */
+function storyLines(item, withData = true) {
+  const story = sim?.selectedRun?.stories?.[item?.seq] ?? { events: [], by: [] };
+  return [
+    ...(story.by ?? []).map(b => `<b>${esc(b.label)}</b>${b.userName ? ` by ${esc(b.userName)}` : ''}${withData && b.data && Object.keys(b.data).length ? ` <code>${esc(JSON.stringify(b.data))}</code>` : ''}`),
+    ...(story.events ?? []).filter(e => e.word || e.decisions?.length).map(e => `${esc(e.word)}${(e.decisions ?? []).map(d => `${d.action ? ` <span class="${d.not ? 'not' : 'act'}">${esc(d.action)}</span>` : ''}${d.why ? ` <span class="muted">${esc(d.why)}</span>` : ''}`).join('')}`),
+  ];
+}
+const whoOf = item => [item.userName ? `done by ${item.userName}` : '', item.assignee ? `assigned to ${item.assignee}` : '',
+  item.candidateGroups?.length ? `offered to ${item.candidateGroups.join(', ')}` : '', item.candidateUsers?.length ? `offered to ${item.candidateUsers.join(', ')}` : ''].filter(Boolean).join(' · ');
+
+/** Show details: the step shown, and what the Rationale says of it. */
+function stepDetails(r, cursor) {
+  const item = stepAt(r.selectedRun.items ?? [], cursor);
+  if (!item) return '<ul class="catalog-sim-why"><li class="muted">Step the run to see what happened at each step, and why.</li></ul>';
+  const lines = storyLines(item);
+  const status = item.status === 'wait' ? 'waits' : 'done';
+  return `<ul class="catalog-sim-why"><li class="head">#${esc(item.seq ?? '')} ${esc(item.name || item.elementId)} · ${status}</li>
+    ${lines.map(l => `<li>${l}</li>`).join('') || '<li class="muted">Nothing more in the Rationale about this step.</li>'}</ul>`;
+}
+
+/** The close-up: a card beside the step on the diagram: what it is, who, the data given there, what happened. */
+function closeUp(svg, items, cursor, shape) {
+  const box = svg.closest('.catalog-figure');
+  if (!box) return;
+  box.querySelector('.catalog-closeup')?.remove();
+  const item = sim?.closeUp ? stepAt(items, cursor) : null;
+  const g = item && shape(item.elementId);
+  if (!g) return;
+  const given = Object.entries(item.input ?? {});
+  const who = whoOf(item);
+  const lines = storyLines(item, !given.length).slice(0, 4);
+  const card = document.createElement('div');
+  card.className = `catalog-closeup ${item.status === 'wait' ? 'waits' : 'done'}`;
+  card.setAttribute('role', 'note');
+  card.innerHTML = `<div class="cu-head"><b>#${esc(item.seq ?? '')} ${esc(item.name || item.elementId)}</b><span class="muted small">${esc(shortType(item.type))}</span></div>
+    ${who ? `<div class="cu-who small">${esc(who)}</div>` : ''}
+    ${given.length ? `<dl class="cu-data">${given.slice(0, 6).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(valueText(v).slice(0, 60))}</dd>`).join('')}</dl>${given.length > 6 ? `<div class="muted small">+ ${given.length - 6} more</div>` : ''}` : ''}
+    ${lines.length ? `<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}`;
+  box.append(card);
+  // placed once the page is laid out: beside the step's shape (not its label or number), right of it, else left; inside
+  // the diagram's box (which may scroll), no taller than it
+  requestAnimationFrame(() => {
+    if (!card.isConnected) return;
+    card.style.maxHeight = `${Math.max(120, box.clientHeight - 16)}px`;
+    const r = (g.querySelector('.djs-visual > :first-child') ?? g).getBoundingClientRect(), b = box.getBoundingClientRect();
+    let left = r.right - b.left + box.scrollLeft + 12;
+    if (left + card.offsetWidth > box.scrollLeft + b.width - 8) left = Math.max(box.scrollLeft + 8, r.left - b.left + box.scrollLeft - card.offsetWidth - 12);
+    const top = Math.max(8, Math.min(r.top - b.top + box.scrollTop - 10, box.clientHeight + box.scrollTop - card.offsetHeight - 8));
+    card.style.left = `${left}px`; card.style.top = `${top}px`;
   });
 }
 
@@ -527,7 +590,7 @@ function runControl(action) {
 }
 
 async function simulate(name, scenario) {
-  sim = { model: name, scenario, running: true };
+  sim = { model: name, scenario, running: true, details: true, closeUp: true };
   set({ model: name, tab: 'scenarios' });
   try { sim.result = await post('catalog/simulate', { name, scenario }); }
   catch (error) { sim.result = { scenario, ok: false, error: error.message, steps: [] }; }

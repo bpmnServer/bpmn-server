@@ -77,3 +77,66 @@ test('the shell\'s catalog: the most used keywords, the rest behind "+N more", t
   assert.deepEqual(problems, []);
   await context.close();
 });
+
+test('the shell\'s catalog Simulate: a close-up card beside the step shown, and what the Rationale says of it', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await context.route('**/*', route => route.request().url().startsWith(web.base) ? route.continue() : route.abort());
+  // the catalog's data: one model, its diagram, a recorded run of its scenario (made up, small)
+  const model = { name: 'claim', title: 'Claim', description: 'A claim, approved.', category: 'Finance', keywords: [], features: [],
+    scenarios: ['Approved'], policies: [], tested: {}, files: [] };
+  const shape = (id, x) => `<g class="djs-element djs-shape" data-element-id="${id}" transform="translate(${x} 20)"><g class="djs-visual"><rect width="100" height="80"></rect></g></g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 140" width="600" height="140">${shape('Start', 20)}${shape('Approve', 200)}${shape('Done', 380)}</svg>`;
+  const items = [
+    { seq: 1, elementId: 'Start', name: 'Claim made', type: 'bpmn:StartEvent', status: 'end', input: { amount: 40 } },
+    { seq: 2, elementId: 'Flow_1', name: '', type: 'bpmn:SequenceFlow', status: 'end' },
+    { seq: 3, elementId: 'Approve', name: 'Manager approves', type: 'bpmn:UserTask', status: 'end', candidateGroups: ['Manager'], input: { decision: 'approve' } },
+    { seq: 4, elementId: 'Done', name: 'Repaid', type: 'bpmn:EndEvent', status: 'end' },
+  ];
+  const stories = { 3: { by: [{ label: 'Invoke Item', userName: 'mia', data: { decision: 'approve' } }],
+    events: [{ word: 'started · waits', decisions: [{ action: 'offered: Manager', why: 'policy Line manager approval' }] }] } };
+  const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  await context.route(url => /\/ui\/data\/catalog(\?|$)/.test(url.pathname + url.search), route => route.fulfill(json({ models: [model], policies: [], tryUrl: '' })));
+  await context.route('**/ui/data/catalog/diagram/**', route => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg }));
+  await context.route('**/ui/data/catalog/simulate', route => route.fulfill(json({ runId: 'run-1', scenario: 'Approved', ok: true })));
+  await context.route('**/ui/data/catalog/run/**', route => route.fulfill(json({ selectedRun: { items, stories, logs: [], rationale: [], timeline: {} } })));
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', e => problems.push(e.message));
+  await page.goto(web.base + '/login');
+  await page.fill('#userName', 'designer');
+  await page.fill('#password', PASSWORD);
+  await Promise.all([page.waitForURL(url => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+  await page.goto(web.base + '/ui/#catalog?model=claim');
+  await page.locator('[data-act="simulate"]').first().click();
+  // both on as the run opens; at its end, the last step's card
+  await page.locator('.model-view-status').filter({ hasText: '4 of 4' }).waitFor();
+  assert.ok(await page.locator('[data-act="run-option"][data-id="details"]').isChecked());
+  assert.ok(await page.locator('[data-act="run-option"][data-id="close-up"]').isChecked());
+  const card = page.locator('.catalog-figure .catalog-closeup');
+  assert.match(await card.innerText(), /#4 Repaid/);
+  // back to the task: its card shows who it was offered to, the data given there and why, beside the task's shape
+  await page.locator('[data-act="run-control"][data-id="back"]').click();
+  await page.locator('.model-view-status').filter({ hasText: '3 of 4' }).waitFor();
+  const text = await card.innerText();
+  assert.match(text, /#3 Manager approves/);
+  assert.match(text, /offered to Manager/);
+  assert.match(text, /decision\s+approve/);
+  assert.match(text, /offered: Manager/);
+  const [c, s] = [await card.boundingBox(), await page.locator('[data-element-id="Approve"] rect').boundingBox()];
+  assert.ok(c.x >= s.x + s.width && c.x - (s.x + s.width) < 40, `the card is just right of the task (${c.x} vs ${s.x + s.width})`);
+  // a flow taken: the step before it stays shown
+  await page.locator('[data-act="run-control"][data-id="back"]').click();
+  await page.locator('.model-view-status').filter({ hasText: '2 of 4' }).waitFor();
+  assert.match(await card.innerText(), /#1 Claim made/);
+  // Show details: the step and its Rationale, readable (the raw JSON folded away)
+  const why = page.locator('.catalog-sim-why');
+  assert.match(await why.innerText(), /#1 Claim made · done/);
+  assert.equal(await page.locator('details:has(.model-view-data)').first().getAttribute('open'), null);
+  // Close-up off: no card; Show details off: no story
+  await page.locator('[data-act="run-option"][data-id="close-up"]').uncheck();
+  await page.waitForFunction(() => !document.querySelector('.catalog-closeup'));
+  await page.locator('[data-act="run-option"][data-id="details"]').uncheck();
+  await page.waitForFunction(() => !document.querySelector('.catalog-sim-why'));
+  assert.deepEqual(problems, []);
+  await context.close();
+});

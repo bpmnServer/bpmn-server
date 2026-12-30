@@ -142,6 +142,22 @@ iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); bo
 .catalog-figure { margin: 14px 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow: auto; background: var(--ui-color-surface); }
 .catalog-diagram { max-width: 100%; height: auto; display: block; }
 .catalog-figure [data-element-id] { cursor: pointer; }
+.catalog-figure { position: relative; }
+/* Simulate's close-up: a card beside the step shown; Show details: what the Rationale says of it */
+.catalog-closeup { position: absolute; z-index: 2; width: 280px; max-height: 320px; overflow: auto; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 8px; background: var(--ui-color-surface, #fff); box-shadow: 0 6px 20px rgba(16, 24, 40, 0.16); font-size: 12px; line-height: 1.4; pointer-events: auto; }
+.catalog-closeup.done { border-left-color: var(--green); }
+.catalog-closeup.waits { border-left-color: var(--amber); }
+.catalog-closeup .cu-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.catalog-closeup .cu-who { margin-bottom: 6px; }
+.catalog-closeup .cu-data { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 0 0 6px; }
+.catalog-closeup .cu-data dt { color: var(--muted, #5d6573); }
+.catalog-closeup .cu-data dd { margin: 0; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+.catalog-closeup ul, .catalog-sim-why { margin: 0; padding-left: 16px; }
+.catalog-closeup li, .catalog-sim-why li { margin: 2px 0; overflow-wrap: anywhere; white-space: pre-line; }
+.catalog-sim-why { margin: 8px 12px; }
+.catalog-sim-why li.head { list-style: none; margin-left: -16px; font-weight: 600; }
+.catalog-closeup .act, .catalog-sim-why .act { color: var(--green); font-weight: 600; }
+.catalog-closeup .not, .catalog-sim-why .not { color: var(--red, #b42318); font-weight: 600; }
 .catalog-report-source { display: none; }
 .catalog-node-dialog-backdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--ui-color-overlay) 90%, transparent); }
 .catalog-node-dialog { width: min(560px, 100%); max-height: min(560px, calc(100vh - 40px)); overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--ui-color-surface); box-shadow: var(--ui-shadow-lg); }

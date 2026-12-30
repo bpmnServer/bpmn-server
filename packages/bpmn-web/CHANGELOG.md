@@ -10,6 +10,11 @@ and here
 -->
 ## [Unreleased]
 
+- **The catalog's Simulate shows its close-up again**: a card beside the step shown on the diagram (what it is, who it
+  was offered to or done by, the data given there, what the Rationale says of it), and Show details says the step's
+  Rationale in words (the raw JSON folded under it). Both are on as a run opens; a flow taken leaves the step before it
+  shown. Before, Close-up only scrolled the list of steps and Show details showed raw JSON.
+
 - **The host app is the framework's one page**: `/ui/app/` serves @omnibuilder/ui 0.12.0's `src/host/index.html`
   unchanged (the copy's `src/` at `/ui/app/ui/`); OWF's own `ui/app/index.html` is gone. The host API moves to
   `/ui/app/host/` and answers `session` (signed in, `/login`, the CSRF cookie and header). The flavor can place each
