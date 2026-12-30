@@ -127,6 +127,7 @@ iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); bo
 .catalog button.chip:hover { background: var(--ui-color-surface-hover); }
 .catalog .chip .n { color: var(--muted); margin-left: 2px; }
 .catalog .chip.kw { background: var(--ui-color-surface); border: 1px solid var(--line); }
+.catalog .chip.kw-more { background: transparent; color: var(--ui-color-link, var(--blue)); text-decoration: underline; }
 .catalog .chip.kw.on { background: var(--ui-color-accent-soft-bg); outline: 0; border-color: var(--blue); color: var(--ui-color-info); }
 .catalog-split { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 12px; align-items: start; }
 .catalog-list { max-height: calc(100vh - 230px); overflow: auto; position: sticky; top: 10px; }

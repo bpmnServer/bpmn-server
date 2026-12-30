@@ -14,6 +14,9 @@ import { normalizeModelView, renderModelView } from '../model-view.js';
 
 export const title = 'Model catalog';
 let main = null, data = null, sim = null;
+/** Every keyword shown, not only the most used (the "+N more" chip); for this visit only. */
+let allKeywords = false;
+const KEYWORDS_SHOWN = 8;
 let reportFrame = null, reportFrameName = '', reportFrameReady = null;
 let elementDialog = null, elementDialogKeydown = null, elementDetailRequest = 0;
 
@@ -50,7 +53,10 @@ function draw(params = route().params) {
   // the keywords of what is shown, the most used first: the ones to narrow by
   const used = new Map();
   for (const m of shown) for (const k of m.keywords) used.set(k, (used.get(k) ?? 0) + 1);
-  const top = [...used].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 24);
+  // the most used KEYWORDS_SHOWN, the rest behind "+N more" (the search finds any keyword too); the one chosen always shown
+  const ranked = [...used].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 24);
+  const top = allKeywords ? ranked : ranked.filter(([k], i) => i < KEYWORDS_SHOWN || k === f.keyword);
+  const hidden = ranked.length - top.length;
   const features = [...new Set(models.flatMap(m => m.features))].sort().map(x => [x, models.filter(m => m.features.includes(x)).length]);
   const any = f.q || f.category || f.keyword || f.feature;
   const byCategory = categories.map(c => [c, shown.filter(m => categoryOf(m) === c)]).filter(([, ms]) => ms.length);
@@ -68,7 +74,8 @@ function draw(params = route().params) {
           ${categories.map(c => `<button class="chip ${f.category === c ? 'on' : ''}" data-act="category" data-id="${esc(c)}">${esc(c)} <span class="n">${count(c)}</span></button>`).join('')}</div>
         ${top.length || f.keyword ? `<div class="row chips-row keywords" role="group" aria-label="Keywords"><span class="muted small">Keywords</span>
           ${f.keyword && !used.has(f.keyword) ? `<button class="chip kw on" data-act="keyword" data-id="${esc(f.keyword)}">${esc(f.keyword)} ✕</button>` : ''}
-          ${top.map(([k, n]) => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}" title="${n} model${n === 1 ? '' : 's'}">${esc(k)}${f.keyword === k ? ' ✕' : ''}</button>`).join('')}</div>` : ''}
+          ${top.map(([k, n]) => `<button class="chip kw ${f.keyword === k ? 'on' : ''}" data-act="keyword" data-id="${esc(k)}" title="${n} model${n === 1 ? '' : 's'}">${esc(k)}${f.keyword === k ? ' ✕' : ''}</button>`).join('')}
+          ${hidden > 0 ? `<button class="chip kw-more" data-act="keywords-more" aria-expanded="false">+${hidden} more</button>` : allKeywords && ranked.length > KEYWORDS_SHOWN ? '<button class="chip kw-more" data-act="keywords-more" aria-expanded="true">Fewer</button>' : ''}</div>` : ''}
         ${data.policies.length ? `<div class="row chips-row catalog-policy-list" role="group" aria-label="Policies"><span class="muted small">Policies</span>
           ${data.policies.map(p => `<button class="chip policy ${policy?.name === p.name ? 'on' : ''}" data-act="policy" data-id="${esc(p.name)}" title="${esc(p.description)}">${esc(p.name)} <span class="n">${p.models.length}</span></button>`).join('')}</div>` : ''}
       </div>
@@ -539,6 +546,7 @@ export function act(name, el) {
   }
   else if (name === 'category') set({ category: f.category === id ? '' : id, model: '' });
   else if (name === 'keyword') set({ keyword: f.keyword === id ? '' : id, model: '' });
+  else if (name === 'keywords-more') { allKeywords = !allKeywords; draw(); main.querySelector('[data-act="keywords-more"]')?.focus(); }
   else if (name === 'feature') set({ feature: f.feature === id ? '' : id, model: '' });
   else if (name === 'simulate') simulate(shownOf(f).find(m => m.name === f.model)?.name ?? shownOf(f)[0]?.name, id);
   else if (name === 'tab') set({ tab: id });

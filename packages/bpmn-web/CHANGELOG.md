@@ -10,6 +10,9 @@ and here
 -->
 ## [Unreleased]
 
+- **The catalog's keywords, fewer at once**: the 8 most used among the models shown, the rest behind "+N more"
+  (and "Fewer"); a keyword chosen is always among them. Before, up to 24 chips in two rows.
+
 - **The Omnibuilder UI host app on OWF** (`/ui/app/`): OWF answers the framework's host API at `/ui/host/`
   (`routes/uiHost.ts`): the flavor (`ui-flavor.json`), the services it has (identity, settings, storage, secrets,
   events, notify, processes), each plugin's folder (`ui-plugins/`) and its own settings, storage and secrets
