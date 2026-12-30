@@ -166,7 +166,8 @@ function catalogView(m, f, running, tab) {
   }).join('')}</ol>` : '<p class="pad muted">No scenarios.</p>';
   const selected = running ? runView(running) : `<div class="pad model-view-empty"><p>Select a scenario to simulate it. Catalog simulations are read-only and kept temporarily.</p>
     <h3>Files</h3><ul class="catalog-files">${m.files.map(x => `<li><a href="${file(x)}" download>${esc(x.replace(/^policies\//, ''))}</a> <span class="muted small">${x.endsWith('.bpmn') ? 'the model' : x.endsWith('.rules') ? 'a policy it attaches' : x.endsWith('.rules.feature') ? "the policy's tests" : x.endsWith('.feature') ? 'its tests (Gherkin)' : 'its diagram'}</span></li>`).join('')}</ul></div>`;
-  const diagramText = fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : '<p class="muted">Drawing...</p>';
+  // the diagram already read is put in at once: a redraw (each step Play takes) never empties it and never reads it again
+  const diagramText = fixtureMode ? '<p class="note">Sample data: the model\'s diagram is drawn here from the server.</p>' : diagrams.get(m.name) ?? '<p class="muted">Drawing...</p>';
   return renderModelView({ view, tab: tab === 'scenarios' ? 'runs' : tab, runLabel: 'Scenarios', showSummary: false,
     diagram: `<div class="catalog-figure" id="catalog-figure">${diagramText}</div>`, runList, selected,
     report: report(m), history: '<div id="catalog-history"><p class="muted">Reading its history...</p></div>' });
@@ -284,16 +285,30 @@ function legacyRunView(r) {
     <iframe class="catalog-frame run" title="The scenario's run" src="data/catalog/run/${encodeURIComponent(r.result.runId)}?simulate"></iframe></div>`;
 }
 
-/** The diagram, inline. */
+/** Each model's diagram as read, once (its SVG's text). */
+const diagrams = new Map();
+
+/** The diagram, inline: read once, then kept; the selected run's steps marked on it. */
 async function diagram(m) {
   if (fixtureMode) return;
-  const box = main.querySelector('#catalog-figure');
+  let box = main.querySelector('#catalog-figure');
   if (!box) return;
   try {
-    const res = await fetch(`data/catalog/diagram/${encodeURIComponent(m.name)}`, { credentials: 'same-origin' });
-    box.innerHTML = res.ok ? await res.text() : '<p class="muted">No diagram.</p>';
+    if (!box.querySelector('svg')) {
+      if (!diagrams.has(m.name)) {
+        const res = await fetch(`data/catalog/diagram/${encodeURIComponent(m.name)}`, { credentials: 'same-origin' });
+        if (!res.ok) { box.innerHTML = '<p class="muted">No diagram.</p>'; return; }
+        diagrams.set(m.name, await res.text());
+      }
+      // the page may have been drawn again while it was read: the box now on the page
+      box = main.querySelector('#catalog-figure');
+      if (!box || box.querySelector('svg')) return;
+      box.innerHTML = diagrams.get(m.name);
+    }
     const svg = box.querySelector('svg');
-    if (svg) {
+    markRun(svg, m);
+    if (svg && !svg.dataset.wired) {
+      svg.dataset.wired = '1';
       svg.removeAttribute('width'); svg.removeAttribute('height'); svg.classList.add('catalog-diagram');
       svg.addEventListener('click', event => {
         const shape = event.target.closest?.('.djs-element[data-element-id]');
@@ -302,7 +317,31 @@ async function diagram(m) {
         if (id) showElementDetails(m.name, id);
       });
     }
-  } catch { box.innerHTML = '<p class="muted">No diagram.</p>'; }
+  } catch { if (box) box.innerHTML = '<p class="muted">No diagram.</p>'; }
+}
+
+/** The selected run's steps up to the cursor on the diagram: green done, amber waiting, blue the current one, each
+ *  shape numbered; nothing marked when no run of this model is selected. */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function markRun(svg, m) {
+  if (!svg) return;
+  svg.querySelectorAll('.run-now, .run-done, .run-wait').forEach(e => e.classList.remove('run-now', 'run-done', 'run-wait'));
+  svg.querySelectorAll('.seqb').forEach(e => e.remove());
+  const items = sim?.model === m.name ? sim.selectedRun?.items ?? [] : [];
+  const cursor = Math.max(0, Math.min(sim?.cursor ?? items.length, items.length));
+  const shape = id => [...svg.querySelectorAll('.djs-element[data-element-id]')].find(g => g.getAttribute('data-element-id') === id);
+  items.slice(0, cursor).forEach((item, k) => {
+    const g = shape(item.elementId);
+    if (!g) return;
+    g.classList.remove('run-now', 'run-done', 'run-wait');
+    g.classList.add(k === cursor - 1 ? 'run-now' : item.status === 'wait' ? 'run-wait' : 'run-done');
+    if (/Flow/.test(item.type ?? '')) return;
+    g.querySelector('.seqb')?.remove();
+    const b = document.createElementNS(SVGNS, 'g'); b.setAttribute('class', 'seqb');
+    const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('cx', '0'); c.setAttribute('cy', '0'); c.setAttribute('r', '9');
+    const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', '0'); t.setAttribute('y', '3.5'); t.setAttribute('text-anchor', 'middle'); t.textContent = item.seq ?? k + 1;
+    b.append(c, t); g.append(b);
+  });
 }
 
 function closeElementDetails() {

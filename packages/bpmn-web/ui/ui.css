@@ -158,6 +158,13 @@ iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); bo
 .catalog-features { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .catalog-scenarios li { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .catalog-figure svg.catalog-diagram { width: 100%; height: auto; max-height: 460px; }
+/* a selected run's steps on the catalog's diagram: blue the current one, green done, amber waiting, each shape numbered */
+.catalog-diagram .djs-element:not(.djs-connection).run-now .djs-visual > :first-child { stroke: var(--blue) !important; stroke-width: 4px !important; fill: #e3edf7 !important; }
+.catalog-diagram .djs-element:not(.djs-connection).run-done .djs-visual > :first-child { stroke: var(--green) !important; stroke-width: 3px !important; }
+.catalog-diagram .djs-element:not(.djs-connection).run-wait .djs-visual > :first-child { stroke: var(--amber) !important; stroke-width: 3px !important; fill: #fef3c7 !important; }
+.catalog-diagram .djs-connection.run-done .djs-visual > path { stroke: var(--green) !important; stroke-width: 3px !important; }
+.catalog-diagram .djs-connection.run-now .djs-visual > path { stroke: var(--blue) !important; stroke-width: 4px !important; }
+.catalog-diagram .seqb circle { fill: var(--blue); } .catalog-diagram .seqb text { fill: #fff; font: 600 10px system-ui, sans-serif; }
 .catalog-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 6px 0 10px; }
 .catalog-tabs button { border: 0; background: none; padding: 7px 14px; cursor: pointer; font-size: 13px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .catalog-tabs button:hover { color: var(--ink); }
