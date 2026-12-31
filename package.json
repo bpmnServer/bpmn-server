@@ -24,7 +24,7 @@
   },
   "overrides": {
     "glob": "^15.0.3",
-    "minimatch": "^11.0.13",
+    "minimatch": "^11.0.31",
     "preact": "^10.29.8",
     "serialize-javascript": "^7.1.3"
   },
