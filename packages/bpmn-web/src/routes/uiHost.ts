@@ -3,13 +3,15 @@
  * the person signed in (the /ui router's session). The app is the framework's one page, served unchanged at /ui/app/
  * from its copy (ui/vendor/omnibuilder-ui/<v>/; routes/ui.ts): what is OWF's is the flavor and the session here. OWF implements these services: identity, settings, storage and secrets (each plugin's own, kept
  * in the site's data folder), events (this server's own bus), notify (shown in the page; `send` refused), and the domain
- * service processes (TaskOperations and InstanceOperations, as API v3 does). files, http, search, model and workspace:
+ * service processes (TaskOperations and InstanceOperations, as API v3 does), and catalog (the model catalog's own routes,
+ * routes/ui.ts: /ui/app/host/catalog/… answered as /ui/data/catalog/…). files, http, search, model and workspace:
  * not here; a plugin requiring them is refused by the host app, saying which.
  *
  *   GET  /ui/app/host/session              signed in, where to sign in, the CSRF cookie and header a change carries
  *   GET  /ui/app/host/flavor                 ui-flavor.json (the app's folder; UI_FLAVOR names another), else OWF's default
  *   GET  /ui/app/host/services, /ui/app/host/me
- *   GET  /ui/app/host/plugins/<id>/<file>    the plugins' folders
+ *   GET  /ui/app/host/plugins/<id>/<file>    the plugins' folders: the site's (UI_PLUGINS), else OWF's own (ui/plugins/)
+ *   GET  /ui/app/host/catalog/…              the catalog service (routes/ui.ts)
  *   GET|PUT|DELETE /ui/app/host/settings|storage|secrets/<plugin>[/<key>]
  *   GET  /ui/app/host/events (text/event-stream), POST /ui/app/host/events { topic, data }
  *   GET  /ui/app/host/processes/models[/<name>], /processes/cases[/<id>], /processes/tasks; POST /processes/start, /processes/tasks/<id>/complete
@@ -23,8 +25,8 @@ import { TaskOperations } from './api/tasks.js';
 import { InstanceOperations } from './api/instances.js';
 import { canDesign, isAdminGroups } from '../userAccess/roles.js';
 
-export const HOST_SERVICES = { identity: '1.0.0', settings: '1.0.0', storage: '1.0.0', secrets: '1.0.0', events: '1.0.0', notify: '1.0.0', processes: '1.0.0' };
-const DEFAULT_FLAVOR = { id: 'owf', title: 'OmniWorkflow', layout: 'app', layouts: ['app', 'workbench'], brand: { name: 'OmniWorkflow', href: '#/' }, plugins: [] };
+export const HOST_SERVICES = { identity: '1.0.0', settings: '1.0.0', storage: '1.0.0', secrets: '1.0.0', events: '1.0.0', notify: '1.0.0', processes: '1.0.0', catalog: '1.0.0' };
+const DEFAULT_FLAVOR = { id: 'owf', title: 'OmniWorkflow', layout: 'app', layouts: ['app', 'workbench'], brand: { name: 'OmniWorkflow', href: '#/' }, plugins: ['catalog'] };
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 const KEY = /^[\w.:-]{1,200}$/;
 
@@ -49,6 +51,8 @@ export function uiHostRouter(server) {
     const userOf = (req) => new SecureUser({ userName: req.user.userName, userGroups: req.user.userGroups ?? [], tenantId: req.user.tenantId });
     const admin = (req) => process.env.REQUIRE_AUTHENTICATION === 'false' || isAdminGroups(req.user?.userGroups);
     const pluginsDir = () => path.resolve(process.env.UI_PLUGINS || 'ui-plugins');
+    // OWF's own plugins (ui/plugins/: its pages as plugins, such as the catalog), after the site's (UI_PLUGINS) of the same id
+    const ownPlugins = path.join(import.meta.dirname, '../../ui/plugins');
     const answer = (fn) => async (req, res) => {
         try { const out = await fn(req, res); if (out !== undefined && !res.headersSent) res.json(out); else if (!res.headersSent) res.status(204).end(); }
         catch (err) { res.status(err.status ?? (err.code === 'NOT_FOUND' ? 404 : 500)).json({ error: err.message }); }
@@ -65,13 +69,18 @@ export function uiHostRouter(server) {
     };
     router.get('/flavor', answer(flavorOf));
     // the session: the page reads it first; a change carries the session's CSRF token (userAccess/pages.ts, lusca)
+    // A guest (GUEST_ACCESS: a visitor the site lets in without an account, as a catalog site does) is in, as Guest, a
+    // viewer, who changes nothing here
     router.get('/session', (req: any, res) => res.json({
-        signedIn: !!req.user && !req.user.guest, title: flavorOf().title, signIn: '/login',
+        signedIn: !!req.user, ...(req.user?.guest ? { guest: true } : {}), title: flavorOf().title, signIn: '/login',
         csrf: { cookie: '_csrf', header: 'x-csrf-token' },
     }));
     router.get('/services', (req, res) => res.json(HOST_SERVICES));
+    router.use((req: any, res, next) => req.user?.guest && !['GET', 'HEAD'].includes(req.method)
+        ? res.status(403).json({ error: 'Sign in to change anything here' }) : next());
     router.get('/me', (req: any, res) => {
-        if (!req.user || req.user.guest) return res.status(401).json({ error: 'not signed in' });
+        if (!req.user) return res.status(401).json({ error: 'not signed in' });
+        if (req.user.guest) return res.json({ id: 'guest', name: 'Guest', roles: ['guest'], rights: ['viewer'] });
         const rights = admin(req) ? ['admin'] : canDesign(req.user) ? ['editor'] : ['viewer'];
         res.json({ id: req.user.userName, name: req.user.name || req.user.userName, roles: req.user.userGroups ?? [], rights });
     });
@@ -79,7 +88,9 @@ export function uiHostRouter(server) {
     // the plugins' folders: a file inside one, nothing else
     router.get('/plugins/:plugin/*file', (req: any, res) => {
         if (!ID.test(req.params.plugin)) return res.status(404).json({ error: 'not found' });
-        const base = path.join(pluginsDir(), req.params.plugin);
+        // the site's folder of that id, else OWF's own
+        const site = path.join(pluginsDir(), req.params.plugin);
+        const base = FS.existsSync(site) ? site : path.join(ownPlugins, req.params.plugin);
         const parts: string[] = [].concat(req.params.file ?? []);
         if (!parts.length || parts.some((p) => !p || p.startsWith('.'))) return res.status(404).json({ error: 'not found' });
         const file = path.resolve(base, ...parts);

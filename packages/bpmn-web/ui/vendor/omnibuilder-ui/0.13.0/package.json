@@ -1,0 +1,36 @@
+{
+  "name": "@omnibuilder/ui",
+  "version": "0.13.0",
+  "description": "The one UI foundation under the MDE runtime's UI, the MDE Workbench and OWF: a host app, its flavors, and plugins that run in any of them.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./schemas/*": "./schemas/*"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "schemas/plugin-manifest.schema.json",
+    "schemas/flavor.schema.json"
+  ],
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "check": "node scripts/check.mjs && node scripts/build-tokens.mjs --check",
+    "vendor": "node scripts/vendor.mjs",
+    "build:examples": "node examples/react-counter/build.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.21.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

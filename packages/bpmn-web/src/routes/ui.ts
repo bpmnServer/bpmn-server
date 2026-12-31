@@ -41,7 +41,7 @@ import { Common } from './common.js';
 import { uiHostRouter } from './uiHost.js';
 
 /** The release of @omnibuilder/ui this server's copy is (ui/vendor/omnibuilder-ui/<it>/): its pages and its host app. */
-export const UI_FRAMEWORK = '0.12.0';
+export const UI_FRAMEWORK = '0.13.0';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
 import { listSuite, runSuite, type SuiteTest, type Which } from '../testing/suite.js';
@@ -784,6 +784,20 @@ export class Ui extends Common {
             ? res.sendFile(path.join(framework, 'host', 'index.html'), { headers: { 'cache-control': 'no-store' } })
             : res.redirect(301, req.originalUrl.replace(/^([^?]*)/, '$1/')));
         router.use('/app/ui', express.static(framework, { index: false, maxAge: 0, dotfiles: 'deny' }));
+        // the host API's catalog service (its docs/host-api.md: the same addresses as /ui/data/catalog/…): what it reads
+        // (the list, a diagram, a simulation and its run, a model's or a policy's versions, a policy) is answered by the
+        // catalog's own routes above, with their rights; the pages and files it links to (a file, a report, taking a model,
+        // a run's page, a kept version) are where they have always been, at /ui/data/catalog/…
+        router.use('/app/host/catalog', (req: any, res, next) => {
+            const [pathname, query = ''] = req.url.split('?');
+            const parts = pathname.split('/').filter(Boolean);
+            const reads = parts.length === 0 || (parts[0] === 'simulate' && req.method === 'POST')
+                || (parts.length === 2 && ['diagram', 'history', 'policy', 'policy-history'].includes(parts[0]))
+                || (parts[0] === 'run' && parts.length === 2 && new URLSearchParams(query).get('format') === 'json');
+            if (!reads) return req.method === 'GET' ? res.redirect(302, `${req.baseUrl.replace(/\/app\/host\/catalog$/, '/data/catalog')}${req.url === '/' ? '' : req.url}`) : next();
+            req.url = `/data/catalog${pathname === '/' ? '' : pathname}${query ? `?${query}` : ''}`;
+            return (router as any)(req, res, next);
+        });
         router.use('/app/host', uiHostRouter(server));
         router.use('/', express.static(path.join(__dirname, '../../ui'), { index: 'index.html', maxAge: 0 }));
         return router;

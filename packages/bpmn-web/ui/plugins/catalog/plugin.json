@@ -1,0 +1,11 @@
+{
+  "id": "catalog",
+  "version": "1.0.0",
+  "title": "Model catalog",
+  "description": "OWF's model catalog as a page: find a model, read it, simulate its scenarios on the diagram, read its report, history and policies, and take it. Runs wherever the catalog service is: OWF's own, or a catalog site's over owfCatalog.",
+  "framework": ">=0.13.0 <1.0.0",
+  "contributes": [
+    { "kind": "page", "id": "catalog", "label": "Model catalog" }
+  ],
+  "services": { "requires": { "catalog": "^1.0.0", "navigation": "^1.0.0" } }
+}

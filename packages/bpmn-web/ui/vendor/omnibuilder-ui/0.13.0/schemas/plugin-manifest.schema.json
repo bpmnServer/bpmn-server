@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omnibuilder.dev/ui/plugin-manifest.schema.json",
+  "title": "Omnibuilder UI plugin manifest (plugin.json)",
+  "description": "What a plugin is, what it adds and what it needs. A plugin runs in any host (the MDE runtime, the MDE Workbench, OWF) that has the host services it requires. See docs/architecture.md, section 3.",
+  "type": "object",
+  "required": ["id", "version", "title", "framework"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,62}$", "description": "Unique, lowercase, URL-safe." },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "framework": { "type": "string", "description": "The framework versions it works with: a semver range, e.g. \"^1.0.0\"." },
+    "entry": { "type": "string", "default": "index.js", "description": "Its entry module, relative to the plugin's folder; it exports activate(host)." },
+    "contributes": {
+      "type": "array",
+      "description": "What it adds, so a host can list it before loading the plugin.",
+      "items": {
+        "type": "object",
+        "required": ["kind", "id"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": ["headerAction", "menu", "tab", "panel", "bottomItem", "page", "viewer", "pageTool", "details",
+              "settingsTab", "home", "pagePanel", "control", "form", "template", "command", "provide"]
+          },
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$" },
+          "label": { "type": "string" },
+          "privilege": { "$ref": "#/$defs/privilege" }
+        }
+      }
+    },
+    "services": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requires": { "$ref": "#/$defs/serviceRanges", "description": "Without these the plugin is not loaded." },
+        "optional": { "$ref": "#/$defs/serviceRanges", "description": "Used when the host has them." }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "description": "Its settings, as JSON Schema properties; x-secret marks one kept sealed, x-restart one that takes effect at the next load.",
+      "additionalProperties": { "type": "object" }
+    },
+    "privileges": {
+      "type": "object",
+      "description": "The least right a person needs to see each contribution, by contribution id; it hides, it grants nothing.",
+      "additionalProperties": { "$ref": "#/$defs/privilege" }
+    }
+  },
+  "$defs": {
+    "privilege": { "enum": ["viewer", "reviewer", "editor", "admin"] },
+    "serviceRanges": {
+      "type": "object",
+      "description": "Host service name → semver range.",
+      "propertyNames": {
+        "enum": ["identity", "settings", "storage", "files", "events", "secrets", "http", "notify", "search", "navigation",
+          "model", "processes", "workspace"]
+      },
+      "additionalProperties": { "type": "string" }
+    }
+  }
+}

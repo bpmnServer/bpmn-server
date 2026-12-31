@@ -1,0 +1,45 @@
+# The Workbench's left panel, by default (work/current/navigation-model.md).
+# A project changes it with its own navigation.yaml, beside mde.json: Settings > Navigation
+# starts from this file and saves the project's.
+
+# Each key is a part of the panel, as it is shown. Leave a part out to hide it.
+
+notes:
+find:
+filters: [type, status]     # one row: filter by type, by review or history status
+
+tabs:
+  - id: application
+    label: Application
+    items:
+      - id: specs
+        label: Specs
+        folder: "@specs"
+        order: [requirements, architecture, design, "*"]   # these first, then the rest
+      - { id: docs, label: Docs, folder: docs }              # shown when docs/ exists
+      - { id: presentations, label: Presentations, folder: presentations }   # shown when presentations/ exists
+      - { id: app, label: App, folder: "@app" }
+      - id: work
+        label: Work
+        folder: "@work"
+        order: [goal.md, "*"]
+      - { id: evidence, label: Evidence, folder: "@evidence" }
+
+  - id: method
+    label: Method
+    items:
+      - { id: method, label: Method, folder: "@method" }
+      - { id: mde-docs, label: MDE Docs, folder: "@mde-docs" }
+
+  - id: activity
+    label: Project
+    items:
+      - { id: objective, view: objective }
+      - { id: requests, view: requests }
+      - { id: timeline, view: timeline }
+      - { id: git-issues, list: git-issues }
+      - { id: reviews, list: reviews }
+      - { id: request-settings, view: request-settings }
+
+# One row below the tree. Leave a button out to hide it, or the line to hide the row.
+buttons: [types, tags, graph, settings]

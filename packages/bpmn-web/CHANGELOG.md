@@ -10,6 +10,18 @@ and here
 -->
 ## [Unreleased]
 
+- **The model catalog as a plugin of the host app** (`ui/plugins/catalog/`): the catalog page, on the framework's
+  `catalog` service alone, so it runs in any host that has a catalog (OWF's, or a catalog site's over `owfCatalog`).
+  It does everything the shell's catalog page does: the filters, the models, the diagram and a shape's details,
+  Scenarios simulated on the diagram (the close-up, the Rationale), Report, History, the policies, taking a model.
+  OWF's default flavor turns it on (`/ui/app/#/catalog`); OWF's own plugins are served after a site's of the same id.
+- **The host API answers the catalog service** (`/ui/app/host/catalog/…`, @omnibuilder/ui 0.13.0): what it reads by
+  the catalog's own routes (`/ui/data/catalog/…`, their rights); the pages and files it links to are redirected there.
+  `services` says `catalog: 1.0.0`.
+- **A guest is in on the host app** (`GUEST_ACCESS`, as on a catalog site): `session` says signed in (and `guest`),
+  `me` is Guest, a viewer; the host API refuses a guest any change.
+- The framework copy moves to 0.13.0 (the catalog service; nothing else changes), every page with it.
+
 - **The catalog's Simulate shows its close-up again**: a card beside the step shown on the diagram (what it is, who it
   was offered to or done by, the data given there, what the Rationale says of it), and Show details says the step's
   Rationale in words (the raw JSON folded under it). Both are on as a run opens; a flow taken leaves the step before it

@@ -2,7 +2,8 @@
 // The host API (bpmn-web routes/uiHost.ts) the framework's host app reads at /ui/app/: the flavor, the services OWF
 // has, the person, the plugins' folders, each plugin's settings, storage and secrets, the events, and processes as the
 // person signed in; the framework's one page served unchanged at /ui/app/; and, in Chromium, the host app on it, drawn
-// as the flavor says (a menu group for one role), with a plugin that lists and completes the person's tasks.
+// as the flavor says (a menu group for one role), with a plugin that lists and completes the person's tasks. The
+// catalog service (the catalog's own routes at the host API's addresses), a guest, and OWF's own catalog plugin.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -66,7 +67,7 @@ test('signed out, the host API is not there: to sign in', async () => {
 test('the flavor, the services, the person; a plugin\'s files, nothing outside its folder', async () => {
   const admin = await signIn('admin');
   assert.equal((await admin.get('/ui/app/host/flavor')).body.title, 'OWF test');
-  assert.deepEqual(Object.keys((await admin.get('/ui/app/host/services')).body).sort(), ['events', 'identity', 'notify', 'processes', 'secrets', 'settings', 'storage']);
+  assert.deepEqual(Object.keys((await admin.get('/ui/app/host/services')).body).sort(), ['catalog', 'events', 'identity', 'notify', 'processes', 'secrets', 'settings', 'storage']);
   assert.deepEqual((await admin.get('/ui/app/host/me')).body.rights, ['admin']);
   const staff = await signIn('staff');
   assert.deepEqual((await staff.get('/ui/app/host/me')).body.rights, ['viewer']);
@@ -135,4 +136,98 @@ test('in Chromium: the host app at /ui/app/ draws the flavor, refuses the plugin
   const stored = await (await signIn('staff')).get('/ui/app/host/storage/my-tasks/completed');
   assert.equal(stored.status, 200, 'the plugin\'s storage, written through the host API with the CSRF token');
   assert.deepEqual(errors, []);
+});
+
+/** A model with its diagram and a scenario, in the site's models: what the catalog shows and simulates. */
+function catalogued() {
+  const at = (id, x, w = 36) => `<bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}"><dc:Bounds x="${x}" y="80" width="${w}" height="36" /></bpmndi:BPMNShape>`;
+  fs.writeFileSync(path.join(web.definitionsPath, 'HostCatalogued.bpmn'), `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" id="D" targetNamespace="t">
+  <bpmn:process id="HostCatalogued" name="A model in the host's catalog" owf:category="Finance" owf:keywords="claims, approval" isExecutable="true">
+    <bpmn:documentation>Started, then ended.</bpmn:documentation>
+    <bpmn:startEvent id="S" name="Begun" /><bpmn:endEvent id="E" name="Ended" /><bpmn:sequenceFlow id="f" sourceRef="S" targetRef="E" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Dg"><bpmndi:BPMNPlane id="P" bpmnElement="HostCatalogued">${at('S', 100)}${at('E', 300)}
+    <bpmndi:BPMNEdge id="f_di" bpmnElement="f"><di:waypoint x="136" y="98" /><di:waypoint x="300" y="98" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`);
+  fs.writeFileSync(path.join(web.definitionsPath, 'HostCatalogued.feature'), 'Feature: HostCatalogued\n  Scenario: It ends\n    When @start process:HostCatalogued as :i\n');
+}
+
+test('the catalog service: the catalog\'s own routes at the host API\'s addresses, with their rights; its pages where they always were', async () => {
+  catalogued();
+  const designer = await signIn('designer'), staff = await signIn('staff');
+  const own = await designer.get('/ui/data/catalog'), host = await designer.get('/ui/app/host/catalog');
+  assert.equal(host.status, 200, why(host));
+  assert.deepEqual(host.body, own.body ?? JSON.parse(own.text));
+  assert.ok(host.body.models.some((m) => m.name === 'HostCatalogued'));
+  const svg = await designer.get('/ui/app/host/catalog/diagram/HostCatalogued');
+  assert.equal(svg.status, 200); assert.match(svg.text, /<svg/);
+  const sim = await designer.request('POST', '/ui/app/host/catalog/simulate', { json: { name: 'HostCatalogued', scenario: 'It ends' } });
+  assert.equal(sim.status, 200, why(sim)); assert.equal(sim.body.ok, true, JSON.stringify(sim.body));
+  const run = await designer.get(`/ui/app/host/catalog/run/${sim.body.runId}?format=json`);
+  assert.equal(run.status, 200); assert.deepEqual(run.body.selectedRun.items.filter((i) => !/Flow/.test(i.type)).map((i) => i.elementId), ['S', 'E']);
+  assert.ok((await designer.get('/ui/app/host/catalog/history/HostCatalogued')).body.versions);
+  // the pages and files it links to: where they have always been
+  for (const [url, to] of [['/ui/app/host/catalog/report/HostCatalogued', '/ui/data/catalog/report/HostCatalogued'],
+    [`/ui/app/host/catalog/run/${sim.body.runId}?simulate`, `/ui/data/catalog/run/${sim.body.runId}?simulate`],
+    ['/ui/app/host/catalog/file/HostCatalogued.feature', '/ui/data/catalog/file/HostCatalogued.feature']]) {
+    const res = await designer.get(url);
+    assert.equal(res.status, 302, url); assert.equal(new URL(res.location, web.base).pathname + new URL(res.location, web.base).search, to);
+  }
+  // the catalog's rights: not for staff
+  assert.equal((await staff.get('/ui/app/host/catalog')).status, 403);
+  // OWF's own plugin, there whatever the site's plugins folder holds
+  const manifest = await designer.get('/ui/app/host/plugins/catalog/plugin.json');
+  assert.equal(manifest.status, 200); assert.equal((manifest.body ?? JSON.parse(manifest.text)).id, 'catalog');
+});
+
+test('a guest (GUEST_ACCESS, as on a catalog site): in, as Guest, a viewer, who reads the catalog and changes nothing', async () => {
+  const before = process.env.GUEST_ACCESS;
+  try {
+    process.env.GUEST_ACCESS = 'true';
+    const visitor = web.client();
+    const session = await visitor.get('/ui/app/host/session');
+    assert.equal(session.body.signedIn, true); assert.equal(session.body.guest, true);
+    assert.deepEqual((await visitor.get('/ui/app/host/me')).body, { id: 'guest', name: 'Guest', roles: ['guest'], rights: ['viewer'] });
+    assert.equal((await visitor.get('/ui/app/host/catalog')).status, 200);
+    const put = await visitor.request('PUT', '/ui/app/host/storage/catalog/a', { json: { value: 1 } });
+    assert.equal(put.status, 403, why(put));
+  } finally { if (before === undefined) delete process.env.GUEST_ACCESS; else process.env.GUEST_ACCESS = before; }
+});
+
+test('in Chromium: OWF\'s catalog plugin in the host app: the models, a diagram, a scenario simulated on it with its close-up', async () => {
+  catalogued();
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  await context.route('**/*', (route) => route.request().url().startsWith(web.base) ? route.continue() : route.abort());
+  // this site's flavor names its own plugins; here, the catalog's
+  await context.route('**/ui/app/host/flavor', (route) => route.fulfill({ status: 200, contentType: 'application/json',
+    body: JSON.stringify({ id: 'owf-catalog', title: 'OWF catalog', layout: 'app', brand: { name: 'OWF' }, plugins: ['catalog'], home: 'catalog' }) }));
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(e.message));
+  await page.goto(web.base + '/login');
+  await page.fill('#userName', 'designer'); await page.fill('#password', PASSWORD);
+  await Promise.all([page.waitForURL((url) => !url.pathname.startsWith('/login')), page.click('button[type=submit]')]);
+  await page.goto(web.base + '/ui/app/#/catalog?model=HostCatalogued');
+  await page.locator('.owf-catalog .catalog-title h2', { hasText: 'A model in the host\'s catalog' }).waitFor();
+  assert.ok(await page.locator('.catalog-item').count() >= 1);
+  await page.locator('#catalog-figure .djs-element[data-element-id="S"]').waitFor();
+  // the search narrows the list, kept in the address, its box still in focus
+  await page.fill('[data-filter="q"]', 'host\'s catalog');
+  await page.waitForFunction(() => /q=host/.test(location.hash));
+  assert.equal(await page.locator('.catalog-item').count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.filter), 'q');
+  // a scenario simulated on the server, played on the diagram: the step marked, its close-up beside it
+  await page.locator('[data-act="simulate"]', { hasText: 'It ends' }).click();
+  await page.locator('.model-view-status').filter({ hasText: /of \d+:/ }).waitFor();
+  await page.locator('[data-act="run-control"][data-id="stop"]').click();
+  await page.locator('[data-act="run-control"][data-id="step"]').click();
+  await page.locator('.model-view-status').filter({ hasText: /^1 of/ }).waitFor();
+  assert.equal(await page.locator('#catalog-figure .run-now[data-element-id="S"]').count(), 1);
+  assert.match(await page.locator('.catalog-closeup').innerText(), /Begun/);
+  // History and Report
+  await page.locator('[data-act="model-view-tab"][data-id="report"]').click();
+  assert.match(await page.locator('iframe[title="The model report"]').getAttribute('src'), /\/ui\/app\/host\/catalog\/report\/HostCatalogued$/);
+  assert.deepEqual(problems, []);
+  await context.close();
 });

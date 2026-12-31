@@ -1009,7 +1009,7 @@
       "type": "string"
     },
     "UI_PLUGINS": {
-      "description": "The folder of the plugins the host app at /ui/app/ may load, one folder each (its plugin.json and its entry), served at /ui/app/host/plugins/<id>/. Unset, `ui-plugins/` in the application's folder",
+      "description": "The folder of the plugins the host app at /ui/app/ may load, one folder each (its plugin.json and its entry), served at /ui/app/host/plugins/<id>/. Unset, `ui-plugins/` in the application's folder. OWF's own plugins (such as the model catalog, `catalog`) are there too; a site's folder of the same id is served in its place",
       "x-where": "env",
       "x-group": "server",
       "type": "string"
