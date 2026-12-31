@@ -1,6 +1,0 @@
-/* @omnibuilder/ui base: the page on the tokens (optional; load after tokens.css). The font, the colours, the focus
-   outline and the selection; nothing else. */
-html { background: var(--ui-color-bg); color: var(--ui-color-text); font-family: var(--ui-font-sans); line-height: var(--ui-font-line-normal); }
-:focus-visible { outline: 2px solid var(--ui-color-focus); outline-offset: 1px; }
-::selection { background: var(--ui-color-surface-selected); }
-a { color: var(--ui-color-link); }
