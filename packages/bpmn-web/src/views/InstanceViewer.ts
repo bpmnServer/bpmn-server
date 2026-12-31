@@ -62,7 +62,7 @@ function getHeader() {
 	<script type='text/javascript' src='/javascripts/workflow.js'></script>
 	<script type='text/javascript' src='/javascripts/processEditor.js'></script>
 	<script type='text/javascript' src='/javascripts/caseView.js'></script>
-	<link rel='stylesheet' href='/ui/vendor/omnibuilder-ui/0.13.0/src/tokens/tokens.css' type='text/css'>
+	<link rel='stylesheet' href='/ui/vendor/omnibuilder-ui/0.14.0/src/tokens/tokens.css' type='text/css'>
 	<link rel='stylesheet' href='/ui/theme/owf.css' type='text/css'>
 	<link rel='stylesheet' href='/stylesheets/bootstrap.min.css' type='text/css'>
 	<link rel='stylesheet' href='/stylesheets/bootstrap-theme.min.css' type='text/css'>

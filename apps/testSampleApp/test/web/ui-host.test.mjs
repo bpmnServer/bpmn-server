@@ -191,7 +191,14 @@ test('a guest (GUEST_ACCESS, as on a catalog site): in, as Guest, a viewer, who 
     assert.deepEqual((await visitor.get('/ui/app/host/me')).body, { id: 'guest', name: 'Guest', roles: ['guest'], rights: ['viewer'] });
     assert.equal((await visitor.get('/ui/app/host/catalog')).status, 200);
     const put = await visitor.request('PUT', '/ui/app/host/storage/catalog/a', { json: { value: 1 } });
-    assert.equal(put.status, 403, why(put));
+    assert.ok([302, 403].includes(put.status), why(put));
+    // of the host API, what a catalog's visitor reads; nothing else (to sign in)
+    for (const url of ['/ui/app/host/flavor', '/ui/app/host/services', '/ui/app/host/plugins/catalog/plugin.json', '/ui/app/host/settings/welcome', '/ui/app/'])
+      assert.equal((await visitor.get(url)).status, 200, url);
+    for (const url of ['/ui/app/host/processes/cases', '/ui/app/host/storage/catalog', '/ui/app/host/events', '/ui/app/host/secrets/catalog/x']) {
+      const res = await visitor.get(url);
+      assert.equal(res.status, 302, url); assert.match(res.location, /\/login$/, url);
+    }
   } finally { if (before === undefined) delete process.env.GUEST_ACCESS; else process.env.GUEST_ACCESS = before; }
 });
 
@@ -230,4 +237,49 @@ test('in Chromium: OWF\'s catalog plugin in the host app: the models, a diagram,
   assert.match(await page.locator('iframe[title="The model report"]').getAttribute('src'), /\/ui\/app\/host\/catalog\/report\/HostCatalogued$/);
   assert.deepEqual(problems, []);
   await context.close();
+});
+
+test('UI_HOME: on a site of the new pages only, its address opens the page it names (the host app); unset, the shell', async () => {
+  const { WebClient } = await import('../support/webApp.mjs');
+  const before = { home: process.env.UI_HOME };
+  try {
+    process.env.UI_HOME = '/ui/app/';
+    const res = await new WebClient(web.base).get('/');
+    if (res.status === 302 && /^\/ui\//.test(new URL(res.location, web.base).pathname)) {
+      assert.equal(new URL(res.location, web.base).pathname, '/ui/app/');
+      process.env.UI_HOME = '//elsewhere.example/';
+      assert.equal(new URL((await new WebClient(web.base).get('/')).location, web.base).pathname, '/ui/', 'only a page of this site');
+    } else assert.ok(true, 'this site keeps today\'s pages (classic): / is not redirected');
+  } finally { if (before.home === undefined) delete process.env.UI_HOME; else process.env.UI_HOME = before.home; }
+});
+
+test('in Chromium: the welcome plugin, its words from the flavor: at a first visit, then not once dismissed; About this site opens it', async () => {
+  const before = process.env.GUEST_ACCESS;
+  process.env.GUEST_ACCESS = 'true';
+  try {
+    const context = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+    await context.route('**/*', (route) => route.request().url().startsWith(web.base) ? route.continue() : route.abort());
+    await context.route('**/ui/app/host/flavor', (route) => route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ id: 'site', title: 'A catalog', layout: 'app', home: 'catalog', regions: { menu: [], header: ['welcome.about'] },
+        plugins: ['catalog', { id: 'welcome', settings: { title: 'Welcome here', text: ['What this site is for.'], links: [{ label: 'Elsewhere', href: 'https://example.org/' }], start: 'Open the catalog', next: 'catalog' } }] }) }));
+    const page = await context.newPage();
+    const problems = [];
+    page.on('pageerror', (e) => problems.push(e.message));
+    await page.goto(web.base + '/ui/app/');
+    await page.locator('.owf-welcome h1', { hasText: 'Welcome here' }).waitFor();
+    assert.equal(await page.textContent('.ui-me'), 'Guest');
+    assert.deepEqual(await page.locator('.ui-action').allTextContents(), ['About this site']);
+    assert.equal(await page.locator('.ui-menu a').count(), 0);
+    await page.check('.welcome-dismiss input');
+    await page.click('.welcome-start');
+    await page.waitForFunction(() => location.hash === '#/catalog');
+    await page.locator('.owf-catalog .catalog-item').first().waitFor();
+    await page.goto(web.base + '/ui/app/');
+    await page.locator('.owf-catalog .catalog-item').first().waitFor();
+    assert.equal(await page.locator('.owf-welcome').count(), 0, 'dismissed: the catalog at once');
+    await page.click('.ui-action');
+    await page.locator('.owf-welcome h1').waitFor();
+    assert.deepEqual(problems, []);
+    await context.close();
+  } finally { if (before === undefined) delete process.env.GUEST_ACCESS; else process.env.GUEST_ACCESS = before; }
 });

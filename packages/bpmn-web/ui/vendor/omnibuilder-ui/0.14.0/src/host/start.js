@@ -60,7 +60,8 @@ export async function start({ root, api: base, fetch, headers, EventSourceImpl, 
   const { services, forPlugin } = await httpServices(base, { fetch, headers, local, EventSourceImpl });
   const me = services.identity ? await services.identity.impl.me() : null;
   const ids = (flavor.plugins ?? []).map((p) => (typeof p === 'string' ? { id: p } : p));
-  const settings = Object.fromEntries(await Promise.all(ids.map(async ({ id }) => [id, services.settings ? await api.get(`settings/${encodeURIComponent(id)}`).catch(() => ({})) : {}])));
+  // each plugin's settings: the flavor's for it (this site's configuration), an administrator's (the server's) over them
+  const settings = Object.fromEntries(await Promise.all(ids.map(async ({ id, settings: given }) => [id, { ...(given ?? {}), ...(services.settings ? await api.get(`settings/${encodeURIComponent(id)}`).catch(() => ({})) : {}) }])));
   const host = new PluginHost({ services, me: () => me, settings: (id) => settings[id] ?? {}, scoped: (id) => forPlugin(id) });
   // the layout: ?layout= when the flavor lets a person switch (layouts), else the flavor's
   const asked = new URLSearchParams(doc.defaultView.location.search).get('layout');

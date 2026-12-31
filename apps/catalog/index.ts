@@ -17,6 +17,10 @@ const ROOT = import.meta.dirname;
 process.env.SITE_PROFILE ??= 'catalog';
 // the shell: the catalog is the home page, and a guest has no menu
 process.env.UI_SHELL ??= path.join(ROOT, 'ui-shell.json');
+// the host app (@omnibuilder/ui at /ui/app/): the site's address opens it; its flavor (ui-flavor.json) is the catalog
+// as the home page, the welcome at a first visit, no menu; the shell's own pages (/ui/) stay
+process.env.UI_FLAVOR ??= path.join(ROOT, 'ui-flavor.json');
+process.env.UI_HOME ??= '/ui/app/';
 // no database server needed: the site keeps its users and sessions in a file
 process.env.DATABASE ??= `sqlite:${path.join('.served', 'catalog.db')}`;
 process.env.PORT ??= '3110';

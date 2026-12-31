@@ -1,5 +1,11 @@
 # Changelog: @omnibuilder/ui
 
+## 0.14.0 (2026-12-31)
+
+A flavor gives a plugin its settings on this site: `plugins: [{ id, settings }]`. The plugin reads them as
+`host.settings`, an administrator's own (`GET settings/<id>`) over them. A site's text (a welcome page's, say) is
+configuration then, in its flavor, not code. The flavor's schema says so; test/host-app.test.js.
+
 ## 0.13.0 (2026-12-31)
 
 A domain service for a model catalog, so a product's catalog page can be a plugin that runs wherever a catalog is.

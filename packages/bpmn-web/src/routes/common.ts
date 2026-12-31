@@ -34,6 +34,9 @@ export function guestMay(req): boolean {
     const url = String(req.originalUrl ?? req.url ?? '').split('?')[0];
     if (!(url === '/ui' || url.startsWith('/ui/'))) return false;
     if (url.startsWith('/ui/tasks/')) return false;
+    // the host app: its page and files, and of its API what a catalog's visitor reads (the person, the flavor, the
+    // plugins, their settings, the catalog); not the others (processes, storage, events…)
+    if (url.startsWith('/ui/app/host/')) return /^\/ui\/app\/host\/(session|flavor|services|me|plugins\/.+|settings\/[^/]+|catalog(\/.*)?)$/.test(url);
     if (url.startsWith('/ui/data/')) return url === '/ui/data/me' || url === '/ui/data/catalog' || url.startsWith('/ui/data/catalog/');
     return true;
 }

@@ -10,6 +10,10 @@ and here
 -->
 ## [Unreleased]
 
+- The host app (/ui/app/): a welcome page plugin (ui/plugins/welcome/), its words from the flavor's settings for it, shown at a first visit until dismissed, with About this site in the header: OWF's shell welcome page, as a plugin.
+- `UI_HOME`: on a site of the new pages only, where its address opens (`/ui/app/`, the host app); unset, `/ui/` as before.
+- A catalog site's guest reaches of the host API only what a visitor reads (session, flavor, services, the person, the plugins and their settings, the catalog); the rest asks for a sign-in.
+- The framework copy moves to @omnibuilder/ui 0.14.0 (a flavor gives a plugin its settings on the site).
 - **The model catalog as a plugin of the host app** (`ui/plugins/catalog/`): the catalog page, on the framework's
   `catalog` service alone, so it runs in any host that has a catalog (OWF's, or a catalog site's over `owfCatalog`).
   It does everything the shell's catalog page does: the filters, the models, the diagram and a shape's details,

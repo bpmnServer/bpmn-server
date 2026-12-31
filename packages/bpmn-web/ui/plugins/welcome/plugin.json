@@ -1,0 +1,21 @@
+{
+  "id": "welcome",
+  "version": "1.0.0",
+  "title": "Welcome",
+  "description": "A site's welcome page: what it is for, in the words its flavor gives (title, text, points, links), shown at a visitor's first visit and each visit until they say not to; About this site opens it again.",
+  "framework": ">=0.14.0 <1.0.0",
+  "contributes": [
+    { "kind": "page", "id": "welcome", "label": "Welcome" },
+    { "kind": "headerAction", "id": "welcome.about", "label": "About this site" }
+  ],
+  "services": { "requires": { "navigation": "^1.0.0" } },
+  "settings": {
+    "title": { "type": "string" },
+    "text": { "type": "array", "items": { "type": "string" }, "description": "Its paragraphs" },
+    "points": { "type": "array", "items": { "type": "string" } },
+    "links": { "type": "array", "items": { "type": "object", "properties": { "label": { "type": "string" }, "href": { "type": "string" } } } },
+    "start": { "type": "string", "description": "The button that closes it", "default": "Continue" },
+    "next": { "type": "string", "description": "Where that button goes: a page's address; the home page when unset", "default": "" },
+    "about": { "type": "string", "description": "The header's link back to it", "default": "About this site" }
+  }
+}

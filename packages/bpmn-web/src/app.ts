@@ -460,8 +460,10 @@ export class WebApp {
 			const query = to === '/' ? '' : req.originalUrl.slice(req.originalUrl.indexOf('?') >= 0 ? req.originalUrl.indexOf('?') : req.originalUrl.length);
 			res.redirect(['GET', 'HEAD'].includes(req.method) ? 302 : 307, to + query);
 		});
-		// a site of the new pages only (ui-shell.json: classic false): its address opens the shell; /?owf, today's page
-		this.app.get('/', (req, res, next) => classicOff() && !('owf' in (req.query ?? {})) ? res.redirect('/ui/') : next());
+		// a site of the new pages only (ui-shell.json: classic false): its address opens the shell, or the page UI_HOME
+		// names on this site (/ui/app/: the host app); /?owf, today's page
+		const uiHome = () => /^\/(?!\/)[^\s]*$/.test(process.env.UI_HOME ?? '') ? process.env.UI_HOME : '/ui/';
+		this.app.get('/', (req, res, next) => classicOff() && !('owf' in (req.query ?? {})) ? res.redirect(uiHome()) : next());
 		this.app.use('/', (new Workflow(this)).config());
 		this.app.use('/docs', (new Docs(this)).config());
 		this.app.use('/model', (new Model(this)).config());

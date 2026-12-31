@@ -12,7 +12,7 @@ const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..
 const vendor = path.join(web, 'ui', 'vendor', 'omnibuilder-ui');
 
 /** The copy OWF uses: the one version under ui/vendor/omnibuilder-ui/. */
-const VERSION = '0.13.0';
+const VERSION = '0.14.0';
 const TOKENS = `/ui/vendor/omnibuilder-ui/${VERSION}/src/tokens/tokens.css`;
 const ALIASES = '/ui/theme/owf.css';
 
@@ -67,7 +67,7 @@ const OWN = [
   // the /ui/ shell, its pages and the Task List
   'ui/ui.css', 'ui/form.css', 'ui/tree.css', 'ui/theme/owf.css',
   // OWF's pages as plugins of the host app (ui/plugins/)
-  'ui/plugins/catalog/catalog.css',
+  'ui/plugins/catalog/catalog.css', 'ui/plugins/welcome/welcome.css',
   'ui/page/analytics.css', 'ui/page/catalog.css', 'ui/page/design.css', 'ui/page/designer.css',
   'ui/page/page-customizer.css', 'ui/page/panels.css', 'ui/page/widgets.css',
   'ui/tasks/tasklist.css',

@@ -41,7 +41,7 @@ import { Common } from './common.js';
 import { uiHostRouter } from './uiHost.js';
 
 /** The release of @omnibuilder/ui this server's copy is (ui/vendor/omnibuilder-ui/<it>/): its pages and its host app. */
-export const UI_FRAMEWORK = '0.13.0';
+export const UI_FRAMEWORK = '0.14.0';
 import { readAppContract, APP_CONTRACT_FILE, verifyModel } from '../index.js';
 import { modelDescription } from '../testing/modelCoverage.js';
 import { listSuite, runSuite, type SuiteTest, type Which } from '../testing/suite.js';

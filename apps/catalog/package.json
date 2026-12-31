@@ -9,7 +9,7 @@
     "start": "tsx --conditions=bpmn-source index.ts",
     "dev": "tsx watch --ignore ./.served --conditions=bpmn-source index.ts",
     "sync": "tsx sync.ts",
-    "test": "node --import tsx --conditions=bpmn-source --test sync.test.ts"
+    "test": "node --import tsx --conditions=bpmn-source --test sync.test.ts flavor.test.ts"
   },
   "dependencies": {
     "bpmn-server": "*",

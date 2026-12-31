@@ -109,7 +109,7 @@
     },
     "plugins": {
       "type": "array",
-      "description": "The plugins this flavor turns on: a plugin's id (served at plugins/<id>/), or { id, url } to name its folder.",
+      "description": "The plugins this flavor turns on: a plugin's id (served at plugins/<id>/), or { id, url, settings } to name its folder or give its settings on this site.",
       "items": {
         "oneOf": [
           {
@@ -127,6 +127,10 @@
               },
               "url": {
                 "type": "string"
+              },
+              "settings": {
+                "type": "object",
+                "description": "Its settings on this site: the plugin reads them as host.settings, an administrator's (the server's settings/<id>) over them."
               }
             }
           }

@@ -1,0 +1,30 @@
+{
+  "id": "owf-catalog",
+  "title": "OWF process catalog",
+  "layout": "app",
+  "brand": { "name": "Process Catalog", "href": "#/catalog" },
+  "home": "catalog",
+  "regions": { "menu": [], "header": ["welcome.about"] },
+  "plugins": [
+    "catalog",
+    { "id": "welcome", "settings": {
+      "title": "The OWF process catalog",
+      "text": [
+        "Ready-made business processes for OWF (Omni Workflow): approvals, onboarding, claims, permits, service requests and more, each a BPMN model with the tests that prove it works.",
+        "Find a process, read what it does, watch its scenarios run step by step, and take it into your own OWF. Nothing here needs an account."
+      ],
+      "points": [
+        "Search by name, purpose, category or keyword, or by a BPMN feature a model uses.",
+        "Each model shows its diagram, its scenarios (simulate any of them), its report and its history.",
+        "Policies (who approves, by when, who is told) have pages of their own, with their rules and their tests.",
+        "Download a model with its tests, or open it on the try site to change it and run it."
+      ],
+      "links": [
+        { "label": "Try OWF: make and run your own model", "href": "https://try.omniworkflow.com/" },
+        { "label": "OWF", "href": "https://omniworkflow.com/" }
+      ],
+      "start": "Open the catalog",
+      "next": "catalog"
+    } }
+  ]
+}

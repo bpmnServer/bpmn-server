@@ -1,0 +1,14 @@
+/* The welcome page plugin: its own styles, scoped to it (.owf-welcome), on the framework's tokens (tokens.css, which
+   the host app loads). As OWF's shell page had them (ui/ui.css, .welcome). */
+.owf-welcome { display: flex; justify-content: center; padding: 6vh 16px 24px; }
+.owf-welcome .welcome-card { max-width: 760px; width: 100%; line-height: 1.55; padding: 20px 24px; border: 1px solid var(--ui-color-border); border-radius: 10px; background: var(--ui-color-surface); color: var(--ui-color-text); }
+.owf-welcome h1 { margin: 0 0 12px; font-size: 26px; }
+.owf-welcome .welcome-points { margin: 10px 0 16px; padding-left: 22px; }
+.owf-welcome .welcome-points li { margin: 4px 0; }
+.owf-welcome .welcome-links { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 18px; }
+.owf-welcome .welcome-close { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--ui-color-border); padding-top: 14px; gap: 12px; flex-wrap: wrap; }
+.owf-welcome .welcome-dismiss { display: flex; align-items: center; gap: 6px; color: var(--ui-color-text-muted); }
+.owf-welcome .btn { border: 1px solid var(--ui-color-border); background: var(--ui-color-surface); border-radius: 6px; padding: 5px 12px; cursor: pointer; text-decoration: none; color: var(--ui-color-text); display: inline-block; font: inherit; }
+.owf-welcome .btn:hover { background: var(--ui-color-surface-subtle); }
+.owf-welcome .btn.primary { background: var(--ui-color-accent); border-color: var(--ui-color-accent); color: var(--ui-color-text-on-accent); }
+.owf-welcome .ext { font-size: 0.85em; }
