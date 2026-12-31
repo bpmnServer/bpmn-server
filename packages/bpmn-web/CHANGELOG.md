@@ -10,6 +10,11 @@ and here
 -->
 ## [Unreleased]
 
+- **The Rationale is shown again, the whole run step by step.** The case page has its Rationale section back (it had
+  gone on 2026-12-04, its rows kept only under each item, closed): every step open, what drove it (by whom, with what
+  data), what it caused and why (who a task was offered to and by which policy, conditions with the values read,
+  gateways, timers); a click on a step closes it; the filters narrow it. The catalog's Simulate, with Show details, shows
+  the whole run's Rationale in words under the step's (it had only the step's, the rest as raw JSON).
 - The host app (/ui/app/): a welcome page plugin (ui/plugins/welcome/), its words from the flavor's settings for it, shown at a first visit until dismissed, with About this site in the header: OWF's shell welcome page, as a plugin.
 - `UI_HOME`: on a site of the new pages only, where its address opens (`/ui/app/`, the host app); unset, `/ui/` as before.
 - A catalog site's guest reaches of the host API only what a visitor reads (session, flavor, services, the person, the plugins and their settings, the catalog); the rest asks for a sign-in.

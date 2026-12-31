@@ -86,12 +86,17 @@ test('the instance page shows the diagram with its elements and the replay data'
   assert.match(res.text, /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/, 'dates are formatted');
 });
 
-test('the instance page: each item opens to what happened to it and why, in its order; no Rationale of its own', async () => {
+test('the instance page: the Rationale, the whole run step by step, open; and each item opens to its own part', async () => {
   const { instance } = await web.bpmnServer.engine.start(MODEL, {});
   await web.bpmnServer.engine.invoke({ id: instance.id, 'items.elementId': 'Submit' }, { days: 10 }, 'admin');
   const page = await admin.get(`/instanceDetails?id=${instance.id}`);
   assert.equal(page.status, 200, why(page));
-  assert.doesNotMatch(page.text, /id="rationale-heading"|class="instance-table rationale-table"/, 'the Rationale is the items\x27 now');
+  assert.match(page.text, /id="rationale-heading">Rationale</, 'the Rationale has its section again');
+  const steps = [...page.text.matchAll(/<tbody class="rationale-group rationale-open">/g)].length;
+  assert.ok(steps >= 2, `each step of the run open (${steps})`);
+  assert.match(page.text, /<strong>Step 1 · Start Process<\/strong>/);
+  assert.match(page.text, /<strong>Step 2 · Invoke Item<\/strong> Submit request by admin/);
+  assert.match(page.text, /takes &#39;yes&#39; \(ToApprove\)|takes 'yes' \(ToApprove\)/, 'a gateway\x27s choice and why, in the Rationale');
   assert.match(page.text, /id="rationaleSteps"/, 'its steps still on the page, for Simulate');
   const text = html => html.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
   // each item's what and why: the row under it, by its seq, closed

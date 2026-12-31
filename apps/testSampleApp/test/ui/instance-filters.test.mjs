@@ -41,7 +41,7 @@ const visible = (page, selector) => page.locator(selector).evaluateAll(trs => tr
 
 const items = page => visible(page, '#dataTable tbody tr.item-row');
 
-test('a type shows its elements in the items, and the log lines that name them; no Rationale of its own', async () => {
+test('a type shows its elements in the items, the Rationale\'s rows of them, and the log lines that name them', async () => {
     const { page, errors, close } = await openInstance();
     assert.equal(await page.inputValue('#filter-type'), '');
     assert.equal(await page.locator('#filter-count').innerText(), '');
@@ -50,11 +50,14 @@ test('a type shows its elements in the items, and the log lines that name them; 
     const columns = await page.locator('#dataTable thead th').count();
     assert.equal(await page.locator('#dataTable tbody tr.item-row').first().locator('td').count(), columns, 'a header for each column');
     const order = await page.locator('main section h2').allInnerTexts();
-    assert.ok(!order.includes('Rationale'), 'its what and why are the items\': ' + order.join(' | '));
+    assert.ok(order.includes('Rationale'), 'the Rationale: ' + order.join(' | '));
+    assert.ok(await page.locator('.rationale-table tbody.rationale-open tr[data-element]').first().isVisible(), 'its steps open');
     assert.equal(await page.locator('#dataTable tbody tr.item-why').first().isVisible(), false, 'each item closed');
 
     await page.selectOption('#filter-type', 'bpmn:UserTask');
     assert.deepEqual(await items(page), ['Submit', 'Approve']);
+    const rows = await visible(page, '.rationale-table tbody tr[data-element]');
+    assert.ok(rows.length > 0 && rows.every(e => e === 'Submit' || e === 'Approve'), 'the Rationale\'s rows of them: ' + rows.join());
     const options = await page.locator('#filter-element option').evaluateAll(os => os.filter(o => !o.hidden).map(o => o.value));
     assert.deepEqual(options, ['', 'Submit', 'Approve'], 'the elements of the type');
     assert.match(await page.locator('#filter-count').innerText(), /^2 of \d+ items$/);

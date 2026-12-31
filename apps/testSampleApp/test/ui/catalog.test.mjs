@@ -94,11 +94,16 @@ test('the shell\'s catalog Simulate: a close-up card beside the step shown, and 
   ];
   const stories = { 3: { by: [{ label: 'Invoke Item', userName: 'mia', data: { decision: 'approve' } }],
     events: [{ word: 'started · waits', decisions: [{ action: 'offered: Manager', why: 'policy Line manager approval' }] }] } };
+  const rationale = [
+    { label: 'Start Process', data: { amount: 40 }, events: [{ id: 'Start', name: 'Claim made', seq: 1, word: 'started', decisions: [] }] },
+    { label: 'Invoke Item', name: 'Manager approves', userName: 'mia', data: { decision: 'approve' },
+      events: [{ id: 'Approve', name: 'Manager approves', seq: 3, word: 'completed by mia', decisions: [] }, { id: 'Done', name: 'Repaid', seq: 4, word: 'ended', decisions: [{ action: 'told: requester', why: 'policy Claim notice' }] }] },
+  ];
   const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   await context.route(url => /\/ui\/data\/catalog(\?|$)/.test(url.pathname + url.search), route => route.fulfill(json({ models: [model], policies: [], tryUrl: '' })));
   await context.route('**/ui/data/catalog/diagram/**', route => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg }));
   await context.route('**/ui/data/catalog/simulate', route => route.fulfill(json({ runId: 'run-1', scenario: 'Approved', ok: true })));
-  await context.route('**/ui/data/catalog/run/**', route => route.fulfill(json({ selectedRun: { items, stories, logs: [], rationale: [], timeline: {} } })));
+  await context.route('**/ui/data/catalog/run/**', route => route.fulfill(json({ selectedRun: { items, stories, logs: [], rationale, timeline: {} } })));
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', e => problems.push(e.message));
@@ -129,9 +134,13 @@ test('the shell\'s catalog Simulate: a close-up card beside the step shown, and 
   await page.locator('.model-view-status').filter({ hasText: '2 of 4' }).waitFor();
   assert.match(await card.innerText(), /#1 Claim made/);
   // Show details: the step and its Rationale, readable (the raw JSON folded away)
-  const why = page.locator('.catalog-sim-why');
+  const why = page.locator('.catalog-sim-why').first();
   assert.match(await why.innerText(), /#1 Claim made · done/);
   assert.equal(await page.locator('details:has(.model-view-data)').first().getAttribute('open'), null);
+  // and the whole run's Rationale, step by step, open
+  const whole = page.locator('details.catalog-rationale');
+  assert.equal(await whole.getAttribute('open'), '');
+  assert.match(await whole.innerText(), /Rationale: the whole run, step by step[\s\S]*Step 1 · Start Process[\s\S]*Step 2 · Invoke Item Manager approves by mia[\s\S]*told: requester policy Claim notice/);
   // Close-up off: no card; Show details off: no story
   await page.locator('[data-act="run-option"][data-id="close-up"]').uncheck();
   await page.waitForFunction(() => !document.querySelector('.catalog-closeup'));

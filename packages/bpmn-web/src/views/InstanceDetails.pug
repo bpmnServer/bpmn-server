@@ -38,7 +38,7 @@ block content
       });
       setUpFilters();
     });
-    // Filters: a type, an element; the items by their rows' element, the logs by the element ids
+    // Filters: a type, an element; the items and the Rationale by their rows' element, the logs by the element ids
     // a line names (its action, 'Node(name|id)', a flow's id, ...)
     // an item opens to what happened to it and why (its row under it), and closes
     function openItem(row, open) {
@@ -52,6 +52,22 @@ block content
       var button = e.target.closest && e.target.closest('.item-why-toggle');
       if (button) openItem(button.closest('tr'), button.getAttribute('aria-expanded') !== 'true');
     });
+    // a step of the Rationale (open at first) closes to its line, and opens again
+    function openStep(group, open) {
+      group.classList.toggle('rationale-open', open);
+      var line = group.querySelector('.rationale-step');
+      line.setAttribute('aria-expanded', String(open));
+      line.querySelector('.rationale-caret').className = 'fa rationale-caret ' + (open ? 'fa-caret-down' : 'fa-caret-right');
+    }
+    function toggleStep(e) {
+      var line = e.target.closest && e.target.closest('.rationale-table .rationale-step');
+      if (!line || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      var group = line.closest('tbody');
+      openStep(group, !group.classList.contains('rationale-open'));
+    }
+    document.addEventListener('click', toggleStep);
+    document.addEventListener('keydown', toggleStep);
     function setUpFilters() {
       var typeSelect = document.getElementById('filter-type');
       var elementSelect = document.getElementById('filter-element');
@@ -78,6 +94,15 @@ block content
           // its what and why: shown with it when it is open
           var why = document.getElementById('why-' + tr.dataset.seq);
           if (why) why.hidden = !show || !tr.classList.contains('item-open');
+        });
+        // the Rationale: its rows of the element; a step with none left out, one with some opened
+        document.querySelectorAll('.rationale-table tbody.rationale-group tr[data-element]').forEach(function (tr) {
+          tr.hidden = !!ids && ids.indexOf(tr.dataset.element) < 0;
+        });
+        document.querySelectorAll('.rationale-table tbody.rationale-group').forEach(function (group) {
+          var any = !!group.querySelector('tr[data-element]:not([hidden])');
+          group.hidden = !!ids && !any;
+          if (ids && any && opening) openStep(group, true);
         });
         document.querySelectorAll('#logs tr.log-row').forEach(function (tr) {
           tr.hidden = !!ids && !mentions(tr.textContent, ids);
@@ -260,6 +285,63 @@ block content
             i.fa.fa-chevron-up(aria-hidden="true")
         #caseTimeline
         script(type="application/json" id="caseTimelineData")!= JSON.stringify(caseTimeline).replace(/</g, '\\u003c')
+
+    //- the Rationale: the whole run, step by step (each item's own part opens under it in Instance items too)
+    section.instance-card.instance-collapsible(aria-labelledby="rationale-heading")
+      .instance-card-heading
+        div
+          h2#rationale-heading Rationale
+          p.instance-hint Step by step: each action on the instance (its start, a task completed, a timer, a message), then what it caused and why: who it was offered to and by which policy, conditions with the values they read, gateways, joins, timers. A click on a step closes it.
+        button#showRationale.btn.btn-default(type="button", onclick="toggleDetails('rationale', 'showRationale')", aria-expanded="true", aria-controls="rationale", aria-label="Toggle the Rationale")
+          i.fa.fa-chevron-up(aria-hidden="true")
+      #rationale.instance-table-scroll
+        table.instance-table.rationale-table
+          thead
+            tr
+              th(scope="col") Seq #
+              th(scope="col") At
+              th(scope="col") Element
+              th(scope="col") Type
+              th(scope="col") What happened
+              th(scope="col") Why
+          each step, n in (rationale || [])
+            //- a step: what drove the instance, who, with what data; open, to what it caused, and why
+            tbody.rationale-group.rationale-open
+              tr.rationale-step(tabindex="0", role="button", aria-expanded="true")
+                td(colspan="6")
+                  i.fa.fa-caret-down.rationale-caret(aria-hidden="true")
+                  strong Step #{step.n || n + 1}#{step.label ? ` · ${step.label}` : ''}
+                  if step.name || step.element
+                    |  #{step.name || step.element}
+                  if step.userName
+                    |  by #{step.userName}
+                  if step.data && Object.keys(step.data).length
+                    code.rationale-step-data #{JSON.stringify(step.data)}
+                  span.rationale-step-count #{(step.events || []).length} rows
+              each e in (step.events || [])
+                tr(class=(e.decisions || []).length ? 'rationale-chose' : undefined data-element=e.id)
+                  td #{e.seq != null ? e.seq : ''}
+                  td.instance-nowrap #{e.at}
+                  td #{e.name ? `${e.name} (${e.id})` : (e.id || '')}
+                  td.instance-nowrap #{e.type || ''}
+                  td.instance-nowrap
+                    if e.word
+                      if e.raw === 'Waiting'
+                        span.status-badge.status-wait #{e.word}
+                      else if e.raw === 'Aborted' || e.raw === 'Cancelled'
+                        span.status-badge.status-error #{e.word}
+                      else
+                        | #{e.word}
+                    each d in (e.decisions || [])
+                      if d.action
+                        div.rationale-decision(class=d.not ? 'rationale-not' : undefined) #{d.action}
+                  td.rationale-why
+                    each d in (e.decisions || [])
+                      div #{d.why}
+          if !(rationale || []).length
+            tbody
+              tr
+                td(colspan="6") Nothing to show: the server keeps an instance's log when its configuration says so (SAVE_LOGS).
 
     //- under the Rationale, for designers and administrators while security policies are on: who may do what with
     //- the instance now (its policy asked for each person and role: CaseAccess.instanceAccess)

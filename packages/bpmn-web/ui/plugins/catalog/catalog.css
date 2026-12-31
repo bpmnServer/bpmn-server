@@ -64,6 +64,8 @@
 .owf-catalog .catalog-closeup ul, .owf-catalog .catalog-sim-why { margin: 0; padding-left: 16px; }
 .owf-catalog .catalog-closeup li, .owf-catalog .catalog-sim-why li { margin: 2px 0; overflow-wrap: anywhere; white-space: pre-line; }
 .owf-catalog .catalog-sim-why { margin: 8px 12px; }
+.owf-catalog .catalog-rationale { margin: 8px 0; }
+.owf-catalog .catalog-rationale > summary { cursor: pointer; font-weight: 600; margin: 0 12px; }
 .owf-catalog .catalog-sim-why li.head { list-style: none; margin-left: -16px; font-weight: 600; }
 .owf-catalog .catalog-closeup .act, .owf-catalog .catalog-sim-why .act { color: var(--green); font-weight: 600; }
 .owf-catalog .catalog-closeup .not, .owf-catalog .catalog-sim-why .not { color: var(--red); font-weight: 600; }

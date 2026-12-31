@@ -279,6 +279,7 @@ function runView(r) {
     <ol class="model-view-items" aria-label="Items">${shown || '<li class="muted">No items.</li>'}</ol>
     ${instanceSummary(r)}
     ${r.details ? stepDetails(r, cursor) : ''}
+    ${r.details ? runRationale(r) : ''}
     ${r.details ? `<details><summary>Rationale and timeline (raw)</summary><pre class="model-view-data">${esc(JSON.stringify({ rationale: r.selectedRun.rationale, timeline: r.selectedRun.timeline }, null, 2))}</pre></details>` : ''}
     ${r.selectedRun.logs?.length ? `<details><summary>Logs (${r.selectedRun.logs.length})</summary><pre class="model-view-data">${esc(JSON.stringify(r.selectedRun.logs, null, 2))}</pre></details>` : ''}</div>`;
 }
@@ -380,6 +381,17 @@ function stepDetails(r, cursor) {
   const status = item.status === 'wait' ? 'waits' : 'done';
   return `<ul class="catalog-sim-why"><li class="head">#${esc(item.seq ?? '')} ${esc(item.name || item.elementId)} · ${status}</li>
     ${lines.map(l => `<li>${l}</li>`).join('') || '<li class="muted">Nothing more in the Rationale about this step.</li>'}</ul>`;
+}
+
+/** Show details: the whole run's Rationale in words, step by step: what drove it (who, with what data), then what
+ *  each step caused and why (who it was offered to and by which policy, conditions, gateways, timers). */
+function runRationale(r) {
+  const steps = r.selectedRun.rationale ?? [];
+  if (!steps.length) return '';
+  const row = e => `<li>${e.seq != null ? `<span class="muted">#${esc(e.seq)}</span> ` : ''}${esc(e.name || e.id || '')}${e.word ? ` <span class="muted">${esc(e.word)}</span>` : ''}${(e.decisions ?? []).map(d => `${d.action ? ` <span class="${d.not ? 'not' : 'act'}">${esc(d.action)}</span>` : ''}${d.why ? ` <span class="muted">${esc(d.why)}</span>` : ''}`).join('')}</li>`;
+  return `<details class="catalog-rationale" open><summary>Rationale: the whole run, step by step</summary>${steps.map((step, n) => `<ul class="catalog-sim-why">
+    <li class="head">Step ${n + 1}${step.label ? ` · ${esc(step.label)}` : ''}${step.name || step.element ? ` ${esc(step.name || step.element)}` : ''}${step.userName ? ` by ${esc(step.userName)}` : ''}${step.data && Object.keys(step.data).length ? ` <code>${esc(JSON.stringify(step.data))}</code>` : ''}</li>
+    ${(step.events ?? []).filter(e => e.word || e.decisions?.length).map(row).join('')}</ul>`).join('')}</details>`;
 }
 
 /** The close-up: a card beside the step on the diagram: what it is, who, the data given there, what happened. */
