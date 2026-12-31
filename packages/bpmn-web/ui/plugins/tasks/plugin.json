@@ -1,0 +1,11 @@
+{
+  "id": "tasks",
+  "version": "1.0.0",
+  "title": "Tasks",
+  "description": "The person's work as a page: their open tasks (or those done), searched, by process, newest or due first; the task chosen shown as its form (the host's href), the list read again once it is done. Runs wherever the processes service is.",
+  "framework": ">=0.13.0 <1.0.0",
+  "contributes": [
+    { "kind": "page", "id": "tasks", "label": "Tasks" }
+  ],
+  "services": { "requires": { "processes": "^1.0.0", "navigation": "^1.0.0" } }
+}

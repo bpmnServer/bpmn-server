@@ -10,6 +10,14 @@ and here
 -->
 ## [Unreleased]
 
+- **Tasks and Cases as plugins of the host app** (`/ui/app/`, OWF's default flavor: Tasks the home, then Cases and the
+  model catalog). Tasks (`ui/plugins/tasks/`): the person's open or done tasks from the `processes` service, searched,
+  by process, newest or due first; the task chosen shown as its form, framed, and once done the list is read again and
+  the next task chosen. Cases (`ui/plugins/cases/`): the shell's Cases page on the same service (status, process,
+  date, mine, test runs; columns, sorting, the list's width), the case chosen as its page, framed; a process started
+  from here. The host API's cases and tasks carry `href` (a case's `/instanceDetails`, a task's `/invokeItem` form);
+  `processes/cases` takes `mine=1` (a step assigned to them or done by them) and `limit=` (50, at most 200). The full
+  Tasklist (`/ui/tasks/`) and the shell's pages stay.
 - **A try site's visitors run models (`GUEST_ACCESS=viewer`).** Not signed in, they run the catalog's Simulate, a
   model's scenarios (their recording and debugger too) and a policy's or a decision's tests (`VIEWER_RUNS` in
   routes/common.ts); saving, importing or deleting a model and starting a case still ask them to sign in.

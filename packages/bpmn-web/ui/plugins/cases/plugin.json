@@ -1,0 +1,11 @@
+{
+  "id": "cases",
+  "version": "1.0.0",
+  "title": "Cases",
+  "description": "OWF's cases as a page: what is happening with the business processes. Filtered by status, process, date, mine and test runs; sorted and resized; the case chosen shown as its own page (the host's href); a process started from here. Runs wherever the processes service is.",
+  "framework": ">=0.13.0 <1.0.0",
+  "contributes": [
+    { "kind": "page", "id": "cases", "label": "Cases" }
+  ],
+  "services": { "requires": { "processes": "^1.0.0", "navigation": "^1.0.0" } }
+}

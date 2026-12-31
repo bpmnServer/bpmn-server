@@ -1,0 +1,52 @@
+/* OWF's tasks plugin: its own styles, scoped to its page (.owf-tasks), on the framework's tokens (--ui-color-…,
+   tokens.css, which the host app loads). The shell's common rules (ui/ui.css) of the classes it uses, then its own. */
+.owf-tasks { --ink: var(--ui-color-text); --muted: var(--ui-color-text-muted); --line: var(--ui-color-border); --soft: var(--ui-color-surface-subtle); --blue: var(--ui-color-accent); --green: var(--ui-color-success); --red: var(--ui-color-error-strong); --amber: var(--ui-color-warning-strong); }
+.owf-tasks .muted { color: var(--muted); }
+.owf-tasks .small { font-size: 12px; }
+.owf-tasks .head { display: flex; align-items: baseline; gap: 12px; padding: 14px 20px 10px; border-bottom: 1px solid var(--line); }
+.owf-tasks .head h1 { font-size: 19px; margin: 0; }
+.owf-tasks .head .q { color: var(--muted); }
+.owf-tasks .body { padding: 16px 20px; flex: 1; min-height: 0; }
+.owf-tasks .panel { border: 1px solid var(--line); border-radius: 10px; background: var(--ui-color-surface); min-width: 0; }
+.owf-tasks .panel > h3 { margin: 0; padding: 10px 12px; font-size: 13px; border-bottom: 1px solid var(--line); background: var(--soft); border-radius: 10px 10px 0 0; }
+.owf-tasks .pad { padding: 12px; }
+.owf-tasks .chip { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; background: var(--ui-color-surface-subtle); color: var(--ui-color-text-secondary); }
+.owf-tasks .list { list-style: none; margin: 0; padding: 0; }
+.owf-tasks .list li { border-bottom: 1px solid var(--ui-color-border-soft); }
+.owf-tasks .list li:last-child { border-bottom: 0; }
+.owf-tasks .list button { border: 0; background: none; width: 100%; text-align: left; padding: 9px 12px; cursor: pointer; }
+.owf-tasks .list button:hover { background: var(--soft); }
+.owf-tasks .list button.on { background: var(--ui-color-accent-soft-bg); }
+.owf-tasks .list .s { font-size: 12px; color: var(--muted); display: flex; gap: 8px; }
+.owf-tasks .btn { border: 1px solid var(--ui-color-border); background: var(--ui-color-surface); border-radius: 6px; padding: 5px 12px; cursor: pointer; text-decoration: none; color: var(--ink); display: inline-block; }
+.owf-tasks .btn:hover { background: var(--soft); }
+.owf-tasks .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.owf-tasks h3.s { font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+.owf-tasks .chip.on { outline: 2px solid var(--blue); }
+.owf-tasks button.chip { border: 0; cursor: pointer; }
+.owf-tasks .btn[disabled] { opacity: .6; cursor: default; }
+@media (max-width: 900px) {
+  .owf-tasks .head { flex-wrap: wrap; padding: 12px 14px 8px; }
+  .owf-tasks .body { padding: 12px 12px; }
+}
+@media (max-width: 520px) {
+  .owf-tasks .head h1 { font-size: 17px; }
+  .owf-tasks .head .q { font-size: 12px; }
+  .owf-tasks .btn { padding: 6px 10px; }
+}
+.owf-tasks .task-filters { padding: 10px 12px; margin-bottom: 12px; }
+.owf-tasks .task-filters label.grow { flex: 1; min-width: 200px; display: flex; }
+.owf-tasks .task-filters input, .owf-tasks .task-filters select { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 13px; color: var(--ink); background: var(--ui-color-surface); }
+.owf-tasks .task-filters input { flex: 1; }
+.owf-tasks .task-problem { color: var(--red); margin: 0 0 12px; }
+.owf-tasks .tasks-split { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.owf-tasks .task-list { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+.owf-tasks .task-list .list-head { position: sticky; top: 0; background: var(--soft); border-bottom: 1px solid var(--line); padding: 8px 10px; z-index: 1; }
+.owf-tasks .task-item { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--ui-color-border-soft); background: none; padding: 9px 12px; cursor: pointer; color: var(--ink); font: inherit; }
+.owf-tasks .task-item:hover { background: var(--soft); }
+.owf-tasks .task-item.on { background: var(--ui-color-accent-soft-bg); box-shadow: inset 3px 0 0 var(--blue); }
+.owf-tasks .task-due { color: var(--muted); }
+.owf-tasks .task-due.late { color: var(--red); font-weight: 600; }
+.owf-tasks .task-detail { min-height: 480px; }
+.owf-tasks .task-detail iframe.task-form { display: block; width: 100%; height: 640px; border: 0; }
+@media (max-width: 760px) { .owf-tasks .tasks-split { grid-template-columns: 1fr; } .owf-tasks .task-list { position: static; max-height: none; } }

@@ -1,0 +1,63 @@
+/* OWF's Cases plugin: its own styles, scoped to its page (.owf-cases), on the framework's tokens (--ui-color-…,
+   tokens.css, which the host app loads). Taken from OWF's shell styles (ui/ui.css), the rules of the classes it uses. */
+.owf-cases { --ink: var(--ui-color-text); --muted: var(--ui-color-text-muted); --line: var(--ui-color-border); --soft: var(--ui-color-surface-subtle); --blue: var(--ui-color-accent); --green: var(--ui-color-success); --red: var(--ui-color-error-strong); --amber: var(--ui-color-warning-strong); }
+.owf-cases .muted { color: var(--muted); }
+.owf-cases .small { font-size: 12px; }
+.owf-cases .head { display: flex; align-items: baseline; gap: 12px; padding: 14px 20px 10px; border-bottom: 1px solid var(--line); }
+.owf-cases .head h1 { font-size: 19px; margin: 0; }
+.owf-cases .head .q { color: var(--muted); }
+.owf-cases .body { padding: 16px 20px; flex: 1; min-height: 0; }
+.owf-cases .panel { border: 1px solid var(--line); border-radius: 10px; background: var(--ui-color-surface); min-width: 0; }
+.owf-cases .panel > h3 { margin: 0; padding: 10px 12px; font-size: 13px; border-bottom: 1px solid var(--line); background: var(--soft); border-radius: 10px 10px 0 0; }
+.owf-cases .pad { padding: 12px; }
+.owf-cases .chip { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; background: var(--ui-color-surface-subtle); color: var(--ui-color-text-secondary); }
+.owf-cases .chip.ok { background: var(--ui-color-success-bg); color: var(--green); }
+.owf-cases .chip.bad { background: var(--ui-color-error-bg); color: var(--red); }
+.owf-cases .chip.run { background: var(--ui-color-accent-soft-bg); color: var(--ui-color-info); }
+.owf-cases .btn { border: 1px solid var(--ui-color-border); background: var(--ui-color-surface); border-radius: 6px; padding: 5px 12px; cursor: pointer; text-decoration: none; color: var(--ink); display: inline-block; }
+.owf-cases .btn:hover { background: var(--soft); }
+.owf-cases .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.owf-cases h3.s { font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+.owf-cases .chip.on { outline: 2px solid var(--blue); }
+.owf-cases button.chip { border: 0; cursor: pointer; }
+.owf-cases .btn[disabled] { opacity: .6; cursor: default; }
+.owf-cases .case-filters { padding: 10px 12px; margin-bottom: 12px; }
+.owf-cases .case-filters .row { gap: 8px; }
+.owf-cases .case-filters .filter-fields { margin-top: 8px; align-items: flex-end; }
+.owf-cases .case-filters label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 3px; }
+.owf-cases .case-filters label.grow { flex: 1; min-width: 200px; }
+.owf-cases .case-filters label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); padding-bottom: 6px; }
+.owf-cases .case-filters input:not([type=checkbox]), .owf-cases .case-filters select { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 13px; color: var(--ink); background: var(--ui-color-surface); }
+.owf-cases .cases-split { display: grid; grid-template-columns: var(--list, 420px) 6px minmax(0, 1fr); gap: 0; align-items: start; position: relative; }
+.owf-cases .case-list { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+.owf-cases .case-list .list-head { position: sticky; top: 0; background: var(--soft); border-bottom: 1px solid var(--line); padding: 8px 10px; display: flex; align-items: center; gap: 6px; z-index: 2; }
+.owf-cases .case-list .list-tools { margin-left: auto; display: flex; gap: 4px; }
+.owf-cases .case-list .btn.small { padding: 2px 8px; font-size: 12px; }
+.owf-cases .case-list .btn.on { border-color: var(--blue); color: var(--blue); }
+.owf-cases .case-list .menu { position: absolute; right: 10px; top: 40px; background: var(--ui-color-surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; box-shadow: var(--ui-shadow-lg); z-index: 3; }
+.owf-cases .case-list .menu label { display: block; padding: 3px 0; font-size: 13px; }
+.owf-cases .case-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.owf-cases .case-table th { position: sticky; top: 42px; background: var(--ui-color-surface); z-index: 1; padding: 0; }
+.owf-cases .case-table th .sort { border: 0; background: none; width: 100%; text-align: left; padding: 6px 8px; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
+.owf-cases .case-table th .sort.on { color: var(--ink); }
+.owf-cases .case-table td { padding: 7px 8px; border-bottom: 1px solid var(--ui-color-border-soft); vertical-align: top; }
+.owf-cases .case-table tbody tr { cursor: pointer; }
+.owf-cases .case-table tbody tr:hover { background: var(--soft); }
+.owf-cases .case-table tbody tr.on { background: var(--ui-color-accent-soft-bg); }
+.owf-cases .list-resizer { align-self: stretch; cursor: col-resize; background: transparent; min-height: 200px; }
+.owf-cases .list-resizer:hover { background: var(--ui-color-border); }
+.owf-cases .case-detail { min-height: 400px; }
+.owf-cases .case-detail iframe.case-page { display: block; width: 100%; height: 800px; border: 0; }
+@media (max-width: 900px) {
+  .owf-cases .head { flex-wrap: wrap; padding: 12px 14px 8px; }
+  .owf-cases .body { padding: 12px 12px; }
+}
+@media (max-width: 520px) {
+  .owf-cases .head h1 { font-size: 17px; }
+  .owf-cases .head .q { font-size: 12px; }
+  .owf-cases .btn { padding: 6px 10px; }
+}
+.owf-cases .case-start select { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 13px; background: var(--ui-color-surface); color: var(--ink); }
+.owf-cases .case-start { margin-left: auto; }
+.owf-cases .case-problem { color: var(--red); margin: 0 0 12px; }
+.owf-cases .case-data { white-space: pre-wrap; font-size: 12px; }

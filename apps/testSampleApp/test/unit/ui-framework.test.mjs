@@ -67,7 +67,7 @@ const OWN = [
   // the /ui/ shell, its pages and the Task List
   'ui/ui.css', 'ui/form.css', 'ui/tree.css', 'ui/theme/owf.css',
   // OWF's pages as plugins of the host app (ui/plugins/)
-  'ui/plugins/catalog/catalog.css', 'ui/plugins/welcome/welcome.css',
+  'ui/plugins/catalog/catalog.css', 'ui/plugins/welcome/welcome.css', 'ui/plugins/tasks/tasks.css', 'ui/plugins/cases/cases.css',
   'ui/page/analytics.css', 'ui/page/catalog.css', 'ui/page/design.css', 'ui/page/designer.css',
   'ui/page/page-customizer.css', 'ui/page/panels.css', 'ui/page/widgets.css',
   'ui/tasks/tasklist.css',

@@ -14,7 +14,7 @@
  *   GET  /ui/app/host/catalog/…              the catalog service (routes/ui.ts)
  *   GET|PUT|DELETE /ui/app/host/settings|storage|secrets/<plugin>[/<key>]
  *   GET  /ui/app/host/events (text/event-stream), POST /ui/app/host/events { topic, data }
- *   GET  /ui/app/host/processes/models[/<name>], /processes/cases[/<id>], /processes/tasks; POST /processes/start, /processes/tasks/<id>/complete
+ *   GET  /ui/app/host/processes/models[/<name>], /processes/cases[/<id>] (?status=&model=&mine=1&limit=; each with href, its page), /processes/tasks (each with href, its form); POST /processes/start, /processes/tasks/<id>/complete
  */
 import express from 'express';
 import FS from 'node:fs';
@@ -22,11 +22,11 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { SecureUser } from '../index.js';
 import { TaskOperations } from './api/tasks.js';
-import { InstanceOperations } from './api/instances.js';
+import { InstanceOperations, DEFAULT_LIMIT, MAX_LIMIT } from './api/instances.js';
 import { canDesign, isAdminGroups } from '../userAccess/roles.js';
 
 export const HOST_SERVICES = { identity: '1.0.0', settings: '1.0.0', storage: '1.0.0', secrets: '1.0.0', events: '1.0.0', notify: '1.0.0', processes: '1.0.0', catalog: '1.0.0' };
-const DEFAULT_FLAVOR = { id: 'owf', title: 'OmniWorkflow', layout: 'app', layouts: ['app', 'workbench'], brand: { name: 'OmniWorkflow', href: '#/' }, plugins: ['catalog'] };
+const DEFAULT_FLAVOR = { id: 'owf', title: 'OmniWorkflow', layout: 'app', layouts: ['app', 'workbench'], brand: { name: 'OmniWorkflow', href: '#/' }, home: 'tasks', plugins: ['tasks', 'cases', 'catalog'] };
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 const KEY = /^[\w.:-]{1,200}$/;
 
@@ -154,9 +154,13 @@ export function uiHostRouter(server) {
         if (!FS.existsSync(file)) throw refuse(404, `no model ${name}`);
         return { name, title: name, xml: FS.readFileSync(file, 'utf8') };
     }));
-    const caseOf = (i) => ({ ...i, id: i.id, model: i.name, status: i.status, data: i.data ?? {} });
+    // a case, with the address of its page (OWF's case page, which a plugin frames or links to)
+    const caseOf = (i) => ({ ...i, id: i.id, model: i.name, status: i.status, data: i.data ?? {}, href: `/instanceDetails?id=${encodeURIComponent(i.id)}` });
+    // the person's cases, newest first: status=, model=, mine=1 (a step of theirs: assigned to them or done by them), limit= (50, at most 200)
     router.get('/processes/cases', answer(async (req) => {
-        const { instances: items } = await instances.list(userOf(req), { status: typeof req.query.status === 'string' ? req.query.status : undefined, name: typeof req.query.model === 'string' ? req.query.model : undefined });
+        const q = req.query, limit = Math.min(MAX_LIMIT, Math.max(1, Number(q.limit) || DEFAULT_LIMIT));
+        const { instances: items } = await instances.list(userOf(req), { status: typeof q.status === 'string' && q.status ? q.status : undefined,
+            name: typeof q.model === 'string' && q.model ? q.model : undefined, limit, ...(q.mine === '1' ? { query: { $or: [{ 'items.assignee': req.user?.userName }, { 'items.userName': req.user?.userName }] } } : {}) });
         return items.map(caseOf);
     }));
     router.get('/processes/cases/:id', answer(async (req) => caseOf(await instances.get(userOf(req), String(req.params.id)))));
@@ -164,7 +168,9 @@ export function uiHostRouter(server) {
         const { instance, task } = await tasks.start(userOf(req), String(req.body?.model ?? ''), { data: req.body?.data ?? {} });
         return { ...caseOf(instance), task: task ? { ...task, caseId: task.instanceId } : null };
     }));
-    const taskOf = (t) => ({ ...t, caseId: t.instanceId, name: t.name ?? t.elementId });
+    // a task, with the address of its form (OWF's task page)
+    const taskOf = (t) => ({ ...t, caseId: t.instanceId, name: t.name ?? t.elementId,
+        href: `/invokeItem?${new URLSearchParams({ id: String(t.id ?? ''), processName: String(t.processName ?? ''), elementId: String(t.elementId ?? '') })}` });
     router.get('/processes/tasks', answer(async (req) => {
         const user = userOf(req);
         if (req.query.status === 'completed') return (await tasks.completed(user, {})).map(taskOf);
