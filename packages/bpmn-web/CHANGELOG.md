@@ -10,6 +10,9 @@ and here
 -->
 ## [Unreleased]
 
+- **A try site's visitors run models (`GUEST_ACCESS=viewer`).** Not signed in, they run the catalog's Simulate, a
+  model's scenarios (their recording and debugger too) and a policy's or a decision's tests (`VIEWER_RUNS` in
+  routes/common.ts); saving, importing or deleting a model and starting a case still ask them to sign in.
 - **The Rationale is shown again, the whole run step by step.** The case page has its Rationale section back (it had
   gone on 2026-12-04, its rows kept only under each item, closed): every step open, what drove it (by whom, with what
   data), what it caused and why (who a task was offered to and by which policy, conditions with the values read,

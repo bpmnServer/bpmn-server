@@ -14,8 +14,8 @@ export function answerMessage(req, res, status: number, message: string) {
 /**
  * A visitor not signed in, on a site that lets guests in. GUEST_ACCESS=true (a catalog site): the model catalog only.
  * GUEST_ACCESS=designer: a designer, who makes, changes and runs models; administration and settings ask them to sign in.
- * GUEST_ACCESS=viewer (a try site with Google sign-in): sees what a designer sees, changes and runs nothing: anything but
- * looking (GET, HEAD) asks them to sign in, and signing up (or with Google) makes them a designer (SIGNUP_GROUPS).
+ * GUEST_ACCESS=viewer (a try site with Google sign-in): sees what a designer sees and runs models (VIEWER_RUNS), saves
+ * nothing: anything else but looking (GET, HEAD) asks them to sign in, and signing up (or with Google) makes them a designer (SIGNUP_GROUPS).
  */
 export const GUEST = Object.freeze({ userName: 'guest', name: 'Guest', userGroups: ['GUEST'], guest: true });
 export const GUEST_DESIGNER = Object.freeze({ userName: 'guest', name: 'Guest', userGroups: ['GUEST', 'DESIGNER'], guest: true });
@@ -24,8 +24,14 @@ export const guestKind = (): 'catalog' | 'designer' | 'viewer' | null => {
     const kind = process.env.GUEST_ACCESS;
     return kind === 'true' ? 'catalog' : kind === 'designer' || kind === 'viewer' ? kind : null;
 };
+/**
+ * What a viewer guest may still send besides looking: running, which saves no model. A catalog's simulation (nothing
+ * kept), a model's scenarios and their recording and debugger (test instances only), a policy's or a decision's tests.
+ * Saving, importing, deleting a model and starting a case ask them to sign in.
+ */
+export const VIEWER_RUNS = /^\/(ui\/data\/catalog\/simulate|ui\/app\/host\/catalog\/simulate|model\/test\/(run|feature|start|invoke|check|data|restart)|model\/[a-z]+-policy\/[^/]+\/tests\/run|model\/(policy|decision)\/[^/]+\/tests\/run|model\/rules-policy\/[^/]+\/test)$/;
 /** What a viewer guest is told when they try to change something. */
-export const SIGN_IN_TO_CHANGE = 'Sign in to make or change models and run them: visitors may only look';
+export const SIGN_IN_TO_CHANGE = 'Sign in to save models or start cases: visitors may look and run models';
 /** Where a guest may go: a designer guest, anywhere a designer may; a catalog guest, the shell, who they are, the catalog. */
 export function guestMay(req): boolean {
     const kind = guestKind();
@@ -62,7 +68,7 @@ export class Common {
             if (guestMay(req)) {
                 const kind = guestKind();
                 // a viewer looks: anything else asks them to sign in, back on the page they were on
-                if (kind === 'viewer' && !/^(GET|HEAD|OPTIONS)$/i.test(req.method)) {
+                if (kind === 'viewer' && !/^(GET|HEAD|OPTIONS)$/i.test(req.method) && !VIEWER_RUNS.test(String(req.originalUrl ?? req.url ?? '').split('?')[0])) {
                     if (req.accepts?.('html') && !req.xhr && !req.is?.('application/json') && !req.get?.('x-requested-with')) {
                         if (req.session && req.get?.('referer')) {
                             try { const back = new URL(req.get('referer')); if (back.host === req.get('host')) req.session.returnTo = back.pathname + back.search; } catch { /* none */ }

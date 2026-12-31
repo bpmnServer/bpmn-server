@@ -311,9 +311,11 @@ expired, a verified email) and signs in:
 - else, unless `DISABLE_SIGNUP=true`, a new account: its user name from the email (`ann.lee@gmail.com` → `ann.lee`), its
   groups `SIGNUP_GROUPS`, no password.
 
-With `GUEST_ACCESS=viewer` a visitor who has not signed in sees what a designer sees but changes and runs nothing: saving,
-running or anything else that is not looking asks them to sign in. A try site sets both, with `SIGNUP_GROUPS=DESIGNER`:
-visitors look, and signing in with Google lets them design.
+With `GUEST_ACCESS=viewer` a visitor who has not signed in sees what a designer sees and runs models, but saves nothing:
+the catalog's Simulate, a model's scenarios (with their recording and debugger) and a policy's or a decision's tests
+run; saving, importing or deleting a model, starting a case and anything else that is not looking or running ask them to
+sign in. A try site sets both, with `SIGNUP_GROUPS=DESIGNER`: visitors look and run, and signing in with Google lets
+them design.
 
 ## Handling Access Control
 

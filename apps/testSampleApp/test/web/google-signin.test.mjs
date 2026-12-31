@@ -56,7 +56,7 @@ test('the sign-in and sign-up pages offer Google only when GOOGLE_CLIENT_ID is s
   finally { process.env.GOOGLE_CLIENT_ID = CLIENT; }
 });
 
-test('a viewer guest (GUEST_ACCESS=viewer) looks at everything a designer does and changes nothing', async () => {
+test('a viewer guest (GUEST_ACCESS=viewer) looks at everything a designer does, runs models and saves nothing', async () => {
   const visitor = web.client();
   const me = JSON.parse((await visitor.get('/ui/data/me')).text);
   assert.equal(me.guest, true);
@@ -68,8 +68,11 @@ test('a viewer guest (GUEST_ACCESS=viewer) looks at everything a designer does a
   assert.equal(saved.status, 401, why(saved));
   assert.equal(saved.body.error.code, 'SIGN_IN');
   assert.ok(!fs.existsSync(path.join(web.definitionsPath, 'viewers-model.bpmn')));
+  // running saves no model: a scenario's recording runs; a case asks them to sign in
   const run = await visitor.request('POST', '/model/test/start', { json: { processName: 'leave-request', data: {} } });
-  assert.equal(run.status, 401, why(run));
+  assert.notEqual(run.status, 401, why(run));
+  const started = await visitor.request('POST', '/ui/tasks/data/start', { json: { processName: 'leave-request' } });
+  assert.equal(started.status, 401, why(started));
   // a form: to the sign-in page
   const form = await visitor.post('/model/new', { name: 'x' });
   assert.equal(form.status, 303, why(form));

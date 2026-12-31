@@ -1027,7 +1027,7 @@
       "type": "string"
     },
     "GUEST_ACCESS": {
-      "description": "A visitor not signed in: `true` (a catalog site): the model catalog only; `designer`: a designer, who makes, changes and runs models (administration and settings still ask to sign in); `viewer` (a try site with Google sign-in): sees what a designer sees but changes and runs nothing, and is asked to sign in for that. Unset: everyone signs in",
+      "description": "A visitor not signed in: `true` (a catalog site): the model catalog only; `designer`: a designer, who makes, changes and runs models (administration and settings still ask to sign in); `viewer` (a try site with Google sign-in): sees what a designer sees and runs models (simulations, scenarios, tests) but saves nothing, and is asked to sign in to save a model or start a case. Unset: everyone signs in",
       "x-where": "env",
       "x-group": "server",
       "type": "string",

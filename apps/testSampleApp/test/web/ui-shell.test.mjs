@@ -1,4 +1,4 @@
-// @features: catalog, ui-shell
+// @features: catalog, ui-shell, users
 // The 3.9 shell (/ui/): its files, the person, and the Workbench's data (the tree, the tests) and runs, for designers.
 // The sample file (ui/fixtures/workbench.json) has the shape the server answers: the page reads either.
 import test from 'node:test';
@@ -392,6 +392,15 @@ test("a shipped catalog's test cases: Simulate shows the recorded run while its 
     assert.equal(sim.status, 200, why(sim));
     assert.deepEqual(sim.body.recorded, { ranAt: '2026-12-01T10:00:00.000Z' });
     assert.deepEqual(sim.body.steps.map(s => s.elementId), ['S', 'Shipped'], 'the shipped run, not a new one');
+    // a try site's visitor (GUEST_ACCESS=viewer) simulates too: running saves nothing
+    const guests = process.env.GUEST_ACCESS;
+    process.env.GUEST_ACCESS = 'viewer';
+    try {
+      const visitor = web.client();
+      await visitor.get('/ui/data/me');
+      const seen = await visitor.request('POST', '/ui/data/catalog/simulate', { json: { name: 'Catalogued', scenario: 'It ends' } });
+      assert.equal(seen.status, 200, why(seen));
+    } finally { if (guests === undefined) delete process.env.GUEST_ACCESS; else process.env.GUEST_ACCESS = guests; }
     const run = JSON.parse((await designer.get(`/ui/data/catalog/run/${sim.body.runId}?format=json`)).text);
     assert.deepEqual(run.selectedRun.logs.map(l => l.message), ['as shipped'], 'with its logs');
     // asked for a live run, or the model changed since: it runs again
@@ -463,6 +472,10 @@ test("Try: a site that names a catalog (CATALOG_URL) takes a model from it into 
     assert.match(page.text, /as the catalog has it/, "the catalog's model");
     const save = await visitor.request('POST', '/model/edit/Catalogued2', { json: { processId: 'Catalogued2', bpmn: '<x/>', svg: '<svg/>' } });
     assert.equal(save.status, 401, 'saving: sign in first');
+    // running saves no model: a visitor runs a model's scenarios; a case asks them to sign in
+    const ran = await visitor.request('POST', '/model/test/run', { json: { processName: 'Catalogued', all: true } });
+    assert.equal(ran.status, 200, why(ran));
+    assert.equal((await visitor.request('POST', '/ui/tasks/data/start', { json: { processName: 'Catalogued' } })).status, 401, 'a case: sign in first');
   }
   finally {
     for (const [k, v] of [['CATALOG_URL', before.catalog], ['GUEST_ACCESS', before.guests]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
