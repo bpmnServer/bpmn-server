@@ -155,6 +155,8 @@ iframe.framed-page { display: block; width: 100%; height: calc(100vh - 38px); bo
 .catalog-closeup ul, .catalog-sim-why { margin: 0; padding-left: 16px; }
 .catalog-closeup li, .catalog-sim-why li { margin: 2px 0; overflow-wrap: anywhere; white-space: pre-line; }
 .catalog-sim-why { margin: 8px 12px; }
+.catalog-rationale { margin: 8px 0; }
+.catalog-rationale > summary { cursor: pointer; font-weight: 600; margin: 0 12px; }
 .catalog-sim-why li.head { list-style: none; margin-left: -16px; font-weight: 600; }
 .catalog-closeup .act, .catalog-sim-why .act { color: var(--green); font-weight: 600; }
 .catalog-closeup .not, .catalog-sim-why .not { color: var(--red, #b42318); font-weight: 600; }

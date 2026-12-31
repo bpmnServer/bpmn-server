@@ -10,6 +10,11 @@ and here
 -->
 ## [Unreleased]
 
+- **The Rationale is shown again, the whole run step by step.** The case page has its Rationale section back (it had
+  gone on 2026-12-04, its rows kept only under each item, closed): every step open, what drove it (by whom, with what
+  data), what it caused and why (who a task was offered to and by which policy, conditions with the values read,
+  gateways, timers); a click on a step closes it; the filters narrow it. The catalog's Simulate, with Show details, shows
+  the whole run's Rationale in words under the step's (it had only the step's, the rest as raw JSON).
 - **The catalog's Simulate shows its close-up again**: a card beside the step shown on the diagram (what it is, who it
   was offered to or done by, the data given there, what the Rationale says of it), and Show details says the step's
   Rationale in words (the raw JSON folded under it). Both are on as a run opens; a flow taken leaves the step before it
