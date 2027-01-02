@@ -2,6 +2,7 @@ Feature: test_gateway5
   A department votes in a subprocess, again and again, until a vote is "true"; then the votes and cycles are checked.
 
   Scenario: A vote other than true counts a cycle and asks again
+    Given user:tester @login
     When @start process:test_gateway5 as :i
       And @invoke element:Activity_1m6hqy8 in :i
       | vote | "false" |

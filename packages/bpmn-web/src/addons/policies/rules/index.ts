@@ -200,7 +200,7 @@ async function fireTimer(server: any, entry: Timer, now: Date) {
     const theCase = caseOf(instance, items);
     const task = isUserTask(item) ? theCase.tasks.find(t => t.id === item.id) ?? taskOf(item) : null;
     const services = await server.appDelegate?.getServicesProvider?.();
-    const scope: Scope = { sets, case: theCase, task, now, directory: directoryOf(server, services), decisionsFolder: folder };
+    const scope: Scope = { sets, case: theCase, task, now, directory: directoryOf(server, services, instance), decisionsFolder: folder };
     const result = set ? await fire(scope, entry) : { stale: `there is no policy ${entry.policyId} (${POLICY_POOL}/${entry.policyId}.rules)` };
     if ('stale' in result) {
         say({ action: `timer dropped: ${whenText(entry.timeDue)}`, why: [timerText(entry), result.stale] });
@@ -254,7 +254,7 @@ export async function pollHung(server: any, now: Date = new Date()): Promise<num
         say({ action: 'hung', why: [`started ${iso(new Date(stuck.startedAt))} and not finished (status start) after ${minutes} minutes`] });
         if (sets.length) {
             const services = await server.appDelegate?.getServicesProvider?.();
-            const scope: Scope = { sets, case: caseOf(instance, instance.items ?? []), task: null, now, directory: directoryOf(server, services), decisionsFolder: folder };
+            const scope: Scope = { sets, case: caseOf(instance, instance.items ?? []), task: null, now, directory: directoryOf(server, services, instance), decisionsFolder: folder };
             scope.case.data = { ...scope.case.data, hungStep: stuck.elementId };
             const outcomes = await handle(scope, { on: 'case', what: 'stuck' });
             const applied = applyToState(scope, outcomes);
@@ -281,7 +281,7 @@ async function onTaskEvent(server: any, execution: any, item: any, what: string)
     const theCase = caseOf(instance, items);
     const task = theCase.tasks.find(t => t.id === item.id) ?? taskOf(item);
     if (what === 'created') task.status = 'wait';
-    const scope: Scope = { sets, case: theCase, task, now: new Date(), directory: directoryOf(server, execution.servicesProvider), decisionsFolder: folder };
+    const scope: Scope = { sets, case: theCase, task, now: new Date(), directory: directoryOf(server, execution.servicesProvider, execution.instance), decisionsFolder: folder };
     const outcomes = await handle(scope, { on: 'task', what, task } as RuleEvent);
     const timers: Timer[] = [];
     if (outcomes.length) {
@@ -318,7 +318,7 @@ async function onCaseEvent(server: any, execution: any, what: 'starts' | 'comple
     const folder = execution?.server?.configuration?.definitionsPath ?? server.configuration?.definitionsPath;
     const sets = setsFor(folder, attachedOf(execution).process);
     if (!sets.length) return;
-    const scope: Scope = { sets, case: caseOf(instance, items), task: null, now: new Date(), directory: directoryOf(server, execution.servicesProvider), decisionsFolder: folder };
+    const scope: Scope = { sets, case: caseOf(instance, items), task: null, now: new Date(), directory: directoryOf(server, execution.servicesProvider, execution.instance), decisionsFolder: folder };
     if (what === 'starts') scope.case.status = 'running';
     const outcomes = await handle(scope, { on: 'case', what } as RuleEvent);
     if (outcomes.length) {
@@ -335,7 +335,7 @@ async function onStartItem(server: any, execution: any, item: any) {
     if (!sets.length) return;
     const instance = execution.instance;
     const items = execution.getItems?.() ?? instance?.items ?? [];
-    const scope: Scope = { sets, case: caseOf(instance, items), task: null, now: new Date(), directory: directoryOf(server, execution.servicesProvider), decisionsFolder: folder };
+    const scope: Scope = { sets, case: caseOf(instance, items), task: null, now: new Date(), directory: directoryOf(server, execution.servicesProvider, execution.instance), decisionsFolder: folder };
     scope.case.status = 'running';
     const say: Say = e => execution.decision?.({ seq: item.seq, element: elementText(item), ...e });
     await keepTimers(server, timersFor(scope, 'case', null, item.id), say);

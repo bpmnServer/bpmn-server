@@ -2,6 +2,7 @@ Feature: timer-sample
   The start keeps its two inputs, a script adds them, and a two-second timer ends it.
 
   Scenario: The inputs added, then the timer
+    Given user:tester @login
     When @start process:timer-sample as :i
       | input1 | 2 |
       | input2 | 3 |

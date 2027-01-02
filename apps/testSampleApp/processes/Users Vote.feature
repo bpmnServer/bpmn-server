@@ -3,6 +3,7 @@ Feature: Users Vote
   subprocess's boundary event catches: the first vote ends the process.
 
   Scenario: Every user is asked; the first vote escalates
+    Given user:tester @login
     When @start process:"Users Vote" as :i
     Then @check :i has 3 items of element:Activity_A with status "wait"
       And @check :i has 3 items of element:Activity_B with status "wait"

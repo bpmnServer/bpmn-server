@@ -5,6 +5,9 @@
   <bpmn:error id="NotFoundError" name="Not found" errorCode="HTTP_404" />
   <bpmn:process id="CustomerLookup" name="Customer lookup" isExecutable="true">
     <bpmn:startEvent id="Started">
+      <bpmn:extensionElements>
+        <camunda:formData><camunda:formField id="customerId" label="Customer" type="string" /></camunda:formData>
+      </bpmn:extensionElements>
       <bpmn:outgoing>toFind</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:serviceTask id="FindCustomer" name="Find the customer">

@@ -7,6 +7,7 @@ Feature: hello
       """javascript
       return `Hello ${input.name || 'there'}`;
       """
+    And user:tester @login
     When @start process:hello as :hello
       | name | "Ann" |
     Then @check :hello data.greeting is "Hello Ann"

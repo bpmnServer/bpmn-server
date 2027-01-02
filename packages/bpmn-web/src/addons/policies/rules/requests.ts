@@ -41,7 +41,7 @@ export async function requestAnswer(server: any, asker: Asker, instance: any, ac
     const theCase = caseOf(instance, items);
     const task = item ? theCase.tasks.find(t => t.id === item.id) ?? theCase.tasks.find(t => t.elementId === elementId && t.status === 'wait') ?? null : null;
     const services = await server?.appDelegate?.getServicesProvider?.();
-    const scope: Scope = { sets, case: theCase, task, now: new Date(), directory: directoryOf(server, services), decisionsFolder: folder,
+    const scope: Scope = { sets, case: theCase, task, now: new Date(), directory: directoryOf(server, services, instance), decisionsFolder: folder,
         asker: { name: String(asker.userName ?? ''), groups: asker.userGroups ?? [] } };
     const answer = await answerRequest(scope, action);
     if (answer.answer === 'deny' && action !== 'see' && answer.by) {

@@ -143,6 +143,11 @@ data.days = days;</camunda:script>
     </bpmn2:boundaryEvent>
     <bpmn2:userTask id="FixRecord" name="Fix the record">
       <bpmn2:documentation>In the HR lane: someone in HR looks at why the record failed, then the process tries again.</bpmn2:documentation>
+      <bpmn2:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="fixed" label="Fixed in HR's system" type="boolean" />
+        </camunda:formData>
+      </bpmn2:extensionElements>
       <bpmn2:incoming>toFix</bpmn2:incoming>
       <bpmn2:outgoing>retryRecord</bpmn2:outgoing>
     </bpmn2:userTask>

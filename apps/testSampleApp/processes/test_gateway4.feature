@@ -3,6 +3,7 @@ Feature: test_gateway4
   by itself as it ends (BPMN; before 3.8 the first to arrive went on and the other was cancelled).
 
   Scenario: R1 done first goes on to the next task; R2 still waits, and passes the merge when done
+    Given user:tester @login
     When @start process:test_gateway4 as :i
     Then @check :i last element:R1 status is "wait"
       And @check :i last element:R2 status is "wait"

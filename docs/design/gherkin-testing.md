@@ -69,7 +69,7 @@ The first set, kept small on purpose:
 
 | Command | Does | Engine equivalent |
 |---|---|---|
-| `@login` | Sets who the following steps act as: user name and roles | The API's user (`ISecureUser`) |
+| `@login` | Sets who the following steps act as: user name and roles | The API's user (`ISecureUser`): the task operations act as them |
 | `@start` | Starts a process | `start` |
 | `@find` | Finds one item by query and keeps it | Item query |
 | `@invoke` | Completes an item, with the table as data | `invoke` |
@@ -79,7 +79,16 @@ The first set, kept small on purpose:
 | `@call` | Calls one service on its own, with no model and no case: `@call service:<name> as :<answer>`, the input a table or a JSON doc string; `@check :answer ok`, `output.x`, `error.code`. A service is a method of the application's services (`managerOf`, `hr.managerOf`) or a connector's operation (`hr/listEmployees`), called as the user of `@login` (none: SYSTEM) | `callService` |
 | `@script` | Runs JavaScript statements from a doc string | None |
 
-`@login` does not sign in to the site: there is no session or password. Steps go through the engine's API layer as that user, so the same assignment rules apply as for a real user.
+`@login` does not sign in to the site: there is no session or password. Steps go through the API's task and instance operations (what API v3 runs) as that user, so the same assignment rules, rights and policies apply as for a real user.
+
+Since 2027-01-02 a model's test is what a person could do, and nothing more (`src/testing/actions.ts`):
+
+- a person's step (a plain start, a user task, `@assign`, `@restart`) needs a `@login` before it;
+- the application's steps (a receive task, a message, signal or timer start, `@update`, `@startEvent`) act as the system user;
+- the data a person gives is only what that element's form has (a `formKey` with no fields: any);
+- `Given the resources:` is the directory a policy asks, for the scenario's instances.
+
+`.engine.feature` files keep calling the engine directly: they test the engine, not a person's use of it. `migrateFolder` writes the logins into older scenarios.
 
 Other commands are added only when a test needs one. Applications register their own commands and reference types.
 

@@ -19,6 +19,7 @@ const XML = (end = '<bpmn:endEvent id="Done" name="Done" />') => `<?xml version=
 </bpmn:definitions>`;
 const FEATURE = check => `Feature: ${MODEL}
   Scenario: approved
+    Given user:sam @login
     When @start process:${MODEL} as :leave
     And @invoke element:Approve in :leave
     Then @check :leave status is "${check}"
@@ -113,6 +114,7 @@ test('@start ... is refused holds when the start fails, and fails when it starts
 </bpmn:definitions>`;
   const feature = `Feature: start-refused
   Scenario: it does not start
+    Given user:sam @login
     When @start process:start-refused as :r is refused
 `;
   assert.equal((await api('PUT', '/models/start-refused', { source: xml(true) })).status, 201);

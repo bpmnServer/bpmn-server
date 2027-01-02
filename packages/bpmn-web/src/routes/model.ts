@@ -1121,9 +1121,15 @@ Rule: Who does it
         /** Recording: start, then complete waiting items one at a time. */
         router.post('/test/start', awaitHandlerFactory(async (request, response) => {
             // user: who starts it, else the tester (a test instance: a designer may act as anyone in it)
-            const { processName, startNodeId, data, only, user } = request.body ?? {};
+            // role: the starter's one group; stubs: the scenario's, for this instance (and what it calls) while it is recorded
+            const { processName, startNodeId, data, only, user, role, stubs } = request.body ?? {};
             try {
-                response.json({ instance: summarize(await startTest(bpmnServer, processName, startNodeId, data ?? {}, String(user || '').trim() || request.user?.userName, only === true)) });
+                const as = [String(user || '').trim() || request.user?.userName, only === true, String(role || '').trim() || undefined] as const;
+                // with stubs: started in the engine, where its stubs are kept (the engine may be another process)
+                const instance = Array.isArray(stubs) && stubs.length
+                    ? await bpmnServer.engine.call('startTest', processName, startNodeId, data ?? {}, ...as, stubs)
+                    : await startTest(bpmnServer, processName, startNodeId, data ?? {}, ...as);
+                response.json({ instance: summarize(instance) });
             } catch (exc) {
                 response.status(422).json({ error: String(exc?.message ?? exc) });
             }

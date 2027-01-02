@@ -924,6 +924,14 @@ specs:
     from: R12
     bpmn: "BPMN has no rule for saving a case and reading it back (the engine's); the rule kept is that a step completes once (13.2.2)."
 # ------------------------------------------------------------------------------------------------------------- calls
+  - id: draft-start-events
+    area: calls
+    feature: [engine-api, gherkin-tests]
+    rule: "A model given for one run (a test of a model not saved, withDraftModels) has its own start events: the list of start events a person may use reads the draft's, in place of the saved model's or none."
+    never: "The draft's run starts at the saved model's start events, or finds none because it is not saved; the saved model changes for anyone else."
+    status: holds
+    from: "2027-01-02: a model's tests start through the API"
+    bpmn: "BPMN has no rule: which start events a person may use, and a model tested before it is saved, are OWF's."
   - id: invoke-nowait
     area: calls
     feature: [engine-api]
@@ -1321,6 +1329,14 @@ specs:
     status: holds
     from: "discussion #298"
     bpmn: "BPMN tables 13.1, 13.2 and 13.3: the join rules the check warns of."
+  - id: field-defined
+    area: model
+    feature: [verify-model, gherkin-tests]
+    rule: "The model check warns (field-not-defined) of a field an expression reads (a condition, a timer, an assignment, an input, a showIf, a script) that nothing in the model sets: no form field, no step's output (a script's assignment, an output parameter, a result variable, a data object) and no field the engine sets; a read after a step that may bring any data (a service task, a call with no outputs, a message, a receive task, a formKey task) is not reported."
+    never: "A field a form, a step's output or the engine sets is reported; a conditional event's condition, which waits for the application's data, is more than information."
+    status: holds
+    from: "2027-01-02: a model's tests give only the form's data"
+    bpmn: "BPMN has no rule: the data a process reads is the engine's (BPMN 10.4 leaves data to the modeller)."
   - id: diagram-all-pages
     area: model
     feature: [verify-model]

@@ -20,9 +20,11 @@ const diagram = `<bpmndi:BPMNDiagram id="dia"><bpmndi:BPMNPlane id="plane" bpmnE
   <bpmndi:${flowEdge} id="e2" bpmnElement="toLow"><di:waypoint x="225" y="143" /><di:waypoint x="225" y="168" /><di:waypoint x="350" y="168" /></bpmndi:${flowEdge}>
 </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>`;
 const MODEL = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="d" targetNamespace="urn:test">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d" targetNamespace="urn:test">
 <bpmn:process id="feelModel" isExecutable="true">
-  <bpmn:startEvent id="start" />
+  <bpmn:startEvent id="start"><bpmn:extensionElements><camunda:formData>
+    <camunda:formField id="amount" label="Amount" type="long" /><camunda:formField id="approved" label="Approved" type="boolean" />
+  </camunda:formData></bpmn:extensionElements></bpmn:startEvent>
   <bpmn:exclusiveGateway id="gw" default="toLow" />
   <bpmn:endEvent id="high" />
   <bpmn:endEvent id="low" />
@@ -127,7 +129,9 @@ test('the Test tab runs a FEEL condition: the data chooses the path', async () =
     await page.click('.test-new');
     await page.fill('.test-name', name);
     await page.click('.test-run');
-    await page.locator('.test-start textarea').fill(JSON.stringify(data));
+    // the start form's fields: what a person gives
+    await page.fill('.test-start [data-field="amount"]', String(data.amount));
+    await page.locator('.test-start [data-field="approved"]').setChecked(data.approved);
     await page.click('.test-start-go');
     await page.waitForSelector('.test-summary.ok, .test-summary.failed');
     await page.waitForSelector(`.test-items tbody tr[data-element-id="${reached}"]`);

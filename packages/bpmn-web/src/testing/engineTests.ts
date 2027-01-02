@@ -2,8 +2,8 @@ import path from 'node:path';
 import { engineCalls, withDraftModels } from 'bpmn-server';
 import { movePolicyFolder, type PolicyKind } from '../addons/index.js';
 import { runDecisionTests } from './decisionTests.js';
-import { runFeature } from './gherkin.js';
-import { runScenario, setTestData } from './scenarios.js';
+import { runFeature, stubSetOf } from './gherkin.js';
+import { runScenario, setTestData, startTest, type ScenarioStub } from './scenarios.js';
 import { designDisabled } from '../userAccess/roles.js';
 
 /**
@@ -20,6 +20,9 @@ export function engineTests(server) {
         // models: { name: BPMN XML }, read by this run in place of the saved ones (a model tested before it is saved)
         runFeature: async (source: string, uri?: string, models?: Record<string, string>) => withDraftModels(models, () => runFeature(inside, source, uri)),
         setTestData: async (instanceId: string, data) => { await setTestData(inside, instanceId, data); },
+        // a recording's start with the scenario's stubs: they are the engine's, for this instance (and what it calls) alone
+        startTest: async (model: string, startNodeId: string | undefined, data, userName?: string, only = false, role?: string, stubs?: ScenarioStub[]) =>
+            startTest(inside, model, startNodeId, data, userName, only, role, stubs?.length ? stubSetOf(inside, stubs, () => { }) : undefined),
         // a file's name, in this engine's own folder of models: where the host keeps its copy is not for here
         // (a policy's: <kind>/<name>.dmn.xml, its kind assignment, notification or security; policies/<kind>/ before 3.7.5)
         runDecisionTests: async (file: string, tests) => {

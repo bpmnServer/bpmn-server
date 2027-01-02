@@ -3,6 +3,7 @@ Feature: test_gateway1
   the parallel join waits for all of them.
 
   Scenario: Every branch done, the join goes on to Activity_3
+    Given user:tester @login with role of "Tester"
     When @start process:test_gateway1 as :i
       And @invoke element:Activity_1 in :i
     Then @check :i has 0 items of element:Activity_2_4_2 with status "wait"

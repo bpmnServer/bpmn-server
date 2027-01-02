@@ -16,7 +16,8 @@ html(lang="en")
     link(rel="stylesheet" href=asset("/modeler/modeler.css"))
     link(rel="stylesheet" href=asset("/stylesheets/environment.css"))
   body(class=(typeof framed !== 'undefined' && framed) ? 'framed' : undefined)
-    #modeler-page(data-process-name=processName)
+    //- data-user-name: the tester, the user of a test that names no one (modeler/src/testing/TestPanel.js)
+    #modeler-page(data-process-name=processName data-user-name=(typeof account !== 'undefined' && account ? account.userName : undefined))
       header.modeler-header
         include includes/editorMenu.pug
         include includes/environment.pug

@@ -1,7 +1,7 @@
 /*
  * A test set as a .feature file (docs/design/gherkin-testing.md): the editors' tests, written as Gherkin and read back.
  *
- * What the Test tab can show and edit is read into its form: a start, steps, checks. A scenario it can not (a @stub, a @find,
+ * What the Test tab can show and edit is read into its form: its stubs, a start, steps, who does them, checks. A scenario it can not (a @find,
  * an expression, an outline) is kept as it was written, as `source`, and goes on running as it is.
  */
 import { AstBuilder, GherkinClassicTokenMatcher, Parser } from '@cucumber/gherkin';
@@ -84,6 +84,12 @@ const filledIn = check => check.kind === 'node' ? !!check.node : check.kind === 
     : check.kind === 'assignment' ? !!check.node && !!check.field : check.kind === 'notified' ? !!check.to?.length
     : check.kind === 'status' ? check.status != null && check.status !== '' : true;
 
+/** A timer's stub time, in its largest whole unit: 2 hours, 90 seconds. */
+function timeText(seconds: number) {
+    const [n, unit] = seconds && seconds % 3600 === 0 ? [seconds / 3600, 'hour'] : seconds && seconds % 60 === 0 ? [seconds / 60, 'minute'] : [seconds, 'second'];
+    return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
 function scenarioLines(model: string, scenario, tags: string[]): string[] {
     const lines = tags.length ? [`  ${tags.join(' ')}`] : [];
     lines.push(`  Scenario: ${scenario.name}`);
@@ -102,7 +108,18 @@ function scenarioLines(model: string, scenario, tags: string[]): string[] {
         if (as !== acting) lines.push(`    ${keyword} ${as}`);
         acting = as;
     };
-    login(start, 'Given');
+    // what stands in for the application: first, as the scenario's givens
+    let given = 'Given';
+    for (const stub of scenario.stubs ?? []) {
+        if ('service' in stub && stub.service) {
+            lines.push(`    ${given} @stub service:${ref(stub.service)} with`, '      """javascript',
+                ...String(stub.code ?? 'return {};').replace(/\s+$/, '').split('\n').map(line => line ? `      ${line}` : ''), '      """');
+        }
+        else if ('timer' in stub && stub.timer) lines.push(`    ${given} @stub timer:${ref(stub.timer)} with ${timeText(Number(stub.seconds) || 0)}`);
+        else continue;
+        given = 'And';
+    }
+    login(start, given);
     lines.push(`    When @start process:${ref(model)}${start.startNodeId ? ` at element:${ref(start.startNodeId)}` : ''}${start.only ? ' only' : ''} as ${INSTANCE}`);
     lines.push(...table(start.data, '      '));
     for (const check of at(c => c.at === 'start')) lines.push(`    And @check ${checkText(check)}`);
@@ -123,6 +140,17 @@ function startDataOf(ast): { data: Record<string, any> } | null {
     try { return { data: rowsOf(step) }; } catch { return null; }
 }
 
+const UNIT = { second: 1, minute: 60, hour: 3600 };
+
+/** A `@stub` before the start: a service with its code (a doc string), or a timer's time; else null. */
+function readStub(text: string, docString) {
+    const service = new RegExp(`^@stub service:${NAME} with$`).exec(text);
+    if (service && docString) return { service: unquoted(service[1]), code: docString.content };
+    const timer = new RegExp(`^@stub timer:${NAME} with (\\d+) (second|minute|hour)s?$`).exec(text);
+    if (timer) return { timer: unquoted(timer[1]), seconds: Number(timer[2]) * UNIT[timer[3]] };
+    return null;
+}
+
 /** A scenario in the form the Test tab edits; throws when it is not that. */
 function readScenario(ast) {
     if (ast.examples?.length) throw new Error('an outline');
@@ -131,6 +159,8 @@ function readScenario(ast) {
     let who = null;     // a @login: the user of the start or step after it
     for (const step of ast.steps) {
         const text = step.text.trim();
+        const stub = !started ? readStub(text, step.docString) : null;
+        if (stub) { (scenario.stubs ??= []).push(stub); continue; }
         if (step.docString) throw new Error('a doc string');
         const start = new RegExp(`^@start process:${NAME}(?: at element:${NAME})?( only)? as ${INSTANCE}$`).exec(text);
         const invoke = new RegExp(`^@invoke element:${NAME} in ${INSTANCE}( is refused)?$`).exec(text);

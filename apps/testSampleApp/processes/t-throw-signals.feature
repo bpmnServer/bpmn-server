@@ -3,6 +3,7 @@ Feature: t-throw-signals
   Message-104 and Message-105.
 
   Scenario: Both signals thrown; after the wait, the rest
+    Given user:tester @login
     When @start process:t-throw-signals as :i
     Then @check :i passed element:Event_190dv7t with status "end"
       And @check :i passed element:Event_097goil with status "end"

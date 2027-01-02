@@ -37,7 +37,7 @@ test('a process runs in the engine\'s process, and the host gets data', async ()
 
 test('through the host\'s own pages and API too', async () => {
   await designer.get(`/model/edit/${MODEL}`);
-  const ran = await designer.request('POST', '/model/test/run', { json: { processName: MODEL, scenario: { name: 'one', steps: [{ element: 'u' }] } } });
+  const ran = await designer.request('POST', '/model/test/run', { json: { processName: MODEL, scenario: { name: 'one', start: { user: 'sam' }, steps: [{ element: 'u' }] } } });
   assert.equal(ran.status, 200, why(ran));
   const [result] = JSON.parse(ran.text).results;
   assert.equal(result.ok, true, ran.text);
@@ -50,7 +50,7 @@ test('a test runs whole in the engine: the host asks once, and gets the result',
   const engine = web.bpmnServer.engine;
   engine.start = engine.invoke = () => { throw new Error('the host ran a step'); };
   try {
-    const ran = await designer.request('POST', '/model/test/run', { json: { processName: MODEL, scenario: { name: 'one', steps: [{ element: 'u' }] } } });
+    const ran = await designer.request('POST', '/model/test/run', { json: { processName: MODEL, scenario: { name: 'one', start: { user: 'sam' }, steps: [{ element: 'u' }] } } });
     const [result] = JSON.parse(ran.text).results;
     assert.equal(result.ok, true, ran.text);
     assert.equal(result.instance.status, 'end');

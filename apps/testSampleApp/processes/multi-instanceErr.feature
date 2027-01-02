@@ -2,6 +2,7 @@ Feature: multi-instanceErr
   A script lists the departments and includes them; a vote in each, then the votes summed up.
 
   Scenario: The one department votes
+    Given user:tester @login
     When @start process:multi-instanceErr as :i
     Then @check :i data.includeDepartment is true
       And @check :i has 1 items of element:Activity_1olobi3 with status "wait"

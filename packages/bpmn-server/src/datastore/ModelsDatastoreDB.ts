@@ -170,8 +170,19 @@ class ModelsDatastoreDB extends ServerComponent implements IModelsDatastore {
         }
 
         var records = await this.db.find(this.dbConfiguration.db, Definition_collection, newQuery, projection);
-
-//        this.logger.log('...find events for ' + JSON.stringify(query) + "=>" + JSON.stringify(newQuery) + " recs:" + records.length);
+        // a model given for this run (withDraftModels): its own events, not the saved one's, whether it is saved or not
+        const given = drafts.getStore();
+        if (given?.size) {
+            records = records.filter(rec => !given.has(rec.name));
+            for (const [name, source] of given) {
+                if (typeof query?.name === 'string' && query.name !== name) continue;
+                const model = new BpmnModelData(name, source, null, null, null);
+                const definition = new Definition(name, source, this.server);
+                try { await definition.load(); model.parse(definition); }
+                catch { continue; }         // a draft that does not load starts nothing
+                records.push({ name, _id: null, events: model.events });
+            }
+        }
 
         records.forEach(rec => {
             (rec.events ?? []).forEach(ev => {

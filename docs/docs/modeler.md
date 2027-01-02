@@ -127,6 +127,11 @@ Two commands close what is left:
 - **Fill**, on an element not reached, records a new scenario with that element as its goal. The data the way there asks is filled
   in, and the recording says which step is next, when the goal is reached, and when the run can no longer get there.
 
+Both do only what a person can: a value goes only into a form that asks for it (the start event's, a user task's), and each start
+and task is done by whoever it is for: a user it names, else you with the role of its group or lane. A value the way needs that no
+form asks for is not sent: they say so ("needs amount, which no form asks for"), so add it to a form, or it comes from the
+application.
+
 By the scenario's name, **Saved** or **Saving…** says whether your changes are saved; **Not saved**, with **Retry**,
 stays until a save succeeds. A new scenario has no steps: **Record** is the button to start with, and **Run** waits
 while a recording is on.

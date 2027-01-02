@@ -3,27 +3,31 @@ Feature: Scope Approval
   says (the policy ProjectRole, appServices.responsibleFor): the Business Owner approves, the Project Manager plans.
 
   Scenario: The business owner approves; the project manager plans
+    Given user:tester @login
     When @start process:"Scope Approval" as :scope
-      | projectId | "PRJ-001"       |
-      | partId    | "web-front-end" |
+      | wbs | "PRJ-001/web-front-end" |
       | title     | "New web front" |
     Then @check :scope last element:ApproveScope assignee is "sarah.chen"
+    And user:sarah.chen @login
     When @invoke element:ApproveScope in :scope
       | approved | yes |
     Then @check :scope last element:PlanWork assignee is "james.morgan"
+    And user:james.morgan @login
     When @invoke element:PlanWork in :scope
     Then @check :scope status is "end"
       And @check :scope passed element:Planned 1 times
 
   Scenario: Go-live's own business owner, set on that part only
+    Given user:tester @login
     When @start process:"Scope Approval" as :scope
-      | projectId | "PRJ-001" |
-      | partId    | "go-live" |
+      | wbs | "PRJ-001/go-live" |
     Then @check :scope last element:ApproveScope assignee is "michael.brown"
 
   Scenario: Not approved: the work is not planned
+    Given user:tester @login
     When @start process:"Scope Approval" as :scope
-      | projectId | "PRJ-002" |
+      | wbs | "PRJ-002" |
+    And user:sarah.chen @login
     When @invoke element:ApproveScope in :scope
       | approved | no |
     Then @check :scope status is "end"

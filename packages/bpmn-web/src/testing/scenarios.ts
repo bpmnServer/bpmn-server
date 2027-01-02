@@ -17,9 +17,10 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { rationaleSteps } from './rationale.js';
 import { readFeature, sourceFeature, writeFeature } from './featureFiles.js';
-import { SecureUser } from 'bpmn-server';
+import { SecureUser, type StubSet } from 'bpmn-server';
 import { notificationsOf } from '../addons/index.js';
 import { saveTestCases } from './testCases.js';
+import { TestActions, ScenarioError } from './actions.js';
 
 export interface ScenarioStep {
     /** the waiting element to complete */
@@ -32,6 +33,9 @@ export interface ScenarioStep {
     /** it is refused: completing it fails (the user may not, the engine refuses); the item still waits */
     refused?: boolean;
 }
+
+/** A stub of a scenario, for its instances alone: a service's code (it gets `input` and `data`, returns the answer), or a timer's seconds. */
+export type ScenarioStub = { service: string; code?: string } | { timer: string; seconds: number };
 
 /** A check of a run: at its start (once it has started), at its end, or after a step (each time that step's element is completed). */
 export interface Check {
@@ -62,6 +66,8 @@ export interface Scenario {
     start?: { startNodeId?: string; only?: boolean; data?: Record<string, any>; user?: string; role?: string };
     steps?: ScenarioStep[];
     checks?: Check[];
+    /** what stands in for the application: a service's code, a timer's time (written as @stub) */
+    stubs?: ScenarioStub[];
     expect?: { status?: string; data?: Record<string, any>; passes?: string[]; avoids?: string[] };
 }
 
@@ -148,7 +154,7 @@ function definitions(key: string, all: any[]) {
         return list.map(({ name, decision, data, checks, source, featureTags, featureDescription, background, tags }) => source !== undefined
             ? { name, source, featureTags, featureDescription, background, tags }
             : { name, ...(decision && decision !== setName(key) ? { decision } : {}), data: data ?? {}, checks: (checks ?? []).map(({ what, ok, actual, ...check }) => check), featureTags, featureDescription, tags });
-    return list.map(({ name, start, steps, checks, expect, generated, source, featureTags, featureDescription, background, tags }) => source !== undefined
+    return list.map(({ name, start, steps, checks, expect, generated, source, featureTags, featureDescription, background, tags, stubs }) => source !== undefined
         ? { name, source, featureTags, featureDescription, background, tags }
         : {
             name,
@@ -158,6 +164,9 @@ function definitions(key: string, all: any[]) {
                 if (check.at === 'end') delete check.at;
                 return check;
             }),
+            // a service's code, a timer's seconds (written as @stub)
+            ...(Array.isArray(stubs) && stubs.length ? { stubs: stubs.map(stub => stub?.service ? { service: String(stub.service), code: String(stub.code ?? 'return {};') }
+                : { timer: String(stub.timer), seconds: Number(stub.seconds) || 0 }) } : {}),
             ...(generated ? { generated: true } : {}), featureTags, featureDescription, tags,
         });
 }
@@ -396,6 +405,11 @@ export function checkScenarios(scenarios): string[] {
         if (!s || typeof s !== 'object') return problems.push(`${at} is not an object`);
         if (typeof s.name !== 'string' || !s.name.trim()) problems.push(`${at} has no name`);
         if (s.start?.data !== undefined && (typeof s.start.data !== 'object' || Array.isArray(s.start.data))) problems.push(`${at}: start data must be an object`);
+        if (s.stubs !== undefined && !Array.isArray(s.stubs)) problems.push(`${at}: stubs must be a list`);
+        (Array.isArray(s.stubs) ? s.stubs : []).forEach((stub, j) => {
+            if (!(typeof stub?.service === 'string' && stub.service) && !(typeof stub?.timer === 'string' && stub.timer))
+                problems.push(`${at}, stub ${j + 1}: a service (and its code) or a timer (and its seconds)`);
+        });
         (s.steps ?? []).forEach((step, j) => {
             if (!step?.element) problems.push(`${at}, step ${j + 1}: no element`);
             if (step?.user !== undefined && (typeof step.user !== 'string' || /\s/.test(step.user))) problems.push(`${at}, step ${j + 1}: a user is a name without spaces`);
@@ -448,13 +462,21 @@ const message = err => String(err?.message ?? err);
  * Start an instance of the model for a test (the Test tab's recording, and runScenario): its flags keep save points
  * (the debugger restarts it at a step) and its log (the decisions the engine took), whatever the data store's settings.
  */
-export async function startTest(server, model: string, startNodeId: string | undefined, data, userName?: string, only = false) {
+export async function startTest(server, model: string, startNodeId: string | undefined, data, userName?: string, only = false, role?: string, stubs?: StubSet) {
     if (only && !startNodeId)
         throw new Error('A task by itself: which task (startNodeId)?');
-    const flags = { savePoints: true, saveLogs: true, ...(only ? { only: startNodeId } : {}) };
-    const execution = await server.engine.start(model, clone(data), startNodeId || null, userName ?? null,
-        { instanceId: `test-${randomUUID()}`, flags });
-    return execution.instance;
+    const stubbed = Object.keys(stubs?.services ?? {});
+    const flags = { savePoints: true, saveLogs: true, ...(only ? { only: startNodeId } : {}), ...(stubbed.length ? { stubbed } : {}) };
+    const instanceId = `test-${randomUUID()}`;
+    // its stubs, for it and what it calls alone (a stub that names nothing of the model is refused: the real one would run)
+    if (stubs && (stubbed.length || Object.keys(stubs.timers ?? {}).length)) {
+        const { checkStubs } = await import('./gherkin.js');
+        await checkStubs(server, model, stubs);
+        server.testStubs.add(instanceId, stubs);
+    }
+    // as a person does it: through the API, as that user, with the start form's data only (actions.ts)
+    await new TestActions(server).start(userName ? { userName, role } : null, model, { startNodeId, data: clone(data), only, engine: { instanceId, flags } });
+    return findTest(server, instanceId);
 }
 
 /**
@@ -466,14 +488,14 @@ export async function completeTest(server, instanceId: string, itemId: string, d
     const item = saved?.items?.find(i => i.id === itemId);
     if (item && !isStep(item))
         throw new Error(`${item.name || item.elementId} completes by itself (${item.type.replace('bpmn:', '')} waiting on the process); it is not a step`);
-    let query: any = { id: instanceId, 'items.id': itemId };
-    if (role) {
-        query = new SecureUser({ userName: userName ?? '', userGroups: [role], tenantId: null } as any, { enforceSecurity: true } as any).qualifyItems(query);
+    if (role && item?.type === 'bpmn:UserTask') {
+        const query = new SecureUser({ userName: userName ?? '', userGroups: [role], tenantId: null } as any, { enforceSecurity: true } as any).qualifyItems({ id: instanceId, 'items.id': itemId });
         if (!(await server.dataStore.findItems(query)).length)
             throw new Error(`${userName ?? 'the user'} (${role}) may not complete ${item?.name || item?.elementId || itemId}: it is not offered to them`);
     }
-    const execution = await server.engine.invoke(query, clone(data), userName ?? null);
-    return execution.instance;
+    // a task as that person, with its form's data only; an event or a receive task as the application (actions.ts)
+    await new TestActions(server).complete(userName ? { userName, role } : null, instanceId, itemId, clone(data));
+    return findTest(server, instanceId);
 }
 
 export async function findTest(server, instanceId: string) {
@@ -654,19 +676,34 @@ async function runWritten(server, scenario) {
 /** Run a scenario: start, complete each step's element (with its checks after it), check the end. */
 export async function runScenario(server, model: string, scenario: Scenario, userName?: string) {
     if ((scenario as any).source !== undefined) return runWritten(server, scenario);
+    if (!scenario.stubs?.length) return runSteps(server, model, scenario, userName);
+    // its stubs, for this run's instance alone, gone when it ends; a stub's fail() fails the run
+    const { stubSetOf } = await import('./gherkin.js');
+    let failed: string | null = null;
+    const stubs = stubSetOf(server, scenario.stubs, message => { failed ??= message; });
+    try {
+        const result = await runSteps(server, model, scenario, userName, stubs);
+        if (failed && result.ok) return { ...result, ok: false, error: `A stub failed: ${failed}` };
+        return result;
+    }
+    finally { server.testStubs.remove(stubs); }
+}
+
+async function runSteps(server, model: string, scenario: Scenario, userName?: string, stubs?: StubSet) {
     const steps = [];
     const all = scenarioChecks(scenario);
     const checks = [];
     let instance, error = null;
     try {
-        instance = await startTest(server, model, scenario.start?.startNodeId, scenario.start?.data, scenario.start?.user || userName, !!scenario.start?.only);
+        // who starts it: the scenario says (the Test tab writes the tester in when no one is named)
+        instance = await startTest(server, model, scenario.start?.startNodeId, scenario.start?.data, scenario.start?.user, !!scenario.start?.only, scenario.start?.role, stubs);
     }
     catch (err) {
         return { name: scenario.name, ok: false, error: `Starting failed: ${message(err)}`, steps, checks: [], instance: null };
     }
     checks.push(...checksAt(all, 'start', await withNotifications(server, instance, all)));
     // who acts: the start's user, then each step's, for the steps after it too
-    let as = scenario.start?.user ? { user: scenario.start.user, role: scenario.start.role } : { user: userName, role: undefined };
+    let as = { user: scenario.start?.user, role: scenario.start?.role };
     for (const [index, step] of (scenario.steps ?? []).entries()) {
         if (step.user) as = { user: step.user, role: step.role };
         const waiting = (instance.items ?? []).filter(isStep);
@@ -680,7 +717,13 @@ export async function runScenario(server, model: string, scenario: Scenario, use
         }
         if (step.refused) {
             // it is refused: completing it fails, and the instance is as it was
-            const done = await completeTest(server, instance.id, item.id, step.data, as.user, as.role).then(() => true, () => false);
+            // a step no one could do as written (no one named, data not on the form) is the scenario's failure, not a refusal
+            const done = await completeTest(server, instance.id, item.id, step.data, as.user, as.role).then(() => true, err => err instanceof ScenarioError ? err : false);
+            if (done instanceof ScenarioError) {
+                steps.push({ index, element: step.element, ok: false, error: done.message });
+                error = 'A step could not be done as written';
+                break;
+            }
             if (done) {
                 steps.push({ index, element: step.element, ok: false, error: `${step.element} was completed${as.user ? ` by ${as.user}` : ''}, not refused` });
                 error = 'A step was not refused';

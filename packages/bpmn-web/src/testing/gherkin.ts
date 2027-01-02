@@ -12,7 +12,9 @@ import { IdGenerator } from '@cucumber/messages';
 import { runSandboxed, SandboxScriptHandler, SecureUser, invokeDecision, callService, type StubSet } from 'bpmn-server';
 import { notificationsOf } from '../addons/index.js';
 import { matched, outputAt } from './decisionTests.js';
-import { compare, valueAt } from './scenarios.js';
+import { compare, valueAt, type ScenarioStub } from './scenarios.js';
+import { peopleTable } from '../addons/policies/rules/testing.js';
+import { TestActions, EngineActions, RecordingActions, ScenarioError, type Actor, type Recorded } from './actions.js';
 
 const NAME = '("[^"]+"|\\S+)';
 const unquoted = (name: string) => name.replace(/^"|"$/g, '');
@@ -35,15 +37,21 @@ async function runCode(server, values: Record<string, any>, body: string, name: 
 class Scenario {
     names: Record<string, { instanceId?: string; itemId?: string; model?: string; result?: any; evaluated?: boolean; called?: boolean }> = {};
     context = {};
-    /** who the steps act as; with a role, the engine's rules for that user apply too */
-    user: { userName: string; secure?: any } | null = null;
+    /** who the steps act as (a person's step needs one: actions.ts); with a role, they find only what is offered to them */
+    user: (Actor & { secure?: any }) | null = null;
     qualified(query) { return this.user?.secure ? this.user.secure.qualifyItems(query) : query; }
     stubs: StubSet = { services: {}, timers: {} };
     /** a stub's fail(): the scenario failed, whatever the model did with it */
     stubFailure: string | null = null;
     current: { instance?: string; item?: string } = {};
 
-    constructor(private readonly server) { }
+    /** how its steps act: as a person, through the API (a model's tests); or, the engine's own tests, by the engine's calls */
+    readonly act: TestActions | EngineActions;
+    /** the step running: its line in the source (a recording notes by it) */
+    line = 0;
+    constructor(private readonly server, direct = false, record?: (line: number, what: Recorded) => void) {
+        this.act = record ? new RecordingActions(server, what => record(this.line, what), () => this.user) : direct ? new EngineActions(server) : new TestActions(server);
+    }
 
     async instanceOf(name: string) {
         const held = this.names[name];
@@ -109,25 +117,7 @@ class Scenario {
         throw new Error(`${what}: found ${found.length} items, not one${seen ? `: ${seen}` : ''}${this.user ? ` (as ${this.user.userName})` : ''}`);
     }
 
-    /** A stub that names nothing in the model, or in what the model calls, would leave the real one running. */
-    async checkStubs(model: string) {
-        const sources = [];
-        const add = async (name: string) => {
-            if (sources.some(s => s.name === name)) return;
-            const source = await this.server.definitions.getSource(name);
-            sources.push({ name, source });
-            for (const [, called] of source.matchAll(/calledElement="([^"]+)"/g)) await add(called);
-        };
-        await add(model);
-        const has = (pattern: string) => sources.some(({ source }) => new RegExp(pattern).test(source));
-        const quoted = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        for (const name of Object.keys(this.stubs.services))
-            // a task's service: its implementation or delegate expression, or (Camunda 8) its job type, which is the service's name
-            if (!has(`(?:implementation|delegateExpression)="${quoted(name)}"`) && !has(`<zeebe:taskDefinition\\b[^>]*\\btype="${quoted(name)}"`))
-                throw new Error(`@stub service:${name}: no task of ${model} calls it`);
-        for (const name of Object.keys(this.stubs.timers))
-            if (!has(`\\bid="${quoted(name)}"`)) throw new Error(`@stub timer:${name}: no such timer in ${model}`);
-    }
+    async checkStubs(model: string) { return checkStubs(this.server, model, this.stubs); }
 
     /** Whether a statement of @check or @wait holds, and what it read. */
     async holds(statement: string, rows?): Promise<{ ok: boolean; said: string }> {
@@ -203,13 +193,66 @@ class Scenario {
 type Step = { subject: string; rest: string; rows: any[] | undefined; doc: string | undefined };
 
 /** The commands, each with what it does to the scenario, by way of the engine's calls. */
+/** A stub that names nothing in the model, or in what the model calls, would leave the real one running. */
+export async function checkStubs(server, model: string, stubs: StubSet) {
+    const sources = [];
+    const add = async (name: string) => {
+        if (sources.some(s => s.name === name)) return;
+        const source = await server.definitions.getSource(name);
+        sources.push({ name, source });
+        for (const [, called] of source.matchAll(/calledElement="([^"]+)"/g)) await add(called);
+    };
+    await add(model);
+    const has = (pattern: string) => sources.some(({ source }) => new RegExp(pattern).test(source));
+    const quoted = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const name of Object.keys(stubs.services))
+        // a task's service: its implementation or delegate expression, or (Camunda 8) its job type, which is the service's name
+        if (!has(`(?:implementation|delegateExpression)="${quoted(name)}"`) && !has(`<zeebe:taskDefinition\\b[^>]*\\btype="${quoted(name)}"`))
+            throw new Error(`@stub service:${name}: no task of ${model} calls it`);
+    for (const name of Object.keys(stubs.timers))
+        if (!has(`\\bid="${quoted(name)}"`)) throw new Error(`@stub timer:${name}: no such timer in ${model}`);
+}
+
+/**
+ * A stub service: its code runs in the sandbox with `input` and `data`, and returns the service's answer. A `fail(message)`
+ * in it fails the test (`failed` is told), whatever the model does with a service's error.
+ */
+export function stubService(server, name: string, doc: string, failed: (message: string) => void) {
+    const code = `const fail = message => { throw new Error(${JSON.stringify(STUB_FAILED)} + message); };\n${doc}`;
+    return async (input, data) => {
+        try {
+            return await runCode(server, { input: input ?? {}, data: data ?? {} }, code, `stub ${name}`);
+        }
+        catch (error) {
+            const message = String(error?.message ?? error);
+            const at = message.indexOf(STUB_FAILED);
+            if (at < 0) throw error;
+            failed(message.slice(at + STUB_FAILED.length));
+            throw new Error(message.slice(at + STUB_FAILED.length));
+        }
+    };
+}
+
+/**
+ * The stubs of a Test tab scenario (`stubs`: a service's code, a timer's seconds) as the engine's: for its instances alone.
+ * `failed` is told a stub's fail().
+ */
+export function stubSetOf(server, stubs: ScenarioStub[] | undefined, failed: (message: string) => void): StubSet {
+    const set: StubSet = { services: {}, timers: {} };
+    for (const stub of stubs ?? []) {
+        if ('service' in stub && stub.service) set.services[stub.service] = stubService(server, stub.service, stub.code ?? 'return {};', failed);
+        else if ('timer' in stub && stub.timer) set.timers[stub.timer] = Number(stub.seconds) || 0;
+    }
+    return set;
+}
+
 const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promise<void>> = {
     /** Who the next steps act as. Not a sign-in: there is no session; the engine's rules for that user apply. */
     async login(_server, scenario, { subject, rest }) {
         const who = /^user:(\S+)$/.exec(subject);
         const roles = /^with role of "([^"]*)"$/.exec(rest);
         if (!who || (rest && !roles)) throw new Error('@login: user:<name> @login, or with role of "<role>"');
-        scenario.user = { userName: who[1], ...(roles ? { secure: new SecureUser({ userName: who[1], userGroups: [roles[1]], tenantId: null }, { enforceSecurity: true }) } : {}) };
+        scenario.user = { userName: who[1], ...(roles ? { role: roles[1], secure: new SecureUser({ userName: who[1], userGroups: [roles[1]], tenantId: null }, { enforceSecurity: true }) } : {}) };
     },
 
     async start(server, scenario, step) {
@@ -222,7 +265,7 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
             const named = new RegExp(`^process:${NAME}`).exec(asked);
             if (named) await server.definitions.getSource(unquoted(named[1]));
             try { await COMMANDS.start(server, scenario, { ...step, rest: asked }); }
-            catch { return; }
+            catch (error) { if (error instanceof ScenarioError) throw error; return; }
             throw new Error(`@start ${asked}: it started, not refused${scenario.user ? ` (as ${scenario.user.userName})` : ''}`);
         }
         const match = new RegExp(`^process:${NAME}(?: at element:${NAME})?( only)?(?: as :(\\w+))?$`).exec(rest);
@@ -234,7 +277,9 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
         server.testStubs.add(instanceId, scenario.stubs);
         // kept with the instance: what is stubbed stays uncalled if it outlives this test, or this engine
         const stubbed = Object.keys(scenario.stubs.services);
-        await server.engine.start(model, await scenario.table(rows), at, scenario.user?.userName ?? null, { instanceId, flags: { ...(stubbed.length ? { stubbed } : {}), savePoints: true, saveLogs: true, ...(match[3] ? { only: at } : {}) } });
+        // as the person of @login, through the API, with the start form's data only (actions.ts)
+        await scenario.act.start(scenario.user, model, { startNodeId: at, data: await scenario.table(rows), only: !!match[3],
+            engine: { instanceId, flags: { ...(stubbed.length ? { stubbed } : {}), savePoints: true, saveLogs: true, ...(match[3] ? { only: at } : {}) } } });
         const name = match[4] ?? `start-${instanceId}`;
         scenario.names[name] = { instanceId, model };
         scenario.current.instance = name;
@@ -280,7 +325,7 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
         if (refused) {
             const asked = rest.slice(0, refused.index);
             try { await COMMANDS.invoke(server, scenario, { ...step, rest: asked }); }
-            catch { return; }
+            catch (error) { if (error instanceof ScenarioError) throw error; return; }
             throw new Error(`${asked}: it was done, not refused${scenario.user ? ` (as ${scenario.user.userName})` : ''}`);
         }
         const data = await scenario.table(rows);
@@ -302,30 +347,30 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
             if (short[6]) options = { noWait: true };
         }
         else throw new Error('@invoke: @invoke :<item>, or @invoke element:<id> in :<instance> as :<name>');
-        const query: any = { id: target.instanceId, 'items.id': target.itemId };
-        await server.engine.invoke(scenario.qualified(query), data, scenario.user?.userName ?? null, options);
+        // a task as the person of @login, with its form's data only; an event or a receive task as the application (actions.ts)
+        await scenario.act.complete(scenario.user, target.instanceId, target.itemId, data, options ?? {});
     },
 
     /** Who an item is for: the table is the assignment. */
     async assign(server, scenario, { rest, rows }) {
         const held = scenario.names[/^:(\w+)$/.exec(rest)?.[1]];
         if (!held?.itemId) throw new Error('@assign: @assign :<item>');
-        await server.engine.assign(scenario.qualified({ id: held.instanceId, 'items.id': held.itemId }), null, await scenario.table(rows), scenario.user?.userName ?? null);
+        await scenario.act.assign(scenario.user, held.instanceId, held.itemId, await scenario.table(rows));
     },
 
     /** The instance back at an item. */
     async restart(server, scenario, { rest, rows }) {
         const held = scenario.names[/^:(\w+)$/.exec(rest)?.[1]];
         if (!held?.itemId) throw new Error('@restart: @restart :<item>');
-        await server.engine.restart(scenario.qualified({ id: held.instanceId, 'items.id': held.itemId }), await scenario.table(rows), scenario.user?.userName ?? null);
+        await scenario.act.restart(scenario.user, held.instanceId, held.itemId, await scenario.table(rows));
     },
 
-    /** The instance's data changed, no task completed (engine.updateData): its conditional events are checked. */
+    /** The instance's data changed from outside, no task completed (the application's): its conditional events are checked. */
     async update(server, scenario, { rest, rows }) {
         const match = /^:(\w+)$/.exec(rest);
         if (!match) throw new Error('@update: @update :<instance>, with the fields to change in a table');
         const { held } = await scenario.instanceOf(match[1]);
-        await server.engine.updateData(scenario.qualified({ id: held.instanceId }), await scenario.table(rows), scenario.user?.userName ?? null);
+        await scenario.act.updateData(held.instanceId, await scenario.table(rows), scenario.user);
     },
 
     /** A start event of an instance; `restart` for one that has ended. */
@@ -333,7 +378,7 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
         const match = new RegExp(`^element:${NAME} in :(\\w+)( restart)?$`).exec(rest);
         if (!match) throw new Error('@startEvent: @startEvent element:<id> in :<instance>');
         const { held } = await scenario.instanceOf(match[2]);
-        await server.engine.startEvent(held.instanceId, unquoted(match[1]), await scenario.table(rows), scenario.user?.userName ?? null, match[3] ? { restart: true } : {});
+        await scenario.act.startEvent(scenario.user, held.instanceId, unquoted(match[1]), await scenario.table(rows), !!match[3]);
     },
 
     async check(_server, scenario, { rest, rows }) {
@@ -354,6 +399,16 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
         }
     },
 
+    /**
+     * The people, for this scenario's instances alone: the directory a policy asks (who is an auditor, whose manager is
+     * who), in place of the application's. A row each: name, groups (a comma between), manager, and any attribute.
+     */
+    async resources(server, scenario, { rows }) {
+        if (!rows?.length || rows.length < 2) throw new Error('the resources: a table, its header (name | groups | manager) and a row a person');
+        scenario.stubs.resources = peopleTable(rows.map(r => r.cells.map(c => c.value)))
+            .map(p => ({ ...p, groups: String(p.groups ?? '').split(',').map(g => g.trim()).filter(Boolean) }));
+    },
+
     /** A service's code or a timer's time, for this scenario's instances alone. */
     async stub(server, scenario, { rest, doc }) {
         const service = new RegExp(`^service:${NAME} with$`).exec(rest);
@@ -363,19 +418,7 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
             return;
         }
         if (!service || doc === undefined) throw new Error('@stub: @stub service:<name> with, and its code as a doc string; or @stub timer:<id> with 5 seconds');
-        const code = `const fail = message => { throw new Error(${JSON.stringify(STUB_FAILED)} + message); };\n${doc}`;
-        scenario.stubs.services[unquoted(service[1])] = async (input, data) => {
-            try {
-                return await runCode(server, { input: input ?? {}, data: data ?? {} }, code, `stub ${unquoted(service[1])}`);
-            }
-            catch (error) {
-                const message = String(error?.message ?? error);
-                const at = message.indexOf(STUB_FAILED);
-                if (at < 0) throw error;
-                scenario.stubFailure = message.slice(at + STUB_FAILED.length);
-                throw new Error(scenario.stubFailure);
-            }
-        };
+        scenario.stubs.services[unquoted(service[1])] = stubService(server, unquoted(service[1]), doc, failed => { scenario.stubFailure = failed; });
     },
 
     /** Statements, for what a table can not say: `context` is what stays for the next steps. */
@@ -386,6 +429,8 @@ const COMMANDS: Record<string, (server, scenario: Scenario, step: Step) => Promi
 };
 
 function parseStep(text: string, argument): Step & { command: string } {
+    // `the resources:` and a table: the people, as a policy's tests name them
+    if (/^the resources:?$/i.test(text.trim())) return { subject: '', command: 'resources', rest: '', rows: argument?.dataTable?.rows, doc: undefined };
     const match = /^(.*?)@(\w+)\s*(.*)$/s.exec(text);
     if (!match) throw new Error(`no @command in '${text}'`);
     return { subject: match[1].trim(), command: match[2], rest: match[3].trim(), rows: argument?.dataTable?.rows, doc: argument?.docString?.content };
@@ -394,7 +439,8 @@ function parseStep(text: string, argument): Step & { command: string } {
 function parse(source: string, uri: string) {
     const document = new Parser(new AstBuilder(IdGenerator.uuid()), new GherkinClassicTokenMatcher()).parse(source);
     const keywords = new Map<string, string>();
-    const collect = steps => (steps ?? []).forEach(step => keywords.set(step.id, step.keyword));
+    const lines = new Map<string, number>();
+    const collect = steps => (steps ?? []).forEach(step => { keywords.set(step.id, step.keyword); lines.set(step.id, step.location?.line ?? 0); });
     for (const child of document.feature?.children ?? []) {
         collect(child.background?.steps);
         collect(child.scenario?.steps);
@@ -403,19 +449,24 @@ function parse(source: string, uri: string) {
             collect(inner.scenario?.steps);
         }
     }
-    return { feature: document.feature, pickles: compile(document, uri, IdGenerator.uuid()), keywords };
+    return { feature: document.feature, pickles: compile(document, uri, IdGenerator.uuid()), keywords, lines };
 }
 
 /**
- * Runs a feature's scenarios, one after another: Cucumber's JSON for one feature. In here, a test goes by the engine's calls
- * and JSON copies (`server.engine`), as anyone outside does; what is in the steps, stubs and expressions runs in the handler
+ * Runs a feature's scenarios, one after another: Cucumber's JSON for one feature. In here, a test acts as a person does,
+ * through the API's operations (actions.ts), and reads the engine's JSON copies; what is in the steps, stubs and expressions runs in the handler
  * of the server's scripts.
  */
-export async function runFeature(server, source: string, uri = 'feature') {
-    const { feature, pickles, keywords } = parse(source, uri);
+export async function runFeature(server, source: string, uri = 'feature', { direct = /\.engine\.feature$/.test(uri), record }: {
+    direct?: boolean;
+    /** a recording (scripts/migrate-feature-logins): the engine's calls as before, noting who a person's step needs, by its line */
+    record?: (line: number, what: Recorded, scenario: number) => void;
+} = {}) {
+    const { feature, pickles, keywords, lines } = parse(source, uri);
     const elements = [];
     for (const pickle of pickles) {
-        const scenario = new Scenario(server);
+        const index = elements.length;
+        const scenario = new Scenario(server, direct, record && ((line, what) => record(line, what, index)));
         const steps = [];
         // @skip: it is kept, and does not run
         let failed = pickle.tags.some(tag => tag.name === '@skip');
@@ -427,6 +478,7 @@ export async function runFeature(server, source: string, uri = 'feature') {
                 const began = process.hrtime.bigint();
                 try {
                     const step = parseStep(pickleStep.text, pickleStep.argument);
+                    scenario.line = lines.get(pickleStep.astNodeIds[0]) ?? 0;
                     const command = Object.hasOwn(COMMANDS, step.command) ? COMMANDS[step.command] : null;
                     if (!command) throw new Error(`no command @${step.command}`);
                     await command(server, scenario, step);

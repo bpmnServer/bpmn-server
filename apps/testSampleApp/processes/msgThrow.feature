@@ -3,6 +3,7 @@ Feature: msgThrow
   thrower's save, so MsgCatch's answers find msgThrow waiting: the conversation runs to its end.
 
   Scenario: The conversation with MsgCatch runs to its end: each confirmation comes back
+    Given user:tester @login
     When @start process:msgThrow as :i
     Then @check :i passed element:throw_msg1 with status "end"
       And @check :i passed element:catch_confirm1 with status "end"

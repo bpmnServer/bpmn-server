@@ -188,11 +188,18 @@ export function caseOf(instance: any, items: any[]): CaseState {
     };
 }
 
-/** The application's resources (appServices.resources), its managerOf and deputyOf, and the open tasks OWF counts. */
-export function directoryOf(server: any, services: any): Directory {
+/**
+ * The application's resources (appServices.resources), its managerOf and deputyOf, and the open tasks OWF counts. A test's
+ * instance (`instance`, one a model's scenario started): the people its scenario names, when it names them.
+ */
+export function directoryOf(server: any, services: any, instance?: any): Directory {
     const resources = typeof services?.resources === 'function' ? services.resources.bind(services) : undefined;
     return {
-        resources: async () => resources ? (await resources()) ?? [] : [],
+        resources: async () => {
+            const named = instance?.id ? (await server?.testStubs?.of?.({ instance }))?.resources : undefined;
+            if (named) return named;
+            return resources ? (await resources()) ?? [] : [];
+        },
         managerOf: typeof services?.managerOf === 'function' ? (name: string) => services.managerOf(name) : undefined,
         deputyOf: typeof services?.deputyOf === 'function' ? (name: string) => services.deputyOf(name) : undefined,
         // a predicate the application registers (app-contract.json vocabulary): its service answers (person, value)

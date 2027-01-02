@@ -3,6 +3,7 @@ Feature: Standard Loop
   the third is cancelled and the script after it runs.
 
   Scenario: Two rounds done, the loop ends early
+    Given user:tester @login
     When @start process:"Standard Loop" as :i
     Then @check :i has 3 items of element:Activity_0d5v1gg with status "wait"
     When @invoke element:Activity_0d5v1gg key "A" in :i

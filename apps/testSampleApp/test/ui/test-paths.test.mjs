@@ -16,6 +16,7 @@ test.before(async () => {
     browser = await chromium.launch();
     fs.copyFileSync(path.join(process.cwd(), 'processes', 'Error events.bpmn'), path.join(web.definitionsPath, 'Error events.bpmn'));
     fs.writeFileSync(path.join(web.definitionsPath, 'branches.bpmn'), branches());
+    fs.writeFileSync(path.join(web.definitionsPath, 'branches-unasked.bpmn'), branches({ startForm: false }));
     await web.bpmnServer.engine.install({ rebuild: true });
 });
 test.after(async () => {
@@ -24,14 +25,19 @@ test.after(async () => {
     exitIfAlone();
 });
 
-/** A task whose form chooses a branch, and a start value that chooses another; a service task on one way. */
-function branches() {
+/**
+ * A task whose form chooses a branch, and a start value that chooses another. `startForm: false`: no form asks for that
+ * value, so no person can give it.
+ */
+function branches({ startForm = true } = {}) {
     const shape = (id, element, x, y, w = 36, h = 36) => `<bpmndi:BPMNShape id="${id}" bpmnElement="${element}"><dc:Bounds x="${x}" y="${y}" width="${w}" height="${h}" /></bpmndi:BPMNShape>`;
     const edge = (id, flow, points) => `<bpmndi:BPMNEdge id="${id}" bpmnElement="${flow}">${points.map(([x, y]) => `<di:waypoint x="${x}" y="${y}" />`).join('')}</bpmndi:BPMNEdge>`;
     return `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="d" targetNamespace="urn:test">
 <bpmn:process id="Branches" isExecutable="true">
-  <bpmn:startEvent id="start" name="Begin" />
+  <bpmn:startEvent id="start" name="Begin">${startForm ? `<bpmn:extensionElements><camunda:formData>
+    <camunda:formField id="amount" label="Amount" type="long" />
+  </camunda:formData></bpmn:extensionElements>` : ''}</bpmn:startEvent>
   <bpmn:exclusiveGateway id="size" name="Size" default="toAsk" />
   <bpmn:userTask id="ask" name="Ask"><bpmn:extensionElements><camunda:formData>
     <camunda:formField id="choice" label="Choice" type="enum"><camunda:value id="yes" name="Yes" /><camunda:value id="no" name="No" /></camunda:formField>
@@ -94,6 +100,7 @@ test('what a condition turns on, read off it', () => {
     assert.deepEqual(one('!data.approved'), [{ path: 'approved', when: false, otherwise: true }]);
     assert.deepEqual(one('$(claimCovered == true)'), [{ path: 'claimCovered', when: true, otherwise: false }]);
     assert.deepEqual(one('(item.data.a=="Yes") || item.data.a').map(v => v.when), ['Yes', true]);
+    assert.deepEqual(one('$(Number(item.data.days) > 5)'), [{ path: 'days', when: 6, otherwise: 5 }], 'a value turned into a number');
     assert.deepEqual(one('appDelegate.isOk(data)'), [], 'a call says nothing');
     assert.deepEqual(one(''), []);
 });
@@ -174,18 +181,32 @@ test('Fill a gap: its goal, the data filled in; reached, saved, and off the list
     await close();
 });
 
-test('Fill a gap: a value not in any form goes in the start data; a run that goes another way can try again', async () => {
+test('Fill a gap: the start form gets the value the way there asks', async () => {
     const { page, errors, close } = await openTestTab('branches');
-    // what is left to reach here: Big, by its start value
     await page.click('.test-list-menu summary');
     await page.click('.test-clear-all');
     await page.waitForFunction(() => document.querySelector('.test-gap[data-element-id="big"]'));
     await page.locator('.test-gap[data-element-id="big"] .test-gap-fill').click();
-    const data = JSON.parse(await page.locator('.test-start textarea').first().inputValue());
-    assert.equal(data.amount, 101);
+    assert.equal(await page.locator('.test-start [data-field="amount"]').inputValue(), '101');
+    await page.click('.test-start-go');
+    await page.waitForSelector('.test-goal.reached');
+    assert.deepEqual(errors, []);
+    await close();
+});
+
+test('a value no form asks for is said, not sent: Fill a gap and Test all paths say what it needs; a run that goes another way can try again', async () => {
+    const { page, errors, close } = await openTestTab('branches-unasked');
+    const report = await testAllPaths(page);
+    assert.match(report, /2 scenarios added/);
+    assert.match(report, /Big \(big\) and 1 more need amount, which no form asks for \(add it to a form, or it comes from the application\)\./);
+    assert.doesNotMatch(report, /failed/);
+    assert.deepEqual([...await gaps(page)].sort(), ['big', 'toBig']);
+
+    await page.locator('.test-gap[data-element-id="big"] .test-gap-fill').click();
+    assert.match(await page.locator('.test-goal').innerText(), /The way there needs amount, which no form asks for/);
+    assert.equal(await page.locator('.test-start textarea').first().inputValue(), '', 'not in the start data');
 
     // the other way: this run cannot get there any more
-    await page.locator('.test-start textarea').first().fill('{"amount":5}');
     await page.click('.test-start-go');
     await page.waitForSelector('.test-step.pending[data-element-id="ask"]');
     await page.waitForSelector('.test-goal.lost');
@@ -244,6 +265,23 @@ test('Test all paths on Error events: its conditions and form reach all of it, t
     assert.deepEqual(await counts(page), { nodes: [28, 28], flows: [22, 22] });
     assert.match(report, /Nothing is left unreached/);
     assert.doesNotMatch(report, /failed/);
+    assert.deepEqual(errors, []);
+    await close();
+});
+
+test('Test all paths acts as a person may: a task offered to a group is done with that role, and what it saves says so', async () => {
+    fs.copyFileSync(path.join(process.cwd(), 'processes', 'leave-request.bpmn'), path.join(web.definitionsPath, 'leave-paths.bpmn'));
+    await web.bpmnServer.engine.install({ rebuild: true });
+    const { page, errors, close } = await openTestTab('leave-paths');
+    const report = await testAllPaths(page);
+    assert.match(report, /Nothing is left unreached/);
+    assert.doesNotMatch(report, /failed/);
+    const scenarios = await page.evaluate(() => window.bpmnModeler.get('testPanel')._scenarios.map(s => ({ start: s.start.user, steps: s.steps.map(step => `${step.element} by ${step.user} (${step.role})`) })));
+    assert.ok(scenarios.length >= 2, JSON.stringify(scenarios));
+    for (const { start, steps } of scenarios) {
+        assert.equal(start, 'designer', 'you start it');
+        for (const step of steps) assert.match(step, /^(Submit by designer \(staff\)|Approve by designer \(manager\))$/);
+    }
     assert.deepEqual(errors, []);
     await close();
 });

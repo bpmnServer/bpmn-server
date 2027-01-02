@@ -108,6 +108,12 @@ const assertData = data => {
         throw new TaskError(400, 'data is an object', 'BAD_DATA');
 };
 
+/**
+ * A start event of the model's own process, not one inside a sub-process or a transaction: the model's events keep
+ * those too (their processId is the sub-process's), and none is a person's to start. One saved without its processId: its own.
+ */
+const ownStart = (definition, event) => !event.processId || definition.processes?.has?.(event.processId) !== false;
+
 export class TaskOperations {
     readonly api: BPMNAPI;
     readonly access: CaseAccess;
@@ -335,14 +341,15 @@ export class TaskOperations {
     }
 
     /** Completes the task with this data, recording this user: { task, instance, confirmation? } (confirmation: the model's, Markdown). */
-    async complete(user: SecureUser, id: string, data = {}) {
+    /** `engine`: the engine's options (a test's: no wait), not the API's to give. */
+    async complete(user: SecureUser, id: string, data = {}, engine = {}) {
         assertData(data);
         const item = await this.find(id, user);
         assertWaiting(item);
         // the case's policy may refuse it: the API's pre-action, as it completes
         if (item.assignee && item.assignee !== user.userName && !user.isAdmin())
             throw new TaskError(403, 'The task is assigned to someone else', 'TASK_ASSIGNED');
-        const { instance } = await this.api.engine.invoke({ id: item.instanceId, 'items.id': id }, data, user);
+        const { instance } = await this.api.engine.invoke({ id: item.instanceId, 'items.id': id }, data, user, engine);
         const done = instance.items.find(i => i.id === id);
         const confirmation = await this.confirmation(user, instance, done);
         return {
@@ -418,7 +425,7 @@ export class TaskOperations {
             if (!forms.has(event.modelName))
                 forms.set(event.modelName, await this.server.definitions.load(event.modelName).catch(() => null));
             const definition = forms.get(event.modelName);
-            if (!definition) continue;
+            if (!definition || !ownStart(definition, event)) continue;
             starts.push({ processName: event.modelName, startNodeId: event.elementId, name: event.name || event.elementId, ...guidanceOf(definition, event.elementId, 'bpmn:StartEvent', { data: {}, assignee: user.userName }, ['documentation', 'instructions']), form: formOf(definition, event.elementId, { data: {}, assignee: user.userName }) });
         }
         return starts.sort((a, b) => a.processName.localeCompare(b.processName) || a.startNodeId.localeCompare(b.startNodeId));
@@ -426,18 +433,22 @@ export class TaskOperations {
 
     /** A start event of this process this user may use: `startNodeId`, else its first; or a 404. */
     private async startOf(user: SecureUser, name: string, startNodeId?: string) {
-        const starts = (await this.api.model.findStartEvents({}, user)).filter(event => event.modelName === name);
-        const start = startNodeId ? starts.find(event => event.elementId === startNodeId) : starts[0];
+        const definition = await this.server.definitions.load(name).catch(() => null);
+        const starts = (await this.api.model.findStartEvents({}, user)).filter(event => event.modelName === name && (!definition || ownStart(definition, event)));
+        // none named: where the model starts (its process's start a person uses), else the first they may use
+        const start = startNodeId ? starts.find(event => event.elementId === startNodeId)
+            : starts.find(event => event.elementId === definition?.getStartNode()?.id) ?? starts[0];
         if (!start)
             throw new TaskError(404, `No process ${name} that this user may start${startNodeId ? ` at ${startNodeId}` : ''}`, 'NOT_STARTABLE');
         return start;
     }
 
     /** Starts a process as this user, at a start event they may use: { instance, task, confirmation? } (task: their first, or null; confirmation: the start event's, Markdown). */
-    async start(user: SecureUser, name: string, { data = {}, startNodeId }: { data?: any, startNodeId?: string } = {}) {
+    /** `engine`: the engine's options (a test's instance id and flags), not the API's to give. */
+    async start(user: SecureUser, name: string, { data = {}, startNodeId }: { data?: any, startNodeId?: string } = {}, engine = {}) {
         assertData(data);
         const start = await this.startOf(user, name, startNodeId);
-        const { instance } = await this.api.engine.start(name, data, user, { startNodeId: start.elementId });
+        const { instance } = await this.api.engine.start(name, data, user, { ...engine, startNodeId: start.elementId });
         const first = instance.items
             .filter(item => item.status === 'wait' && item.type === 'bpmn:UserTask' && hasPart(item, user))
             .map(item => asTask({ ...item, instanceId: instance.id, processName: instance.name }))[0];

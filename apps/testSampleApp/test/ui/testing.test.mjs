@@ -61,7 +61,10 @@ const checkResults = page => page.evaluate(() => {
     const panel = window.bpmnModeler.get('testPanel');
     return panel._results.get(panel._current).checks.map(c => `${c.ok ? '✓' : '✗'} ${c.what}${!c.ok && c.actual !== undefined ? ` (is ${JSON.stringify(c.actual)})` : ''}`);
 });
-const savedNames = page => page.locator('.test-step.saved .test-step-name').allInnerTexts();
+/** The saved steps' names (who does each is beside the name: savedWho). */
+const savedNames = page => page.locator('.test-step.saved .test-step-name').evaluateAll(names =>
+    names.map(name => name.innerText.replace(name.querySelector('.test-step-who')?.innerText ?? '', '').trim()));
+const savedWho = page => page.locator('.test-step.saved .test-step-who').allInnerTexts();
 
 /** Add a check: the last row's When, What and fields. */
 async function addCheck(page, { at = 'end', kind, node, count, status, path, op, value }) {
@@ -102,9 +105,19 @@ async function simulateAll(page) {
 const marked = (page, marker) => page.evaluate(m => [...document.querySelectorAll(`.djs-element.${m}`)].map(e => e.dataset.elementId).sort(), marker);
 const pendingNames = page => page.locator('.test-step.pending .test-step-name').allInnerTexts();
 
-/** Run the pending step of an element with data (into its form fields, the rest as JSON); wait for it to be done, or for the recording to close. */
-async function runStep(page, elementId, data) {
+/** Who does leave-request's tasks: they are offered to a group, and the designer (you) has none. */
+const WHO = { Submit: { user: 'designer', role: 'staff' }, Approve: { user: 'designer', role: 'manager' } };
+
+/**
+ * Run the pending step of an element with data (into its form fields, the rest as JSON) by who (its User and Role
+ * fields; leave-request's tasks by WHO); wait for it to be done, or for the recording to close.
+ */
+async function runStep(page, elementId, data, who = WHO[elementId]) {
     const step = page.locator(`.test-step.pending[data-element-id="${elementId}"]`);
+    if (who) {
+        await step.locator('.test-who-user').fill(who.user);
+        await step.locator('.test-who-role').fill(who.role ?? '');
+    }
     const rest = {};
     for (const [key, value] of Object.entries(data)) {
         const input = step.locator(`[data-field="${key}"]`);
@@ -155,7 +168,7 @@ test('Run shows what waits; running a step shows what waits next, until the end'
     assert.deepEqual(await marked(page, 'test-waiting'), ['Approve']);
 
     // the last step: the recording closes by itself, and its result shows
-    await runStep(page, 'Approve', { approved: true });
+    await runStep(page, 'Approve', {});      // it has no form: a person gives it no data
     await page.waitForSelector('.test-summary.ok');
     assert.equal(await page.locator('.test-summary-title').innerText(), '✓ Passed');
     assert.equal(await page.locator('.test-stop-recording').count(), 0);
@@ -175,6 +188,7 @@ test('Run shows what waits; running a step shows what waits next, until the end'
 
     // the steps run are the scenario's
     assert.deepEqual(await savedNames(page), ['✓ Submit request (Submit)', '✓ Approve request (Approve)']);
+    assert.deepEqual(await savedWho(page), ['by designer (staff)', 'by designer (manager)'], 'who did each: their group\'s task');
     assert.match(await page.locator('.test-summary-title').getAttribute('title'), /^Recorded, /);
     assert.deepEqual(errors, []);
     await close();
@@ -499,7 +513,7 @@ test('debugging a kept run is that run only: a step restarted and run again leav
     await approve.locator('.test-restart').click();
     await approve.locator('.test-restart-form .test-variables-apply').click();
     await page.waitForSelector('.test-status:text("Back at Approve request (Approve)")');
-    await runStep(page, 'Approve', { approved: true });
+    await runStep(page, 'Approve', {});      // it has no form: a person gives it no data
     await page.waitForFunction(() => !document.querySelector('.test-debug-panel'));
 
     assert.equal(await stepsOf(), before, 'the scenario\'s steps, unchanged');
@@ -527,7 +541,7 @@ test('New is one button; Start at, a task by itself: a script runs, a user task 
     await page.click('.test-start-go');
     await page.waitForSelector('.test-step.pending');
     assert.deepEqual(await pendingNames(page), ['Approve request (Approve)']);
-    await runStep(page, 'Approve', { approved: true });
+    await runStep(page, 'Approve', {});      // it has no form: a person gives it no data
     await page.waitForSelector('.test-summary.ok');
     assert.deepEqual(await page.locator('.test-items tbody tr').evaluateAll(trs => trs.map(tr => tr.dataset.elementId)), ['Approve']);
     assert.deepEqual(errors, []);
@@ -539,7 +553,10 @@ test('who acts: a user and role at the start and on a step; a waiting task shows
     fs.writeFileSync(path.join(web.definitionsPath, `${model}.bpmn`), `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:owf="http://omniworkflow.com/schema/owf/1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="d" targetNamespace="t">
   <bpmn:process id="Who" isExecutable="true" owf:notificationPolicy="WhoNotices">
-    <bpmn:startEvent id="S" /><bpmn:userTask id="Ask" name="Ask" camunda:candidateGroups="Manager" /><bpmn:endEvent id="E" />
+    <bpmn:startEvent id="S"><bpmn:extensionElements><camunda:formData>
+      <camunda:formField id="reason" label="Reason" type="string" /><camunda:formField id="days" label="Days" type="long" />
+    </camunda:formData></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:userTask id="Ask" name="Ask" camunda:candidateGroups="Manager" /><bpmn:endEvent id="E" />
     <bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="Ask" /><bpmn:sequenceFlow id="f2" sourceRef="Ask" targetRef="E" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="dg"><bpmndi:BPMNPlane id="pl" bpmnElement="Who">
@@ -565,12 +582,14 @@ test('who acts: a user and role at the start and on a step; a waiting task shows
     </decisionTable>
   </decision>
 </definitions>`);
+    await web.bpmnServer.engine.install({ rebuild: true });     // its start event, for who may start it
     const { page, errors, close } = await openTestTab(model);
     try {
         await newScenario(page);
         await page.click('.test-run');
         await page.fill('.test-start .test-who-user', 'emp1');
-        await page.fill('.test-start textarea.test-start-data', '{"reason": "trip", "days": 3}');
+        await page.fill('.test-start [data-field="reason"]', 'trip');
+        await page.fill('.test-start [data-field="days"]', '3');
         await page.click('.test-start-go');
         await page.waitForSelector('.test-step.pending');
 
@@ -626,8 +645,84 @@ test('who acts: a user and role at the start and on a step; a waiting task shows
     }
 });
 
+test('stubs and who acts: a service stubbed with its code, a timer with its time; the roles and users the model offers suggested; written as @stub and @login, and Run uses them', async () => {
+    const model = 'test-stubs';
+    fs.writeFileSync(path.join(web.definitionsPath, `${model}.bpmn`), `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="d" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Stubs" isExecutable="true">
+    <bpmn:startEvent id="S"><bpmn:extensionElements><camunda:formData><camunda:formField id="amount" label="Amount" type="long" /></camunda:formData></bpmn:extensionElements></bpmn:startEvent>
+    <bpmn:serviceTask id="Score" name="Score" implementation="credit.check" />
+    <bpmn:userTask id="Decide" name="Decide" camunda:candidateGroups="Manager" camunda:candidateUsers="mia" />
+    <bpmn:boundaryEvent id="T" name="Too long" attachedToRef="Decide"><bpmn:timerEventDefinition><bpmn:timeDuration>PT5H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:endEvent id="E" /><bpmn:endEvent id="E2" />
+    <bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="Score" /><bpmn:sequenceFlow id="f2" sourceRef="Score" targetRef="Decide" />
+    <bpmn:sequenceFlow id="f3" sourceRef="Decide" targetRef="E" /><bpmn:sequenceFlow id="f4" sourceRef="T" targetRef="E2" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="dg"><bpmndi:BPMNPlane id="pl" bpmnElement="Stubs">
+    <bpmndi:BPMNShape id="S_di" bpmnElement="S"><dc:Bounds x="100" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Score_di" bpmnElement="Score"><dc:Bounds x="180" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Decide_di" bpmnElement="Decide"><dc:Bounds x="330" y="78" width="100" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="T_di" bpmnElement="T"><dc:Bounds x="362" y="140" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="E_di" bpmnElement="E"><dc:Bounds x="480" y="100" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="E2_di" bpmnElement="E2"><dc:Bounds x="480" y="200" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="136" y="118" /><di:waypoint x="180" y="118" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="280" y="118" /><di:waypoint x="330" y="118" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="430" y="118" /><di:waypoint x="480" y="118" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="380" y="176" /><di:waypoint x="380" y="218" /><di:waypoint x="480" y="218" /></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`);
+    await web.bpmnServer.engine.install({ rebuild: true });
+    const { page, errors, close } = await openTestTab(model);
+    try {
+        await newScenario(page);
+        await page.click('.test-run');
+        // what may be stubbed: the services the model calls, its timers
+        const pickers = page.locator('.test-start .test-stub-pick');
+        assert.deepEqual(await pickers.nth(0).locator('option').allInnerTexts(), ['Stub a service…', 'credit.check']);
+        assert.deepEqual(await pickers.nth(1).locator('option').allInnerTexts(), ['Stub a timer…', 'Too long (T)']);
+        await pickers.nth(0).selectOption('credit.check');
+        await page.fill('.test-start .test-stub-code', 'return { score: 720 };');
+        await pickers.nth(1).selectOption('T');
+        await page.fill('.test-start .test-stub-amount', '2');
+        await page.locator('.test-start .test-stub-unit').selectOption('hour');
+        assert.equal(await page.locator('.test-start .test-stub').count(), 2);
+        // who acts: the roles and users the model offers work to, suggested
+        const lists = await page.locator('.test-start .test-who datalist').evaluateAll(ls => ls.map(l => [...l.options].map(o => o.value)));
+        assert.deepEqual(lists, [['mia'], ['Manager']]);
+        await page.fill('.test-start .test-who-user', 'ann');
+        await page.fill('.test-start [data-field="amount"]', '300');
+        await page.click('.test-start-go');
+        // the stub answered in place of the service: the case goes on to Decide
+        await page.waitForSelector('.test-step.pending[data-element-id="Decide"]');
+        assert.match(await page.locator('.test-step-start .test-step-stubs').innerText(), /Stubs: credit\.check, Too long \(T\) after 2 hours/);
+        const pending = page.locator('.test-step.pending[data-element-id="Decide"]');
+        await pending.locator('.test-who-user').fill('mia');
+        await pending.locator('.test-who-role').fill('Manager');
+        await pending.locator('.test-step-run').click();
+        await page.waitForSelector('.test-summary.ok');
+
+        // the .feature: the stubs first, then who acts
+        const feature = fs.readFileSync(path.join(web.definitionsPath, `${model}.feature`), 'utf8');
+        assert.match(feature, /Given @stub service:credit\.check with\r?\n\s+"""javascript\r?\n\s+return \{ score: 720 \};\r?\n\s+"""/);
+        assert.match(feature, /And @stub timer:T with 2 hours\r?\n\s+And user:ann @login\r?\n\s+When @start process:test-stubs/);
+        assert.match(feature, /And user:mia @login with role of "Manager"\r?\n\s+And @invoke element:Decide in :instance/);
+        // Run repeats it with its stubs; with none, the real service (the application has none) fails it
+        await page.click('.test-replay');
+        await page.waitForSelector('.test-summary.ok');
+        assert.deepEqual(errors, []);
+    } finally {
+        await close();
+    }
+});
+
 test('Add as a check: on a step\'s row, or a value; the check under the row of its item; the step is when it is checked', async () => {
-    const { page, errors, close } = await openTestTab();
+    // leave-request, its Submit leaving a value inside an object (a person gives only the form's fields)
+    const xml = fs.readFileSync(path.join(web.definitionsPath, 'leave-request.bpmn'), 'utf8').replace('<bpmn:extensionElements>\n        <camunda:formData>',
+        '<bpmn:extensionElements>\n        <camunda:executionListener event="end"><camunda:script scriptFormat="JavaScript">data.nested = { level: 3 };</camunda:script></camunda:executionListener>\n        <camunda:formData>');
+    assert.match(xml, /data\.nested/);
+    fs.writeFileSync(path.join(web.definitionsPath, 'leave-checks.bpmn'), xml);
+    await web.bpmnServer.engine.install({ rebuild: true });
+    const { page, errors, close } = await openTestTab('leave-checks');
     // the item's row in the step that changed it (What happened, opened first): its Add as a check
     const addItem = async id => {
         const row = page.locator(`.test-timeline .test-rationale-scroll tbody tr[data-element="${id}"]:has(.test-add-check)`).last();
@@ -660,7 +755,7 @@ test('Add as a check: on a step\'s row, or a value; the check under the row of i
     assert.equal(await atStart.locator('.test-check-count').inputValue(), '1');
     await atStart.locator('.test-check-done').click();
 
-    await runStep(page, 'Submit', { days: 10, nested: { level: 3 } });
+    await runStep(page, 'Submit', { days: 10 });
 
     // after Submit: Approve waits, a row of Submit's step; values from the Data, under Submit's own row
     await addItem('Approve');
@@ -677,7 +772,7 @@ test('Add as a check: on a step\'s row, or a value; the check under the row of i
     assert.deepEqual(await page.evaluate(() => window.bpmnModeler.get('selection').get().map(e => e.id)), []);
 
     // finished: the end event, a row of Approve's step
-    await runStep(page, 'Approve', { approved: true });
+    await runStep(page, 'Approve', {});      // it has no form: a person gives it no data
     await page.waitForSelector('.test-summary.ok');
     await addItem('Approved');
     assert.match((await prose(afterApprove)).at(-1), /Approved.* was reached, and has ended$/);
@@ -829,6 +924,7 @@ test('Edit as text: the whole .feature in the Test tab; what does not read is no
         '',
         '  # a comment that stays',
         '  Scenario: typed, with an expression',
+        '    Given user:designer @login',
         '    When @start process:leave-request as :instance',
         '    Then @check ${instance.status === "running"}',
         '',
@@ -927,6 +1023,7 @@ test('a step of the timeline opens to what happened when it ran: its Rationale, 
     await page.fill('.test-text-input', text.replace(/\s*$/, '\n') + [
         '',
         '  Scenario: a long leave, written',
+        '    Given user:designer @login with role of "staff"',
         '    When @start process:leave-request as :r',
         '    And @invoke element:Submit in :r',
         '      | days | 10 |',

@@ -263,7 +263,7 @@ function proposeChecks(world: World, task: TaskState | null): string[] {
 }
 
 /** A test's people table: a row each; headers in words (`certified for`, `licensed in`, `open tasks`) are attributes. */
-function peopleOf(table: string[][]): Person[] {
+export function peopleTable(table: string[][]): Person[] {
     const [header, ...rows] = table;
     return rows.map(row => Object.fromEntries(header.map((h, i) => {
         const key = camel(h);
@@ -294,7 +294,7 @@ async function runScenario(world: World, steps: Step[], failures: string[], chec
         const fail = (message: string) => failures.push(`line ${step.line}: ${text}: ${message}`);
         try {
             // ---- Given
-            if (/^the resources:?$/i.test(text)) { world.people = peopleOf(step.table ?? []); continue; }
+            if (/^the resources:?$/i.test(text)) { world.people = peopleTable(step.table ?? []); continue; }
             // a lookup that fails: the directory is down, the service "isLicensedIn" is down
             if ((m = /^the (directory|service "([^"]+)") is down$/i.exec(text))) { world.down.add((m[2] ?? 'directory').toLowerCase()); continue; }
             // the application finds resources itself, applying these terms in its query: by "groups", "licensedStates"

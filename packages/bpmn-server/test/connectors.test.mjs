@@ -272,7 +272,7 @@ test('verify: a connector task is checked against the server\'s connectors, and 
     <bpmn:endEvent id="E"><bpmn:incoming>b</bpmn:incoming></bpmn:endEvent>
     <bpmn:sequenceFlow id="a" sourceRef="S" targetRef="T" /><bpmn:sequenceFlow id="b" sourceRef="T" targetRef="E" />
   </bpmn:process></bpmn:definitions>`;
-  const codes = async (xml) => (await verifyModel(xml, server)).issues.map(i => i.code).filter(c => c !== 'no-diagram' && c !== 'not-in-diagram');
+  const codes = async (xml) => (await verifyModel(xml, server)).issues.map(i => i.code).filter(c => c !== 'no-diagram' && c !== 'not-in-diagram' && c !== 'field-not-defined');
   const input = (name, value) => `<camunda:inputParameter name="${name}">${value}</camunda:inputParameter>`;
 
   assert.deepEqual(await codes(task('shop/getCustomer', input('id', '${data.id}'))), [], 'all well: nothing, not service-not-named');

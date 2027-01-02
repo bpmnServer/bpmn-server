@@ -92,6 +92,43 @@ test('who acts, a refused step, and checks of an assignment and a notification r
   assert.equal(same.match(/@login/g).length, 1);
 });
 
+test('stubs read back as written, and a run from the Test tab uses them: a fail() in one fails the run', async () => {
+  const scenario = {
+    name: 'With stubs',
+    start: { data: {}, user: 'sam' },
+    steps: [],
+    checks: [{ kind: 'node', node: 'wait', status: 'wait' }],
+    stubs: [{ service: 'credit.check', code: 'return { score: 720 };' }, { timer: 'late', seconds: 5400 }],
+  };
+  const text = writeFeature('stubbed', [scenario]);
+  assert.match(text, /Given @stub service:credit\.check with\n\s+"""javascript\n\s+return \{ score: 720 \};\n\s+"""\n\s+And @stub timer:late with 90 minutes\n\s+And user:sam @login\n\s+When @start/);
+  assert.deepEqual(readFeature(text), [scenario]);
+  await web.bpmnServer.models.save('stubbed', `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="d_stubbed" targetNamespace="urn:t"><bpmn:process id="stubbed" isExecutable="true">
+  <bpmn:startEvent id="s" /><bpmn:serviceTask id="check" implementation="credit.check" /><bpmn:userTask id="wait" />
+  <bpmn:boundaryEvent id="late" attachedToRef="wait"><bpmn:timerEventDefinition><bpmn:timeDuration>PT2H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+  <bpmn:endEvent id="e" /><bpmn:endEvent id="e2" />
+  <bpmn:sequenceFlow id="f1" sourceRef="s" targetRef="check" /><bpmn:sequenceFlow id="f2" sourceRef="check" targetRef="wait" />
+  <bpmn:sequenceFlow id="f3" sourceRef="wait" targetRef="e" /><bpmn:sequenceFlow id="f4" sourceRef="late" targetRef="e2" />
+</bpmn:process></bpmn:definitions>`);
+  const run = async one => JSON.parse((await designer.request('POST', '/model/test/run', { json: { processName: 'stubbed', scenario: one } })).text).results[0];
+  const passed = await run(scenario);
+  assert.equal(passed.ok, true, JSON.stringify(passed));
+  const check = passed.instance.items.find(i => i.elementId === 'check');
+  assert.equal(check.status, 'end', 'the stub answered in place of the service');
+  const failed = await run({ ...scenario, stubs: [{ service: 'credit.check', code: 'fail("no score for this one");' }] });
+  assert.equal(failed.ok, false);
+  assert.match(failed.error, /no score for this one/);
+  // a stub of what the model does not call would leave the real one running: refused
+  const stray = await run({ ...scenario, stubs: [{ service: 'nothing.calls.this', code: 'return {};' }] });
+  assert.match(stray.error, /@stub service:nothing\.calls\.this: no task of stubbed calls it/);
+  // saved from the Test tab: the .feature has them
+  assert.equal((await designer.request('PUT', '/model/scenarios/stubbed', { json: { scenarios: [scenario] } })).status, 200);
+  const file = path.join(web.definitionsPath, 'stubbed.feature');
+  assert.match(fs.readFileSync(file, 'utf8'), /@stub service:credit\.check with/);
+  fs.rmSync(file);
+});
+
 test('a Feature\'s description stays through a read and a write (the Test tab saving)', () => {
   const text = `Feature: ${MODEL}\n  Each path of the request.\n  Its services are stubbed.\n\n  Scenario: S\n    When @start process:${MODEL} as :instance\n`;
   const again = writeFeature(MODEL, readFeature(text));
@@ -133,7 +170,8 @@ test('with a background, every scenario stays as written, and the background onc
 
 test('the Test tab\'s API reads and writes the .feature; a run that left things on a scenario is not in it', async () => {
   const file = path.join(web.definitionsPath, `${MODEL}.feature`);
-  const scenario = { name: 'Short', start: { data: { requester: 'sam' } }, steps: [{ element: 'Submit', data: { days: 2 }, itemId: 'x', after: { a: 1 }, checks: [] }], checks: [{ kind: 'status', status: 'end', what: 'status is end', ok: true }] };
+  // a staff member starts it (a person's step says who) and submits; the start event has no form, so no data
+  const scenario = { name: 'Short', start: { user: 'sam', role: 'staff' }, steps: [{ element: 'Submit', data: { days: 2 }, itemId: 'x', after: { a: 1 }, checks: [] }], checks: [{ kind: 'status', status: 'end', what: 'status is end', ok: true }] };
   const saved = await designer.request('PUT', `/model/scenarios/${MODEL}`, { json: { scenarios: [scenario] } });
   assert.equal(saved.status, 200, why(saved));
   const text = fs.readFileSync(file, 'utf8');
@@ -191,7 +229,7 @@ test('a model opened with its file\'s name (<name>.bpmn) is the model <name>: th
 
 test('a scenario kept as written runs from the Test tab, and a save leaves it as it was', async () => {
   const file = path.join(web.definitionsPath, `${MODEL}.feature`);
-  fs.writeFileSync(file, `Feature: ${MODEL}\n\n  Scenario: written\n    # stays\n    When @start process:leave-request as :i\n    Then @check \${instance.status === "running"}\n\n  Scenario: fails\n    Then @check \${1 === 2}\n`);
+  fs.writeFileSync(file, `Feature: ${MODEL}\n\n  Scenario: written\n    # stays\n    Given user:sam @login\n    When @start process:leave-request as :i\n    Then @check \${instance.status === "running"}\n\n  Scenario: fails\n    Then @check \${1 === 2}\n`);
   const { scenarios } = JSON.parse((await designer.get(`/model/scenarios/${MODEL}`)).text);
   assert.ok(scenarios.every(s => s.source));
   const run = async scenario => JSON.parse((await designer.request('POST', '/model/test/run', { json: { processName: MODEL, scenario } })).text).results[0];

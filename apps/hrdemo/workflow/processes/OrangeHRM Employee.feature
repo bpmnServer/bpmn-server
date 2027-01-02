@@ -5,6 +5,7 @@ Feature: OrangeHRM Employee
 
   @integration
   Scenario: Ava Chen, found with her job and department
+    Given user:tester @login
     When @start process:"OrangeHRM Employee" as :instance
       | empNumber | "2" |
     Then @check :instance passed element:Found with status "end"
@@ -13,6 +14,7 @@ Feature: OrangeHRM Employee
 
   @integration
   Scenario: No such employee
+    Given user:tester @login
     When @start process:"OrangeHRM Employee" as :instance
       | empNumber | "999" |
     Then @check :instance passed element:NotFound with status "end"

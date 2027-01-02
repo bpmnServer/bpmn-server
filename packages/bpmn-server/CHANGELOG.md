@@ -10,6 +10,14 @@ and here
 -->
 ## [Unreleased]
 ### Added
+- **The model check reports a field nobody sets** (`field-not-defined`, a warning): a condition, timer, assignment,
+  input parameter, collection, form field's `owf:showIf` or script task that reads `data.x` when nothing in the model
+  sets `x`: no form field of a start event or user task, no script assigning it, no output parameter or result
+  variable, nothing the engine sets (a loop's element variable, an initiator, a data object). A field read after a
+  step that may bring any data (a service task, a call activity without outputs, a message, a signal, a receive task,
+  an application's form) is not reported. A conditional event's condition is information (`field-from-application`).
+  A model whose cases get data when started through the API now has warnings; the catalog's 104 models have none.
+  See docs/docs/verify.md#fields-an-expression-reads.
 - `init` and `setup` write the new settings' names: `DATABASE` (every kind of database), `AUTH`, `EMAIL`, `SMTP_URL`, and a
   commented `SITE_PROFILE` (bpmn-web's *Fewer settings to write*). An application's old names are kept, and still read.
 - **A service a decision calls reads its context** (specs round 15, `context-dmn-kind`): `appServices.x(...)` in a DMN

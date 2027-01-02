@@ -6,6 +6,7 @@ Feature: WebService
       """javascript
       return { status: 200 };
       """
+    And user:tester @login
     When @start process:WebService as :i
     Then @check :i passed element:Activity_1uty3n6 with status "end"
       And @check :i status is "end"

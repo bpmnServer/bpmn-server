@@ -2,6 +2,7 @@ Feature: Assign Employee
 
   @generated @integration
   Scenario: Path to Done
+    Given user:tester @login
     When @start process:"Assign Employee" as :instance
       | employeeId | "EMP-009" |
       | projectId | "PRJ-001" |
@@ -12,6 +13,7 @@ Feature: Assign Employee
 
   @generated
   Scenario: Path to Done (2)
+    Given user:tester @login
     When @start process:"Assign Employee" as :instance
       | employeeId | "EMP-009" |
       | projectId | "PRJ-001" |
@@ -21,6 +23,7 @@ Feature: Assign Employee
       | endDate | "2026-12-31" |
 
   Scenario: Not found
+    Given user:tester @login
     When @start process:"Assign Employee" as :instance
       | employeeId | "EMP-0999" |
       | projectId | "PRJ-001" |

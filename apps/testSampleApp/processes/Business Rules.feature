@@ -2,6 +2,7 @@ Feature: Business Rules
   A script fills in the credit score and income where none is given; the loanApproval decision table decides.
 
   Scenario: The defaults: conditional approval, a tenth of the income
+    Given user:tester @login
     When @start process:"Business Rules" as :i
     Then @check :i status is "end"
       And @check :i data.creditScore is 650
@@ -9,6 +10,7 @@ Feature: Business Rules
       And @check :i data.loan.maxAmount is 4500
 
   Scenario: A high score and income: approved
+    Given user:tester @login
     When @start process:"Business Rules" as :i
       | creditScore | 780   |
       | income      | 90000 |

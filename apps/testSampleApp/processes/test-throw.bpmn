@@ -5,6 +5,11 @@
   </bpmn2:collaboration>
   <bpmn2:process id="Process_1" isExecutable="false">
     <bpmn2:startEvent id="StartEvent_1">
+      <bpmn2:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="caseId" label="Case" type="long" />
+        </camunda:formData>
+      </bpmn2:extensionElements>
       <bpmn2:outgoing>Flow_1u4s7n3</bpmn2:outgoing>
     </bpmn2:startEvent>
     <bpmn2:sequenceFlow id="Flow_1u4s7n3" sourceRef="StartEvent_1" targetRef="Event_1c2n6uf" />

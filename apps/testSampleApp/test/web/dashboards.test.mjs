@@ -106,7 +106,8 @@ test('design: a model\'s description, its saved versions, and what its scenarios
   assert.match(before, /Test fixture for bpmn-web/, 'the description');
   assert.doesNotMatch(before, /\d+%/, 'no scenarios, no coverage');
 
-  const scenario = name => ({ name, start: { data: { days: 2 } }, steps: [{ element: 'Submit', data: { days: 2, reason: 'rest' } }] });
+  // a staff member starts it and submits; the start event has no form, so the days are Submit's
+  const scenario = name => ({ name, start: { user: 'sam', role: 'staff' }, steps: [{ element: 'Submit', data: { days: 2, reason: 'rest' } }] });
   const saved = await designer.request('PUT', `/model/scenarios/${MODEL}`, { json: { scenarios: [scenario('short')] } });
   assert.equal(saved.status, 200, why(saved));
   assert.match(row((await designer.get('/dashboard/design')).text), /1 not run/);

@@ -2,6 +2,7 @@ Feature: buy-used-car
   Buy, then clean or repair or neither (an inclusive gateway; repairs as a service decides), then drive.
 
   Scenario: Nothing to clean: straight to driving
+    Given user:tester @login
     When @start process:buy-used-car as :i
     Then @check :i data.startDate is not null
     When @invoke element:task_Buy in :i
@@ -12,6 +13,7 @@ Feature: buy-used-car
     Then @check :i status is "end"
 
   Scenario: Cleaning needed
+    Given user:tester @login
     When @start process:buy-used-car as :i
       And @invoke element:task_Buy in :i
       | needsCleaning | "Yes" |

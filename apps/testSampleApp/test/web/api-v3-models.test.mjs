@@ -103,7 +103,7 @@ test('renamed, then deleted', async () => {
   assert.equal((await v3('PUT', '/models/..%2Fescape', designer, { source: XML() })).status, 400, 'a name that is not a file name');
 });
 
-test('a model tested before it is saved: its XML with the tests, for that run alone; nothing saved', async () => {
+test('a model tested before it is saved: its XML with the tests, for that run alone; nothing saved @spec:draft-start-events @never:draft-start-events', async () => {
   const DRAFT = 'v3-draft';
   const draft = XML().replace('V3Approval', 'V3Draft');
   const feature = FEATURE.replaceAll(MODEL, DRAFT);

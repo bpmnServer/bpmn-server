@@ -6,6 +6,7 @@ Feature: test-service-input
       """javascript
       return { got: input.param1 };
       """
+    And user:tester @login
     When @start process:test-service-input as :i
     Then @check :i status is "end"
       And @check :i passed element:service1 with status "end"

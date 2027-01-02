@@ -16,7 +16,7 @@ test.before(async () => {
     [designer, staff] = await Promise.all([web.login('designer'), web.login('staff')]);
     // a scenario, run and saved: an example with its test case
     await designer.get('/dashboard/design');
-    const scenario = { name: 'A long leave goes to a manager', start: { data: {} }, steps: [{ element: 'Submit', data: { days: 8, reason: 'travel' } }] };
+    const scenario = { name: 'A long leave goes to a manager', start: { data: {}, user: 'sam', role: 'staff' }, steps: [{ element: 'Submit', data: { days: 8, reason: 'travel' } }] };
     assert.equal((await designer.request('PUT', `/model/scenarios/${MODEL}`, { json: { scenarios: [scenario] } })).status, 200);
     assert.equal((await designer.post('/dashboard/design/tests', { model: MODEL })).status, 302);
 });

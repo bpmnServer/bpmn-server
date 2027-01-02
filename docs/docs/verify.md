@@ -92,6 +92,7 @@ The result:
 | Decisions ([more](decisions.md#when-something-is-wrong)) | `decision-not-named`, `decision-not-found` (error), `decision-invalid` (error), `decision-result-not-saved`, `decision-input-from-data` (info) |
 | Data objects | `data-object-not-loaded`, `no-data-object-loader` |
 | Parameters and expressions | `parameter-is-text`, `expression-juel` (error), `expression-unknown-name`, `template-not-closed` |
+| Data the expressions read ([more](#fields-an-expression-reads)) | `field-not-defined`: an expression reads a field of the case's data (`data.x`) that nothing in the model sets; `field-from-application` (info): a conditional event waits for a field only the application sets |
 | Called processes | `call-activity-no-target` (error), `called-model-missing` |
 | Link events | `link-unmatched` (error): a link throw with no catch of its name in its process or sub-process; `link-duplicate` (error): two link catches of one name |
 | Forms | `field-showif` (error): a field's `owf:showIf` that does not parse |
@@ -110,6 +111,33 @@ With bpmn-web's add-ons on (a server with them, or the editor's Problems), they 
 | [Security policies](add-ons/security.md) | `security-policy-not-found` (error), `security-policy-invalid` (error), `security-policy-input`, `security-policy-output`, `security-policy-task` |
 | [Policies](add-ons/policies.md), shared by the three | `role-unknown`, `actor-unknown`, `actor-element`, `policy-unknown` (error) |
 | [Forms](add-ons/forms.md): lookups | `lookup-source`, `lookup-service-unknown`, `lookup-input-missing`, `lookup-input-unknown`, `lookup-filter`, `lookup-filter-unsent` (all errors), `lookup-and-list`, `lookup-no-text` (info) |
+
+### Fields an expression reads
+
+Every field of the case's data an expression reads (`data.x`, `this.data.x`, `data['x']`, `${data.x}`) in a
+condition, a timer, an assignment (`camunda:assignee`, `candidateGroups`, `dueDate`, `priority`, ...), an input
+parameter, a multi-instance collection, a form field's `owf:showIf` or a script task must be one the model can set
+(`field-not-defined`, a warning). A field is set by:
+
+- a form field (`camunda:formField id`) of a start event or a user task (and a lookup's `<id>Display`);
+- a step's output: a script that assigns it (`data.x = `, `data['x'] +=`, in any script of the model), an output
+  parameter (`camunda:outputParameter`, `zeebe:output`), a business rule task's or Camunda 8 script's
+  `resultVariable`, a data object (`data.<its name>`);
+- the engine: a loop's `elementVariable` and `loopCounter` (`nrOfInstances`, ...), a start event's
+  `camunda:initiator`, an ad hoc sub-process's `outputCollection`, a sub-process's or a loop's id;
+- the application's contract: a field its `vocabulary.case` names ([more](app-contract.md)).
+
+Where in the model it is set does not matter. Some steps bring data the model does not name, and a field read
+*after* one of them (one that can reach the reader by the flows) is not reported: a service task (a service's
+answer is its output, but a service may write any field of the data), a call activity without output parameters
+(all of the called process's data comes back), a message or signal event, a receive task, a user task whose form is
+the application's (a `formKey`, no fields), a script that writes data by a name it computes (`data[name] =`,
+`Object.assign(data, ...)`, `setData`) or calls the application's services. A user task with no form gives no data,
+so it sets nothing. It is a warning, not an error: the application can give data when it starts a case (the API's
+`data`), and the check cannot know that; a model that expects it can say so on its start event's form.
+
+A conditional event's condition is information (`field-from-application`): it waits for the case's data to change,
+often by the application (the API's updateData). FEEL conditions and Python scripts are not read.
 
 ### The join checks are an estimate
 

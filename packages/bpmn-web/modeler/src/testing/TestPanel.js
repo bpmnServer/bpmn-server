@@ -25,6 +25,8 @@
 // that element as its goal: the data its conditions ask is filled in, and the run says which step leads there and whether
 // it can still get there. Test all paths tries the model's paths by itself (paths.js) and saves a scenario for each one
 // that reaches something new. Those are marked as generated until reviewed: they show a path runs, not that it is right.
+// Both do only what a person can: they give a value only on a form that asks for it (the start's, a task's), as whoever
+// the start or the task is for (its user, else you with its group's role); a value no form asks for is said, not sent.
 import { is } from 'bpmn-js/lib/util/ModelUtil';
 import { el, json, parse, parseValue, showValue, request, CHECK_OPS } from './common.js';
 import { coverageOf, reachedIn } from '../../../src/testing/coverage.js';
@@ -44,6 +46,11 @@ const LIST_WIDTH_KEY = 'bpmn-web.modeler.test-list-width';
 const MIN_LIST_WIDTH = 160, MIN_MAIN_WIDTH = 240;
 
 /** Who acts, in words: `mary (Manager)`. */
+/** A timer stub's time in its largest whole unit, as the .feature writes it: 2 hours, 90 seconds. */
+const timeWords = seconds => {
+    const [n, unit] = seconds && seconds % 3600 === 0 ? [seconds / 3600, 'hour'] : seconds && seconds % 60 === 0 ? [seconds / 60, 'minute'] : [seconds ?? 0, 'second'];
+    return `${n} ${unit}${n === 1 ? '' : 's'}`;
+};
 const actingWords = who => who?.user ? `${who.user}${who.role ? ` (${who.role})` : ''}` : '';
 /** A step's data, collapsed: its fields' names; open, the JSON. */
 const dataDetails = (data, className = 'test-step-data') => {
@@ -121,6 +128,7 @@ export default class TestPanel {
         this._modelEdited = false;      // since the runs: coverage may be out of date
         this._goal = null;              // Fill a gap: { scenario, id }, what its recording is to reach
         this._exploring = null;         // Test all paths: { asked }, { tries, stop } while it runs, { report } after
+        this._lists = 0;                // datalists of who acts: each its own id
         this._text = null;              // Edit as text: { text, base }, the .feature being edited and what it was
         this._visible = false;
         this._loaded = false;
@@ -308,6 +316,16 @@ export default class TestPanel {
 
     // ---- running step by step
 
+    /**
+     * A test says who does it (testing/actions.ts): a scenario whose start names no one is started by you, the tester,
+     * and says so (its @login), so that it runs the same later, and a person can do it as it is written.
+     */
+    _withTester(scenario) {
+        if (scenario && !scenario.start?.user && this._config.userName)
+            scenario.start = { ...scenario.start, user: this._config.userName };
+        return scenario;
+    }
+
     /** Start: the start form opens (the start event, its data); starting it is `start`. */
     openStart(scenario = this._current) {
         if (!scenario) return;
@@ -325,9 +343,11 @@ export default class TestPanel {
         this._results.delete(scenario);
         try {
             await this._modelSaved();
+            this._withTester(scenario);
             const { instance } = await request('POST', '/model/test/start', {
                 processName: this._config.processName, startNodeId: scenario.start?.startNodeId, only: !!scenario.start?.only, data: scenario.start?.data ?? {},
-                user: scenario.start?.user || undefined
+                user: scenario.start?.user || undefined, role: scenario.start?.role || undefined,
+                stubs: scenario.stubs?.length ? scenario.stubs : undefined
             });
             this._live = { scenario, instance, done: [], checks: null, stepChecks: [], failed: null, startData: clone(instance.data),
                 acting: scenario.start?.user ? { user: scenario.start.user, role: scenario.start.role } : null,
@@ -587,7 +607,7 @@ export default class TestPanel {
         try {
             await this._modelSaved();
             await this._save();
-            const { results } = await request('POST', '/model/test/run', { processName: this._config.processName, scenario });
+            const { results } = await request('POST', '/model/test/run', { processName: this._config.processName, scenario: this._withTester(scenario) });
             this._results.set(scenario, results[0]);
             this._keepResult(scenario, results[0], 'run');
             await this._save();
@@ -664,8 +684,9 @@ export default class TestPanel {
     }
 
     /**
-     * A user task's form for a step: an input per form field, typed as the task page shows it, and the data that
-     * is not a form field as JSON under "Other data". `read()` gives the data, or { error }.
+     * A user task's form for a step: an input per form field, typed as the task page shows it. Data a scenario has that
+     * is not a form field (written by hand, or before tests gave only a form's data) shows as JSON under "Not on the
+     * form", to be removed: a run refuses it, as a person can not give it. `read()` gives the data, or { error }.
      */
     _stepForm(item, data) {
         const fields = this._formFields(item.elementId);
@@ -690,7 +711,8 @@ export default class TestPanel {
         const other = Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => !fields.some(f => f.id === key)));
         const extra = this._jsonField('Other data', other, () => { }, { rows: 2 });
         const node = el('div', { class: 'test-form' }, inputs,
-            el('details', { class: 'test-form-other', open: Object.keys(other).length > 0 }, el('summary', {}, 'Other data (JSON)'), extra));
+            Object.keys(other).length ? el('details', { class: 'test-form-other', open: true },
+                el('summary', { title: 'A person can not give what the form does not ask for: a run refuses it' }, 'Not on the form (JSON): refused when run'), extra) : null);
         const read = () => {
             const { value: rest, error } = parse(extra.querySelector('textarea').value);
             if (error) return { error };
@@ -721,9 +743,14 @@ export default class TestPanel {
     _stepWho(item) {
         const live = this._live;
         const saved = live.scenario.steps ?? [];
-        if (!sameSteps(live.done, saved)) return null;
-        const next = saved.slice(live.done.length).find(s => s.element === item.elementId);
-        return next?.user ? { user: next.user, role: next.role } : null;
+        const next = sameSteps(live.done, saved) ? saved.slice(live.done.length).find(s => s.element === item.elementId) : null;
+        if (next?.user) return { user: next.user, role: next.role };
+        // recording towards a goal (Fill a gap): whoever the task is for
+        if (this._goal?.scenario === live.scenario && !next) {
+            const who = this._itemWho(item);
+            return who?.role || (who?.user && who.user !== this._config.userName) ? who : null;
+        }
+        return null;
     }
 
     /** An element's icon, by its type. */
@@ -1094,6 +1121,7 @@ export default class TestPanel {
             el('div', { class: 'test-step test-step-start' },
                 el('span', { class: 'test-step-name' }, this._elementIcon(startId ?? firstStart?.id), scenario.start?.only ? `This task alone: ${startName}` : `Start: ${startName}`,
                     scenario.start?.user ? el('span', { class: 'test-step-who' }, `by ${actingWords(scenario.start)}`) : null),
+                scenario.stubs?.length ? el('div', { class: 'test-step-stubs' }, `Stubs: ${scenario.stubs.map(s => 'service' in s ? s.service : `${this._label(s.timer)} after ${timeWords(s.seconds)}`).join(', ')}`) : null,
                 dataDetails(scenario.start?.data),
                 // its checks: under their items in what happened, once it ran; before, here
                 partOf(-1) ?? this._checkRows(scenario, c => c.at === 'start')),
@@ -1419,28 +1447,79 @@ export default class TestPanel {
         return this._elements(['bpmn:StartEvent']).filter(e => is(e.$parent, 'bpmn:Process'));
     }
 
-    /** The form fields of every element. */
-    _allFieldIds() {
-        return new Set(this._elements().flatMap(e => this._formFields(e.id).map(f => f.id)));
+    /**
+     * The way from a start to an element, as a person can take it: the start, the values its conditions ask that a form
+     * on the way asks for (`given`: { path: value }, by the element whose form has it), and those no form asks for
+     * (`unasked`): a person cannot give them, so they are not sent (they come from the application, or a form lacks them).
+     */
+    _wayTo(id) {
+        const graph = modelGraph(this._modelElements());
+        const start = this._starts().find(s => graph.way([s.id], id)) ?? this._starts()[0];
+        const way = graph.way([start?.id], id) ?? [];
+        const asked = Object.entries(graph.valuesOn(way));
+        const fields = new Set(way.flatMap(e => this._formFields(e).map(f => f.id)));
+        return { start, given: asked.filter(([path]) => fields.has(path)), unasked: asked.filter(([path]) => !fields.has(path)).map(([path]) => path) };
+    }
+
+    /** What the way to an element needs that no form asks for, in words; null when nothing. */
+    _unaskedWords(paths, many = false) {
+        if (!paths.length) return null;
+        const one = paths.length === 1;
+        return `${many ? 'need' : 'needs'} ${paths.join(', ')}, which no form asks for (add ${one ? 'it' : 'them'} to a form, or ${one ? 'it comes' : 'they come'} from the application)`;
+    }
+
+    /**
+     * Who may use a start event, as the API has it (SecureUser.qualifyStartEvents): a user it names, else you with a role
+     * from its groups or its lane; else you. { user, role }.
+     */
+    _startWho(startId) {
+        const bo = this._elements().find(e => e.id === startId);
+        const names = text => namesOf(text).filter(n => !/[$({]/.test(n));
+        const users = names(bo?.get('camunda:candidateUsers'));
+        if (users.length) return { user: users.includes(this._config.userName) ? this._config.userName : users[0] };
+        const lanes = [];
+        const walk = sets => (sets || []).forEach(set => (set?.get('lanes') || []).forEach(lane => {
+            if ((lane.get('flowNodeRef') || []).includes(bo) && lane.get('name')) lanes.push(lane.get('name').trim());
+            walk([lane.get('childLaneSet')]);
+        }));
+        for (const process of (this._bpmnjs.getDefinitions()?.get('rootElements') || []).filter(e => is(e, 'bpmn:Process')))
+            walk(process.get('laneSets'));
+        const role = [...names(bo?.get('camunda:candidateGroups')), ...lanes][0];
+        return { user: this._config.userName || undefined, ...(role ? { role } : {}) };
+    }
+
+    /**
+     * Who may complete a waiting item, as the run has it: its assignee, a user it is offered to, else you with a role from
+     * the groups it is offered to; else you. An item a person does not complete (an event, a receive task): null.
+     */
+    _itemWho(item) {
+        if (item?.type !== 'bpmn:UserTask') return null;
+        const me = this._config.userName || undefined;
+        const [assignee] = namesOf(item.assignee);
+        if (assignee) return { user: assignee };
+        const users = namesOf(item.candidateUsers);
+        if (users.length) return { user: users.includes(me) ? me : users[0] };
+        const [role] = namesOf(item.candidateGroups);
+        return me ? { user: me, ...(role ? { role } : {}) } : null;
     }
 
     // ---- Fill a gap: a recording with a goal
 
     /** A new scenario to reach an element: the start form opens, with the data the way there asks. */
     fillGap(id) {
-        const graph = modelGraph(this._modelElements());
-        const start = this._starts().find(s => graph.way([s.id], id)) ?? this._starts()[0];
-        const fields = this._allFieldIds();
-        const asked = Object.entries(graph.valuesOn(graph.way([start?.id], id))).filter(([path]) => !fields.has(path));
+        const { start, given, unasked } = this._wayTo(id);
+        const startFields = new Set(this._formFields(start?.id).map(f => f.id));
+        const data = given.filter(([path]) => startFields.has(path)).reduce((data, [path, value]) => withValue(data, path, value), {});
         const scenario = {
             name: `Reach ${this._gapLabel(id)}`,
-            start: { ...(this._starts().length > 1 ? { startNodeId: start.id } : {}), data: asked.reduce((data, [path, value]) => withValue(data, path, value), {}) },
+            start: { ...(this._starts().length > 1 ? { startNodeId: start.id } : {}), ...(start ? this._startWho(start.id) : {}), data },
             steps: [], checks: []
         };
+        if (!scenario.start.user) delete scenario.start.user;
         this._scenarios.push(scenario);
         this._scheduleSave();
         this._live = null;
-        this._goal = { scenario, id };
+        this._goal = { scenario, id, unasked };
         this._select(scenario);
         this.openStart(scenario);
         this._showGap(id);
@@ -1472,7 +1551,8 @@ export default class TestPanel {
         const known = this._starts().some(s => graph.canReach([s.id], id));
         const again = el('button', { type: 'button', class: 'test-goal-again', onclick: () => this.openStart(scenario) }, 'Try again');
         let state = 'open', text;
-        if (!instance) text = `Goal: reach ${name}. The start data below is what the way there asks; change it if you need to.`;
+        const needs = this._unaskedWords(this._goal.unasked ?? []);
+        if (!instance) text = `Goal: reach ${name}. The start data below is what the way there asks; change it if you need to.${needs ? ` The way there ${needs}.` : ''}`;
         else if (reached) {
             state = 'reached';
             text = waits.length ? `✓ Reached ${name}. Finish the run to save it as this scenario's steps.` : `✓ Reached ${name}.`;
@@ -1495,9 +1575,11 @@ export default class TestPanel {
         for (const field of this._formFields(elementId)) {
             if (field.type === 'enum') field.values.forEach(v => options.push({ ...base, [field.id]: v.id }));
             if (field.type === 'boolean') options.push({ ...base, [field.id]: true });
-            // a field with choices takes only its choices (tried above): a value a condition makes up to be false
-            // ('not Error1' for == 'Error1') is not one of them, and the form refuses it
-            const allowed = field.type === 'enum' ? value => field.values.some(v => v.id === String(value)) : () => true;
+            // a field takes only what its form does: its choices (tried above), a number, true or false. A value a
+            // condition makes up to be false ('not Error1' for == 'Error1', true for a number) the form refuses
+            const allowed = field.type === 'enum' ? value => field.values.some(v => v.id === String(value))
+                : field.type === 'long' ? value => typeof value === 'number'
+                    : field.type === 'boolean' ? value => typeof value === 'boolean' : () => true;
             (asked.get(field.id) ?? []).filter(allowed).forEach(value => options.push({ ...base, [field.id]: value }));
         }
         const seen = new Set();
@@ -1513,13 +1595,11 @@ export default class TestPanel {
         for (const bo of this._elements(['bpmn:SequenceFlow']))
             for (const { path, when, otherwise } of conditionValues(bo.conditionExpression?.body))
                 asked.set(path, [...(asked.get(path) ?? []), when, otherwise]);
-        const fields = this._allFieldIds();
-        const notInForms = [...asked].filter(([path]) => !fields.has(path));
+        // only what a form asks for: a value no form has is not a person's to give (_wayTo says what it needs)
         const starts = this._starts().flatMap(s => {
-            const start = this._starts().length > 1 ? { startNodeId: s.id } : {};
-            const base = this._pathOptions(s.id, asked);
-            const set = notInForms.flatMap(([path, values]) => [...new Set(values)].map(value => withValue(base[0], path, value)));
-            return [...base, ...set].map(data => ({ ...start, data }));
+            const start = { ...(this._starts().length > 1 ? { startNodeId: s.id } : {}), ...this._startWho(s.id) };
+            if (!start.user) delete start.user;
+            return this._pathOptions(s.id, asked).map(data => ({ ...start, data }));
         });
         return { asked, starts, variables: new Set([...asked.keys()].map(path => path.split('.').at(-1))) };
     }
@@ -1556,19 +1636,19 @@ export default class TestPanel {
             await this._save();
             const { asked, starts, variables } = this._explorePlan();
             const run = async path => {
-                const { results } = await request('POST', '/model/test/run', { processName, scenario: { name: 'Test all paths', start: path.start, steps: path.steps } });
+                const { results } = await request('POST', '/model/test/run', { processName, scenario: this._withTester({ name: 'Test all paths', start: path.start, steps: path.steps }) });
                 if (results[0].instance?.id) await request('DELETE', `/model/test/instance/${encodeURIComponent(results[0].instance.id)}`).catch(() => { });
                 return results[0];
             };
             const found = await explore({
-                starts, goal, variables, run, maxTries: MAX_TRIES, isStep,
+                starts, goal, variables, run, maxTries: MAX_TRIES, isStep, who: item => this._itemWho(item),
                 reachedBy: items => reachedIn(items, this._listeners()),
                 options: element => this._pathOptions(element, asked),
                 stopped: () => state.stop.asked,
                 progress: ({ tries }) => { state.tries = tries; this._refreshCoverage(); }
             });
             for (const one of found.paths) {
-                const scenario = { name: this._generatedName(one), generated: true, start: one.path.start, steps: one.path.steps, checks: [] };
+                const scenario = this._withTester({ name: this._generatedName(one), generated: true, start: one.path.start, steps: one.path.steps, checks: [] });
                 const { results } = await request('POST', '/model/test/run', { processName, scenario });
                 this._scenarios.push(scenario);
                 this._results.set(scenario, results[0]);
@@ -1581,7 +1661,18 @@ export default class TestPanel {
             const why = first ? ` ${found.failures.length} of the runs failed. The first, with start data ${JSON.stringify(first.path.start.data)}${first.path.steps.length ? ` after ${first.path.steps.length} steps` : ''}: ${first.error}` : '';
             const ended = found.ended === 'stopped' ? 'Stopped. ' : found.ended === 'limit' ? `It stopped at the limit of ${MAX_TRIES} runs. ` : '';
             const left = found.left.length ? `${found.left.length} still not reached: use Fill on those.` : 'Nothing is left unreached.';
-            report = `${ended}${found.paths.length} scenario${found.paths.length === 1 ? '' : 's'} added, from ${found.tries} runs. ${left}${why}`;
+            // what a person cannot give: said, not tried
+            const needs = new Map();    // what is needed: the elements that need it, a node before a flow
+            for (const id of found.left) {
+                const unasked = this._wayTo(id).unasked.join(', ');
+                if (unasked) needs.set(unasked, [...(needs.get(unasked) ?? []), id]);
+            }
+            const flow = id => Boolean(this._elements().find(e => e.id === id)?.sourceRef);
+            const unasked = [...needs].map(([paths, ids]) => {
+                const [first] = [...ids].sort((a, b) => flow(a) - flow(b));
+                return ` ${this._gapLabel(first)}${ids.length > 1 ? ` and ${ids.length - 1} more` : ''} ${this._unaskedWords(paths.split(', '), ids.length > 1)}.`;
+            }).join('');
+            report = `${ended}${found.paths.length} scenario${found.paths.length === 1 ? '' : 's'} added, from ${found.tries} runs. ${left}${unasked}${why}`;
         } catch (err) {
             report = `Test all paths stopped: ${err.message}`;
         }
@@ -1669,16 +1760,108 @@ export default class TestPanel {
      */
     _whoFields(who, label, before = null) {
         const user = el('input', { type: 'text', class: 'test-who-user', 'aria-label': `${label}: user`, value: who?.user ?? '',
-            placeholder: before?.user ? `as before: ${before.user}` : 'you', spellcheck: 'false' });
+            placeholder: before?.user ? `as before: ${before.user}` : this._config.userName ? `you (${this._config.userName})` : 'you', spellcheck: 'false' });
         const role = el('input', { type: 'text', class: 'test-who-role', 'aria-label': `${label}: role`, value: who?.role ?? '',
             placeholder: before?.role && !who?.user ? `as before: ${before.role}` : 'any (no check)', spellcheck: 'false' });
-        const node = el('div', { class: 'test-who', title: 'Who acts here, and in the steps after. A role: only a task offered to them' },
-            el('label', {}, el('span', {}, 'User'), user), el('label', {}, el('span', {}, 'Role'), role));
+        // what the model offers: its lanes and groups as roles, the users it names
+        const offered = this._peopleOffered();
+        const lists = [['users', offered.users, user], ['roles', offered.roles, role]].map(([kind, values, input]) => {
+            if (!values.length) return null;
+            const id = `test-who-${kind}-${++this._lists}`;
+            input.setAttribute('list', id);
+            return el('datalist', { id }, values.map(v => el('option', { value: v })));
+        });
+        const node = el('div', { class: 'test-who', title: 'Who acts here, and in the steps after (@login). A role: only a task offered to them' },
+            el('label', {}, el('span', {}, 'User'), user), el('label', {}, el('span', {}, 'Role'), role), ...lists.filter(Boolean));
         const read = () => {
             const name = user.value.trim().replace(/\s+/g, '');
             return name ? { user: name, role: role.value.trim() || undefined } : { user: undefined, role: undefined };
         };
         return { node, read };
+    }
+
+    /** Who the model offers its work to: the lanes and candidate groups (roles), the candidate users and assignees (users) it names. */
+    _peopleOffered() {
+        const roles = new Set(), users = new Set();
+        const names = text => String(text ?? '').split(',').map(n => n.trim()).filter(n => n && !/[$({]/.test(n));
+        const lanes = sets => (sets || []).forEach(set => (set?.get('lanes') || []).forEach(lane => {
+            if (lane.get('name')) roles.add(lane.get('name').trim());
+            lanes([lane.get('childLaneSet')]);
+        }));
+        for (const process of (this._bpmnjs.getDefinitions()?.get('rootElements') || []).filter(e => is(e, 'bpmn:Process')))
+            lanes(process.get('laneSets'));
+        for (const bo of this._elements(['bpmn:UserTask', 'bpmn:StartEvent'])) {
+            names(bo.get('camunda:candidateGroups')).forEach(n => roles.add(n));
+            [...names(bo.get('camunda:candidateUsers')), ...names(bo.get('camunda:assignee'))].forEach(n => users.add(n));
+        }
+        return { roles: [...roles].sort(), users: [...users].sort() };
+    }
+
+    /** The services the model's tasks call, by the name a stub gives: an implementation, a delegate expression, a job type. */
+    _serviceNames() {
+        const found = new Set();
+        for (const bo of this._elements(['bpmn:ServiceTask', 'bpmn:SendTask', 'bpmn:BusinessRuleTask'])) {
+            for (const name of [bo.get('implementation'), bo.get('camunda:delegateExpression')]) if (name && !name.startsWith('##')) found.add(name);
+            const job = (bo.get('extensionElements')?.get('values') || []).find(v => v.$type === 'zeebe:TaskDefinition');
+            if (job?.type) found.add(job.type);
+        }
+        return [...found].sort();
+    }
+
+    /** The model's timers: events with a timer definition. */
+    _timerEvents() {
+        return this._elements(['bpmn:Event']).filter(e => (e.get('eventDefinitions') || []).some(d => is(d, 'bpmn:TimerEventDefinition')));
+    }
+
+    /**
+     * A scenario's stubs, as Gherkin's @stub: a service's code, for this scenario's instances alone (it gets `input` and
+     * `data`, returns the answer; fail('why') fails the test), or a timer's time. Added and removed in place.
+     */
+    _stubFields(scenario) {
+        const changed = () => this._scheduleSave();
+        const rows = el('div', { class: 'test-stub-rows' });
+        const UNITS = [['second', 1], ['minute', 60], ['hour', 3600]];
+        const row = stub => {
+            const remove = el('button', { type: 'button', class: 'test-stub-remove', title: 'Remove this stub', 'aria-label': 'Remove this stub', onclick: () => {
+                scenario.stubs.splice(scenario.stubs.indexOf(stub), 1);
+                if (!scenario.stubs.length) delete scenario.stubs;
+                node.remove(); changed();
+            } }, '✕');
+            let node;
+            if ('service' in stub) {
+                const code = el('textarea', { class: 'test-stub-code', rows: 3, spellcheck: 'false', 'aria-label': `Stub of ${stub.service}: its code`,
+                    placeholder: 'return { ... };   // input, data; fail("why") fails the test', oninput: e => { stub.code = e.target.value; changed(); } });
+                code.value = stub.code ?? 'return {};';
+                node = el('div', { class: 'test-stub' }, el('span', { class: 'test-stub-name' }, `Service ${stub.service}`), remove, code);
+            } else {
+                const [unit, size] = [...UNITS].reverse().find(([, s]) => stub.seconds && stub.seconds % s === 0) ?? UNITS[0];
+                const amount = el('input', { type: 'number', min: '0', class: 'test-stub-amount', value: String((stub.seconds ?? 0) / size), 'aria-label': `Stub of ${this._label(stub.timer)}: after` });
+                const units = el('select', { class: 'test-stub-unit', 'aria-label': 'unit' }, UNITS.map(([u]) => el('option', { value: u, selected: u === unit }, `${u}s`)));
+                const set = () => { stub.seconds = (Number(amount.value) || 0) * UNITS.find(([u]) => u === units.value)[1]; changed(); };
+                amount.addEventListener('input', set);
+                units.addEventListener('change', set);
+                node = el('div', { class: 'test-stub' }, el('span', { class: 'test-stub-name' }, `Timer ${this._label(stub.timer)}: fires after`), amount, units, remove);
+            }
+            return node;
+        };
+        for (const stub of scenario.stubs ?? []) rows.append(row(stub));
+        const add = stub => { (scenario.stubs ??= []).push(stub); rows.append(row(stub)); changed(); };
+        const services = this._serviceNames(), timers = this._timerEvents();
+        const picker = (label, options, make) => {
+            if (!options.length) return null;
+            const select = el('select', { class: 'test-stub-pick', 'aria-label': label, onchange: e => {
+                if (e.target.value) add(make(e.target.value));
+                e.target.value = '';
+            } }, el('option', { value: '' }, label), options.map(([value, text]) => el('option', { value }, text)));
+            return select;
+        };
+        const adders = [
+            picker('Stub a service…', services.map(s => [s, s]), service => ({ service, code: 'return {};' })),
+            picker('Stub a timer…', timers.map(t => [t.id, t.get('name') ? `${t.get('name')} (${t.id})` : t.id]), timer => ({ timer, seconds: 1 })),
+        ].filter(Boolean);
+        if (!adders.length && !scenario.stubs?.length) return null;
+        return el('fieldset', { class: 'test-stubs', title: 'Stand-ins for the application in this scenario alone, written as @stub' },
+            el('legend', {}, 'Stubs'), rows, adders.length ? el('div', { class: 'test-stub-add' }, ...adders) : null);
     }
 
     /** A task that can run by itself (Test this task): an activity, not a sub-process. */
@@ -1727,6 +1910,7 @@ export default class TestPanel {
                     el('optgroup', { label: 'The process, from' }, starts.map(s => el('option', { value: s.id, selected: !only && s.id === startId }, s.get('name') || s.id))),
                     tasks.length ? el('optgroup', { label: 'A task by itself' }, tasks.map(t => el('option', { value: t.id, selected: only && t.id === startId }, t.get('name') ? `${t.get('name')} (${t.id})` : t.id))) : null)) : null,
             only ? el('p', { class: 'test-hint' }, 'Runs this task alone, with the data below as its input; the run ends when it is done.') : null,
+            this._stubFields(scenario),
             who.node,
             input,
             el('div', { class: 'test-start-actions' },

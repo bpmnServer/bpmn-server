@@ -3,6 +3,8 @@ export interface StubSet {
     services: Record<string, (input: any, data: any) => Promise<any>>;
     /** a timer's seconds */
     timers: Record<string, number>;
+    /** the people a test names (its `the resources:`): the directory the policies ask, for its instances alone */
+    resources?: any[];
 }
 
 /**

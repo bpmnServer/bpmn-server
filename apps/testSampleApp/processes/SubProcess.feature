@@ -2,6 +2,7 @@ Feature: SubProcess
   Design a campaign, then a subprocess for each client: emails sent by a script for each, then one follow-up.
 
   Scenario: The campaign designed, each client followed up, then finalized
+    Given user:tester @login
     When @start process:SubProcess as :i
     Then @check :i data.clients is ["a","b","c"]
     When @invoke element:Task_design in :i

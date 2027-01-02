@@ -2,6 +2,7 @@ Feature: test-throw
   Throws msg1 (which starts test-catch) and waits for confirm1; after a timer, throws msg2 and waits for confirm2.
 
   Scenario: Each confirmation in turn
+    Given user:tester @login
     When @start process:test-throw as :i
       | caseId | 1001 |
     Then @check :i passed element:Event_1c2n6uf with status "end"

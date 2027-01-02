@@ -5,6 +5,12 @@
   </bpmn2:collaboration>
   <bpmn2:process id="Process_1" isExecutable="false">
     <bpmn2:startEvent id="StartEvent_1">
+      <bpmn2:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="creditScore" label="Credit score" type="long" />
+          <camunda:formField id="income" label="Income" type="long" />
+        </camunda:formData>
+      </bpmn2:extensionElements>
       <bpmn2:outgoing>Flow_1jn0zxy</bpmn2:outgoing>
     </bpmn2:startEvent>
     <bpmn2:sequenceFlow id="Flow_1jn0zxy" sourceRef="StartEvent_1" targetRef="Activity_1jxktsd" />

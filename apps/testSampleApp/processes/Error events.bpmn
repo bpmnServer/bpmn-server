@@ -8,6 +8,11 @@
   <error id="error3" name="ERROR3-OCCURED" errorCode="ERROR3" />
   <process id="Process_1" isExecutable="false">
     <startEvent id="StartEvent_1">
+      <extensionElements>
+        <camunda:formData>
+          <camunda:formField id="var1" label="Value" type="long" />
+        </camunda:formData>
+      </extensionElements>
       <outgoing>SequenceFlow_14hrhu3</outgoing>
     </startEvent>
     <exclusiveGateway id="ExclusiveGateway_1" default="SequenceFlow_1iyph8g">

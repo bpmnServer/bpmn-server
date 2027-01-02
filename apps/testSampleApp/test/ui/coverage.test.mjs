@@ -36,6 +36,9 @@ async function openTestTab(model = 'leave-request') {
     return { page, errors, close: () => context.close() };
 }
 
+/** Who does leave-request's tasks: they are offered to a group, and the designer (you) has none. */
+const WHO = { Submit: { user: 'designer', role: 'staff' }, Approve: { user: 'designer', role: 'manager' } };
+
 async function record(page, name, steps) {
     await page.click('.test-new');
     await page.fill('.test-name', name);
@@ -44,6 +47,10 @@ async function record(page, name, steps) {
     for (const [element, data] of steps) {
         const step = page.locator(`.test-step.pending[data-element-id="${element}"]`);
         await step.waitFor();
+        if (WHO[element]) {
+            await step.locator('.test-who-user').fill(WHO[element].user);
+            await step.locator('.test-who-role').fill(WHO[element].role);
+        }
         await step.locator('.test-form-other').count() && await step.locator('.test-form-other summary').click();
         const area = step.locator('textarea').first();
         for (const [key, value] of Object.entries(data)) {
@@ -59,7 +66,7 @@ async function record(page, name, steps) {
     await page.waitForSelector('.test-summary.ok, .test-summary.failed');
 }
 const SHORT = [['Submit', { days: 2 }]];
-const LONG = [['Submit', { days: 9 }], ['Approve', { approved: true }]];
+const LONG = [['Submit', { days: 9 }], ['Approve', {}]];      // Approve has no form: no data
 
 /** What the tab says: [tested, total], for nodes and flows. */
 const counts = async page => {
@@ -107,9 +114,11 @@ function drawnFlows() {
     const edge = (id, flow, points) => `<bpmndi:BPMNEdge id="${id}" bpmnElement="${flow}">${points.map(([x, y]) => `<di:waypoint x="${x}" y="${y}" />`).join('')}</bpmndi:BPMNEdge>`;
     const shape = (id, element, x, y, w = 36, h = 36) => `<bpmndi:BPMNShape id="${id}" bpmnElement="${element}"><dc:Bounds x="${x}" y="${y}" width="${w}" height="${h}" /></bpmndi:BPMNShape>`;
     return `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="d" targetNamespace="urn:test">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d" targetNamespace="urn:test">
 <bpmn:process id="Drawn" isExecutable="true">
-  <bpmn:startEvent id="start" name="Begin" />
+  <bpmn:startEvent id="start" name="Begin"><bpmn:extensionElements><camunda:formData>
+    <camunda:formField id="amount" label="Amount" type="long" />
+  </camunda:formData></bpmn:extensionElements></bpmn:startEvent>
   <bpmn:exclusiveGateway id="gw" name="Which" default="toLow" />
   <bpmn:endEvent id="high" name="High" />
   <bpmn:endEvent id="low" name="Low" />
@@ -122,12 +131,12 @@ function drawnFlows() {
   ${edge('e0', 'f0', [[136, 118], [200, 118]])}${edge('e1', 'toHigh', [[225, 93], [225, 68], [350, 68]])}${edge('e2', 'toLow', [[225, 143], [225, 168], [350, 168]])}
 </bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>`;
 }
-/** A scenario of the drawn model, which runs from its start data to the end. */
+/** A scenario of the drawn model, which runs from its start form's data to the end. */
 async function recordStart(page, name, data) {
     await page.click('.test-new');
     await page.fill('.test-name', name);
     await page.click('.test-run');
-    await page.locator('.test-start textarea').fill(JSON.stringify(data));
+    for (const [key, value] of Object.entries(data)) await page.fill(`.test-start [data-field="${key}"]`, String(value));
     await page.click('.test-start-go');
     await page.waitForSelector('.test-summary.ok');
 }

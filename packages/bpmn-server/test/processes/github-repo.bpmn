@@ -5,6 +5,12 @@
   <bpmn:error id="NotFoundError" name="Not found" errorCode="HTTP_404" />
   <bpmn:process id="GitHubRepo" name="GitHub repository" isExecutable="true">
     <bpmn:startEvent id="Asked">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="owner" label="Owner" type="string" />
+          <camunda:formField id="repo" label="Repository" type="string" />
+        </camunda:formData>
+      </bpmn:extensionElements>
       <bpmn:outgoing>toGet</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:serviceTask id="GetRepo" name="Get the repository">

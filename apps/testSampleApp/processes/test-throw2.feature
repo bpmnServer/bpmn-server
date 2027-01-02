@@ -2,6 +2,7 @@ Feature: test-throw2
   Pick a hotel, throw the stay period (which starts test-catch2), wait for the stay-end signal, request a review.
 
   Scenario: The stay ends; the review is requested
+    Given user:tester @login
     When @start process:test-throw2 as :i
       And @invoke element:pick_hotel in :i
     Then @check :i passed element:Event_04d5bzt with status "end"

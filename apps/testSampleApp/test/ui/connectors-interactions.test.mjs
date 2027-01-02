@@ -90,7 +90,7 @@ function model(ref, params) {
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:error id="E404" name="Not found" errorCode="HTTP_404" />
   <bpmn:process id="P" isExecutable="true">
-    <bpmn:startEvent id="Start"><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:startEvent id="Start"><bpmn:extensionElements><camunda:formData><camunda:formField id="customerId" label="Customer" type="string" /></camunda:formData></bpmn:extensionElements><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
     <bpmn:serviceTask id="Call" name="Call the shop">
       <bpmn:extensionElements><camunda:connector><camunda:connectorId>${ref}</camunda:connectorId>
         <camunda:inputOutput>${params}</camunda:inputOutput></camunda:connector></bpmn:extensionElements>
@@ -438,9 +438,9 @@ test('run from the Test tab: the start data reaches the connector, the answer is
     await page.click('#js-test .test-new');
     await page.click('#js-test .test-run');
     await page.waitForSelector('.test-start');
-    const data = page.locator('.test-start textarea');
-    assert.equal(await data.count(), 1, 'the start asks for its data');
-    await data.fill('{ "customerId": "C-1" }');
+    const data = page.locator('.test-start [data-field="customerId"]');
+    assert.equal(await data.count(), 1, 'the start form asks for its data');
+    await data.fill('C-1');
     await page.click('.test-start-go');
     await page.waitForSelector('.test-summary.ok');
     const runs = await web.bpmnServer.dataStore.findInstances({ name: MODEL }, 'full');
@@ -450,7 +450,7 @@ test('run from the Test tab: the start data reaches the connector, the answer is
     assert.ok(stored.items.some(i => i.elementId === 'Done'));
 
     await page.click('#js-test .test-run');
-    await page.locator('.test-start textarea').fill('{ "customerId": "nobody" }');
+    await page.fill('.test-start [data-field="customerId"]', 'nobody');
     await page.click('.test-start-go');
     await page.waitForSelector('#js-test .test-items tbody tr[data-element-id="NotFound"]');
     const missing = (await web.bpmnServer.dataStore.findInstances({ name: MODEL }, 'full')).at(-1);

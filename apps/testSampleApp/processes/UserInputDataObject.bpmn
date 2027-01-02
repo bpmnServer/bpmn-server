@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1h51mhw" targetNamespace="http://bpmn.io/schema/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="6.5.1">
+<bpmn:definitions xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1h51mhw" targetNamespace="http://bpmn.io/schema/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="6.5.1">
   <bpmn:process id="Process_0zquuo0" isExecutable="false">
     <bpmn:startEvent id="StartEvent_0xrdlwp">
       <bpmn:outgoing>Flow_18btbov</bpmn:outgoing>
@@ -10,6 +10,11 @@
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_0fpfpwn" sourceRef="Activity_04ihtpv" targetRef="Event_19kd4gd" />
     <bpmn:userTask id="Activity_04ihtpv" name="User Task">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="UserInput" label="Input" type="string" />
+        </camunda:formData>
+      </bpmn:extensionElements>
       <bpmn:incoming>Flow_18btbov</bpmn:incoming>
       <bpmn:outgoing>Flow_0fpfpwn</bpmn:outgoing>
       <bpmn:dataOutputAssociation id="DataOutputAssociation_1mbf8qh">

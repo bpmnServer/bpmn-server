@@ -3,6 +3,12 @@
   <bpmn:process id="OrderOnHold" name="Order on Hold" isExecutable="true">
     <bpmn:documentation>An order waits for its stock, the customer is told when picking runs late, and a cancellation at any time stops it and refunds: three conditional events, fired when the case's data changes.</bpmn:documentation>
     <bpmn:startEvent id="Start" name="Order placed">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="quantity" label="Quantity" type="long" />
+          <camunda:formField id="stock" label="Stock" type="long" />
+        </camunda:formData>
+      </bpmn:extensionElements>
       <bpmn:outgoing>Flow_1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:intermediateCatchEvent id="StockAvailable" name="Stock available">

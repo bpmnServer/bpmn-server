@@ -60,7 +60,8 @@ A step is `[subject] @command [arguments] [as :name]`, followed by a table or a 
 
 | Command | Does |
 |---|---|
-| `user:<name> @login [with role of "<role>"]` | Acts as that user |
+| `user:<name> @login [with role of "<role>"]` | Acts as that user: a person's step needs one ([As a person](#as-a-person-who-and-what-their-form-has)) |
+| `the resources:` and a table | The people a policy asks about, for this scenario |
 | `@start process:<p> [at element:<e>] [only] as :i` | Starts an instance, with the table as its start data. `only` runs that element by itself. `... is refused`: holds when it can not start (a listener or script throws, the engine refuses) |
 | `@find element:<e> [in :i] as :x`, `@find item ...` | Finds one item, filtered by the table |
 | `@invoke :x`, `@invoke [first] element:<e> [key "K"] in :i [as :x] [no wait]` | Completes an item with the table as its data. `... is refused`: holds when it can not be done (the user may not take it) |
@@ -123,6 +124,48 @@ When user:emp1 @login with role of "Employee"
   And @invoke element:Approve in :leave
 ```
 
+### As a person: who, and what their form has
+
+A model's test does what a person could do in the application, and nothing else. Each step goes through the API's
+task and instance operations, as the one signed in with `@login`, with their rights; the engine is not called directly.
+So a test that passes is one a person can repeat on the task pages.
+
+- **A person's step says who does it.** A start at a plain start event, the completion of a user task, `@assign` and
+  `@restart` need a `user:<name> @login` before them, else the step fails with `say who does this`. The Test tab writes
+  you in when no one is named.
+- **The application's steps need no one.** A receive task, a message, signal or timer start, `@update` and
+  `@startEvent` act as the application (the system user), with any data, as the application sends it.
+- **Only what the form has.** The data of a start or a task is checked against that element's form
+  (`camunda:formData`): a field it does not have, or one its `owf:showIf` hides, fails the step
+  (`"x" is not on the form of ...`), as does any data for an element with no form (`... has no form: a person gives it no
+  data`). A lookup field's `<id>Display` counts as the form's. A task with a `formKey` and no fields of its own has a
+  form of the application's: any data.
+- **The rights hold.** A start event for a lane or group, a task offered to others, a policy's `<completion requested>`
+  rule: all are checked as for the person, and a step they refuse fails (or holds, when it says `... is refused`).
+  A step that says no one or gives data no form has fails even with `... is refused`: the scenario is wrong, not the model.
+- **The people a policy asks about.** `Given the resources:` and a table (`name | groups | manager`, a comma between
+  groups) is the directory a policy reads (`a resource whose @groups includes "Audit"`) for this scenario's instances,
+  in place of the application's, as in a policy's own tests.
+
+`*.engine.feature` files are the engine's own tests: they call the engine directly, as before.
+
+```gherkin
+Given the resources:
+  | name | groups |
+  | fay  | Audit  |
+  And user:ann @login with role of "Staff"
+When @start process:expense-claim as :c
+  | amount | 1200 |
+  And user:fay @login
+  And @invoke element:Audit in :c
+    | amountAllowed | 1000 |
+```
+
+Scenarios written before this acted as no one and gave any data. `migrateFolder` (bpmn-web) runs a folder's features
+once the old way and writes in a `user:<name> @login` before each person's step: the task's assignee, else a user it is
+offered to, else `tester` with the role of its group or lane. What no form has is listed, for you to fix in the model
+(a form field) or in the scenario; it is not changed. `apps/testSampleApp/test/migrate-logins.ts` runs it.
+
 ### Stubs
 
 A stub replaces a service or a timer for its own scenario's instances, and for the processes they call. Nothing outside a test can set one.
@@ -153,10 +196,14 @@ A stubbed service runs even with `SERVICE_TASKS=false`. A stubbed timer needs ti
 
 ### In the model editor
 
-The [Test tab](modeler.md#testing-a-model) reads and writes `<model>.feature`. A scenario made of a start, steps and checks opens in its form. Anything else, such as a `@stub` or an expression, stays as written: you can run it and change it with **Edit as text**.
+The [Test tab](modeler.md#testing-a-model) reads and writes `<model>.feature`. A scenario made of stubs, a start, steps and checks opens in its form. Anything else, such as a `@find` or an expression, stays as written: you can run it and change it with **Edit as text**.
+
+The start form's **Stubs** picks a service the model calls (to give its code) or a timer (to give its time): written as
+`@stub` before the start, used by Record and Run alike, for that scenario's instances only.
 
 In the form, the start and each step have a **User** and a **Role**: who acts there, and in the steps after, written as
 `user:<name> @login [with role of "<role>"]` before it. Empty, whoever acted before acts: the start's user, else you.
+They suggest the roles the model offers work to (its lanes and candidate groups) and the users it names.
 With a role, the user completes only a task offered to them. A step that fails says why in its box; **Keep as a refused
 step** keeps it in the scenario as `@invoke ... is refused`, and Run checks it still is. A waiting task shows whom it is
 assigned or offered to; its **+✓** adds that as a check, as it does on a *notified* row of What happened.

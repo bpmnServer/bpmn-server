@@ -2,6 +2,7 @@ Feature: test_gateway3
   Buy, then an inclusive gateway: clean, repair, or neither (its default); the second pool, Get Ready, runs beside it.
 
   Scenario: Neither cleaning nor repairs: the default way to Drive
+    Given user:tester @login
     When @start process:test_gateway3 as :i
       And @invoke element:task_Buy in :i
       | needsRepairs  | "No" |
@@ -14,6 +15,7 @@ Feature: test_gateway3
       And @check :i passed element:Event_0xmjdgl
 
   Scenario: Repairs only
+    Given user:tester @login
     When @start process:test_gateway3 as :i
       And @invoke element:task_Buy in :i
       | needsRepairs  | "Yes" |

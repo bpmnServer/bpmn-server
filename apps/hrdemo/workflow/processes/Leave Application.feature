@@ -146,7 +146,9 @@ Feature: Leave Application
       And @check :leave last element:Approve status is "wait"
 
   Scenario: Scenario 9
+    Given user:tester @login with role of "Employee"
     When @start process:"Leave Application" as :instance
+    And user:tester @login
     And @invoke element:Request in :instance
       | LeaveType | "Vacation" |
       | StartDate | "2026-11-06" |
@@ -154,7 +156,9 @@ Feature: Leave Application
       | RequestReason | "" |
 
   Scenario: Scenario 10
+    Given user:tester @login with role of "Employee"
     When @start process:"Leave Application" as :instance
+    And user:tester @login
     And @invoke element:Request in :instance is refused
       | LeaveType | "Vacation" |
       | StartDate | "" |

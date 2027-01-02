@@ -2,6 +2,7 @@ Feature: Flight Distruption
 
   @generated
   Scenario: Path to Complete Rebooking
+    Given user:tester @login
     When @start process:"Flight Distruption" as :instance
     And @invoke element:Activity_076vdky in :instance
       | found_flight | "true" |
@@ -9,6 +10,7 @@ Feature: Flight Distruption
 
   @generated
   Scenario: Path to Wait for Flight Availablity
+    Given user:tester @login
     When @start process:"Flight Distruption" as :instance
     And @invoke element:Activity_076vdky in :instance
       | found_flight | false |

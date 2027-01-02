@@ -3,6 +3,7 @@ Feature: Trans
   cancelled, the cancellation is processed.
 
   Scenario: Confirmed: processed, then the final check succeeds
+    Given user:tester @login
     When @start process:Trans as :i
       And @invoke element:Activity_bookFlight in :i
       And @invoke element:Activity_bookHotel in :i
@@ -17,6 +18,7 @@ Feature: Trans
       And @check :i passed element:Event_end
 
   Scenario: An error in the transaction: caught on it, the process ends
+    Given user:tester @login
     When @start process:Trans as :i
       And @invoke element:Activity_bookFlight in :i
       And @invoke element:Activity_bookHotel in :i
@@ -29,6 +31,7 @@ Feature: Trans
       And @check :i status is "end"
 
   Scenario: Cancelled: the cancellation is processed
+    Given user:tester @login
     When @start process:Trans as :i
       And @invoke element:Activity_bookFlight in :i
       And @invoke element:Activity_bookHotel in :i

@@ -34,7 +34,7 @@ import HistoryModule from './history/index.js';
 import PlaygroundModule from './playground/index.js';
 
 const page = document.getElementById('modeler-page');
-const { processName } = page.dataset;
+const { processName, userName } = page.dataset;
 const canvasElement = document.getElementById('js-canvas');
 const status = document.getElementById('js-save-status');
 
@@ -79,7 +79,7 @@ const modeler = new BpmnModeler({
     connectors: { url: '/model/connectors' },
     lint: { url: '/model/lint-rules', button: '#js-lint-rules-open' },
     // tests run the saved model: save the editor's changes first
-    test: { container: '#js-test', processName, save: () => saveIfChanged(), showDiagram: () => setDockFull(false) },
+    test: { container: '#js-test', processName, userName, save: () => saveIfChanged(), showDiagram: () => setDockFull(false) },
     problems: { list: '#js-problems', counts: '#js-problems-counts', status: '#js-problems-status', url: '/model/verify', processName },
     moddleExtensions
 });

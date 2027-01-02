@@ -2,6 +2,7 @@ Feature: Hungry
 
   @generated
   Scenario: Path to eat meal
+    Given user:tester @login
     When @start process:Hungry as :instance
     And @invoke element:UserTask_1a8i191 in :instance
       | meal | "pasta" |
@@ -11,6 +12,7 @@ Feature: Hungry
 
   @generated
   Scenario: Path to cook steak
+    Given user:tester @login
     When @start process:Hungry as :instance
     And @invoke element:UserTask_1a8i191 in :instance
       | meal | "steak" |

@@ -14,7 +14,8 @@ const POOR = { name: 'A score below every rule matches none', data: { credit_sco
 const WRONG = { name: 'Expects the wrong status', data: { credit_score: 800, income: 90000 }, checks: [output('approvalStatus', 'Rejected')] };
 const SCENARIO = {
     name: 'Short leave is approved automatically',
-    start: { data: { requester: 'sam' } },
+    // a staff member starts it and submits (the start event has no form: no data)
+    start: { user: 'sam', role: 'staff' },
     steps: [{ element: 'Submit', data: { days: 2 } }],
     expect: { status: 'end', passes: ['AutoApprove'] }
 };

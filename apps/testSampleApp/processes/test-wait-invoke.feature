@@ -6,6 +6,7 @@ Feature: test-wait-invoke
       """javascript
       return { text: 'stubbed' };
       """
+    And user:tester @login
     When @start process:test-wait-invoke as :i
       And @invoke element:Activity_0z113lq in :i
     Then @check :i status is "end"

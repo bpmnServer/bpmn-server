@@ -16,13 +16,15 @@ test.before(async () => {
   web = await startWebApp({ isolated: true });
   designer = await web.login('designer');
   staff = await web.login('staff');
-  // a model's scenarios: one that passes, one that fails
+  // a model's scenarios: one that passes, one that fails (a person starts it: says who)
   fs.writeFileSync(path.join(web.definitionsPath, 'leave-request.feature'), [
     'Feature: leave-request',
     '  Scenario: It starts and waits',
+    '    Given user:sam @login',
     '    When @start process:leave-request at element:Requested as :i',
     '    Then @check :i status is "running"',
     '  Scenario: It is over at once',
+    '    Given user:sam @login',
     '    When @start process:leave-request at element:Requested as :i',
     '    Then @check :i status is "end"', ''].join('\n'));
 });
@@ -192,7 +194,7 @@ test("the catalog: designers only; each model's name, category, keywords, descri
     <bpmn:documentation>What it does.</bpmn:documentation>
     <bpmn:startEvent id="S" /><bpmn:endEvent id="E" /><bpmn:sequenceFlow id="f" sourceRef="S" targetRef="E" />
   </bpmn:process></bpmn:definitions>`);
-  fs.writeFileSync(path.join(web.definitionsPath, 'Catalogued.feature'), 'Feature: Catalogued\n  Scenario: It ends\n    When @start process:Catalogued as :i\n');
+  fs.writeFileSync(path.join(web.definitionsPath, 'Catalogued.feature'), 'Feature: Catalogued\n  Scenario: It ends\n    Given user:sam @login\n    When @start process:Catalogued as :i\n');
   assert.equal((await staff.get('/ui/data/catalog')).status, 403);
   const { models } = JSON.parse((await designer.get('/ui/data/catalog')).text);
   const m = models.find(x => x.name === 'Catalogued');

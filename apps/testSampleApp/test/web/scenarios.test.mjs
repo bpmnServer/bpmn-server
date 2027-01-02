@@ -7,21 +7,34 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
+// a person's step says who does it (start.user, a step's user); the data they give is on its form
 const SHORT = {
     name: 'Short leave is approved automatically',
-    start: { data: { requester: 'sam' } },
+    start: { data: { requester: 'sam' }, user: 'sam', role: 'staff' },
     steps: [{ element: 'Submit', data: { days: 2, reason: 'rest' } }],
     expect: { status: 'end', data: { approvedBy: 'system', requester: 'sam' }, passes: ['AutoApprove'], avoids: ['Approve'] }
 };
 const LONG = {
     name: 'Long leave goes to the manager',
-    steps: [{ element: 'Submit', data: { days: 10 } }, { element: 'Approve', data: { approved: true } }],
+    start: { user: 'sam', role: 'staff' },
+    steps: [{ element: 'Submit', data: { days: 10 } }, { element: 'Approve', data: { approved: true }, user: 'mia', role: 'manager' }],
     expect: { status: 'end', data: { approved: true }, passes: ['Approve'], avoids: ['AutoApprove'] }
 };
+
+/** The fixture with the forms these scenarios fill: the requester at the start, the manager's decision at Approve. */
+const withForms = source => source
+    .replace('<bpmn:startEvent id="Requested" name="Leave requested" />', '<bpmn:startEvent id="Requested" name="Leave requested"><bpmn:extensionElements><camunda:formData><camunda:formField id="requester" label="Requester" type="string" /></camunda:formData></bpmn:extensionElements></bpmn:startEvent>')
+    .replace('<bpmn:userTask id="Approve" name="Approve request" camunda:candidateGroups="manager" />', '<bpmn:userTask id="Approve" name="Approve request" camunda:candidateGroups="manager"><bpmn:extensionElements><camunda:formData><camunda:formField id="approved" label="Approved" type="boolean" /></camunda:formData></bpmn:extensionElements></bpmn:userTask>');
+
+/** Who completes Submit in a recording: a staff member (the tester, a designer, is offered no staff task). */
+const STAFF = { user: 'sam', role: 'staff' };
 
 let web, designer, staff;
 test.before(async () => {
     web = await startWebApp({ isolated: true });
+    const file = path.join(web.definitionsPath, 'leave-request.bpmn');
+    fs.writeFileSync(file, withForms(fs.readFileSync(file, 'utf8')));
+    await web.bpmnServer.engine.install({ rebuild: true });
     [designer, staff] = await Promise.all([web.login('designer'), web.login('staff')]);
 });
 test.after(async () => { await web?.stop(); exitIfAlone(); });
@@ -41,7 +54,7 @@ test('scenarios are kept per model', async () => {
 });
 
 test('a scenario with a start and no steps runs: started, then what is expected checked; saved and read back as it was', async () => {
-    const STARTED = { name: 'Started, waiting for the request', start: { data: { requester: 'sam' } }, steps: [], expect: { status: 'running' } };
+    const STARTED = { name: 'Started, waiting for the request', start: { data: { requester: 'sam' }, user: 'sam' }, steps: [], expect: { status: 'running' } };
     const res = await run({ scenario: STARTED });
     assert.equal(res.status, 200, why(res));
     const [result] = JSON.parse(res.text).results;
@@ -77,7 +90,7 @@ test('scenarios are files beside the model; a run is a tag on its test instance,
     assert.equal(loaded[1].runs, undefined);
 
     const waiting = started.items.find(i => i.status === 'wait');
-    assert.equal((await designer.request('POST', '/model/test/invoke', { json: { instanceId: started.id, itemId: waiting.id, data: {} } })).status, 200);
+    assert.equal((await designer.request('POST', '/model/test/invoke', { json: { instanceId: started.id, itemId: waiting.id, data: {}, ...STAFF } })).status, 200);
     loaded = JSON.parse((await designer.get('/model/scenarios/leave-request')).text).scenarios;
     assert.equal(loaded[0].runs?.[0]?.instanceId, started.id, 'the engine saving the instance leaves its tag');
 
@@ -179,7 +192,7 @@ test('a failed expectation and a step that can not be done are reported', async 
         ['passes Approve', false, 0]
     ]);
 
-    [result] = JSON.parse((await run({ scenario: { name: 'wrong order', steps: [{ element: 'Approve' }] } })).text).results;
+    [result] = JSON.parse((await run({ scenario: { name: 'wrong order', start: { user: 'sam' }, steps: [{ element: 'Approve' }] } })).text).results;
     assert.equal(result.ok, false);
     assert.equal(result.steps[0].ok, false);
     assert.match(result.steps[0].error, /Approve is not waiting; waiting: Submit/);
@@ -192,12 +205,12 @@ test('all saved scenarios of a model are run', async () => {
 });
 
 test('recording: start, then complete what waits, one item at a time', async () => {
-    let res = await designer.request('POST', '/model/test/start', { json: { processName: 'leave-request', data: { requester: 'kim' } } });
+    let res = await designer.request('POST', '/model/test/start', { json: { processName: 'leave-request', data: { requester: 'kim' }, user: 'kim' } });
     assert.equal(res.status, 200, why(res));
     let { instance } = JSON.parse(res.text);
     const submit = instance.items.find(i => i.elementId === 'Submit' && i.status === 'wait');
     assert.ok(submit, JSON.stringify(instance.items));
-    res = await designer.request('POST', '/model/test/invoke', { json: { instanceId: instance.id, itemId: submit.id, data: { days: 9 } } });
+    res = await designer.request('POST', '/model/test/invoke', { json: { instanceId: instance.id, itemId: submit.id, data: { days: 9 }, ...STAFF } });
     ({ instance } = JSON.parse(res.text));
     assert.ok(instance.items.some(i => i.elementId === 'Approve' && i.status === 'wait'));
 
@@ -248,7 +261,7 @@ test('a joining gateway is not a step: it completes when its branches arrive', a
     assert.equal(instance.items.filter(i => i.elementId === 'After').length, 1, 'past the join once');
 
     // Replay does not offer it either
-    const [result] = JSON.parse((await run({ processName: 'parallel', scenario: { name: 'join', steps: [{ element: 'A' }, { element: 'Join' }] } })).text).results;
+    const [result] = JSON.parse((await run({ processName: 'parallel', scenario: { name: 'join', start: { user: 'sam' }, steps: [{ element: 'A' }, { element: 'Join' }] } })).text).results;
     assert.match(result.steps[1].error, /Join is not waiting; waiting: B/);
 });
 
@@ -267,7 +280,7 @@ test('steps are user tasks, receive tasks and events: a timer is forced, a recei
   </bpmn:process>
 </bpmn:definitions>`);
     await web.bpmnServer.engine.install({ rebuild: true });
-    const [result] = JSON.parse((await run({ processName: 'timer', scenario: { name: 'timer', steps: [{ element: 'Wait' }, { element: 'Receive' }] } })).text).results;
+    const [result] = JSON.parse((await run({ processName: 'timer', scenario: { name: 'timer', start: { user: 'sam' }, steps: [{ element: 'Wait' }, { element: 'Receive' }] } })).text).results;
     assert.equal(result.steps[0].ok, true, 'the timer is forced');
     assert.equal(result.steps[1].ok, true, 'a receive task is a step');
     assert.equal(result.instance.status, 'end');
@@ -281,7 +294,8 @@ test('testing is for designers', async () => {
 test('checks after a step and at the end: a node\'s count and status, data compared', async () => {
     const scenario = {
         name: 'Long leave, checked as it goes',
-        steps: [{ element: 'Submit', data: { days: 10 } }, { element: 'Approve', data: { approved: true } }],
+        start: { user: 'sam', role: 'staff' },
+        steps: [{ element: 'Submit', data: { days: 10 } }, { element: 'Approve', data: { approved: true }, user: 'mia', role: 'manager' }],
         checks: [
             { at: 'after', step: 'Submit', kind: 'node', node: 'Approve', status: 'wait', count: 1 },
             { at: 'after', step: 'Submit', kind: 'data', path: 'days', op: '>', value: 5 },
@@ -309,7 +323,7 @@ test('the debugger: the variables changed, then the run restarted at an earlier 
     const start = await designer.request('POST', '/model/test/start', { json: { processName: 'leave-request', data: { requester: 'sam' } } });
     let { instance } = JSON.parse(start.text);
     const submit = instance.items.find(i => i.elementId === 'Submit');
-    ({ instance } = JSON.parse((await designer.request('POST', '/model/test/invoke', { json: { instanceId: instance.id, itemId: submit.id, data: { days: 10 } } })).text));
+    ({ instance } = JSON.parse((await designer.request('POST', '/model/test/invoke', { json: { instanceId: instance.id, itemId: submit.id, data: { days: 10 }, ...STAFF } })).text));
     assert.ok(instance.items.some(i => i.elementId === 'Approve' && i.status === 'wait'), 'a long leave waits for the manager');
 
     const changed = await designer.request('POST', '/model/test/data', { json: { instanceId: instance.id, data: { ...instance.data, requester: 'kim' } } });
@@ -322,7 +336,7 @@ test('the debugger: the variables changed, then the run restarted at an earlier 
     ({ instance } = JSON.parse(restarted.text));
     assert.deepEqual(instance.items.filter(i => i.status === 'wait').map(i => i.elementId), ['Submit'], 'Submit waits again');
     assert.ok(!instance.items.some(i => i.elementId === 'Approve'), 'what came after it is gone');
-    ({ instance } = JSON.parse((await designer.request('POST', '/model/test/invoke', { json: { instanceId: instance.id, itemId: submit.id, data: { days: 2 } } })).text));
+    ({ instance } = JSON.parse((await designer.request('POST', '/model/test/invoke', { json: { instanceId: instance.id, itemId: submit.id, data: { days: 2 }, ...STAFF } })).text));
     assert.equal(instance.status, 'end');
     assert.ok(instance.items.some(i => i.elementId === 'AutoApprove'));
 
@@ -344,7 +358,7 @@ test('the checks of a run step by step: at the start, after a step (by id or nam
     assert.deepEqual(JSON.parse(res.text).checks.map(c => [c.what, c.ok]), [['at the start: status is running', true]]);
 
     const submit = instance.items.find(i => i.elementId === 'Submit' && i.status === 'wait');
-    ({ instance } = JSON.parse((await designer.request('POST', '/model/test/invoke', { json: { instanceId: instance.id, itemId: submit.id, data: { days: 9 } } })).text));
+    ({ instance } = JSON.parse((await designer.request('POST', '/model/test/invoke', { json: { instanceId: instance.id, itemId: submit.id, data: { days: 9 }, ...STAFF } })).text));
     res = await check({ instanceId: instance.id, checks, after: { element: 'Submit', name: 'Submit request' } });
     const after = JSON.parse(res.text);
     assert.deepEqual(after.checks.map(c => [c.what, c.ok]), [['after Submit: data.days is 9', true], ['after Submit request: passes Approve, wait, 1 time', true]],

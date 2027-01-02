@@ -3,6 +3,7 @@ Feature: test escalation level
   task for each pair of rounds.
 
   Scenario: All four tasks done, every level ends
+    Given user:tester @login
     When @start process:"test escalation level" as :i
     Then @check :i has 4 items of element:Activity_1lmruof with status "wait"
     When @invoke element:Activity_1lmruof key "1.1" in :i

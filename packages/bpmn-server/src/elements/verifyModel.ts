@@ -159,7 +159,136 @@ class ModelVerifier {
             const text = showIfOf(field);
             const problem = text === undefined ? null : showIfProblem(text);
             if (problem) this.add('error', 'field-showif', `Field '${field.id}': owf:showIf "${text}": ${problem}.`, node.def);
+            else if (text) this.noteReads(text, `form field '${field.id}' condition (owf:showIf)`, node.def);
         }
+    }
+
+    /** The instance-data fields expressions read: each its field, what reads it, and where (field-not-defined). */
+    reads: { field: string; what: string; element: any; waits?: boolean }[] = [];
+
+    /** `waits`: a conditional event's condition, which waits for the data to change (the application's updateData too). */
+    noteReads(script: string, what: string, element, waits = false) {
+        for (const field of dataFieldsRead(script))
+            this.reads.push({ field, what, element, waits });
+    }
+
+    /**
+     * field-not-defined: every field of the case's data an expression reads (data.x in a condition, a timer, an
+     * assignment, an input parameter, a form field's showIf, a script task) is one the model can set: a form field (a
+     * start event's or a user task's), a step's output (a script that assigns it, an output parameter, a result
+     * variable, a data object, a loop's element variable, a start event's initiator), or a field the application's
+     * contract names (vocabulary.case). Where the model is, it does not matter: a field set anywhere is set.
+     * Some steps bring data the model does not name: a service (its answer, or what it writes in the data), a call
+     * activity without output parameters (all of the called process's data), a message or signal, a receive task, a
+     * task whose form is the application's (a formKey, no fields), a script that writes data by a name it computes or
+     * calls the application's services. A field read after one of those (it can reach the reader) is not reported.
+     * A warning, not an error: the application can also give data when it starts the case (the API's data).
+     * A conditional event's condition is information (field-from-application): it waits for the case's data to change,
+     * and that is often the application's doing (the API's updateData); the event happens only once someone sets it.
+     */
+    verifyFieldsDefined(definition: Definition) {
+        if (!this.reads.length) return;
+        const defined = new Set<string>(['loopCounter', 'nrOfInstances', 'nrOfCompletedInstances', 'nrOfActiveInstances']);
+        const text = decodeXml(this.source);
+        for (const field of dataFieldsWritten(text)) defined.add(field);
+        // attributes that name a field the engine sets
+        for (const [, name] of text.matchAll(/\b(?:resultVariable|elementVariable|initiator|outputCollection|outputElement)\s*=\s*"([^"]+)"/g))
+            defined.add(name.trim());
+        for (const name of Object.keys(this.contract()?.vocabulary?.case ?? {})) defined.add(name);
+        const open = new Set<any>();     // the elements that may bring fields the model does not name
+        let openEverywhere = false;
+        const writesUnnamed = (script: string) => typeof script === 'string' && writesUnnamedFields(script);
+        for (const proc of definition.processes.values())
+            proc.scripts?.forEach(scripts => scripts.forEach(s => { if (writesUnnamed(s)) openEverywhere = true; }));
+        for (const node of definition.nodes.values()) {
+            const def = node.def || {};
+            for (const field of node.getBehaviour(Behaviour_names.CamundaFormData)?.fields ?? [])
+                if (field?.id) { defined.add(field.id); defined.add(field.id + 'Display'); }
+            const io = node.getBehaviour(Behaviour_names.CamundaIO) as any;
+            const connector = node instanceof ServiceTask ? node.connector : undefined;
+            for (const p of [...(io?.parameters ?? []), ...((connector?.io as any)?.parameters ?? [])])
+                if (p.isOutput?.() && p.name) defined.add(p.name);
+            for (const name of node.dataObjectNames ?? []) defined.add(name);
+            // a sub-process's or a loop's id: since 3.8 it reads its parent's data; a multi-instance keeps its rounds there
+            if (def.loopCharacteristics || is(def, 'bpmn:SubProcess')) defined.add(def.id);
+            const scripts = [def.script, ...[...(node.scripts?.values() ?? [])].flat()];
+            if ((node instanceof ServiceTask && !(node instanceof BusinessRuleTask) && !connector)
+                || (node instanceof CallActivity && !node.outputParameters.length)
+                || is(def, 'bpmn:ReceiveTask')
+                || hasEventDefinition(def, 'bpmn:MessageEventDefinition') || hasEventDefinition(def, 'bpmn:SignalEventDefinition')
+                || (is(def, 'bpmn:UserTask') && def.formKey && !(node.getBehaviour(Behaviour_names.CamundaFormData)?.fields ?? []).length)
+                || scripts.some(writesUnnamed))
+                open.add(def);
+        }
+        if (openEverywhere) return;
+        const before = this.predecessors(definition);
+        const reported = new Set<string>();
+        for (const { field, what, element, waits } of this.reads) {
+            if (defined.has(field)) continue;
+            const key = `${field} ${element?.id}`;
+            if (reported.has(key)) continue;
+            // a flow's condition is read once its source is done; an element's own expressions before it runs
+            const at = is(element, 'bpmn:SequenceFlow') ? element.sourceRef : element;
+            const upstream = before(at, is(element, 'bpmn:SequenceFlow'));
+            if ([...upstream].some(n => open.has(n))) continue;
+            reported.add(key);
+            const node = definition.nodes.get?.(at?.id) ?? [...definition.nodes.values()].find(n => n.def === at);
+            this.processId = node?.processId ?? this.processId;
+            if (waits)
+                this.add('info', 'field-from-application', `The ${what} reads data.${field}, which nothing in the model sets: `
+                    + `the event happens only once the application sets it (the API's updateData), or a step of the model does.`, element);
+            else
+                this.add('warning', 'field-not-defined', `The ${what} reads data.${field}, which nothing in the model sets: no form field, `
+                    + `script or output parameter defines it. Add it to a form (a start event's or a user task's field), or set it in a step `
+                    + `(a script task, an output parameter); if the application gives it when it starts the case, the check can not know.`, element);
+        }
+    }
+
+    /**
+     * The elements that can run before an element, by its sequence flows (a boundary event after its activity, a
+     * sub-process's contents after it starts and before it ends, an event sub-process's after anything in its scope;
+     * an element nothing leads to, such as a compensation handler, after anything in its scope). `withSelf`: itself too.
+     */
+    predecessors(definition: Definition): (element, withSelf: boolean) => Set<any> {
+        const into = new Map<any, Set<any>>();
+        const exitOf = new Map<any, any>();     // a sub-process's end: what comes after it comes after its contents
+        const edge = (from, to) => { if (!from || !to) return; if (!into.has(to)) into.set(to, new Set()); into.get(to).add(from); };
+        const exit = sp => { if (!exitOf.has(sp)) exitOf.set(sp, { exitOf: sp }); return exitOf.get(sp); };
+        const walk = (container) => {
+            const elements = container.flowElements || [];
+            const nodes = elements.filter(e => is(e, 'bpmn:FlowNode'));
+            const flows = elements.filter(e => is(e, 'bpmn:SequenceFlow'));
+            const targets = new Set(flows.map(f => f.targetRef));
+            for (const f of flows) edge(is(f.sourceRef, 'bpmn:SubProcess') ? exit(f.sourceRef) : f.sourceRef, f.targetRef);
+            for (const n of nodes) {
+                if (is(n, 'bpmn:BoundaryEvent')) edge(n.attachedToRef, n);
+                else if (is(n, 'bpmn:SubProcess') && n.triggeredByEvent) nodes.filter(o => o !== n).forEach(o => edge(o, n));
+                else if (!targets.has(n) && !is(n, 'bpmn:StartEvent')) nodes.filter(o => o !== n).forEach(o => edge(o, n));
+                if (is(n, 'bpmn:SubProcess')) {
+                    const inner = (n.flowElements || []).filter(e => is(e, 'bpmn:FlowNode'));
+                    inner.filter(e => is(e, 'bpmn:StartEvent') || is(n, 'bpmn:AdHocSubProcess')).forEach(e => edge(n, e));
+                    inner.forEach(e => edge(is(e, 'bpmn:SubProcess') ? exit(e) : e, exit(n)));
+                    edge(n, exit(n));
+                    walk(n);
+                }
+            }
+        };
+        for (const proc of definition.processes.values()) walk(proc.def || proc);
+        const caches = [new Map<any, Set<any>>(), new Map<any, Set<any>>()];
+        return (element, withSelf) => {
+            const key = withSelf ? exitOrSelf(element) : element;
+            const cache = caches[withSelf ? 1 : 0];
+            if (cache.has(key)) return cache.get(key);
+            const seen = new Set<any>(withSelf ? [key] : []), stack = [key];
+            while (stack.length)
+                for (const from of into.get(stack.pop()) ?? [])
+                    if (!seen.has(from)) { seen.add(from); stack.push(from); }
+            // a sub-process's end stands for the sub-process
+            const found = new Set([...seen].map(n => n?.exitOf ?? n));
+            cache.set(key, found);
+            return found;
+        };
+        function exitOrSelf(element) { return is(element, 'bpmn:SubProcess') ? exit(element) : element; }
     }
 
     add(severity: ModelIssueSeverity, code: string, message: string, element?) {
@@ -717,8 +846,17 @@ class ModelVerifier {
             this.checkFormFields(node);
             if (checkScripts) {
                 node.scripts?.forEach((scripts, event) => scripts.forEach(s => this.checkScript(s, `'${event}' script`, def)));
-                if (node.type == 'bpmn:ScriptTask' && def.script)
+                if (node.type == 'bpmn:ScriptTask' && def.script) {
                     this.checkScript(def.script, 'script', def);
+                    if (!String(def.script).startsWith('$py')) this.noteReads(scriptText(def.script), 'script', def);
+                }
+                // a conditional event's condition, checked when the case's data changes
+                for (const ed of def.eventDefinitions || [])
+                    if (is(ed, 'bpmn:ConditionalEventDefinition')) {
+                        const condition = typeof ed.condition === 'string' ? ed.condition : ed.condition?.body;
+                        if (condition && feelExpression(condition, ed.condition?.language) === null)
+                            this.noteReads(scriptOf(String(condition)), 'conditional event\'s condition', def, true);
+                    }
                 const attrs = def.$attrs || {};
                 for (const attr of ['assignee', 'candidateGroups', 'candidateUsers', 'dueDate', 'followUpDate', 'priority']) {
                     const exp = attrs['camunda:' + attr];
@@ -782,6 +920,7 @@ class ModelVerifier {
                         this.add('error', 'expression-syntax', 'The condition expression is not valid FEEL.', def);
                 }
             });
+            this.verifyFieldsDefined(definition);
         }
         this.processId = undefined;
     }
@@ -978,6 +1117,7 @@ class ModelVerifier {
             this.add('error', 'expression-syntax', `The ${what} expression does not compile: ${exc.message}`, element);
             return;
         }
+        this.noteReads(script, what, element);
         // Camunda reads process variables by name (${amount}); here they are in data (data.amount)
         for (const name of names)
             this.add('warning', 'expression-unknown-name', `The ${what} expression reads '${name}', which expressions do not have: process data is data.${name}; `
@@ -1095,6 +1235,53 @@ async function verifyModel(source: string, server?: IBPMNServer, name = 'model',
 
 export { verifyModel, ModelVerifier };
 export type { IModelIssue, IModelVerification, ModelIssueSeverity, IVerifyOptions };
+
+/** A script's tokens as freeNames reads them: strings, comments, names and single characters. */
+const tokensOf = (script: string): string[] =>
+    String(script ?? '').match(/(["'`])(?:\\.|(?!\1)[^\\])*\1|\/\/.*|\/\*[\s\S]*?\*\/|[A-Za-z_$][\w$]*|\?\.|\S/g) || [];
+
+/**
+ * The fields of the case's data a script reads: x of data.x, data?.x, data['x'], this.data.x, item.data.x. None
+ * when the script has a `data` of its own (declared in it, or a function's parameter).
+ */
+function dataFieldsRead(script: string): string[] {
+    const text = String(script ?? '');
+    if (/\b(?:var|let|const)\s+data\b|\bfunction\b[^(]*\([^)]*\bdata\b[^)]*\)|\([^()]*\bdata\b[^()]*\)\s*=>|\bdata\s*=>/.test(text)) return [];
+    const tokens = tokensOf(text), fields = new Set<string>();
+    for (let i = 0; i < tokens.length; i++) {
+        if (tokens[i] !== 'data') continue;
+        const before = tokens[i - 1];
+        if ((before === '.' || before === '?.') && !(['this', 'item'].includes(tokens[i - 2]) && tokens[i - 3] !== '.')) continue;
+        let j = i + 1;
+        if (tokens[j] === '?.' && tokens[j + 1] === '[') j++;
+        if ((tokens[j] === '.' || tokens[j] === '?.') && /^[A-Za-z_$][\w$]*$/.test(tokens[j + 1] ?? '')) fields.add(tokens[j + 1]);
+        else if (tokens[j] === '[' && /^(["'])[^"'\\]*\1$/.test(tokens[j + 1] ?? '') && tokens[j + 2] === ']') fields.add(tokens[j + 1].slice(1, -1));
+    }
+    return [...fields];
+}
+
+/** The fields of the case's data a text assigns (data.x = , data['x'] +=, data.x++, ++data.x): anywhere, any script. */
+function dataFieldsWritten(text: string): string[] {
+    const fields = new Set<string>();
+    const op = String.raw`\s*(?:\*\*|\?\?|\|\||&&|<<|>>>?|[-+*/%&|^])?=(?!=)`;
+    for (const m of text.matchAll(new RegExp(String.raw`(?<![\w$])data\s*(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)(?:${op}|\s*(?:\+\+|--))`, 'g'))) fields.add(m[1]);
+    for (const m of text.matchAll(new RegExp(String.raw`(?<![\w$])data\s*\[\s*(["'])([^"'\\]+)\1\s*\]${op}`, 'g'))) fields.add(m[2]);
+    for (const m of text.matchAll(/(?:\+\+|--)\s*(?:(?:this|item)\s*\.\s*)?data\s*\.\s*([A-Za-z_$][\w$]*)/g)) fields.add(m[1]);
+    return [...fields];
+}
+
+/**
+ * Whether a script may set fields it does not name: data[name] = with a computed name, Object.assign(data, ...),
+ * data (or item.data) given whole, setData/appendData, or the application's services called (they get the item).
+ */
+function writesUnnamedFields(script: string): boolean {
+    const text = scriptText(script);
+    return /\bdata\s*\[\s*[^\]"'\s][^\]]*\]\s*=(?!=)/.test(text)
+        || /\bObject\.assign\s*\(\s*(?:(?:this|item)\s*\.\s*)?data\b/.test(text)
+        || /\b(?:this|item)\s*\.\s*data\s*=(?!=)/.test(text)
+        || /\b(?:setData|appendData)\s*\(/.test(text)
+        || /\bappServices\s*\.\s*[\w$.]+\s*\(/.test(text);
+}
 
 /** A model's or a table's text as its expressions read: XML's entities decoded. */
 function decodeXml(text: string): string {

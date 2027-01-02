@@ -2,6 +2,7 @@ Feature: Assign Employee
 
   @generated
   Scenario: Path to Done
+    Given user:tester @login
     When @start process:"Assign Employee" as :instance
       | employeeId | "EMP-009" |
       | projectId | "PRJ-001" |

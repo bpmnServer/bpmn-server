@@ -12,7 +12,8 @@ import { makeServer } from './helpers.mjs';
 const NS = 'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"';
 const model = (id, body) => `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions ${NS} id="d" targetNamespace="urn:test"><bpmn:process id="${id}" isExecutable="true">${body}</bpmn:process></bpmn:definitions>`;
-const codes = (result) => result.issues.map(i => i.code).filter(c => c !== 'no-diagram');
+// field-not-defined (the fields these read are set by nobody here) is verify-model.test.mjs's
+const codes = (result) => result.issues.map(i => i.code).filter(c => c !== 'no-diagram' && c !== 'field-not-defined');
 const message = (result, code) => result.issues.find(i => i.code === code)?.message;
 const condition = (exp) => `<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${exp}</bpmn:conditionExpression>`;
 

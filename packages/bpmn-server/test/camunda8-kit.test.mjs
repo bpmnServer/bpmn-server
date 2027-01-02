@@ -36,6 +36,7 @@ const feature = total => `Feature: KitOrder
       """javascript
       return { invoice: { id: "INV-1", total: ${total} } };
       """
+      And user:tester @login
     When @start process:"KitOrder" as :o
     Then @check :o data.summary is "Invoice: {id: \\"INV-1\\", total: ${total}}"
 `;
@@ -50,7 +51,7 @@ const steps = report => report[0].elements[0].steps.map(s => `${s.result.status}
 test("a @stub names a Camunda 8 job type; its answer is the engine's own value (FEEL's string() takes it)", async () => {
   const s = await server();
   const report = await runFeature(s, feature(49), 'KitOrder.feature');
-  assert.deepEqual(steps(report), ['passed', 'passed', 'passed'], steps(report).join('\n'));
+  assert.deepEqual(steps(report), ['passed', 'passed', 'passed', 'passed'], steps(report).join('\n'));
   await s.shutdown();
 });
 
@@ -94,6 +95,7 @@ test('an AI agent whose tools finish at once completes and goes on once', async 
       """javascript
       return { b: 'looked up' };
       """
+      And user:tester @login
     When @start process:"KitAgent" as :o
     Then @check :o passed element:ToolA
       And @check :o passed element:ToolB
@@ -111,7 +113,7 @@ test('an AI agent whose tools finish at once completes and goes on once', async 
 test('the flow into an error end event that cuts its sub-process short ran: end, not cancelled', async () => {
   const s = await server();
   const report = await runFeature(s, feature(500), 'KitOrder.feature');
-  assert.equal(steps(report)[1], 'passed');
+  assert.equal(steps(report)[2], 'passed');
   const [id] = report[0].elements[0].instances;
   const items = (await s.dataStore.findInstance({ id }, 'full')).items;
   const status = elementId => items.filter(i => i.elementId === elementId).map(i => i.status).join(',');

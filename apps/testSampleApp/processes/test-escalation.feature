@@ -3,6 +3,7 @@ Feature: test-escalation
   a parallel join waits for both.
 
   Scenario: No escalation: the subprocess ends and so does the process
+    Given user:tester @login
     When @start process:test-escalation as :i
       And @invoke element:Activity_userTask1 in :i
       | escalation | "false" |
@@ -10,6 +11,7 @@ Feature: test-escalation
       And @check :i status is "end"
 
   Scenario: Escalated: the follow-up task too
+    Given user:tester @login
     When @start process:test-escalation as :i
       And @invoke element:Activity_userTask1 in :i
       | escalation | "true" |

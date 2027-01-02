@@ -159,7 +159,7 @@ function catalogued() {
   <bpmndi:BPMNDiagram id="Dg"><bpmndi:BPMNPlane id="P" bpmnElement="HostCatalogued">${at('S', 100)}${at('E', 300)}
     <bpmndi:BPMNEdge id="f_di" bpmnElement="f"><di:waypoint x="136" y="98" /><di:waypoint x="300" y="98" /></bpmndi:BPMNEdge></bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
 </bpmn:definitions>`);
-  fs.writeFileSync(path.join(web.definitionsPath, 'HostCatalogued.feature'), 'Feature: HostCatalogued\n  Scenario: It ends\n    When @start process:HostCatalogued as :i\n');
+  fs.writeFileSync(path.join(web.definitionsPath, 'HostCatalogued.feature'), 'Feature: HostCatalogued\n  Scenario: It ends\n    Given user:sam @login\n    When @start process:HostCatalogued as :i\n');
 }
 
 test('in Chromium: OWF\'s tasks and cases plugins in the host app: a task chosen, its form done, the list read again; cases filtered, one shown, one started', async () => {

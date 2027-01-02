@@ -388,3 +388,107 @@ ${inner}</bpmn:definitions>`;
   // without its page, the sub-process's contents are not drawn
   assert.deepEqual(codes(await verifyModel(xml(''))).filter(c => c === 'not-in-diagram').length, 5);
 });
+
+/** The fields field-not-defined reports: `<element>:<field>`. */
+const undefinedFields = (result, code = 'field-not-defined') => result.issues.filter(i => i.code === code)
+  .map(i => `${i.elementId}:${/reads data\.(\w+)/.exec(i.message)[1]}`).sort();
+/** A start, `step`, then a gateway: to `high` when `exp` holds, else `low`. */
+const reading = (exp, { start = '', step = '<bpmn:task id="step" />' } = {}) => model(`
+    <bpmn:startEvent id="s">${start}</bpmn:startEvent>
+    ${step}
+    <bpmn:exclusiveGateway id="g" default="toLow" />
+    <bpmn:task id="high" /><bpmn:task id="low" />
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f0" sourceRef="s" targetRef="step" />
+    <bpmn:sequenceFlow id="f1" sourceRef="step" targetRef="g" />
+    <bpmn:sequenceFlow id="toHigh" sourceRef="g" targetRef="high"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${exp}</bpmn:conditionExpression></bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="toLow" sourceRef="g" targetRef="low" />
+    <bpmn:sequenceFlow id="f2" sourceRef="high" targetRef="e" /><bpmn:sequenceFlow id="f3" sourceRef="low" targetRef="e" />`);
+const form = (...ids) => `<bpmn:extensionElements><camunda:formData>${ids.map(id => `<camunda:formField id="${id}" type="string" />`).join('')}</camunda:formData></bpmn:extensionElements>`;
+
+test('field-not-defined: a condition reading a field nothing in the model sets is a warning; a form field or a step\'s output defines it @spec:field-defined', async () => {
+  const none = await verifyModel(reading('${data.amount > 1000}'));
+  assert.deepEqual(undefinedFields(none), ['toHigh:amount']);
+  const warning = issue(none, 'field-not-defined');
+  assert.equal(warning.severity, 'warning');
+  assert.equal(none.valid, true, 'a warning: the application can give it when it starts the case');
+  assert.match(warning.message, /The condition reads data\.amount, which nothing in the model sets.*form.*output parameter/);
+
+  assert.deepEqual(undefinedFields(await verifyModel(reading('${data.amount > 1000}', { start: form('amount') }))), [], 'the start event\'s form field');
+  assert.deepEqual(undefinedFields(await verifyModel(reading('$(this.data.amount > 1000)', { step: `<bpmn:userTask id="step">${form('amount')}</bpmn:userTask>` }))), [], 'a user task\'s');
+  assert.deepEqual(undefinedFields(await verifyModel(reading("data['amount'] > 1000", { step: '<bpmn:scriptTask id="step"><bpmn:script>data.amount = 5000;</bpmn:script></bpmn:scriptTask>' }))), [], 'a script\'s output');
+  assert.deepEqual(undefinedFields(await verifyModel(reading('data.amount > 1000', { step: `<bpmn:task id="step"><bpmn:extensionElements><camunda:inputOutput>
+      <camunda:outputParameter name="amount">\${5000}</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:task>` }))), [], 'an output parameter');
+  assert.deepEqual(undefinedFields(await verifyModel(reading('data.amount > data.limit', { start: form('amount') }))), ['toHigh:limit'], 'each field by itself');
+  assert.deepEqual(undefinedFields(await verifyModel(reading('data.amount &gt; 1 &amp;&amp; data.amount &lt; 9'))), ['toHigh:amount'], 'once per field and element');
+  assert.deepEqual(undefinedFields(await verifyModel(reading('data.amount > 1', { step: '<bpmn:scriptTask id="step"><bpmn:script>if (data.total > 0) data.ok = true;</bpmn:script></bpmn:scriptTask>' }))),
+    ['step:total', 'toHigh:amount'], 'a script task reads data too');
+});
+
+test('field-not-defined: a field read after a step that brings data the model does not name (a service, a call, a message) is not reported', async () => {
+  const after = async (step) => undefinedFields(await verifyModel(reading('data.amount > 1000', { step })));
+  assert.deepEqual(await after('<bpmn:serviceTask id="step" camunda:delegateExpression="rates" />'), [], 'a service: it may write any field');
+  assert.deepEqual(await after('<bpmn:callActivity id="step" calledElement="other" />'), [], 'a call activity without outputs: all of the called data');
+  assert.deepEqual(await after('<bpmn:intermediateCatchEvent id="step"><bpmn:messageEventDefinition /></bpmn:intermediateCatchEvent>'), [], 'a message');
+  assert.deepEqual(await after('<bpmn:receiveTask id="step" />'), [], 'a receive task');
+  assert.deepEqual(await after('<bpmn:userTask id="step" camunda:formKey="app:review" />'), [], 'the application\'s own form');
+  assert.deepEqual(await after(`<bpmn:callActivity id="step" calledElement="other"><bpmn:extensionElements><camunda:inputOutput>
+      <camunda:outputParameter name="total">\${output.total}</camunda:outputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:callActivity>`),
+    ['toHigh:amount'], 'a call activity with outputs brings those only');
+  assert.deepEqual(await after('<bpmn:userTask id="step" />'), ['toHigh:amount'], 'a task with no form gives no data');
+  // only what comes before counts: a service after the reader does not set what it read
+  const serviceAfter = await verifyModel(model(`
+    <bpmn:startEvent id="s" />
+    <bpmn:userTask id="t" camunda:assignee="\${data.owner}" />
+    <bpmn:serviceTask id="svc" camunda:delegateExpression="x" />
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f0" sourceRef="s" targetRef="t" /><bpmn:sequenceFlow id="f1" sourceRef="t" targetRef="svc" /><bpmn:sequenceFlow id="f2" sourceRef="svc" targetRef="e" />`));
+  assert.deepEqual(undefinedFields(serviceAfter), ['t:owner']);
+});
+
+test('field-not-defined: a form field\'s showIf and a timer read fields too; a conditional event\'s condition is information', async () => {
+  const showIf = (shown) => model(`
+    <bpmn:startEvent id="s" />
+    <bpmn:userTask id="t"><bpmn:extensionElements><camunda:formData>
+      <camunda:formField id="kind" type="string" /><camunda:formField id="reason" type="string" owf:showIf="${shown}" xmlns:owf="http://omniworkflow.com/schema/owf" />
+    </camunda:formData></bpmn:extensionElements></bpmn:userTask>
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f0" sourceRef="s" targetRef="t" /><bpmn:sequenceFlow id="f1" sourceRef="t" targetRef="e" />`);
+  assert.deepEqual(undefinedFields(await verifyModel(showIf("data.kind == 'sick'"))), [], 'a field of the form');
+  const hidden = await verifyModel(showIf("data.knd == 'sick'"));
+  assert.deepEqual(undefinedFields(hidden), ['t:knd']);
+  assert.match(issue(hidden, 'field-not-defined').message, /form field 'reason' condition \(owf:showIf\) reads data\.knd/);
+
+  const timer = (start = '') => model(`
+    <bpmn:startEvent id="s">${start}</bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="wait"><bpmn:timerEventDefinition><bpmn:timeDuration>PT\${data.days * 24}H</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f0" sourceRef="s" targetRef="wait" /><bpmn:sequenceFlow id="f1" sourceRef="wait" targetRef="e" />`);
+  assert.deepEqual(undefinedFields(await verifyModel(timer())), ['wait:days']);
+  assert.deepEqual(undefinedFields(await verifyModel(timer(form('days')))), []);
+
+  const conditional = await verifyModel(model(`
+    <bpmn:startEvent id="s" />
+    <bpmn:intermediateCatchEvent id="late"><bpmn:conditionalEventDefinition><bpmn:condition xsi:type="bpmn:tFormalExpression">\${data.delayDays &gt; 3}</bpmn:condition></bpmn:conditionalEventDefinition></bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f0" sourceRef="s" targetRef="late" /><bpmn:sequenceFlow id="f1" sourceRef="late" targetRef="e" />`));
+  assert.deepEqual(undefinedFields(conditional), [], 'not a warning: it waits for the data to change');
+  assert.deepEqual(undefinedFields(conditional, 'field-from-application'), ['late:delayDays']);
+  assert.equal(issue(conditional, 'field-from-application').severity, 'info');
+});
+
+test('field-not-defined: the fields the engine sets (a loop\'s element variable and counter, an initiator, a result variable, a data object) are defined @never:field-defined', async () => {
+  const result = await verifyModel(model(`
+    <bpmn:startEvent id="s" camunda:initiator="starter">${form('lines')}</bpmn:startEvent>
+    <bpmn:userTask id="t" camunda:assignee="\${data.starter}">
+      <bpmn:multiInstanceLoopCharacteristics camunda:collection="\${data.lines}" camunda:elementVariable="line" />
+      <bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="n">\${data.line.n + data.loopCounter}</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:businessRuleTask id="rule" camunda:decisionRef="d" camunda:resultVariable="verdict" />
+    <bpmn:exclusiveGateway id="g" default="f3" />
+    <bpmn:endEvent id="e" />
+    <bpmn:sequenceFlow id="f0" sourceRef="s" targetRef="t" /><bpmn:sequenceFlow id="f1" sourceRef="t" targetRef="rule" /><bpmn:sequenceFlow id="f2" sourceRef="rule" targetRef="g" />
+    <bpmn:sequenceFlow id="f3" sourceRef="g" targetRef="e" />
+    <bpmn:sequenceFlow id="f4" sourceRef="g" targetRef="e"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">data.verdict == 'ok'</bpmn:conditionExpression></bpmn:sequenceFlow>`));
+  assert.deepEqual(undefinedFields(result), [], JSON.stringify(result.issues));
+});

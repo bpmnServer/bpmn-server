@@ -6,6 +6,10 @@
   <bpmn:process id="Process_0jvadxd" isExecutable="true">
     <bpmn:startEvent id="StartEvent_09in9bz" name="start">
       <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="input1" label="First input" type="long" />
+          <camunda:formField id="input2" label="Second input" type="long" />
+        </camunda:formData>
         <camunda:executionListener event="start">
           <camunda:script scriptFormat="JavaScript">data.var1=input.input1;
 data.var2=input.input2;

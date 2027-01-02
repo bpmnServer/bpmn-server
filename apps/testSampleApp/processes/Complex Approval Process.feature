@@ -5,6 +5,7 @@ Feature: Complex Approval Process
   in two rounds of parallel approvals.
 
   Scenario: The executive first, then risk, the treasury head, and every final approver
+    Given user:tester @login
     When @start process:"Complex Approval Process" as :i
     Then @check :i has 2 items of element:Activity_1gw4tt4 with status "wait"
     When @invoke element:Activity_1f1t7or in :i
@@ -34,6 +35,7 @@ Feature: Complex Approval Process
       And @check :i passed element:Event_0o32i9l
 
   Scenario: Finance's two approvals and operations first: the first stage ends, the executive's approval cancelled
+    Given user:tester @login
     When @start process:"Complex Approval Process" as :i
       And @invoke element:Activity_1gn8sum in :i
       And @invoke element:Activity_1gw4tt4 key "A" in :i

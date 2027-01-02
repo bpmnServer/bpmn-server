@@ -7,6 +7,7 @@ Feature: test-concurrency
       """javascript
       return { text: 'stubbed' };
       """
+    And user:tester @login
     When @start process:test-concurrency as :i
       And @invoke element:UserShort in :i
       And @invoke element:UserLong in :i
@@ -14,6 +15,7 @@ Feature: test-concurrency
       And @check :i last element:Event_1ksidd8 status is "wait"
 
   Scenario: STOP ends the process
+    Given user:tester @login
     When @start process:test-concurrency as :i
       And @invoke element:Event_1ksidd8 in :i
     Then @check :i passed element:Event_0ln5o7o

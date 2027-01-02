@@ -2,6 +2,7 @@ Feature: test-boundary-timer
   UT1, a service, then RT1 with a 15-second timer on it: done in time, or the timer moves it on; UT2 either way.
 
   Scenario: RT1 done in time
+    Given user:tester @login
     When @start process:test-boundary-timer as :i
       And @invoke element:UT1 in :i
     Then @check :i passed element:Activity_1wqv90b with status "end"
@@ -11,6 +12,7 @@ Feature: test-boundary-timer
     Then @check :i status is "end"
 
   Scenario: The timer first: RT1 is cancelled
+    Given user:tester @login
     When @start process:test-boundary-timer as :i
       And @invoke element:UT1 in :i
       And @invoke element:Event_wait1 in :i

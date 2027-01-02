@@ -1,7 +1,8 @@
 // What the Test tab works out about a model's paths: the values its conditions turn on, the way to an element, and
 // trying the paths on real runs (Test all paths). Plain data in, plain data out: the panel gives it the model and the runs.
 const LITERAL = String.raw`'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?|true|false`;
-const COMPARED = new RegExp(String.raw`([A-Za-z_]\w*(?:\.\w+)*)\s*(===|!==|==|!=|>=|<=|>|<|=)\s*(${LITERAL})`, 'g');
+// a name compared with a literal; the name may close a call around it (Number(data.days) > 5)
+const COMPARED = new RegExp(String.raw`([A-Za-z_]\w*(?:\.\w+)*)\)?\s*(===|!==|==|!=|>=|<=|>|<|=)\s*(${LITERAL})`, 'g');
 const TRUTHY = /(!?)\s*\b((?:item\.)?data\.\w+(?:\.\w+)*)/g;
 const NOT = { '=': '!=', '==': '!=', '===': '!=', '!=': '=', '!==': '=', '>': '<=', '>=': '<', '<': '>=', '<=': '>' };
 
@@ -132,10 +133,11 @@ export function coveringPaths(found, goal) {
  * Test all paths: try the model on real runs, breadth first. A path is a start and its steps. Each is run from the
  * beginning (`run`, which returns { error, instance }), and what waits then gives the next paths to try, one for each of
  * `options(element)`. Paths that bring a run to where another already was are not followed, which also ends loops.
- * `reachedBy(items)` says what a run reached. It stops when `goal` is reached, at `maxTries`, or when `stopped()` says so.
+ * `reachedBy(items)` says what a run reached. `who(item)` is who does a step, as the waiting item has it ({ user, role },
+ * or nothing: whoever acted before). It stops when `goal` is reached, at `maxTries`, or when `stopped()` says so.
  * Returns the paths to keep, each finished when it can be, what it tried and what failed.
  */
-export async function explore({ starts, options, isStep, reachedBy, variables, goal, run, stopped = () => false, progress = () => { }, maxTries = 200, maxSteps = 30 }) {
+export async function explore({ starts, options, isStep, reachedBy, variables, goal, run, who = () => null, stopped = () => false, progress = () => { }, maxTries = 200, maxSteps = 30 }) {
     const queue = starts.map(start => ({ start, steps: [] }));
     const seen = new Set(), found = [], failures = [];
     const left = new Set(goal);
@@ -148,22 +150,24 @@ export async function explore({ starts, options, isStep, reachedBy, variables, g
             failures.push({ path, error: result.steps?.find(s => !s.ok)?.error ?? result.error ?? 'It did not run' });
             return null;
         }
-        const waiting = [...new Set(result.instance.items.filter(isStep).map(i => i.elementId))];
+        // what waits, one item of each element
+        const waiting = result.instance.items.filter(isStep).filter((item, i, all) => all.findIndex(other => other.elementId === item.elementId) === i);
         return { instance: result.instance, reached: reachedBy(result.instance.items), waiting };
     };
+    const step = (item, data) => ({ element: item.elementId, data, ...(who(item) ?? {}) });
     while (queue.length && left.size && tries < maxTries && !stopped()) {
         const path = queue.shift();
         const outcome = await attempt(path);
         if (!outcome) continue;
-        const state = stateOf(outcome.instance, outcome.reached, outcome.waiting, variables);
+        const state = stateOf(outcome.instance, outcome.reached, outcome.waiting.map(item => item.elementId), variables);
         if (seen.has(state)) continue;
         seen.add(state);
         found.push({ path, reached: outcome.reached, finished: !outcome.waiting.length });
         outcome.reached.forEach(id => left.delete(id));
         if (path.steps.length < maxSteps)
-            for (const element of outcome.waiting)
-                for (const data of options(element))
-                    queue.push({ ...path, steps: [...path.steps, { element, data }] });
+            for (const item of outcome.waiting)
+                for (const data of options(item.elementId))
+                    queue.push({ ...path, steps: [...path.steps, step(item, data)] });
     }
     const chosen = coveringPaths(found, goal);
     // one still waiting is taken to its end, the plain way, if it gets there
@@ -173,7 +177,7 @@ export async function explore({ starts, options, isStep, reachedBy, variables, g
             const next = await attempt(path);
             if (!next) break;
             if (!next.waiting.length) Object.assign(one, { path, finished: true });
-            else path = { ...path, steps: [...path.steps, { element: next.waiting[0], data: options(next.waiting[0])[0] }] };
+            else path = { ...path, steps: [...path.steps, step(next.waiting[0], options(next.waiting[0].elementId)[0])] };
         }
     }
     return { paths: chosen, left: goal.filter(id => !found.some(one => one.reached.has(id))), tries, failures,

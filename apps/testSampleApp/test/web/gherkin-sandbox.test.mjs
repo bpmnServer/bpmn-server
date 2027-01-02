@@ -18,6 +18,8 @@ const run = async source => {
 };
 const failure = element => element.steps.find(s => s.result.status === 'failed')?.result.error_message;
 const scenario = (...lines) => `Feature: F\n  Scenario: S\n${lines.map(l => '    ' + l).join('\n')}\n`;
+// who starts a case: a person's step says who does it
+const LOGIN = 'Given user:sam @login';
 const stub = (...code) => ['Given @stub service:credit-check with', '  """', ...code.map(c => '  ' + c), '  """'];
 
 test.before(async () => {
@@ -33,13 +35,13 @@ test.after(async () => {
 });
 
 test('a stub service runs where service tasks do not, in the sandbox', async () => {
-  const element = await run(scenario(...stub('return { ran: typeof process };'), 'When @start process:sand as :i', 'Then @check :i status is "end"', 'And @check ${instance.items.find(i => i.elementId === "check").status === "end"}'));
+  const element = await run(scenario(...stub('return { ran: typeof process };'), LOGIN, 'When @start process:sand as :i', 'Then @check :i status is "end"', 'And @check ${instance.items.find(i => i.elementId === "check").status === "end"}'));
   assert.equal(failure(element), undefined);
 });
 
 test('fail() and a throw come out of the sandbox with their message', async () => {
-  assert.match(failure(await run(scenario(...stub('fail("expected this");'), 'When @start process:sand as :i'))), /expected this/);
-  assert.match(failure(await run(scenario(...stub('throw new Error("a service failed");'), 'When @start process:sand as :i'))), /a service failed/);
+  assert.match(failure(await run(scenario(...stub('fail("expected this");'), LOGIN, 'When @start process:sand as :i'))), /expected this/);
+  assert.match(failure(await run(scenario(...stub('throw new Error("a service failed");'), LOGIN, 'When @start process:sand as :i'))), /a service failed/);
 });
 
 test('an expression has no way out of the sandbox', async () => {

@@ -10,6 +10,33 @@ and here
 -->
 ## [Unreleased]
 
+- **A model's tests act as a person, with the form's data only.** `@start`, `@invoke`, `@assign`, `@restart` (Gherkin)
+  and the Test tab's Run and Record go through the API's task and instance operations (what API v3 runs) as the user of
+  `@login`, not the engine: their rights, assignments and `<completion requested>` policies hold. A person's step says
+  who does it (`say who does this: user:<name> @login` otherwise); the application's steps (receive tasks, message,
+  signal and timer starts, `@update`, `@startEvent`) act as the system user. The data a person gives is checked against
+  the element's form: a field it lacks, one its `owf:showIf` hides, or any data where it has no form fails the step (a
+  `formKey` task with no fields takes any). `... is refused` no longer holds on those mistakes. `*.engine.feature` files
+  still call the engine. **Older scenarios need logins:** `migrateFolder(server, folder)` (exported) runs them once the
+  old way and writes in who does each step, and lists the data no form has; the sample app's are migrated
+  (`test/migrate-logins.ts`), with form fields added to 7 of its models.
+- **`Given the resources:` in a model's scenario**: the people (name, groups, manager) a policy asks about, for that
+  scenario's instances, in place of the application's `resources()`, as in a policy's tests.
+- **The Test tab: stubs, and who acts suggested.** The start form's Stubs picks a service the model calls (its code) or
+  a timer (its time), written as `@stub`, read back into the form, and used by Record and Run (a `fail()` in one fails
+  the run). User and Role suggest the users and roles (lanes, candidate groups) the model names. The recording's start
+  takes the starter's role too.
+- **Test all paths and Fill a gap do only what a person can:** values go into the start event's or the task's form
+  fields (typed as the field is), never into start data no form asks for; a way that needs such a value is reported
+  ("needs amount, which no form asks for"). Each generated step says who does it (the task's assignee or user, else you
+  with its group or lane as the role). A step's "Other data" box shows only data a scenario already has off the form,
+  as refused when run.
+- A test of a model not saved yet (API v3's `POST /models/:name/test` with its XML) starts at the draft's own start
+  events: the start-event list reads a draft given for the run in place of the saved model.
+- The API's start with no start event named uses the process's own start, never one inside a sub-process or
+  transaction (their events were listed with the model's).
+- A host with no engine says a test needs one before it asks whether the person may start it.
+
 - **Tasks and Cases as plugins of the host app** (`/ui/app/`, OWF's default flavor: Tasks the home, then Cases and the
   model catalog). Tasks (`ui/plugins/tasks/`): the person's open or done tasks from the `processes` service, searched,
   by process, newest or due first; the task chosen shown as its form, framed, and once done the list is read again and

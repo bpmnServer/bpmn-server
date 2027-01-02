@@ -3,6 +3,7 @@ Feature: test-exclusive-gateway
   itself (BPMN), so ST2 runs once for each task done (before 3.8 the first went on and the others were cancelled).
 
   Scenario: UT2 done first: ST2 runs; the others still wait, and each runs ST2 again when done; then the process ends
+    Given user:tester @login
     When @start process:test-exclusive-gateway as :i
     Then @check :i passed element:Activity_1faqlgg with status "end"
     When @invoke element:Activity_02y07d5 in :i

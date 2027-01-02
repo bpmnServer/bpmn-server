@@ -10,17 +10,19 @@ import { startWebApp, why, exitIfAlone } from '../support/webApp.mjs';
 
 const model = (id, body) => `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="d_${id}" targetNamespace="urn:t"><bpmn:process id="${id}" isExecutable="true">${body}</bpmn:process></bpmn:definitions>`;
+// a form of these fields (a person gives only what is on it)
+const form = (...ids) => `<bpmn:extensionElements><camunda:formData>${ids.map(id => `<camunda:formField id="${id}" type="string" />`).join('')}</camunda:formData></bpmn:extensionElements>`;
 const flows = (...ids) => ids.slice(1).map((to, i) => `<bpmn:sequenceFlow id="f${i}" sourceRef="${ids[i]}" targetRef="${to}" />`).join('');
 
 const MODELS = {
-  'order-approval': model('order-approval', `<bpmn:startEvent id="s" /><bpmn:userTask id="approve-order" camunda:candidateGroups="HR-Manager" /><bpmn:endEvent id="e" />${flows('s', 'approve-order', 'e')}`),
-  'order-lines': model('order-lines', `<bpmn:startEvent id="s" /><bpmn:userTask id="line"><bpmn:multiInstanceLoopCharacteristics camunda:collection="$(data.lines)" /></bpmn:userTask><bpmn:endEvent id="e" />${flows('s', 'line', 'e')}`),
-  'credit-order': model('credit-order', `<bpmn:startEvent id="s" /><bpmn:serviceTask id="check" implementation="credit-check" /><bpmn:intermediateCatchEvent id="wait-3-days"><bpmn:timerEventDefinition><bpmn:timeDuration>P3D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent><bpmn:scriptTask id="decide" scriptFormat="JavaScript"><bpmn:script>data.decision = 'approved';</bpmn:script></bpmn:scriptTask><bpmn:endEvent id="e" />${flows('s', 'check', 'wait-3-days', 'decide', 'e')}`),
+  'order-approval': model('order-approval', `<bpmn:startEvent id="s" /><bpmn:userTask id="approve-order" camunda:candidateGroups="HR-Manager">${form('approved', 'date')}</bpmn:userTask><bpmn:endEvent id="e" />${flows('s', 'approve-order', 'e')}`),
+  'order-lines': model('order-lines', `<bpmn:startEvent id="s">${form('lines')}</bpmn:startEvent><bpmn:userTask id="line"><bpmn:multiInstanceLoopCharacteristics camunda:collection="$(data.lines)" /></bpmn:userTask><bpmn:endEvent id="e" />${flows('s', 'line', 'e')}`),
+  'credit-order': model('credit-order', `<bpmn:startEvent id="s">${form('orderId')}</bpmn:startEvent><bpmn:serviceTask id="check" implementation="credit-check" /><bpmn:intermediateCatchEvent id="wait-3-days"><bpmn:timerEventDefinition><bpmn:timeDuration>P3D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:intermediateCatchEvent><bpmn:scriptTask id="decide" scriptFormat="JavaScript"><bpmn:script>data.decision = 'approved';</bpmn:script></bpmn:scriptTask><bpmn:endEvent id="e" />${flows('s', 'check', 'wait-3-days', 'decide', 'e')}`),
   'calls-credit': model('calls-credit', `<bpmn:startEvent id="s" /><bpmn:callActivity id="call" calledElement="credit-only" /><bpmn:endEvent id="e" />${flows('s', 'call', 'e')}`),
-  'credit-only': model('credit-only', `<bpmn:startEvent id="s" /><bpmn:serviceTask id="check" implementation="credit-check" /><bpmn:endEvent id="e" />${flows('s', 'check', 'e')}`),
+  'credit-only': model('credit-only', `<bpmn:startEvent id="s">${form('orderId')}</bpmn:startEvent><bpmn:serviceTask id="check" implementation="credit-check" /><bpmn:endEvent id="e" />${flows('s', 'check', 'e')}`),
   'waits-then-credit': model('waits-then-credit', `<bpmn:startEvent id="s" /><bpmn:userTask id="u" /><bpmn:serviceTask id="check" implementation="credit-check" /><bpmn:endEvent id="e" />${flows('s', 'u', 'check', 'e')}`),
   'calls-waiting-credit': model('calls-waiting-credit', `<bpmn:startEvent id="s" /><bpmn:callActivity id="call" calledElement="waits-then-credit" /><bpmn:endEvent id="e" />${flows('s', 'call', 'e')}`),
-  'mapped-input': model('mapped-input', `<bpmn:startEvent id="s" /><bpmn:serviceTask id="check" implementation="credit-check"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="orderId">$(data.orderId)</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:serviceTask><bpmn:endEvent id="e" />${flows('s', 'check', 'e')}`),
+  'mapped-input': model('mapped-input', `<bpmn:startEvent id="s">${form('orderId')}</bpmn:startEvent><bpmn:serviceTask id="check" implementation="credit-check"><bpmn:extensionElements><camunda:inputOutput><camunda:inputParameter name="orderId">$(data.orderId)</camunda:inputParameter></camunda:inputOutput></bpmn:extensionElements></bpmn:serviceTask><bpmn:endEvent id="e" />${flows('s', 'check', 'e')}`),
   'catches-errors': model('catches-errors', `<bpmn:startEvent id="s" /><bpmn:serviceTask id="check" implementation="credit-check" camunda:exceptionsAsErrors="true" /><bpmn:boundaryEvent id="caught" attachedToRef="check"><bpmn:errorEventDefinition /></bpmn:boundaryEvent><bpmn:endEvent id="e" /><bpmn:endEvent id="handled" />${flows('s', 'check', 'e')}<bpmn:sequenceFlow id="f9" sourceRef="caught" targetRef="handled" />`),
 };
 
@@ -30,6 +32,8 @@ const run = async source => {
   assert.equal(res.status, 200, why(res));
   return JSON.parse(res.text).results[0].elements;
 };
+// who starts a case: a person's step says who does it
+const LOGIN = 'Given user:Johnson @login';
 const steps = (...lines) => `Feature: F\n  Scenario: S\n${lines.map(l => '    ' + l).join('\n')}\n`;
 const failure = element => element.steps.find(s => s.result.status === 'failed')?.result.error_message;
 const passes = async (...lines) => {
@@ -86,7 +90,7 @@ test('the short form: invoke the element\'s one waiting item', async () => {
 });
 
 test('a find must match exactly one item, and says what it found', async () => {
-  const lines = ['When @start process:order-lines as :i', '  | lines | ["a","b"] |'];
+  const lines = [LOGIN, 'When @start process:order-lines as :i', '  | lines | ["a","b"] |'];
   await fails(/line in :i: found 2 items, not one: line wait key .*line wait key/, ...lines, 'And @find element:line in :i as :x');
   await fails(/found 2 items/, ...lines, 'And @invoke element:line in :i');
   await fails(/found 0 items/, ...lines, 'And @find element:nothing in :i as :x');
@@ -104,6 +108,7 @@ test('another role finds no item: the engine\'s rules for that user apply', asyn
 test('a check that does not hold fails and says what it read; scenarios stay apart', async () => {
   const [one, two] = await run(`Feature: F
   Scenario: first
+    Given user:Johnson @login
     When @start process:order-approval as :i
     Then @check :i status is "end"
   Scenario: second
@@ -114,8 +119,8 @@ test('a check that does not hold fails and says what it read; scenarios stay apa
 });
 
 test('@wait waits for a statement, and says what it last read', async () => {
-  await fails(/still status is "running" after 1 seconds/, 'When @start process:order-approval as :i', 'Then @wait :i status is "end" within 1 second');
-  await passes('When @start process:order-approval as :i', 'Then @wait :i status is "running"');
+  await fails(/still status is "running" after 1 seconds/, LOGIN, 'When @start process:order-approval as :i', 'Then @wait :i status is "end" within 1 second');
+  await passes(LOGIN, 'When @start process:order-approval as :i', 'Then @wait :i status is "running"');
 });
 
 test('stubs: a service and a timer, the example of the design', async () => {
@@ -142,23 +147,23 @@ test('a stub gets the task\'s input, as a service does, and the instance\'s data
     '  if (input.orderId !== 5001) fail(`input has ${JSON.stringify(input)}`);',
     '  if (data.orderId !== 5001) fail(`data has ${JSON.stringify(data)}`);',
     '  return {};', '  """'];
-  await passes(...stubbed, 'When @start process:mapped-input as :i', '  | orderId | 5001 |', 'Then @check :i status is "end"');
-  await fails(/input has \{\}/, ...stubbed, 'When @start process:credit-only as :i', '  | orderId | 5001 |');
+  await passes(...stubbed, LOGIN, 'When @start process:mapped-input as :i', '  | orderId | 5001 |', 'Then @check :i status is "end"');
+  await fails(/input has \{\}/, ...stubbed, LOGIN, 'When @start process:credit-only as :i', '  | orderId | 5001 |');
 });
 
 const STUB = code => ['Given @stub service:credit-check with', '  """', ...code.map(c => '  ' + c), '  """'];
 
 test('a throw in a stub is a service\'s exception: it fails the step, or the model\'s error event takes it', async () => {
-  await fails(/not this one/, ...STUB(['throw new Error("not this one")']), 'When @start process:credit-only as :i');
-  await passes(...STUB(['throw new Error("not this one")']), 'When @start process:catches-errors as :i', 'Then @check :i passed element:handled');
+  await fails(/not this one/, ...STUB(['throw new Error("not this one")']), LOGIN, 'When @start process:credit-only as :i');
+  await passes(...STUB(['throw new Error("not this one")']), LOGIN, 'When @start process:catches-errors as :i', 'Then @check :i passed element:handled');
 });
 
 test('fail() in a stub fails the scenario, whatever the model does with it', async () => {
-  await fails(/expected this/, ...STUB(['fail("expected this")']), 'When @start process:catches-errors as :i', 'Then @check :i passed element:handled');
+  await fails(/expected this/, ...STUB(['fail("expected this")']), LOGIN, 'When @start process:catches-errors as :i', 'Then @check :i passed element:handled');
 });
 
 test('a stub reaches what its instance calls, and no other instance', async () => {
-  const before = await passes(...STUB(['return { from: "the stub" }']), 'When @start process:calls-credit as :i', 'Then @check :i status is "end"');
+  const before = await passes(...STUB(['return { from: "the stub" }']), LOGIN, 'When @start process:calls-credit as :i', 'Then @check :i status is "end"');
   const instance = await web.bpmnServer.engine.start('credit-only', {});
   assert.notEqual(instance.instance.items.find(i => i.elementId === 'check').output?.from, 'the stub');
   assert.ok(before);
@@ -170,12 +175,12 @@ test('an instance that outlives its test does not reach the real service it stub
     assert.deepEqual(instance.items.filter(i => i.elementId === 'check').map(i => i.status), ['end']);
     return JSON.stringify(instance.logs).includes('invoking service:credit-check');
   };
-  const [own] = await run(steps(...STUB(['return { from: "the stub" }']), 'When @start process:waits-then-credit as :i', 'Then @check :i status is "running"'));
+  const [own] = await run(steps(...STUB(['return { from: "the stub" }']), LOGIN, 'When @start process:waits-then-credit as :i', 'Then @check :i status is "running"'));
   assert.equal(failure(own), undefined);
   await web.bpmnServer.engine.invoke({ id: own.instances[0], 'items.elementId': 'u' }, {});
   assert.equal(await ranReal(own.instances[0]), false);
 
-  const [parent] = await run(steps(...STUB(['return { from: "the stub" }']), 'When @start process:calls-waiting-credit as :i', 'Then @check :i status is "running"'));
+  const [parent] = await run(steps(...STUB(['return { from: "the stub" }']), LOGIN, 'When @start process:calls-waiting-credit as :i', 'Then @check :i status is "running"'));
   assert.equal(failure(parent), undefined);
   const [child] = await web.bpmnServer.dataStore.findInstances({ name: 'waits-then-credit', 'flags.stubbed': 'credit-check', status: 'running' }, 'summary');
   assert.ok(child, 'what it called carries the mark');
@@ -190,7 +195,7 @@ test('an instance that outlives its test does not reach the real service it stub
 });
 
 test('two scenarios at once, each with its own stub: each instance gets its own', async () => {
-  const one = (name) => run(steps(...STUB([`return { from: "${name}" }`]), 'When @start process:credit-only as :i', `Then @check :i status is "end"`));
+  const one = (name) => run(steps(...STUB([`return { from: "${name}" }`]), LOGIN, 'When @start process:credit-only as :i', `Then @check :i status is "end"`));
   const results = await Promise.all(['a', 'b', 'c', 'd'].map(one));
   const froms = [];
   for (const [element] of results) {
@@ -202,7 +207,7 @@ test('two scenarios at once, each with its own stub: each instance gets its own'
 });
 
 test('a scenario that fails with its instance still going leaves nothing behind that reaches the real service', async () => {
-  const [element] = await run(steps(...STUB(['return { from: "the stub" }']), 'When @start process:waits-then-credit as :i', 'Then @check ${1 === 2}'));
+  const [element] = await run(steps(...STUB(['return { from: "the stub" }']), LOGIN, 'When @start process:waits-then-credit as :i', 'Then @check ${1 === 2}'));
   assert.ok(failure(element));
   const id = element.instances[0];
   await web.bpmnServer.engine.invoke({ id, 'items.elementId': 'u' }, {});
@@ -263,12 +268,12 @@ test('a .feature file names its features by tags, and the catalog check reads th
 });
 
 test('a model\'s own .feature file runs by its name; only designers ask', async () => {
-  fs.writeFileSync(path.join(web.definitionsPath, 'order-approval.feature'), steps('When @start process:order-approval as :i', 'Then @check :i status is "running"'));
+  fs.writeFileSync(path.join(web.definitionsPath, 'order-approval.feature'), steps(LOGIN, 'When @start process:order-approval as :i', 'Then @check :i status is "running"'));
   const res = await designer.request('POST', '/model/test/feature', { json: { processName: 'order-approval' } });
   assert.equal(res.status, 200, why(res));
   const [{ uri, elements }] = JSON.parse(res.text).results;
   assert.equal(uri, 'order-approval.feature');
-  assert.equal(elements[0].steps[1].result.status, 'passed');
+  assert.equal(elements[0].steps[2].result.status, 'passed');
   const staff = await web.login('staff');
   assert.equal((await staff.request('POST', '/model/test/feature', { json: { processName: 'order-approval' } })).status, 403);
 });
@@ -284,4 +289,71 @@ test('@call: one service on its own, with no model and no case; its answer is ch
   await fails(/the input is not JSON/, 'When @call service:add', '  """', '  {not json', '  """');
   // as the user of @login: who the call is for
   await passes('Given user:sarah.chen @login', 'When @call service:add as :who', '  | v1 | 1 |', '  | v2 | 1 |', 'Then @check :who output is 2');
+});
+
+// ---- as a person: who does each step, with what its form has (src/testing/actions.ts)
+
+const PERSON = model('as-person', `<bpmn:startEvent id="s">${form('amount')}</bpmn:startEvent>`
+  + `<bpmn:userTask id="review" camunda:candidateGroups="Reviewer">${form('ok')}</bpmn:userTask>`
+  + `<bpmn:receiveTask id="paid" /><bpmn:userTask id="keyed" camunda:formKey="custom-form" /><bpmn:userTask id="plain" /><bpmn:endEvent id="e" />`
+  + flows('s', 'review', 'paid', 'keyed', 'plain', 'e'));
+const AUDITED = model('audited', `<bpmn:startEvent id="s" /><bpmn:userTask id="audit" owf:policy="Auditors">${form('ok')}</bpmn:userTask><bpmn:endEvent id="e" />`
+  + flows('s', 'audit', 'e')).replace('xmlns:camunda=', 'xmlns:owf="http://omniworkflow.com/schema/owf/1.0" xmlns:camunda=');
+const AUDITORS = `Policy: Auditors
+
+Definitions:
+  - 'auditor' : a resource whose @groups includes "Audit"
+
+Rule: Auditors only
+  on <completion requested>
+    if \${user} is not a 'auditor'
+      then <deny>
+`;
+
+test('a person\'s step says who does it; an application\'s (a receive task, an update) needs no one', async () => {
+  await web.bpmnServer.models.save('as-person', PERSON);
+  await fails(/@start process:as-person: say who does this: user:<name> @login/, 'When @start process:as-person as :i');
+  // no one named: what the scenario means is not known, so "is refused" does not hold either
+  await fails(/say who does this/, 'When @start process:as-person as :i is refused');
+  await passes(LOGIN, 'When @start process:as-person as :i', '  | amount | 5 |',
+    'And user:rita @login with role of "Reviewer"', 'And @invoke element:review in :i', '  | ok | true |',
+    // the application's: any data, as the application sends it
+    'And @invoke element:paid in :i', '  | paidAt | "today" |',
+    // a form of the application's own (a formKey, no fields): any data
+    'And @invoke element:keyed in :i', '  | anything | 1 |',
+    'And @invoke element:plain in :i',
+    'Then @check :i status is "end"', 'And @check :i data.anything is 1');
+});
+
+test('a person gives only what the step\'s form has: a field it lacks, or any data where there is no form, fails the step', async () => {
+  await web.bpmnServer.models.save('as-person', PERSON);
+  await fails(/"secret" is not on the form of s; its fields: amount/, LOGIN, 'When @start process:as-person as :i', '  | secret | 1 |');
+  await fails(/plain has no form: a person gives it no data \(x given\)/, LOGIN, 'When @start process:as-person as :i',
+    'And user:rita @login with role of "Reviewer"', 'And @invoke element:review in :i', 'And @invoke element:paid in :i', 'And @invoke element:keyed in :i',
+    'And @invoke element:plain in :i', '  | x | 1 |');
+  // what a form does not have is the scenario's mistake, not the refusal it expects
+  await fails(/"secret" is not on the form/, LOGIN, 'When @start process:as-person as :i',
+    'And user:rita @login with role of "Reviewer"', 'And @invoke element:review in :i is refused', '  | secret | 1 |');
+});
+
+test('the API\'s rights hold: a task offered to a group is refused to someone not in it', async () => {
+  await web.bpmnServer.models.save('as-person', PERSON);
+  await passes(LOGIN, 'When @start process:as-person as :i',
+    'And user:bob @login with role of "Sales"', 'And @invoke element:review in :i is refused',
+    'And user:rita @login with role of "Reviewer"', 'And @invoke element:review in :i', 'Then @check :i last element:review status is "end"');
+});
+
+test('the resources: the people a policy asks about, for the scenario\'s instances alone', async () => {
+  const folder = path.join(web.bpmnServer.configuration.definitionsPath, 'policies');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'Auditors.rules'), AUDITORS);
+  await web.bpmnServer.models.save('audited', AUDITED);
+  try {
+    // no directory: no one is an auditor
+    await fails(/Auditors only/, LOGIN, 'When @start process:audited as :i', 'And user:fay @login', 'And @invoke element:audit in :i');
+    await passes('Given the resources:', '  | name | groups |', '  | fay  | Audit  |', '  | sam  | Staff  |',
+      LOGIN.replace('Given', 'And'), 'When @start process:audited as :i',
+      'And user:sam @login', 'And @invoke element:audit in :i is refused',
+      'And user:fay @login', 'And @invoke element:audit in :i', 'Then @check :i status is "end"');
+  } finally { fs.rmSync(path.join(folder, 'Auditors.rules'), { force: true }); }
 });
